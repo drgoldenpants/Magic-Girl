@@ -178,10 +178,10 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aP;layout(location=2)in v
 void main(){vec4 w=uM*vec4(aP.xyz,1.);float D=distance(w.xyz,uEye),r=max(aP.w,3.*D/(uF*uRes.y*.5));vec3 f=normalize(uEye-w.xyz);float on=1.;if(aC.a>.5&&aC.a<1.5){float t=fract(uFr/48.+.25);on=smoothstep(0.,.10,t)*smoothstep(.34,.12,t);}   // the beacon: one soft swell in two seconds
  vC=vec4(aC.rgb*on*min(1.,aP.w/r*1.4)*(1.-smoothstep(5318.,5352.,uFr)),1.);/* so far off that nothing is seen of the airliner any more its lamps go out too */vQ=aQ;vW=w.xyz;vS=(uMq*vec4(aP.xyz,1.)).xyz-w.xyz;vec3 p=w.xyz+f*.12+(uCamM[0].xyz*aQ.x+uCamM[1].xyz*aQ.y)*r;gl_Position=uVP*vec4(p,1.);}`;
  const FSL=G_CAM+`in vec2 vQ;in vec4 vC;in vec3 vW,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){float r=length(vQ);if(r>1.)discard;float k=exp(-r*r*40.)*3.2+pow(1.-r,3.)*.30;oC=vec4(vC.rgb*k,0.);oV=vec4(0.);}`;
- // her way beside the girl: up from behind and below, its wing slides through beneath her, it keeps pace for two seconds with the windows beside her, then draws ahead and leaves in a straight line
+ // she is faster than it: it lies far ahead on her way, a speck behind her back at first, grows, she draws level with it, its wing slides through beneath her, the windows pass beside her, and it stays behind
  // [picture, to the right, up, ahead of her]
- const REL=[[5040,-34,-19,-240],[5070,-24,-13,-140],[5100,-14.5,-7,-56],[5128,-9.6,-3.7,-15.5],[5152,-8.3,-2.9,-5.2],[5185,-8.2,-2.7,3.2],[5208,-10.4,-1.5,13],[5236,-21,2.6,41]],FE=5236;
- const rel=f=>{const r=spline(REL,max(f,5040)),h=ABOVE.her(f),z=ABOVE.her(f)[2];return[h[0]+r[0]+.05*noise1(f*.03),h[1]+r[1]+.06*noise1(f*.037+5),z-r[2]];};
+ const REL=[[4850,-30,-14,1010],[4930,-27,-12,720],[5000,-24,-10,450],[5050,-19.5,-7.5,250],[5085,-14.6,-5.2,125],[5110,-11.2,-3.8,58],[5130,-9.2,-3.0,24],[5150,-8.4,-2.8,3],[5170,-8.6,-2.9,-16],[5190,-9.8,-3.4,-40],[5215,-13,-4.6,-80],[5260,-20,-7,-170]],FE=5236;
+ const rel=f=>{const r=spline(REL,max(f,4850)),h=ABOVE.her(f),z=ABOVE.her(f)[2];return[h[0]+r[0]+.05*noise1(f*.03),h[1]+r[1]+.06*noise1(f*.037+5),z-r[2]];};
  let E0=null;const way=f=>{if(f<=FE)return rel(f);if(!E0){const a=rel(FE-2),b=rel(FE);E0={p:b,v:V.mul(V.sub(b,a),.5)};}const d=f-FE;return[E0.p[0]+E0.v[0]*d-.0006*d*d,E0.p[1]+E0.v[1]*(1-Math.exp(-d/60))*60+.035*d,E0.p[2]+E0.v[2]*d];};
  ABOVE.plane=f=>{const p=way(f),a=way(f-5),b=way(f+5),v=V.norm(V.sub(b,a)),bank=clamp((a[0]+b[0]-2*p[0])/25*2.2,-.12,.12);
   return{m:M.mul(M.tr(...p),M.mul(M.ry(-Math.atan2(v[0],-v[2])),M.mul(M.rx(Math.asin(clamp(v[1],-1,1))*.8+.02),M.rz(-bank))))};};
@@ -213,7 +213,7 @@ void main(){vec4 w=uM*vec4(aP.xyz,1.);float D=distance(w.xyz,uEye),r=max(aP.w,3.
    // out of sight: nothing to do
    gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
    // while it is close nothing stands in front of it, but thin wisps of the cloud pass leave a near depth that would punch holes into it
-   if(f<5200)gl.clear(gl.DEPTH_BUFFER_BIT);
+   if(f>5108&&f<5200)gl.clear(gl.DEPTH_BUFFER_BIT);
    this.pb.use(u);this.body.draw();
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);this.pt.use({...u,uBil:ABCLOUD.bil,uCv:SCENES.S.half.tex[1]});for(const s of[-1,1]){this.pt.set('uSide',s);this.trail.draw();}
    // the hot air behind the two engines
@@ -227,9 +227,9 @@ void main(){vec4 w=uM*vec4(aP.xyz,1.);float D=distance(w.xyz,uEye),r=max(aP.w,3.
  const to=(m,f)=>{const P=ABOVE.plane(f).m,h=ABOVE.her(f),z=M.pt(M.invRigid(P),h)[2],k=sstep(5196,5212,f);return M.pt(M.invRigid(m),V.mul(M.pt(P,[1.42*(1-k),.3+.6*k,mix(clamp(z-1.5,-9,8),8,k)]),2));};
  // the same place as the eye sees it: the eye that draws her stands higher than the one of the airliner (HIGH), so the way goes over the eye itself
  const seen=(it,f)=>{const P=ABOVE.plane(f).m,z=M.pt(M.invRigid(P),ABOVE.her(f))[2],k=sstep(5196,5212,f);return M.pt(M.invRigid(it.m),M.pt(it.cam.w,V.mul(M.pt(M.invRigid(ABOVE.cam(f).w),M.pt(P,[1.42*(1-k),.3+.6*k,mix(clamp(z-1.5,-9,8),8,k)])),2)));};
- const act=(f,P,it)=>{if(f<5120||f>5290)return P;const d=it.cam?seen(it,f):to(it.m,f),look=glide5(5134,5156,f)*(1-glide5(5211,5256,f)),o={...P};if(look>0)Object.assign(o,lookAt(P,d,look*.92,1.25));return o;};
+ const act=(f,P,it)=>{if(f<5090||f>5290)return P;const d=it.cam?seen(it,f):to(it.m,f),look=glide5(5098,5122,f)*(1-glide5(5158,5182,f)),o={...P};if(look>0)Object.assign(o,lookAt(P,d,look*.92,1.25));return o;};
  // the wash: two soft pushes when the wing has gone and when the trail passes
- const rock=f=>{const x=f-5212,e=sstep(5206,5216,f)*(1-sstep(5236,5275,f));return e>0?M.mul(M.tr(.035*e*Math.sin(x*.21),.045*e*Math.sin(x*.27+.6),0),M.rz(.10*e*Math.sin(x*.19+.4))):null;};
+ const rock=f=>{const x=f-5146,e=sstep(5138,5150,f)*(1-sstep(5168,5208,f));return e>0?M.mul(M.tr(.035*e*Math.sin(x*.21),.045*e*Math.sin(x*.27+.6),0),M.rz(.10*e*Math.sin(x*.19+.4))):null;};
  S.item=function(f,cam,pc,t){const it=item.call(this,f,cam,pc,t);it.P=act(f,it.P,it);it.P0=act(f-.5,it.P0,{cam:pc,m:it.pm});const a=rock(f),b=rock(f-.5);if(a)it.m=M.mul(it.m,a);if(b)it.pm=M.mul(it.pm,b);if(f>5110&&f<5300){it.plane=f;}return it;};
- CATACT.push((mv,g,it)=>{if(!it||!it.plane)return mv;const f=it.plane+g-it.f,duck=glide5(5136,5146,f)*(1-glide5(5160,5178,f)),see=glide5(5152,5176,f)*(1-glide5(5268,5290,f));if(duck<=0&&see<=0)return mv;const o={...mv},s=lifeT(f),L=catLook(it.P,it.cam?seen(it,f):to(it.m,f),see),x=(a,b,k)=>mix(a,b,k);
-  o.cr=x(mv.cr,.95,duck);o.eR=x(mv.eR,1+.10*Math.sin(s*23),duck);o.eL=x(mv.eL,1+.10*Math.sin(s*21+1),duck);o.hp=x(mv.hp,.20,duck);o.lx=mv.lx+.03*Math.sin(s*11)*duck-.26*see*(1-glide5(5222,5262,f));o.hy=x(mv.hy,L.hy/max(see,1e-3),see);o.hp=x(o.hp,L.hp/max(see,1e-3),see);o.ex=x(mv.ex,L.ex/max(see,1e-3),see);return o;});}
+ CATACT.push((mv,g,it)=>{if(!it||!it.plane)return mv;const f=it.plane+g-it.f,duck=glide5(5128,5140,f)*(1-glide5(5160,5178,f)),see=glide5(5092,5116,f)*(1-glide5(5156,5180,f));if(duck<=0&&see<=0)return mv;const o={...mv},s=lifeT(f),L=catLook(it.P,it.cam?seen(it,f):to(it.m,f),see),x=(a,b,k)=>mix(a,b,k);
+  o.cr=x(mv.cr,.95,duck);o.eR=x(mv.eR,1+.10*Math.sin(s*23),duck);o.eL=x(mv.eL,1+.10*Math.sin(s*21+1),duck);o.hp=x(mv.hp,.20,duck);o.lx=mv.lx+.03*Math.sin(s*11)*duck-.26*see*(1-glide5(5150,5180,f));o.hy=x(mv.hy,L.hy/max(see,1e-3),see);o.hp=x(o.hp,L.hp/max(see,1e-3),see);o.ex=x(mv.ex,L.ex/max(see,1e-3),see);return o;});}
