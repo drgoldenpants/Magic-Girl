@@ -4249,6 +4249,8 @@ const DRESSSEAT={
   return D.st={er:new Uint32Array(er),ew:new Float32Array(ew),es,em:new Float32Array(em),hemV,co:new Uint32Array(co),ce:new Uint32Array(ce),cc,mid:new Int32Array(mid),NB,E:new Uint32Array(E),cn,l:new Uint32Array(l),a:new Float32Array(a),u:new Float32Array(u),v:new Float32Array(v),w:new Float32Array(w),ri:new Uint32Array(ri),rb:new Uint8Array(rb),rw:new Float32Array(rw)};},
  // which way is down, seen from the broom (x right, y up, z back): in a climb the sides hang back along the bristles, in a bend hem and folds go to the lower side
  g:[0,-1,0],down(it){const d=V.norm(M.dir(M.invRigid(it.m),[0,-1,0]));this.g=[clamp(d[0],-.8,.8),d[1],clamp(d[2],-.35,1)];},
+ // how low the eye stands behind her (0 .. 1): from about ten degrees above the broom downwards it would look between the two sides of the skirt under the straw at her soles. There they fall together
+ eyeLow(it){if(!it.cam)return 0;const e=M.pt(M.invRigid(it.m),it.cam.pos),h=Math.hypot(e[0],e[2])+1e-6;return(1-sstep(.08,.24,e[1]/h))*sstep(.30,.70,e[2]/h);},
  // how wet she is, by the pictures of the flight: spray, the great wave, rain (as in 27m_straw_life.js)
  wet(n){const W=[[2690,0],[2768,.14],[2836,.34],[2851,.78],[2930,1],[3123,1],[3240,.62],[3400,.26],[3560,0]];if(n<=2690||n>=3560)return 0;let i=1;while(n>W[i][0])i++;const a=W[i-1],b=W[i];return mix(a[1],b[1],sstep(a[0],b[0],n));},
  // folds that begin where she sits and run back to the hem, metres: round ridges of uneven width with the cloth lying on the straw between them. They wander a little in the wind
@@ -4267,7 +4269,9 @@ const DRESSSEAT={
   const cap=[];for(const[g,s]of[[0,'L'],[1,'R']]){const h=M.pt(O[12+g],J['hip'+s]),k=M.pt(O[14+g],J['kn'+s]),an=M.pt(O[14+g],J['an'+s]),foot=(x,y,z)=>M.pt(O[16+g],V.add(J['an'+s],[g?x:-x,y,z])),he=foot(0,-.092,.004),to=foot(.010,-.064,-.155);/* the shoe as it is in rider_body.bm: the heel 12 cm below the ankle, the tip 17 cm in front of it */cap.push([h,V.sub(k,h),.092,.080],[k,V.sub(an,k),.078,.046],[an,V.sub(he,an),.042,.042],[he,V.sub(to,he),.044,.038]);}for(const c of cap)c.push(V.dot(c[1],c[1]));
   const hip=V.mad(V.mul(V.add(cap[0][0],cap[4][0]),.5),[0,0,1],.005),rh=.128;
   // where a foot hangs lower than usual the skirt falls lower on that side too, so that it still covers the shoe
-  const low=[0,1].map(g=>{const c=cap[g*4+3],y=min(c[0][1],c[0][1]+c[1][1])-.042;return .55*(-.185-y+Math.sqrt((-.185-y)**2+.0004));}).map(x=>.115*Math.tanh(x/.115));
+  const low=[0,1].map(g=>{const c=cap[g*4+3],y=min(c[0][1],c[0][1]+c[1][1])-.042;return .55*(-.168-y+Math.sqrt((-.168-y)**2+.0004));}).map(x=>.115*Math.tanh(x/.115));
+  // the hem reaches farther back than her soles do
+  const soles=max(...[2,3,6,7].map(c=>cap[c][0][2]))+.045,/* only with her feet drawn up: where they stand low the sides hang outside them */ shut=this.eyeLow(it)*(1-sstep(.045,.100,-min(cap[2][0][1]+cap[2][1][1],cap[6][0][1]+cap[6][1][1])));
   // how far out her legs reach on either side, z metres behind her (every 2 cm): there the cloth hangs outside them
   const LG=[0,1].map(g=>{const T=new Float32Array(40);for(let i=0;i<40;i++){const z=.20+.02*i;let m=0;for(let c=g*4;c<g*4+4;c++){const[p,d,ra,rb]=cap[c];for(let e=0;e<=6;e++){const t=e/6,X_=(g?1:-1)*(p[0]+d[0]*t)+ra+(rb-ra)*t+.012,dz=(p[2]+d[2]*t-z)/(p[2]+d[2]*t<z?.095:.14);m=max(m,X_*(1-dz*dz));}}T[i]=m;}for(let r=0;r<2;r++){let q=T[0];for(let i=1;i<39;i++){const v=T[i];T[i]=.25*q+.5*v+.25*T[i+1];q=v;}}return T;}),
    leg=(z,s)=>{const x=clamp((z-.20)/.02,0,38.99),i=floor(x),T=LG[s<0?0:1];return(T[i]+(T[i+1]-T[i])*(x-i))*sstep(.02,.16,abs(s));};
@@ -4280,10 +4284,13 @@ const DRESSSEAT={
    // the hem: over the straw in the middle, then down and forwards, not quite even
    // (at the sides, where little width goes a long way down, the waves of the edge are small: else the hem runs back over itself in loops; and its lowest corner is round)
    // under: this side is the lower one in a bend. It hangs down by itself and gets no longer corner than it needs
-   const even=1-sstep(.45,1.05,aa),under=sstep(.15,.55,(an<0?-1:1)*this.g[0]),sH=.385*Math.tanh(an*.90)-(an<0?-1:1)*(.050+.060*under)*sstep(1.0-.2*under,1.75-.3*under,aa)+slide,edge=(.35+.65*even)*.030*sin(3.7*an+.75)+even*(.017*sin(7.9*an+2.6)+.008*sin(15.1*an+.4)),
-    zH=zh-.080*Math.pow(aa,2.2)/(1-.02*aa)*(1-.75*max(0,hang))-.10*sstep(1.1,2,aa)*(1-.55*max(0,hang))+.075*max(0,hang)*sstep(.5,1.5,aa)+.045*this.g[0]*Math.tanh(an)+edge+.55*even*this.pleat(an,1,t)+.004*gust*sin(1.9*t+2.2*an),
+   const even=1-sstep(.45,1.05,aa),under=sstep(.15,.55,(an<0?-1:1)*this.g[0]),sH=.385*Math.tanh(an*.90)-(an<0?-1:1)*(.050+.060*under)*sstep(1.0-.2*under,1.75-.3*under,aa)+slide*(1-.85*sstep(.6,1.1,aa)),edge=(.35+.65*even)*.030*sin(3.7*an+.75)+even*(.017*sin(7.9*an+2.6)+.008*sin(15.1*an+.4)),
+    z_=zh-.080*Math.pow(aa,2.2)/(1-.02*aa)*(1-.75*max(0,hang))-.10*sstep(1.1,2,aa)*(1-.55*max(0,hang))+.075*max(0,hang)*sstep(.5,1.5,aa)+.045*this.g[0]*Math.tanh(an)+edge+.55*even*this.pleat(an,1,t)+.004*gust*sin(1.9*t+2.2*an),zs=soles+.018-(.30-.22*shut)*max(0,aa-1.15),zH=.5*(z_+zs+Math.sqrt((z_-zs)**2+.0004)),
     zK=back-.055*aa*aa,sK=.215*Math.tanh(an*.95)+.6*slide,wd=sstep(.95,1.9,aa);
-   cross(zK,sK,.125+.035*min(aa,1)+.03*wd);CL.set(c_,e+3);cross(zH,sH,.02+.16*wd+max(0,hang)*(.055+.020*sin(6*an))*sstep(.40,1.1,aa));const lo=low[an<0?0:1]*sstep(.45,1.05,aa)*(1-.9*under);CL.set(c_,e+6);CL[e+7]-=lo;CL[e+4]-=.45*lo;}
+   cross(zK,sK,.125+.035*min(aa,1)+.03*wd);CL.set(c_,e+3);cross(zH,sH,.02+.16*wd+max(0,hang)*(.055+.020*sin(6*an))*sstep(.40,1.1,aa));const lo=low[an<0?0:1]*sstep(.45,1.05,aa)*(1-.9*under);CL.set(c_,e+6);CL[e+7]-=lo;CL[e+4]-=.45*lo;
+   // below the middle of the straw: the hem falls close beside it, and where the eye is low it follows the round of the straw to its underside, where both sides meet
+   {const si=an<0?-1:1,dy=(o[2]-CL[e+7])/(o[4]+GAP),r=o[3]+GAP,fr=1-sstep(1.45,2.15,aa),m=sstep(-.35,.25,dy)*fr;CL[e+6]+=(o[1]+si*r*1.05-CL[e+6])*.55*m*(1-.9*sstep(.004,.045,low[an<0?0:1]));
+    const w_=shut*sstep(-.1,.2,dy)*fr;if(w_>0){const c=dy<1?Math.sqrt(1-dy*dy):0;CL[e+6]+=(o[1]+si*(r*c*1.03-.032*sstep(.8,1.2,dy))-CL[e+6])*w_;}}}
   for(let k=0;k<N;k++){const q=u[k],x=(a[k]+this.END)*cs,i=min(NC-1,floor(x)),f=x-i,e=9*i,b0=(1-q)*(1-q),b1=2*q*(1-q),b2=q*q;for(let c=0;c<3;c++)Y[3*k+c]=b0*(CL[e+c]+(CL[e+9+c]-CL[e+c])*f)+b1*(CL[e+3+c]+(CL[e+12+c]-CL[e+3+c])*f)+b2*(CL[e+6+c]+(CL[e+15+c]-CL[e+6+c])*f);}
   for(let k=0;k<N;k++){const j=3*l[k],m=w[k]*sh;for(let c=0;c<3;c++)X[j+c]+=(Y[3*k+c]-X[j+c])*m;}
   // ---- folds and wind
@@ -4328,7 +4335,7 @@ const seatVS=s=>s.replace('void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id)
 float hemAt(vec3 p){float f=(atan(p.y-uSeatC.y,p.x-uSeatC.x)/6.28318+.5)*32.-.5;int i=int(floor(f));float a=uSeatH[(i+32)&31],b=uSeatH[(i+33)&31];return min(a,b)<.1?max(a,b):mix(a,b,f-floor(f));}
 void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);vHem=vec2(9.,0.);if(uSeatC.w>0.&&aU.w<.5){float h=hemAt(p);if(h>.1){vec2 od=normalize(p.xy-uSeatC.xy+1e-5);float d=p.z-h,k=hs(id,51.);
  // pressed together under the cloth, and held under it: no lock stands out farther than the surface the cloth lies on (uSeatA, uSeatB: middle, half width, half height of the bundle .56 and .80 m behind her)
- float un=uSeatC.w*(1.-smoothstep(-.004,.060,d))*smoothstep(.34,.40,p.z);vec4 su=mix(uSeatA,uSeatB,clamp((p.z-.56)/.24,-.2,1.3));vec2 sr=max(su.zw,vec2(.045))*mix(.52,1.,smoothstep(.45,.55,p.z))/* the cut ends in front of the binding */,sd_=p.xy-su.xy;float se=length(sd_/sr);sd_*=mix(1.,min(.985,.965/max(se,1e-3)),un);p.xy=su.xy+sd_;
+ float un=uSeatC.w*(1.-smoothstep(-.004,.060,d))*smoothstep(.26,.31,p.z);vec4 su=mix(uSeatA,uSeatB,clamp((p.z-.56)/.24,-.2,1.3));vec2 sr=max(su.zw,vec2(.045))*mix(.52,1.,smoothstep(.45,.55,p.z))/* the cut ends in front of the binding */,sd_=p.xy-su.xy;float se=length(sd_/sr);sd_*=mix(1.,min(.985,.965/max(se,1e-3)),un);p.xy=su.xy+sd_;
  if(k<.0028&&aS.y>.85&&od.y>-.2){float g=(.25+.75*hs(id,52.))*uSeatC.w,e=max(0.,d+.012);p.xy+=od*g*.42*e*exp(-e*4.5);t=normalize(t+vec3(od*g*.32*step(0.,d),0.));}
  vHem=vec2(d,uSeatC.w*smoothstep(.55,.95,aS.y+.35*step(d,0.)));}}`),
  seatFS=s=>s.replace('in float vG;','in float vG;in vec2 vHem;').replace(' oC=vec4(clamp(c,0.,uMaxC),1.);',' {float d=vHem.x;c*=mix(vec3(1.),vec3(.12,.09,.09)+vec3(.88,.91,.91)*(d<0.?0.:.50*(1.-exp(-d*45.))+.50*smoothstep(.0,.13,d)),clamp(vHem.y,0.,1.));}\n oC=vec4(clamp(c,0.,uMaxC),1.);');
