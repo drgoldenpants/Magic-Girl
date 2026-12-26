@@ -32,7 +32,7 @@ const LIVESKY=(()=>{const L_={};
  const WIND=[.162,.041];   // km a second: from the left, a little towards the eye. Ten times as fast as fair wind: so it can be seen within three seconds that they move
  const OFF={A:[8.4,22.8],L:[14.6,13.2]};L_.OFF=OFF;L_.WIND=WIND;   // where the field of clouds lies over the land (km): farm to tree tops, green field to sea
  // before the storm the air streams towards it and the clouds come at her: km by picture n, and the direction (x, z of the sky: where the storm stands). So those before it pass over her and out of the picture; none dissolves
- const RUN=[.855,-.519],run=n=>{const u=n-2330;return u<=0?0:.012*(u<90?u*u/180:u-45);};L_.run=run;
+ const RUN=[.855,-.519],run=n=>{const u=n-2330;return u<=0?0:.012*(u<90?u*u/180:u-45);};L_.run=run;L_.RUN=RUN;
  // and there is clear air before it: none of them stands farther ahead than so many km. This strip comes about far off, over the horizon, where they are tiny; from picture 2500 on it only moves on with them
  const AHEAD=n=>n<2330?99:n<2500?28*Math.pow(7.5/28,(n-2330)/170):7.5-run(n)+run(2500)+(n-2500)/FPS*(WIND[0]*RUN[0]+WIND[1]*RUN[1]);
  // small clouds in her lane before the tower of the storm: white on white, they are only seen as they rise over its top, and seem to come out of nothing. They are taken out of the field while no sky is seen (the dive, 2130-2205)

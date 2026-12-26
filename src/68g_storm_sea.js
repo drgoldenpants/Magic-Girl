@@ -86,17 +86,18 @@ void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;
     // it falls apart: from its rim upwards the sheet thins into single strands, the sky stands in the gaps
     float ho=w+.55*(nz(ps*vec2(.16,.035)+.7)-.5);float th_=.16+.16*smoothstep(.1,.6,x)+.60*smoothstep(31.,46.,t);if(ho<mix(-.75,th_,fa*smoothstep(-.05,.30,x)*smoothstep(1.0,.86,cx))*cu-(1.-cu)*.9||ho<mix(-.9,.42,ch))discard;ri=max(ri,cu*fa*smoothstep(th_+.12,th_,ho)*.75);}}{float w=(nz(pf*.021)-.5)*9.;pf.x+=w;}   // the rills wind
   d0=mix(d0,textureGrad(uDt,pf*.043,fx*.043,fy*.043).r,g);d1=mix(d1,textureGrad(uDt,pf*vec2(.131,.045)+.3,fx*vec2(.131,.045),fy*vec2(.131,.045)).r,g);d2=mix(d2,textureGrad(uDt,pf*vec2(.31,.085)+.6,fx*vec2(.31,.085),fy*vec2(.31,.085)).r,g);}}   // on the front the white water tumbles down the face
+ float ns=smoothstep(86.6,89.,uT)*max(smoothstep(210.,70.,t)*(1.-gx1),smoothstep(80.,35.,t)*(1.-smoothstep(91.7,93.,uT)))*(1.-cu);   // under the storm the foam close by lies in shade: soft rims, and never as white as in the sun
  float la=d0*.42+d1*.36+d2*.22,wd=dt(p,mat2(.030,.0,.0,.0085)*mat2(.53,.85,-.85,.53),1.);
  float sq=uSqA.x>0.?squall(vP.xz):0.;   // the gust tears the caps open and draws their foam out
- float base=.17*sq*uSqA.w+.26*vF*smoothstep(-3.,4.*vF,vP.y+uSea)+.15,fq=min(max(fo,base),.80),f=smoothstep(1.02-.80*fq,1.22-.62*fq,la+.10);f=max(f,smoothstep(.62,.90,wd)*smoothstep(.40,.66,d1*.6+d2*.4)*.6*vF);
+ float base=.17*sq*uSqA.w+.26*vF*smoothstep(-3.,4.*vF,vP.y+uSea)+.15,fq=min(max(fo,base),.80),f=smoothstep(1.02-.80*fq-.10*ns,1.22-.62*fq+.26*ns,la+.10);f=max(f,smoothstep(.62,.90,wd)*smoothstep(.40,.66,d1*.6+d2*.4)*.6*vF);
  // long thin lines the wind draws the foam into
  {mat2 W=mat2(.53,.85,-.85,.53);vec2 w=W*p,wx=W*gx,wy=W*gy;w.x+=2.6*(nz(p*.011)-.5)*4.;float px=max(length(wx),length(wy)),l1=textureGrad(uDt,w*vec2(.062,.0052),wx*vec2(.062,.0052),wy*vec2(.062,.0052)).r,l2=textureGrad(uDt,w*vec2(.19,.013)+.4,wx*vec2(.19,.013),wy*vec2(.19,.013)).r;
   float li=max(smoothstep(.13,.02,abs(l1-.5))*.8*smoothstep(5.,1.2,px),smoothstep(.10,.02,abs(l2-.52))*.6*smoothstep(1.4,.3,px))*smoothstep(.36,.62,wd*.5+d0*.5)*(.45+.9*d1);f=max(f,li*mix(.36,.60,smoothstep(8.,60.,t))*max(vE,sq*.42)*smoothstep(.15,.8,n.y));}
- float wh=smoothstep(.40,.90,th+1.1*(d0-.5)*(1.-.6*th)+.7*(d1-.5)+.35*(d2-.5));{float la2=d1*.55+d2*.45+.11*gw,th2=1.-smoothstep(.02,.16,abs(d1*.5+d0*.5-.5)),so=smoothstep(.80,1.05,th)*(.45+.25*gw)*smoothstep(260.,60.,t);f=max(f*(1.-.85*gw*gf),wh*(1.-gw*gf)*max(max(smoothstep(.40,.66,la2),th2*.55*smoothstep(.25,.5,d2)),so)*mix(1.,.62+.3*gw,smoothstep(70.,380.,t)));}
+ float wh=smoothstep(.40,.90,th+1.1*(d0-.5)*(1.-.6*th)+.7*(d1-.5)+.35*(d2-.5));{float la2=d1*.55+d2*.45+.11*gw,th2=1.-smoothstep(.02,.16,abs(d1*.5+d0*.5-.5)),so=smoothstep(.80,1.05,th)*(.45+.25*gw)*smoothstep(260.,60.,t);f=max(f*(1.-.85*gw*gf),wh*(1.-gw*gf)*max(max(smoothstep(.40-.12*ns,.66+.26*ns,la2),th2*.55*smoothstep(.25,.5,d2)),so)*mix(1.,.62+.3*gw,smoothstep(70.,380.,t)));}
  f=max(f,yo*.95);   // foam runs down its back in threads and lies torn along its top
- if(gw*gf>.01)f=max(f*(1.-cu),gw*ri);
+ if(gw*gf>.01)f=max(f*(1.-cu),gw*ri*(1.-.40*ns));
  // close before the lens the white shows what it is made of: a net with holes, drawn out by the speed
- {float nr=smoothstep(55.,18.,t);if(nr>0.&&f>.02){vec2 W=normalize(uWay+vec2(1e-4)),k=vec2(.50,.11),k3=vec2(1.7,.30);mat2 R=mat2(-W.y,W.x,W.x,W.y);vec2 w=R*p,wx=R*dFdx(p),wy=R*dFdy(p);w.x+=(nz(p*.22)-.5)*.8;float h4=textureGrad(uDt,p*1.1,1.1*dFdx(p),1.1*dFdy(p)).r,h1=textureGrad(uDt,w*k,wx*k,wy*k).r,h2=textureGrad(uDt,w*k3,wx*k3,wy*k3).r;f*=mix(1.,(.12+.88*smoothstep(.34,.70,h1*.50+h2*.28+h4*.22+.10*(f-.5)))*(.62+.76*h4),nr);}}
+ {float nr=smoothstep(55.,18.,t);if(nr>0.&&f>.02){vec2 W=normalize(uWay+vec2(1e-4)),k=vec2(.50,.11),k3=vec2(1.7,.30);mat2 R=mat2(-W.y,W.x,W.x,W.y);vec2 w=R*p,wx=R*dFdx(p),wy=R*dFdy(p);w.x+=(nz(p*.22)-.5)*.8;float h4=textureGrad(uDt,p*1.1,1.1*dFdx(p),1.1*dFdy(p)).r,h1=textureGrad(uDt,w*k,wx*k,wy*k).r,h2=textureGrad(uDt,w*k3,wx*k3,wy*k3).r;f*=mix(1.,(.12+.88*smoothstep(.34-.10*ns,.70+.20*ns,h1*.50+h2*.28+h4*.22+.10*(f-.5)))*(.62+.76*h4),nr);}}
  // water
  vec3 v=-rd;float nv=max(.03,dot(m,v)),va=clamp((a.w-dot(a.xy,a.xy))*.012+(b.w-dot(b.xy,b.xy))*.012+(c.w-dot(c.xy,c.xy))*.006,0.,.2),F=.022+.95*pow(1.-nv,5.)/(1.+11.*sqrt(va)+.8);vec3 r=reflect(rd,m);r.y=abs(r.y)+.02;r=normalize(r);vec3 sk=skyc(r);
  float H=vP.y+uSea,cr=smoothstep(-1.,6.,H),st=clamp(1.-n.y,0.,1.);
@@ -113,7 +114,7 @@ void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;
  co*=mix(vec3(1.),vec3(.50,.55,.60),sq);
  // the white water is a rough body of its own: its lumps have a lit and a shaded side
  float bu=(dt(p+vec2(.9,1.3),I,.131)-d1)*.9+(dt(p+vec2(.30,.42),QQ,.40)-d2)*.55,old_=clamp(1.2-th*1.6,0.,1.);
- float lz=.62+.38*clamp(dot(m,normalize(vec3(.25,.80,.45))),0.,1.)+.16*(d2-.5)-.62*bu*(1.-.75*gf)+gf*((d0-.5)*.55+(d1-.5)*.30);vec3 fc=uFoam*lz*mix(.80,1.,cr)*(1.+.35*uGl*max(0.,dot(m,normalize(vec3(uGx,.35,1.)))));vec3 mi=mix(body*1.3,uTeal*1.05+uFoam*.12,.55);mi*=mix(1.,.42+.75*smoothstep(-.35,.35,cw)+.25*smoothstep(-.2,.6,n.y),cu);
+ float lz=.62+.38*clamp(dot(m,normalize(vec3(.25,.80,.45))),0.,1.)+.16*(d2-.5)-.62*bu*(1.-.75*gf)+gf*((d0-.5)*.55+(d1-.5)*.30);vec3 fc=uFoam*lz*mix(.80,1.,cr)*(1.-.44*ns)*(1.+.35*uGl*max(0.,dot(m,normalize(vec3(uGx,.35,1.)))));vec3 mi=mix(body*1.3,uTeal*1.05+uFoam*.12,.55);mi*=mix(1.,.42+.75*smoothstep(-.35,.35,cw)+.25*smoothstep(-.2,.6,n.y),cu);
  co=mix(co,mi,clamp(max(fo,th)*.75,0.,.65)*(1.-f));co=mix(co,fc*mix(1.,.86,old_),clamp(f,0.,.96));
  {float l=max(co.r,max(co.g,co.b)),k=.56,e1=.27+.05*uGl;if(l>k)co*=(k+e1*(1.-exp(-(l-k)/e1)))/l;}   // white water under a black cloud: never full white, so that its lumps stay visible
  co*=1.-.52*hw*(1.-.6*cu);
