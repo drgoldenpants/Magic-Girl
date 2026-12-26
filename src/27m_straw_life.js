@@ -8,7 +8,8 @@
 //                               n: picture of the flight as drawJourney counts it (none: the picture being drawn), b: it.broom
 //  STRAWLIFE.shift(z, a, n)     how far the straw is moved off its resting shape z metres behind the middle of the broom, on the side a (radians, 0 right, PI/2 top)
 const STRAWLIFE=(()=>{
- const A=20,G=2*A,Z0=.41,LZ=.86;   // A guides round the outside, A round the inside
+ const A=20,G=2*A,Z0=.41,LZ=.86,SAG=.10;   // SAG: how far the tips hang down by their own weight (metres). Seen from behind, as nearly always, that makes it a brush: straight on it would be a round ball
+ // A guides round the outside, A round the inside
  const g5=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*t*(t*(t*6-15)+10);},
   hs=(i,s=0)=>{const q=Math.sin(i*127.1+s*311.7+4.7)*43758.5453;return q-Math.floor(q);},noise=(x,s)=>{const i=Math.floor(x),t=x-i,u=t*t*(3-2*t);return(hs(i,s)*(1-u)+hs(i+1,s)*u)*2-1;},line=(K,x)=>{if(x<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(x<K[i][0]){const a=K[i-1],b=K[i],t=(x-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t*t*(3-2*t);}return K.at(-1)[1];};
  // a push that comes quickly and goes slowly: 0 before t0, 1 at its height, d pictures long
@@ -21,7 +22,7 @@ const STRAWLIFE=(()=>{
  // trunks, roots and branches of the wood that come nearer than a metre and a half (37_forest_geo.js): [picture, side, how close 0..1]
  const TRUNKS=[[924,-1.2,.8],[934,.1,.4],[968,2.8,.5],[995,-.6,1],[1015,-.3,.95],[1025,-2.6,.4],[1037,-.5,.65],[1061,-.9,.3],[1075,-.8,.6],[1083,-2.6,.9],[1094,.2,.4],[1102,3.0,.9],[1110,-.4,1],[1115,-2.8,.85],[1121,.1,.6],[1138,-2.5,1]];
  // the ground of the landing under the tip of every guide: how deep it would be in it, and the way up in the broom's own space
- const ground=(n,o,m)=>{const N=NIGHTFALL,a=N.act(n+3119),M_=N.her(a),up=[M_[1],M_[5],M_[9]],al=abs(up[2]);o.act=a;(o.g||=[]).push(q=>{const k=q.r*.11,p=M.pt(M_,[k*q.c,k*q.s,.885]),d=N.ground(p[0],p[2])+.004-p[1];if(d<=0)return[0,0];const e=min(.075,d)*1.5;return[up[0]*e*2.2+q.c*al*e*.9,up[1]*e*2.2+q.s*al*e*.9];});};
+ const ground=(n,o,m)=>{const N=NIGHTFALL,a=N.act(n+3119),M_=N.her(a),up=[M_[1],M_[5],M_[9]],al=abs(up[2]);o.act=a;/* where the tips hang */const s0=-.92*SAG*up[0],s1=-.92*SAG*up[1];(o.g||=[]).push(q=>{const k=q.r*.11,p=M.pt(M_,[k*q.c+s0,k*q.s+s1,.885]),d=N.ground(p[0],p[2])+.004-p[1];if(d<=0)return[0,0];const e=min(.075,d)*1.5;return[up[0]*e*2.2+q.c*al*e*.9,up[1]*e*2.2+q.s*al*e*.9];});};
  const EV=[
   // the take-off: every ring of wind opens the bundle and closes it again; the held breath before the blast; the blast presses it together and stretches it back, the tips tremble for more than a second
   [60,206,(n,o)=>{for(const[b,k]of TAKEACT.rings()){const t=n-(b-7500)-3;o.S+=k*(.30*push(t,5)-.20*push(t-9,6));o.y+=k*.022*push(t,5);o.q+=k*.0022*push(t,6);}const h=env(178,198,204,206,n);o.S+=.10*h;o.q+=.0016*h;}],
@@ -35,10 +36,12 @@ const STRAWLIFE=(()=>{
   [905,1160,(n,o)=>{for(const[t,a,k]of TRUNKS)if(n>t-12&&n<t+40){hit(o,n,t-7,a,.062*k,4);hit(o,n,t-1,a+PI,.048*k,5);o.q+=.0035*k*push(n-t+6,5);}}],
   // over grass and hills: the wind comes in long waves
   [1199,1965,(n,o)=>{const k=env(1199,1230,1930,1965,n);o.x+=k*.011*gust(n,11,17);o.y+=k*.010*gust(n,12,14);}],
+  // the slalom (69e_slalom.js): in every curve the brush throws up water on the outside, it beats against the straw from below
+  [2336,2580,(n,o)=>{const k=abs(SLALOM.out(n-COASTSKIP.b+COASTP.A0));if(k<=0)return;o.y+=k*(.012+.018*max(0,gust(n,51,5)));o.x+=k*.014*gust(n,52,7);o.q+=.0026*k;}],
   // low over the water: spray strikes from below
   [2600,2766,(n,o)=>{const k=env(2600,2640,2752,2766,n);o.y+=k*(.010+.016*max(0,gust(n,14,6)));o.x+=k*.012*gust(n,15,9);o.q+=.0015*k;}],
-  // in the hollow of the great wave the air is pressed forward through the tunnel; the curtain of water before the way out strikes from above
-  [2756,2880,(n,o)=>{const k=BARREL.in(n);o.S-=.12*k;o.x+=k*.030*gust(n,17,7);o.y+=k*.024*gust(n,18,6);o.q+=.0045*k;hit(o,n,2839,PI/2-.3,.085,4);o.S-=.16*push(n-2839,6);}],
+  // in the hollow of the great wave the air is pressed forward through the tunnel; it shoots out of the mouth together with her, and the bundle springs open
+  [2756,2880,(n,o)=>{const k=BARREL.in(n);o.S-=.12*k;o.x+=k*.030*gust(n,17,7);o.y+=k*.024*gust(n,18,6);o.q+=.0045*k;o.S+=.16*push(n-2840,7);o.x+=.022*push(n-2841,6);}],
   // the storm: squalls from the side
   [2840,3130,(n,o)=>{const k=env(2850,2890,3085,3130,n),g=gust(n,21,8);o.x+=k*(.052*g+.016);o.y+=k*.034*gust(n,22,6);o.S+=k*.06*g;o.q+=.0042*k;}],
   // above the clouds she flies about three times as fast (HSPD, 38r_high_speed.js): slim, the tips flutter finely, now and then a jolt
@@ -56,8 +59,8 @@ const STRAWLIFE=(()=>{
   [5830,5900,(n,o)=>{const t=n-5830;o.S-=.24*Math.exp(-t/9);o.L+=.15*Math.exp(-t/8);o.q+=.012*Math.exp(-t/14);}],
   // the landing: she brakes, the tips sweep over the path; at the end the broom stands on its straw and only the evening wind moves it
   [5900,6400,(n,o,m)=>{ground(n,o,m);const a=o.act,w=NIGHTFALL.gale(a),M_=NIGHTFALL.her(a),l=M.dir(M.invRigid(M_),w),k=g5(9268,9330,a);o.x+=.012*l[0]*k;o.y+=.012*l[1]*k;o.S+=.05*env(9066,9084,9098,9126,a)+.12*g5(9262,9300,a);o.L-=.045*g5(9270,9302,a);}]];
- // how wet the straw is: spray, the curtain of the great wave, the rain (RAINX.soak); it dries in the wind above the clouds
- const WET=[[2690,0],[2768,.14],[2836,.34],[2851,.78],[2930,1],[3123,1],[3240,.62],[3400,.26],[3560,0]],wetAt=n=>n<2690||n>3560?0:line(WET,n);
+ // how wet the straw is: spray of the slalom and of the great wave, the rain (RAINX.soak); it dries in the wind above the clouds
+ const WET=[[2350,0],[2410,.10],[2466,.16],[2540,.08],[2640,0],[2690,0],[2768,.14],[2836,.32],[2872,.62],[2935,1],[3123,1],[3240,.62],[3400,.26],[3560,0]],wetAt=n=>n<2350||n>3560?0:line(WET,n);
  // where a paw or the whole cat presses: x, z of the straw at rest, w: how wide, v(n): how deep
  const SEAT=n=>n<74?0:n<206?.034*push(n-74,3)*(1-g5(92,110,n))+.022*g5(76,104,n)*(1-g5(203,208,n)):.022*g5(228,262,n)*(1-g5(1890,1906,n)),paw=(x,z,a,b,d=.020)=>({x,z,w:.040,v:n=>d*g5(a-2.5,a+1.5,n)*(1-g5(b,b+3,n))-.30*d*push(n-b-3,3)});
  const DENTS=[{x:0,z:.74,w:.085,v:SEAT},
@@ -66,7 +69,9 @@ const STRAWLIFE=(()=>{
 
  // ---- the way, as packed: rows for the pictures of the film it was read from, each with its number n
  let W_=null;const way=()=>{if(W_)return W_;const buf=ASSET['straw_way.bin'];if(!buf)return W_={n:null};const hl=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl)));let o=4+hl;o+=(4-o%4)%4;const N=h.N,C=h.ch.length,d=new Int16Array(buf,o,N*C),T=new Float32Array(N*C);
-  for(let c=0;c<C;c++){let a=0;for(let i=0;i<N;i++){a=(a+d[c*N+i])<<16>>16;T[i*C+c]=a*h.q[c];}}const n=new Float64Array(N);let k=0;for(const[a,m]of h.runs)for(let i=0;i<m;i++)n[k++]=a+i;return W_={n,T,C,N};};
+  for(let c=0;c<C;c++){let a=0;for(let i=0;i<N;i++){a=(a+d[c*N+i])<<16>>16;T[i*C+c]=a*h.q[c];}}const n=new Float64Array(N);let k=0;for(const[a,m]of h.runs)for(let i=0;i<m;i++)n[k++]=a+i;let B=null;if(h.b){const[bn,bc]=h.b,e=new Int16Array(buf,o+2*N*C,bn*bc);B=new Float32Array(bn*bc);for(let c=0;c<bc;c++){let a=0;for(let i=0;i<bn;i++){a=(a+e[c*bn+i])<<16>>16;B[i*bc+c]=a*h.b[3];}}}return W_={n,T,C,N,B,b:h.b};};
+ // the resting shape of the bundle (it.broom) for the picture being drawn: evened out over the whole way (pack.mjs), so that nothing but the springs moves the straw. How far it sways by itself (bq[2]) stays as the picture says
+ const calm=(b=BROOM0)=>{const w=way();if(!w.B)return b;const[bn,C,st]=w.b,x=clamp(film(NOW)/st,0,bn-1.001),i=Math.floor(x),t=x-i,v=c=>w.B[i*C+c]*(1-t)+w.B[(i+1)*C+c]*t;return{...b,br:[v(0),v(1),v(2),v(3)],bq:[min(.12,v(4))/* the straws lie side by side, or from behind they look like tangled hay */,v(5),b.bq[2],.6*v(7)],bs:[v(8),v(9),v(10),v(11)],soft:v(12),n:v(13)};};
  // the order of the film: at[m] the picture of the flight that is film picture m; its row in the way
  let O_=null;const order=()=>{if(O_)return O_;const M_=TEMPO.length(),at=new Float64Array(M_),row=new Int32Array(M_),w=way(),R=new Map();if(w.n)w.n.forEach((n,i)=>R.set(n,i));let last=0;for(let m=0;m<M_;m++){at[m]=TEMPO.at(m);const r=R.get(at[m]);
    if(r!==undefined)last=r;else if(w.n){let b=last,bd=1e9;for(let i=max(0,last-400);i<min(w.N,last+400);i++){const e=abs(w.n[i]-at[m]);if(e<bd){bd=e;b=i;}}if(bd>1e8)b=last;last=b;}row[m]=last;}
@@ -82,7 +87,7 @@ const STRAWLIFE=(()=>{
   const o={};for(let m=-40;m<N;m++){const n=m<0?at[0]:at[m],r=R(max(0,m)),[wx,wy,wz,ux,uy,uz,kx,ky,sx,sy,gas,air]=r,p=R(max(0,m-1)),v=clamp(air,0,1.6),v2=v*v,wet=wetAt(n);
    o.x=o.y=o.S=o.L=o.q=0;o.g=null;for(const e of EV)if(n>=e[0]&&n<=e[1])e[2](n,o,m);
    // turned with the broom the tips stay behind (inertia); in a bend they are carried outwards, away from the middle of the curve (kx, ky: how the way bends, degrees a second, seen from the broom); the stream of the air draws them into its own direction
-   const bend=x=>.088*Math.tanh(x/52),X=-2.3*.65*(wy-p[1])/.105+bend(-kx)+.20*sx*v2/(1+v2)+o.x,Y=2.3*.65*(wx-p[0])/.105+bend(-ky)+.20*sy*v2/(1+v2)+o.y-(uy-1)*.026,X_=X-ux*.026,
+   const bend=x=>.088*Math.tanh(x/52),X=-2.3*.65*(wy-p[1])/.105+bend(-kx)+.20*sx*v2/(1+v2)+o.x,Y=2.3*.65*(wx-p[0])/.105+bend(-ky)+.20*sy*v2/(1+v2)+o.y-uy*SAG,X_=X-ux*SAG,
     twist=clamp(-wz*3.2,-.35,.35),shiver=(.0045+.0085*v)*(1-.45*wet)+o.q;
    const open=1.05-.13*sstep(.25,1.35,v)-.24*Math.tanh(max(0,gas)*.9)+(n>5900&&n<6400?.10:.36)*Math.tanh(max(0,-gas)*.9)-.21*wet+o.S,slim=open<1.12?open:1.12+.24*Math.tanh((open-1.12)/.24)/* it stays a brush */,long=1+.06*Math.tanh(max(0,gas)*.8)-.05*Math.tanh(max(0,-gas)*.8)+o.L;
    let gp=null;if(o.g){gp=GP.fill(0);g.forEach((q,i)=>{for(const f of o.g){const e=f(q,n);gp[2*i]+=e[0];gp[2*i+1]+=e[1];}});}
@@ -94,7 +99,7 @@ const STRAWLIFE=(()=>{
      const dr=wet*(.004+.016*q.sag),jx=(fx-s[b])*.10+nx*.35-ux*dr,jy=(fy-s[b+1])*.10+ny*.35-uy*dr;s[b+6]+=(q.w2*(jx-s[b+2])-2*.24*Math.sqrt(q.w2)*s[b+6])*h;s[b+7]+=(q.w2*(jy-s[b+3])-2*.24*Math.sqrt(q.w2)*s[b+7])*h;
      s[b]+=s[b+4]*h;s[b+1]+=s[b+5]*h;s[b+2]+=s[b+6]*h;s[b+3]+=s[b+7]*h;}
     Sv+=(.17*(slim-S)-.27*Sv)*h;S+=Sv*h;Lv+=(.20*(long-L)-.34*Lv)*h;L+=Lv*h;}
-   if(m<0)continue;const d=m*G*4;for(let i=0;i<G;i++){const b=i*8,x=s[b],y=s[b+1],l=Math.hypot(x,y),k=l<1e-6?1:.17*Math.tanh(l/.17)/l;D[d+4*i]=clamp(x*k*1e5,-32e3,32e3);D[d+4*i+1]=clamp(y*k*1e5,-32e3,32e3);D[d+4*i+2]=clamp(s[b+2]*1e5,-32e3,32e3);D[d+4*i+3]=clamp(s[b+3]*1e5,-32e3,32e3);}
+   if(m<0)continue;const d=m*G*4;for(let i=0;i<G;i++){const b=i*8,x=s[b],y=s[b+1],l=Math.hypot(x,y),k=l<1e-6?1:.21*Math.tanh(l/.21)/l;D[d+4*i]=clamp(x*k*1e5,-32e3,32e3);D[d+4*i+1]=clamp(y*k*1e5,-32e3,32e3);D[d+4*i+2]=clamp(s[b+2]*1e5,-32e3,32e3);D[d+4*i+3]=clamp(s[b+3]*1e5,-32e3,32e3);}
    Q.set([clamp(S,.45,1.7),clamp(L,.8,1.25),wet,(.45+.35*v+12*o.q)*(1-.7*wet),v,0,0],m*GN);}
   return T_={N,D,Q};};
  const read=(m,g,q)=>{const{N,D,Q}=table(),x=clamp(m,0,N-1),i=min(Math.floor(x),N-2),t=x-i,a=i*G*4,b=a+G*4;if(g)for(let k=0;k<G*4;k++)g[k]=(D[a+k]*(1-t)+D[b+k]*t)*1e-5;if(q)for(let k=0;k<GN;k++)q[k]=Q[i*GN+k]*(1-t)+Q[(i+1)*GN+k]*t;};
@@ -115,7 +120,7 @@ const STRAWLIFE=(()=>{
    const me=s?[s.me[0]*c1(t)+s.me[2]*c2(t),s.me[1]*c1(t)+s.me[3]*c2(t)]:[0,0],u=s?shift(Z0+LZ*t,PI/2,n):[0,0];o.push({t,c:turn(me[0],y0+me[1],z),r,h,top:turn(u[0],y0+h+u[1]-(s?dentAt(0,z,n):0),z)});}
   for(let i=0;i<=K;i++){const a=o[max(0,i-1)].top,b=o[min(K,i+1)].top,d=V.norm(V.sub(b,a)),y=[0,1,0];o[i].n=V.norm(V.mad(y,d,-V.dot(y,d)));}return o;};
 
- return{A,G,EV,WET,DENTS,wetAt,way,order,film,table,state,on,shift,seat,surface,push,line,g5,hs,noise,Z0,LZ,get now(){return NOW;},set now(n){NOW=n;}};})();
+ return{A,G,EV,WET,DENTS,wetAt,way,calm,order,film,table,state,on,shift,seat,surface,push,line,g5,hs,noise,Z0,LZ,get now(){return NOW;},set now(n){NOW=n;}};})();
 
 // ---------- the same straw shaders (26_rider_gpu.js), bent by the guides ----------
 const G_LIVE_STRAW=`uniform vec4 uGa[40],uGb[40],uGl,uDt[4]; // guides now and a moment ago: how far the tip is moved (xy), the second way of bending (zw) | slim, long, wet, flutter | where something presses: x, z, how deep, how wide
