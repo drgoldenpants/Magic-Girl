@@ -35,7 +35,7 @@ let CATR=(()=>{
  const upto=(v,a,b)=>{const m=abs(v);return m<=a?v:Math.sign(v)*(a+(b-a)*Math.tanh((m-a)/(b-a)));};
  const sit=(cat,it,O,f,n=at(it,f))=>{const back=catBack(),c=CATL.acts(CATL.now(n),it,f,n),T=O[BONE.broom],b=it.broom||BROOM0,k=RCAT.k,m=it.m,q=back?brush(b,min(1.27,loose(b,SEATZ))):null,ax=(v,w)=>V.norm(M.dir(T,q?v:w)),
    o=M.pt(T,q?V.mad(q.p,q.y,RCAT.foot*k-.006):[0,RCAT.rod-.005+RCAT.foot*k,catZ(it.P)]),t=n/FPS,X=ax(q&&q.x,[1,0,0]),Y=ax(q&&q.y,[0,1,0]),Z=ax(q&&q.z,[0,0,1]);
-  const s=figure(o,X,Y,Z,V.norm([m[1],m[5],m[9]]),[0,0,-1],{...c,hy:upto(c.hy,1.1,1.7),hp:upto(c.hp,.50,.80),cr:clamp(c.cr,0,1.08),lx:c.lx+.12*(c.cy||0)},[0,1,2,3].map(i=>{const q=CATL.tailAt(n-3.5*i);return[upto(q[0],.30,.75),upto(q[1],.10,.30)];}),t);
+  const s=figure(o,X,Y,Z,V.norm([m[1],m[5],m[9]]),[0,0,-1],{...c,hy:upto(c.hy,1.1,1.7+(c.far||0)),hp:upto(c.hp,.50,.80),cr:clamp(c.cr,0,1.08),lx:c.lx+.12*(c.cy||0)},[0,1,2,3].map(i=>{const q=CATL.tailAt(n-3.5*i);return[upto(q[0],.30,.75),upto(q[1],.10,.30)];}),t);
   // a paw that reaches out: the leg of its own of 28_cat.js, from the shoulder
   const sh=g=>V.add(V.mad(o,Y,-.100*k),V.add(V.mul(X,g*.020*k),V.mul(Z,-.024*k))),re=back&&n<180?hump(136,153,155,174,n):0;
   if(c.paw&&c.paw.s>.001)s.paw=c.paw;else if(c.reach&&c.reach[1]>.001)s.paw={g:c.reach[0]>0?1:-1,s:c.reach[1],to:V.mad(sh(c.reach[0]>0?1:-1),V.norm(c.reach[2]),.155*k)};
