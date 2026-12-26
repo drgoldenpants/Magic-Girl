@@ -3,9 +3,9 @@
 // And the mirror image of the ships at half size, with the length of the way of the light beside it. All measures here in metres.
 const WASH_W=1.22;   // how much wider than the film
 const VS_WASH=`#version 300 es
-layout(location=0)in vec2 aQ;uniform mat4 uVPw;uniform vec4 uAt,uBox;uniform vec2 uR;out vec2 vL,vX;
-void main(){vL=mix(uBox.xy,uBox.zw,aQ);vec2 w=uAt.xy+(uAt.zw*vL.x+uR*vL.y)*.5;vX=w*2.;gl_Position=uVPw*vec4(w.x,0.,w.y,1.);}`;
-const FS_WASH=G_NOISE+`in vec2 vL,vX;uniform vec4 uAt,uS0,uS1,uTop;uniform vec2 uR;uniform vec3 uSunL;uniform float uT,uWay;layout(location=0)out vec4 a;layout(location=1)out vec4 b;
+layout(location=0)in vec2 aQ;uniform mat4 uVPw;uniform vec4 uAt,uBox;uniform vec2 uR;out vec2 vL0,vX;
+void main(){vL0=mix(uBox.xy,uBox.zw,aQ);vec2 w=uAt.xy+(uAt.zw*vL0.x+uR*vL0.y)*.5;vX=w*2.;gl_Position=uVPw*vec4(w.x,0.,w.y,1.);}`;
+const FS_WASH=G_NOISE+`in vec2 vL0,vX;vec2 vL;uniform vec4 uTurn,uAt,uS0,uS1,uTop;uniform vec2 uR;uniform vec3 uSunL;uniform float uT,uWay;layout(location=0)out vec4 a;layout(location=1)out vec4 b;
 // uS0: half length, half beam, speed that shapes the waves, height of the hull | uS1: height of the waves, foam at the bow, foam of the wake, share of the hull at the water line | uTop: what stands on the hull: from, to, height, half width
 // the water is never even: phase and height of these waves wander over the sea (kW: place that stays with the water), the more the farther behind, so no crest runs parallel to the next for long
 vec2 kW=vec2(0.);
@@ -18,7 +18,7 @@ float hull(float x,float y,float hl,float hb,float k){float u=x/hl,m=.9+.1*pow(k
 float box(vec3 o,vec3 d,vec3 lo,vec3 hi){vec3 p=(lo-o)/d,q=(hi-o)/d,n=min(p,q),f=max(p,q);return step(max(max(max(n.x,n.y),n.z),0.),min(min(f.x,f.y),f.z));}
 // the roll of water that the bow throws to both sides: its crest leaves the stem and runs away from the hull; the side towards the open water is the steep one
 vec4 bow(vec2 p,float hl,float hb,float sc){float back=hl+1.2*sc-p.x;if(back<=0.)return vec4(9.,0.,0.,0.);float w=p.x<hl&&p.x>-hl?hull(p.x,0.,hl,hb,uS1.w):0.,ln=(26.+hb*1.5)*sc,d=abs(p.y)-(w+(.5+.9*sqrt(back))*sc+.175*max(0.,back-4.*sc)),wd=(1.1+.045*back)*mix(.5,1.,smoothstep(4.,30.,hb));return vec4(d,wd,back/ln,exp(-pow(d/(wd*(d>0.?1.05:2.1)),2.))*exp(-back/(ln*1.5))*smoothstep(-.3,3.*sc,back)*uS1.y*2.3*sc);}
-void main(){float x=vL.x,z=vL.y,az=abs(z),hl=uS0.x,hb=uS0.y,v=uS0.z,hh=uS0.w,px=max(length(dFdx(vX)),length(dFdy(vX))),big=smoothstep(4.,30.,hb),sc=mix(.35,1.,big);vec2 wq=vec2(x+uWay,z);kW=wq;   // wq: stays with the water
+void main(){vL=vL0;if(uTurn.x>0.){float b_=max(0.,uTurn.w-vL.x);vL.y-=uTurn.x*b_*b_;}float x=vL.x,z=vL.y,az=abs(z),hl=uS0.x,hb=uS0.y,v=uS0.z,hh=uS0.w,px=max(length(dFdx(vX)),length(dFdy(vX))),big=smoothstep(4.,30.,hb),sc=mix(.35,1.,big);vec2 wq=vec2(x+uWay,z);kW=wq;   // wq: stays with the water
  float w=x<hl&&x>-hl?hull(x,0.,hl,hb,uS1.w):0.,out_=x>hl?length(vec2(x-hl,az)):x<-hl?length(vec2(-hl-x,max(0.,az-hb*.5))):az-w;
  vec2 g=kelvin(vec2(hl*.97-x,z),v,hb*.10+.3,uS1.x)-.55*kelvin(vec2(-hl*.93-x,z),v,hb*.13+.4,uS1.x);
  float n1=n2(wq*.085),n2_=n2(wq*.34+7.),n3_=n2(R2*wq*.9),foam=0.,pale=0.,calm=0.;
@@ -40,6 +40,7 @@ void main(){float x=vL.x,z=vL.y,az=abs(z),hl=uS0.x,hb=uS0.y,v=uS0.z,hh=uS0.w,px=
   foam+=uS1.z*on*(co*(.95*near*(.55+.75*st)+.62*mid*smoothstep(.40,.72,st))+.46*ed*mid*smoothstep(.36,.66,s2*.6+s3*.4)+far*(.20*co+.16*ed)*smoothstep(.48,.72,st));
   pale+=uS1.z*on*co*(1.0*near+(.35+.5*st)*mid+.22*far);calm+=on*exp(-pow(q*.86,4.))*(1.-.75*near)*far;
   float bo=near*exp(-q*q*1.6)*on*(1.-smoothstep(.8,3.5,px));if(bo>.01){vec3 e=n2d(wq*vec2(.5,.62)+vec2(0.,uT*.6)),h=n2d(R2*wq*1.5-uT*.8);g+=bo*(e.yz*.22+h.yz*.10);}}
+ if(uTurn.x>0.&&x<-hl){float k=1.-smoothstep(uTurn.y,uTurn.z,-hl-x+44.*(n2(wq*.015+5.)-.5));foam*=k;pale*=k;calm*=k;g*=k;}
  // the shadow: several rays towards the sun, a little apart
  float sh=0.;{vec3 d=uSunL+1e-4;float wb=(n2_-.5)*2.4;for(int i=0;i<5;i++){float f=float(i)-2.;vec3 o=vec3(x+f*.9,0.,z+f*1.1+wb);sh+=.2*max(box(o,d,vec3(-hl,0.,-hb*.94),vec3(hl*.82,hh,hb*.94)),box(o,d,vec3(uTop.x,hh,-uTop.w),vec3(uTop.y,uTop.z,uTop.w)));}}
  float ed=1.;a=vec4(uAt.zw*g.x+uR*g.y,clamp(foam,0.,1.3),clamp(pale,0.,1.));b=vec4(sh,clamp(calm,0.,1.),hgt,1.);}`;
@@ -54,6 +55,6 @@ SHIPS.onWater=function(f,o){this.init();const cam=o.cam,R=this.wr||={wash:new RT
  // the wash
  {const k=1/WASH_W,m=cam.vp,vp=m.map((x,i)=>i%4<2?x*k:x);R.wash.bind([0,0,0,0]);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
   for(const q of list){const{p,d,r}=q.P,S=q.K.S,w=this.WASH[q.row[0]],hl=S.L,hb=S.B*2,ln=min(2400,hl*6+500),wd=hb+60+.36*(ln+2*hl)*.8;
-   this.pwash.use({uVPw:vp,uAt:[p[0],p[2],d[0],d[2]],uR:[r[0],r[2]],uBox:[-hl-ln,-wd,hl+hb+14,wd],uS0:[hl,hb,w[0],S.H*2],uS1:[w[1],w[2],w[3],clamp(.8/(S.H+.8))],uTop:[S.S[0]*2,S.S[1]*2,S.S[2]*2,S.S[3]*2],uSunL:[SUN_D[0]*d[0]+SUN_D[2]*d[2],SUN_D[1],SUN_D[0]*r[0]+SUN_D[2]*r[2]],uT:f/30,uWay:(f-this.F0)*q.row[4]*2});this.q.draw();}
+   this.pwash.use({uVPw:vp,uAt:[p[0],p[2],d[0],d[2]],uR:[r[0],r[2]],uBox:[-hl-ln,-wd,hl+hb+14,wd],uS0:[hl,hb,w[0],S.H*2],uS1:[w[1],w[2],w[3],clamp(.8/(S.H+.8))],uTop:[S.S[0]*2,S.S[1]*2,S.S[2]*2,S.S[3]*2],uSunL:[SUN_D[0]*d[0]+SUN_D[2]*d[2],SUN_D[1],SUN_D[0]*r[0]+SUN_D[2]*r[2]],uT:f/30,uTurn:this.turn(q.row,hl,2),uWay:q.P.s*2});this.q.draw();}
   gl.disable(gl.BLEND);}
  return R;};

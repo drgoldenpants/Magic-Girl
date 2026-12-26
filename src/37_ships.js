@@ -168,7 +168,10 @@ const SHIPS={F0:7004,
   const c=document.createElement('canvas');c.width=1024;c.height=384;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,1024,384);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='bold 92px Georgia,serif';this.NAMES.forEach((s,i)=>g.fillText(s,512,64+i*128,990));
   this.names=tex2D(1024,384,gl.RGBA8,{mips:true});gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,c);Object.getPrototypeOf(gl).generateMipmap.call(gl,gl.TEXTURE_2D);   // peekScene (62) takes generateMipmap away while it looks, and the ships may be built just then
   this.p=new Prog('ship',FS_SHIP,VS_SHIP);this.pw=new Prog('shipwater',FS_SHIPW,VS_SHIPW);this.ps=new Prog('shipsmoke',FS_SHIPS,VS_SHIPS);this.q=new Mesh(new Float32Array([0,0,1,0,1,1,0,1]),[2],[0,1,2,0,2,3]);},
- place(row,f){const[,x,z,h,v]=row,d=[sin(rad(h)),0,-cos(rad(h))],r=[cos(rad(h)),0,sin(rad(h))],s=(f-this.F0)*v;return{p:[x+d[0]*s,0,z+d[2]*s],d,r,v};},
+ // the container ship comes in from the sea at thirteen knots and has slowed down before she reaches it: so there is water between it and the liner while one sees both from the cliff
+ place(row,f){const[k,x,z,h]=row,d=[sin(rad(h)),0,-cos(rad(h))],r=[cos(rad(h)),0,sin(rad(h))],u=f-this.F0,w=k==='box'?max(0,-60-u):0,s=u*row[4]-.07*(w<80?w*w/160:w-40),v=row[4]+.07*min(1,w/80);return{p:[x+d[0]*s,0,z+d[2]*s],d,r,v,s};},
+ // the liner has come in from the open sea in a long bend to the left: her wake lies in that bend, and sinks away long before the rock. [bend, from where to where behind it the foam goes, where it begins], units
+ TURN:{white:[.0032,40,130,.55]},turn(row,hl,k=1){const t=(JX||JOURNEY||LAY.now)&&this.TURN[row[0]];return t?[t[0]/k,t[1]*k,t[2]*k,-hl*t[3]]:[0,0,0,0];},
  // the ships of this picture: those of the one flight with their new shapes where there are any (38n_e_fleet.js)
  list(f){const nw=(JX||JOURNEY||BOATS.seen||f>=COASTP.a)&&typeof FLEET!=='undefined'&&!globalThis.FLEETOFF;return this.TABLE.map((row,i)=>{const P=this.place(row,f);return{row,P,K:nw&&FLEET.kit(row[0],i,P)||JOURNEY&&this.KF[row[0]]||this.K[row[0]]};}).filter((_,i)=>!((JX||JOURNEY)&&i>2&&i<6));},   // the one flight: beyond the tanker there is only the storm sea, no ship
  draw(f,U,fog,girl){const base={uOcc:0,...U,...fog,uSun:SUN_D,uNames:this.names,uGirl:girl};
@@ -179,7 +182,7 @@ const SHIPS={F0:7004,
   if(list.some(o=>o.K.fl))FLEET.draw(list,f,base,0);
   // on the water: reflection, shadow, wash, bow wave and wake
   gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const gone=(JX||JOURNEY)&&f>=COASTP.a?OSEA.take(f):0;   // the open sea draws the water round the ships itself (38n_b_wash.js)
-  if(gone<1)this.pw.use({...base,uJy1:JX||JOURNEY||LAY.now?1:0,uGone:gone});if(gone<1)for(const o of list){const{p,d,r,v}=o.P,S=o.K.S,col=a=>D(...a);this.pw.use({uAt:[p[0],p[2],d[0],d[2]],uR:[r[0],r[2]],uB:[S.L/2,S.B,S.H,S.S[2]],uS:[S.S[0],S.S[1],S.S[3],(f-this.F0)*v],uHullC:col(S.hull),uSupC:col(S.sup),uBoot:col(S.boot)});this.q.draw();}
+  if(gone<1)this.pw.use({...base,uJy1:JX||JOURNEY||LAY.now?1:0,uGone:gone});if(gone<1)for(const o of list){const{p,d,r,v}=o.P,S=o.K.S,col=a=>D(...a);this.pw.use({uAt:[p[0],p[2],d[0],d[2]],uR:[r[0],r[2]],uB:[S.L/2,S.B,S.H,S.S[2]],uTurn:this.turn(o.row,S.L/2),uS:[S.S[0],S.S[1],S.S[3],o.P.s],uHullC:col(S.hull),uSupC:col(S.sup),uBoot:col(S.boot)});this.q.draw();}
   if(gone<1)this.ps.use({...base,uCol:D(244,250,252),uA:.7*(1-gone),uRise:1.1});if(gone<1)for(const o of list){const{p,d,r,v}=o.P,S=o.K.S;if(v<.025||S.L<15)continue;const bx=S.L/2-S.B*.25,k=Math.min(2.2,.25+S.B*.14);for(const s of[1,-1]){this.ps.use({uAt:[p[0]+d[0]*bx+r[0]*s*k*.5,.5,p[2]+d[2]*bx+r[2]*s*k*.5,k],uBack:[-d[0]+r[0]*s*.45,-d[2]+r[2]*s*.45]});this.q.draw(gl.TRIANGLES);}}
   this.ps.use({...base,uCol:D(176,180,188),uA:.34,uRise:2.2});for(const[kind,x,y,r]of[...this.funnels,...(list.find(o=>o.K.fl)?FLEET.funnels:[])])for(const o of list)if(o.row[0]===kind&&!o.K.fl||o.K.fl===kind){const{p,d}=o.P;this.ps.use({uAt:[p[0]+d[0]*x,y,p[2]+d[2]*x,r],uBack:[-d[0],-d[2]]});this.q.draw(gl.TRIANGLES);}
   gl.disable(gl.BLEND);gl.depthMask(true);},
@@ -253,12 +256,12 @@ void main(){if(uMirr>0.&&vP.y<0.)discard;int m=int(vMat+.5);vec3 n=normalize(vN)
    t=mix(t,vec3(226.,180.,90.),broom*gloss*.75);t=mix(t,vec3(30.,52.,120.),dress*gloss*.85);t=mix(t,vec3(214.,34.,40.),bow*gloss*.9);}}
  t=clamp(t,0.,250.);vec3 col=D(t.r,t.g,t.b)+add;col=haze(col,vP,ds);oC=vec4(col,1.);oV=vec4(velOf(vP,uShift)*mix(.4,1.,smoothstep(15.,90.,ds)),ds,1.);}`;
 const VS_SHIPW=`#version 300 es
-layout(location=0)in vec2 aQ;uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uAt,uB,uS;uniform vec2 uR;out vec2 vL;out vec3 vP;
-void main(){float hl=uB.x,hw=uB.y;float L=min(640.,hl*5.+60.),x=mix(-hl-L,hl+hw*1.6,aQ.x),z=(aQ.y*2.-1.)*(hw*4.+26.+.45*L*(1.-aQ.x));vL=vec2(x,z);vec2 w=uAt.xy+uAt.zw*x+uR*z;vP=vec3(w.x,.04,w.y);gl_Position=uVP*vec4(mix(uEye,vP,.995),1.);}`;
-const FS_SHIPW=G_SHIPC+`in vec2 vL;in vec3 vP;uniform vec4 uAt,uB,uS;uniform vec2 uR;uniform vec3 uHullC,uSupC,uBoot;uniform float uJy1,uGone,uOcc;uniform sampler2D uFar;uniform vec4 uMF,uRF;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+layout(location=0)in vec2 aQ;uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uAt,uB,uS;uniform vec2 uR;out vec2 vL0;out vec3 vP;
+void main(){float hl=uB.x,hw=uB.y;float L=min(640.,hl*5.+60.),x=mix(-hl-L,hl+hw*1.6,aQ.x),z=(aQ.y*2.-1.)*(hw*4.+26.+.45*L*(1.-aQ.x));vL0=vec2(x,z);vec2 w=uAt.xy+uAt.zw*x+uR*z;vP=vec3(w.x,.04,w.y);gl_Position=uVP*vec4(mix(uEye,vP,.995),1.);}`;
+const FS_SHIPW=G_SHIPC+`in vec2 vL0;in vec3 vP;vec2 vL;uniform vec4 uAt,uB,uS,uTurn;uniform vec2 uR;uniform vec3 uHullC,uSupC,uBoot;uniform float uJy1,uGone,uOcc;uniform sampler2D uFar;uniform vec4 uMF,uRF;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 // ray against a box [lo,hi], in the ship's own frame: distance or -1
 float box(vec3 o,vec3 d,vec3 lo,vec3 hi){vec3 a=(lo-o)/d,b=(hi-o)/d,n=min(a,b),f=max(a,b);float t0=max(max(n.x,n.y),n.z),t1=min(min(f.x,f.y),f.z);return t1>max(t0,0.)?max(t0,0.):-1.;}
-void main(){float hl=uB.x,hw=uB.y,hh=uB.z,x=vL.x,az=abs(vL.y),ds=length(uEye-vP),px=max(fwidth(x),fwidth(vL.y));
+void main(){vL=vL0;if(uTurn.x>0.){float b_=max(0.,uTurn.w-vL.x);vL.y-=uTurn.x*b_*b_;}float hl=uB.x,hw=uB.y,hh=uB.z,x=vL.x,az=abs(vL.y),ds=length(uEye-vP),px=max(fwidth(x),fwidth(vL.y));
  float xb=clamp((x/hl-.35)/.65,0.,1.),xs=clamp((-.7-x/hl)/.3,0.,1.),w=hw*pow(1.-xb*xb,.9)*(1.-.5*xs*xs),out_=abs(x)<hl?az-w:length(vec2(abs(x)-hl,max(0.,az-(x>0.?0.:hw*.6))));
  vec2 wp=vP.xz;float calm=1.-smoothstep(.5,2.,px);
  float n1=n2(vec2((x+uS.w)*.42,vL.y*.6)+vec2(0.,uT*.25)),n3_=n2(vec2((x+uS.w)*1.6,vL.y*1.9)-uT*.3),nz=mix(.5,n1*.65+n3_*.35,calm);
@@ -281,8 +284,8 @@ void main(){float hl=uB.x,hw=uB.y,hh=uB.z,x=vL.x,az=abs(vL.y),ds=length(uEye-vP)
   float old=1.-uJy1*.88*(1.-smoothstep(20.,110.,ds))*smoothstep(30.,110.,back);   // the one flight: where she crosses an old wake it is thin, else it lies under the eye for four pictures as one pale area
   float cov=exp(-q*q*1.5)*exp(-t)*end*old*(1.-uJy1*.92*smoothstep(260.,520.,ds)),th=mix(.66,.20,min(1.,cov*1.15));foam=max(foam,on*smoothstep(th,th+.26,v+.10*(nz-.5))*sqrt(cov)*.95);
   foam=max(foam,on*exp(-pow((q-1.)*3.4,2.))*smoothstep(.50,.72,v)*exp(-t*1.4)*end*.5*old*(1.-uJy1*.92*smoothstep(260.,520.,ds)));pale=max(pale,on*exp(-q*q*1.1)*exp(-back/(hl*2.6+40.))*end*old*.62*(.7+.6*la));}
- // the one flight: low over the water in the wake of the liner, patches of foam shot through under the eye as white flashes of one or two pictures
- {float k=1.-uJy1*.93*smoothstep(7.,2.,uEye.y)*(1.-smoothstep(45.,190.,ds));foam*=k;pale*=k;lit*=k;dark*=k;}
+ // the wake sinks away behind the stern, sooner where rock is near
+ if(uTurn.x>0.&&x<-hl){float k=1.-smoothstep(uTurn.y,uTurn.z,-hl-x+22.*(n2(wq*.03+5.)-.5));if(uOcc>0.){vec2 uf=(vec2(wp.x,-wp.y)-uMF.xy)/uMF.zw;if(min(uf.x,uf.y)>0.&&max(uf.x,uf.y)<1.)k*=smoothstep(12.,40.,textureLod(uFar,uf,0.).x*(uRF.y-uRF.x)+uRF.x);}foam*=k;pale*=k;lit*=k;dark*=k;}
  // shadow towards the sun
  vec3 o=vec3(dot(wp-uAt.xy,uAt.zw),0.,dot(wp-uAt.xy,uR)),sd=vec3(dot(uSun.xz,uAt.zw),uSun.y,dot(uSun.xz,uR))+1e-4;
  // soft at the rim and stirred by the swell: several rays a little apart
