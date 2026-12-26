@@ -41,6 +41,8 @@ const STRAWLIFE=(()=>{
   [2756,2880,(n,o)=>{const k=BARREL.in(n);o.S-=.12*k;o.x+=k*.030*gust(n,17,7);o.y+=k*.024*gust(n,18,6);o.q+=.0045*k;hit(o,n,2839,PI/2-.3,.085,4);o.S-=.16*push(n-2839,6);}],
   // the storm: squalls from the side
   [2840,3130,(n,o)=>{const k=env(2850,2890,3085,3130,n),g=gust(n,21,8);o.x+=k*(.052*g+.016);o.y+=k*.034*gust(n,22,6);o.S+=k*.06*g;o.q+=.0042*k;}],
+  // above the clouds she flies about three times as fast (HSPD, 38r_high_speed.js): slim, the tips flutter finely, now and then a jolt
+  [3215,4262,(n,o)=>{const k=HSPD.off?0:HSPD.rush(n);o.S-=.11*k;o.L+=.03*k;o.q+=.0035*k;o.x+=k*.016*gust(n,23,6);o.y+=k*.018*gust(n,24,5);}],
   // she crosses the wind the airliner rides in, and the trail of its engines (38j_jet.js)
   [3840,3970,(n,o)=>{const f=n+1225,k=JET.in_(f);o.x-=k*(.045+.030*Math.sin(f*.33)+.016*gust(n,25,5));o.y+=k*(.022*Math.sin(f*.41+.5)+.026*gust(n,26,5));o.S+=k*.10*gust(n,27,8);o.q+=.006*k;}],
   // between the houses: at every corner another gust
@@ -61,8 +63,6 @@ const STRAWLIFE=(()=>{
  const DENTS=[{x:0,z:.74,w:.085,v:SEAT},
   // the cat climbs to the front (W, 28c_cat_climb.js)
   paw(-.040,.625,1902,1902.5),paw(-.118,.470,1909.5,1914.5,.012),paw(.042,.600,1904.5,1905.5),paw(-.062,.430,1913,1919,.008),paw(-.052,.775,1898.5,1906.5,.024),paw(-.112,.540,1915,1918.5,.018),paw(-.140,.420,1927,1930.5,.008),paw(.050,.790,1901,1911,.024),paw(-.055,.495,1919.5,1923,.016),paw(-.095,.360,1931.5,1935.5,.006)];
- // straws that come loose (drawn by STRAWLIFE.extras)
- const LOOSE=[];
 
  // ---- the way, as packed: rows for the pictures of the film it was read from, each with its number n
  let W_=null;const way=()=>{if(W_)return W_;const buf=ASSET['straw_way.bin'];if(!buf)return W_={n:null};const hl=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl)));let o=4+hl;o+=(4-o%4)%4;const N=h.N,C=h.ch.length,d=new Int16Array(buf,o,N*C),T=new Float32Array(N*C);
@@ -84,7 +84,7 @@ const STRAWLIFE=(()=>{
    // turned with the broom the tips stay behind (inertia); in a bend they are carried outwards, away from the middle of the curve (kx, ky: how the way bends, degrees a second, seen from the broom); the stream of the air draws them into its own direction
    const bend=x=>.088*Math.tanh(x/52),X=-2.3*.65*(wy-p[1])/.105+bend(-kx)+.20*sx*v2/(1+v2)+o.x,Y=2.3*.65*(wx-p[0])/.105+bend(-ky)+.20*sy*v2/(1+v2)+o.y-(uy-1)*.026-.030*wet*uy,X_=X-ux*(.026+.030*wet),
     twist=clamp(-wz*3.2,-.35,.35),shiver=(.0045+.0085*v)*(1-.45*wet)+o.q;
-   const slim=1.05-.13*sstep(.25,1.35,v)-.24*Math.tanh(max(0,gas)*.9)+.36*Math.tanh(max(0,-gas)*.9)-.13*wet+o.S,long=1+.06*Math.tanh(max(0,gas)*.8)-.05*Math.tanh(max(0,-gas)*.8)+o.L;
+   const slim=1.05-.13*sstep(.25,1.35,v)-.24*Math.tanh(max(0,gas)*.9)+.36*Math.tanh(max(0,-gas)*.9)-.21*wet+o.S,long=1+.06*Math.tanh(max(0,gas)*.8)-.05*Math.tanh(max(0,-gas)*.8)+o.L;
    let gp=null;if(o.g){gp=GP.fill(0);g.forEach((q,i)=>{for(const f of o.g){const e=f(q,n);gp[2*i]+=e[0];gp[2*i+1]+=e[1];}});}
    for(let u=0;u<H;u++){for(let i=0;i<G;i++){const b=i*8,l=g[i].l*8,k=g[i].n*8,f=g[i].o*8;c[2*i]=(s[l]+s[k])*.35+s[f]*.30-s[b];c[2*i+1]=(s[l+1]+s[k+1])*.35+s[f+1]*.30-s[b+1];}
     for(let i=0;i<G;i++){const q=g[i],b=i*8,t=m+u*h,w1=q.w1*(1+.35*v2-.30*wet),z=2*(q.z1+.10*v+.16*wet)*Math.sqrt(w1),nx=shiver*(.62*noise(t/6.1+i*3.3,20+i)+.50*noise(t/2.7,60+i)),ny=shiver*(.62*noise(t/6.7+i*5.1,100+i)+.50*noise(t/2.9,140+i));
@@ -115,7 +115,7 @@ const STRAWLIFE=(()=>{
    const me=s?[s.me[0]*c1(t)+s.me[2]*c2(t),s.me[1]*c1(t)+s.me[3]*c2(t)]:[0,0],u=s?shift(Z0+LZ*t,PI/2,n):[0,0];o.push({t,c:turn(me[0],y0+me[1],z),r,h,top:turn(u[0],y0+h+u[1]-(s?dentAt(0,z,n):0),z)});}
   for(let i=0;i<=K;i++){const a=o[max(0,i-1)].top,b=o[min(K,i+1)].top,d=V.norm(V.sub(b,a)),y=[0,1,0];o[i].n=V.norm(V.mad(y,d,-V.dot(y,d)));}return o;};
 
- return{A,G,EV,WET,DENTS,LOOSE,way,order,film,table,state,on,shift,seat,surface,push,line,g5,hs,noise,Z0,LZ,get now(){return NOW;},set now(n){NOW=n;}};})();
+ return{A,G,EV,WET,DENTS,wetAt,way,order,film,table,state,on,shift,seat,surface,push,line,g5,hs,noise,Z0,LZ,get now(){return NOW;},set now(n){NOW=n;}};})();
 
 // ---------- the same straw shaders (26_rider_gpu.js), bent by the guides ----------
 const G_LIVE_STRAW=`uniform vec4 uGa[40],uGb[40],uGl,uDt[4]; // guides now and a moment ago: how far the tip is moved (xy), the second way of bending (zw) | slim, long, wet, flutter | where something presses: x, z, how deep, how wide
@@ -127,7 +127,7 @@ vec3 live_(vec3 p,float t,float id){if(gI<0){float x=fract(mix(aS.x,aU.x,.6)/6.2
  vec4 a=mix(mix(uGa[gI+20],uGa[gJ+20],gF),mix(uGa[gI],uGa[gJ],gF),gO),b=mix(mix(uGb[gI+20],uGb[gJ+20],gF),mix(uGb[gI],uGb[gJ],gF),gO),g=mix(a,b,late)*own;
  p.xy*=mix(1.,uGl.x*(1.+.10*(hs(id,33.)-.5)),smoothstep(.10,.55,t));if(p.z>.46)p.z=.46+(p.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));
  // wet: the outer straws are drawn to the middle of their strand
- if(uGl.z>0.){float w=uGl.z*smoothstep(.25,.95,t)*.62*(1.-step(.1,aU.w)),m=(float(gI)+(gF>.5?1.5:.5))/20.*6.2831853,r=length(p.xy);p.xy=mix(p.xy,vec2(cos(m),sin(m))*r*mix(.80,1.02,hs(id,34.)),w*smoothstep(.2,.7,aU.y));}
+ if(uGl.z>0.){float w=uGl.z*smoothstep(.22,.90,t)*.86*(1.-step(.1,aU.w)),m=(float(gI)+(gF>.5?1.5:.5))/20.*6.2831853,r=length(p.xy);p.xy=mix(p.xy,vec2(cos(m),sin(m))*r*mix(.78,1.04,hs(id,34.)),w*smoothstep(.2,.7,aU.y));}
  vec2 d=g.xy*lc1(t)+g.zw*lc2(t);p.z-=.6*dot(d,d)/max(p.z-.42,.12);p.xy+=d;
  for(int i=0;i<4;i++){vec2 e=p.xz-uDt[i].xy;p.y-=uDt[i].z*exp(-dot(e,e)/(uDt[i].w*uDt[i].w))*smoothstep(-.01,.05,p.y);}
  return p;}
@@ -136,8 +136,8 @@ const G_STRAWL=(()=>{const at='\n float zr=p.z-.46;',s=G_STRAWV.replace('vec3 pa
 const VS_GSTRAW=VS_RSTRAW.replace(G_STRAWV,()=>G_STRAWL),VS_GSTRAWD=VS_RSTRAWD.replace(G_STRAWV,()=>G_STRAWL);
 const FS_GSTRAW=FS_RSTRAW.replace('uniform vec2 uJx;','uniform vec2 uJx;uniform vec4 uGl;')
  // wet straw: darker, a little redder, with a sharp wet shine
- .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.)alb*=mix(vec3(1.),vec3(.50,.43,.37),uGl.z);\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.20*uGl.z)*sp*');
-if(!FS_GSTRAW.includes('.20*uGl.z')||!FS_GSTRAW.includes('vec3(.50,.43,.37)'))console.log('straw: the light of the straw has changed, 27m does not fit');
+ .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.)alb*=mix(vec3(1.),vec3(.36,.30,.25),uGl.z);\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.045*uGl.z)*sp*');
+if(!FS_GSTRAW.includes('.045*uGl.z')||!FS_GSTRAW.includes('vec3(.36,.30,.25)'))console.log('straw: the light of the straw has changed, 27m does not fit');
 // the dark core between the straws goes with the middle of them
 const VS_GSKIN=VS_SKIN.replace('vec3 core(vec3 r){','uniform vec4 uGl,uGm;vec3 core(vec3 r){').replace('float z=r.z-.46;vec3 o=','r.xy*=mix(1.,uGl.x,smoothstep(.10,.55,t));if(r.z>.46)r.z=.46+(r.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));{float q=min(max(t,0.),1.);r.xy+=uGm.xy*q*q*(3.-q)*.5+uGm.zw*4.*q*q*(q-.75);}float z=r.z-.46;vec3 o=');
 if(!VS_GSKIN.includes('uGm.zw*4.'))console.log('straw: the skin shader has changed, 27m does not fit');
@@ -145,3 +145,32 @@ if(!VS_GSKIN.includes('uGm.zw*4.'))console.log('straw: the skin shader has chang
 STRAWLIFE.prog=(R,k)=>k==='skin'?R.skinG||=skinProg(VS_GSKIN):k==='straw'?R.p.strawG||=new Prog('gstraw',FS_GSTRAW,VS_GSTRAW):R.p.strawGD||=new Prog('gstrawd',FS_RDEP,VS_GSTRAWD);
 // what the shaders get for the picture being drawn, null outside the flight
 STRAWLIFE.uniforms=b=>{if(!STRAWLIFE.on())return null;const s=STRAWLIFE.state();return{...s.U,flutter:s.q[3],uHT:s.m/FPS};};
+
+// ---------- a few straws that come loose (at the blast, in the great wave, at the landing), and drops that fly off the wet tips ----------
+// one loose straw is two vec4 in the broom's space: middle and how far it is bent, half its length as a vector
+const VS_GLOOSE=(()=>{const i=VS_RSTRAW.indexOf('void main(){'),j=VS_RSTRAW.indexOf('void straw(out'),h=G_STRAWV.indexOf('vec3 path(float s,float id){'),k=VS_RSTRAW.indexOf(G_STRAWV);
+ return VS_RSTRAW.slice(0,k)+G_STRAWV.slice(0,h)+'uniform vec4 uLo[24];const vec4 LS_=vec4(.3,1.,1.,.5),LU_=vec4(.3,1.,.6,0.);vec3 path(float s,float id){int i=int(id)*2;vec4 a=uLo[i],b=uLo[i+1];float u=2.*s-1.;vec3 d=b.xyz;return a.xyz+d*u+normalize(cross(d,vec3(.31,.9,.27))+1e-5)*a.w*(1.-u*u);}\n'+VS_RSTRAW.slice(j,i)+VS_RSTRAW.slice(i).replace(/\baS\b/g,'LS_').replace(/\baU\b/g,'LU_');})();
+STRAWLIFE.extras=(()=>{const S=STRAWLIFE,hs=S.hs,TAU_=2*PI;let P=null,D=null,VA=null;
+ // on the way the straw is torn off where it sits and stays behind: [picture, side, how it is thrown]. It turns over slowly, is carried up and to its side and is gone behind the eye
+ const FLY=[[206,.6],[207,2.7],[207.5,4.4],[209,1.7],[211,5.5],[214,3.3],[2840,1.2],[2841,2.3],[2843,.3],[2845,5.0]],LIFE=46;
+ // at the landing they are swept off, fall on the path and lie there: [picture of what she does, side]
+ const FALL=[[9083,4.4],[9085,5.1],[9087,4.0],[9090,5.6],[9093,4.7],[9096,3.7]];
+ const straw=(o,p,d,l,b)=>{const v=V.mul(V.norm(d),l/2);o.push(...p,b,...v,0);};
+ const tip=(a,z=1.14)=>{const u=S.shift(z,a),q=S.state().q[0];return[.155*q*cos(a)+u[0],.155*q*sin(a)+u[1],z];};
+ const loose=(n,U)=>{const o=[];FLY.forEach(([t0,a],i)=>{const t=n-t0;if(t<0||t>LIFE)return;const p=tip(a),r=k=>hs(i*7+k,51)-.5,e=t*t/(1+t*.045);
+    // the eye flies three metres behind: they go past it on their own side
+    const w=[cos(a)*(.55+.4*r(1))+.2*r(2),sin(a)*(.40+.3*r(3))+.25],q=[p[0]+w[0]*.0052*e+.02*sin(t*.31+i)*t/12,p[1]+w[1]*.0040*e-.00035*t*t,p[2]+.0045*e+.010*t];
+    const f=.10*t*(1+.8*r(4)),d=[.75*sin(f)*cos(a)+.25*r(5)*t/10,.75*sin(f)*sin(a+.6),cos(f)];straw(o,q,d,.20+.12*hs(i,53),.012+.02*hs(i,54)*min(1,t/6));});
+  if(n>5940&&n<6400){const N=NIGHTFALL,act=N.act(n+3119),i_=M.invRigid(U.uM);FALL.forEach(([t0,a],i)=>{const t=act-t0;if(t<0)return;const r=k=>hs(i*5+k,57)-.5,m=N.her(t0),m1=N.her(t0-1),q=[.10*cos(a),.10*sin(a),.80],p0=M.pt(m,q),v=V.sub(p0,M.pt(m1,q));
+    // thrown up a hand high, the air stops it, it sails down and comes to rest on the path
+    const k=(1-Math.exp(-t*.075))/.075,x=[p0[0]+v[0]*.55*k+.010*r(1)*k,0,p0[2]+v[2]*.55*k+.010*r(2)*k],y0=N.ground(x[0],x[2])+.006,up=max(0,p0[1]-y0)+(.030+.012*r(3))*t-.0011*t*t,y=y0+max(0,up),air=min(1,up/.10),lie=up<=0?1:0,yaw=r(4)*5+air*.0+.06*min(t,46+10*r(5)),pit=lie?0:.7*sin(t*.16+i)*max(0,min(1,air));
+    straw(o,M.pt(i_,[x[0],y,x[2]]),M.dir(i_,[cos(yaw)*cos(pit),sin(pit),sin(yaw)*cos(pit)]),.24+.12*hs(i,58),.012+.02*hs(i,59)*(lie?.5:1));});}
+  return o;};
+ // drops: each has its guide and its rhythm. They gather at the tip, are torn off and fly back in short bright streaks
+ const ND=36,drops=(n,wet)=>{const p=[],v=[];if(wet<.3)return null;const rain=wet>.9?1:sstep(.3,.9,wet)*(n<3140?1:.45);for(let i=0;i<ND;i++){const T=17+9*hs(i,61),x=n/T+hs(i,62),c=Math.floor(x),t=(x-c)*T,a=TAU_*hs(i*3+c*17,63),L=9+5*hs(i,64);if(t>L||hs(i+c*31,65)>rain){p.push(0,0,-9,0);v.push(0,0,0,0);continue;}
+   const q=tip(a,1.05+.22*hs(i+c,66)),r=k=>hs(i*3+k+c*7,67)-.5,f=.012*t*t+.05*t,vz=.024*t+.05,dx=.016*cos(a)+.018*r(1),dy=.012*sin(a)+.016*r(2)-.0011*t;p.push(q[0]+dx*t,q[1]+dy*t,q[2]+f,.55*sstep(0,1.5,t)*sstep(L,L*.55,t));v.push(dx*.30,dy*.30,vz*.30*(.4+.6*hs(i*2+c,69)),.0006+.0011*hs(i+c,68)**2);}return{uP:p,uV:v};};
+ return(R,it,cam,U)=>{const n=S.now,L=loose(n,U);if(L.length){P||=new Prog('gloose',FS_GSTRAW,VS_GLOOSE);const k=L.length/8;while(L.length<96)L.push(0,0,-9,0);P.use({...U,uLo:L,uSeg:12,uWide:max(U.uWide,.55)});gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,26,k);}
+  const wet=S.wetAt(n),d=wet>.3?drops(n,wet):null;if(!d)return;D||=new Prog('gdrop','uniform vec3 uSky,uHor,uSunC;in vec2 q;in float vA;layout(location=0)out vec4 oC;void main(){float a=vA*exp(-q.x*q.x*3.)*(1.-q.y*q.y);oC=vec4((uSky*.6+uHor*.55+uSunC*.05)*a,a);}',`#version 300 es
+precision highp float;precision highp int;uniform mat4 uM,uVPo;uniform vec4 uP[${ND}],uV[${ND}];uniform vec3 uEyeR;uniform float uPxS;out vec2 q;out float vA;
+void main(){vec4 a=uP[gl_InstanceID],v=uV[gl_InstanceID];q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec3 e=uEyeR-a.xyz;float d=length(e),w=max(v.w,1.1*d*uPxS);vA=a.w*min(1.,v.w/w+.12);vec3 s=normalize(cross(v.xyz+vec3(0.,0.,1e-4),e));gl_Position=uVPo*(uM*vec4(a.xyz+s*q.x*w*1.6+v.xyz*q.y*.5+normalize(v.xyz+1e-5)*q.y*w,1.));}`);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);blendPre();gl.depthMask(false);D.use({uSky:U.uSky,uHor:U.uHor,uSunC:U.uSunC,uM:U.uM,uVPo:U.uVPo,uEyeR:U.uEyeR,uPxS:U.uPxS,...d});gl.bindVertexArray(VA||=gl.createVertexArray());gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,ND);gl.drawBuffers(POST.fg.at);gl.depthMask(true);gl.disable(gl.BLEND);};})();
