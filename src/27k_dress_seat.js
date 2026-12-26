@@ -1,0 +1,98 @@
+// ---------- the one flight: the back of the skirt lies on the straw ----------
+// The simulated skirt ends as a hard edge in front of the bristles. Here its back is laid down as cloth that is sat on: from her hips it goes down behind her on to the binding, runs back over the first part of
+// the straw, lies round its top and falls down on both sides in folds. A pure function of the picture (her pose, the broom, the wind of that moment): the same from every start, nothing is carried over, nothing jumps.
+// Works on the fine mesh, after the folds (27g) and after the skirt has been closed towards the eye (27h); the short film never comes here.
+const DRESSSEAT={
+ V0:.30,        // height on the skirt (0 belt, 1 hem) from which the cloth is laid
+ ALL:1.35,END:2.3, // way round (radians from the middle of the back): laid fully up to ALL, not at all from END
+ GAP:.0035,     // metres between the pressed straw and the cloth
+ on:true,
+ // ---- the bundle of straw. With the living straw (27m) it is STRAWLIFE.surface; else the resting shape of path() in 26_rider_gpu.js. A function of the way s along the unbent brush (.41 .. 1.27) ->
+ // {p: middle, x, y, z: right, up, along, R: half width, H: half height} in the broom's own space
+ rest(b){const[len,rad,yaw,pit]=b.br,q=b.bq,bs=b.bs||BROOM0.bs,lq=(len-.1)/.9,cy=cos(yaw),sy=sin(yaw),cp=cos(pit),sp=sin(pit),cap=max(.05,(.1235*rad*(1+.42*q[3])-.0440)*3.4),
+   along=t=>.41+.86*(t*lq+.1*(1-lq)*(1-exp(-10*t))),
+   at=(x,y,t)=>{const k=sstep(.08,.62,t)*t,Y=y-.010*k*k+q[1]*k,z=along(t)-.46;if(z<=0)return[x,Y,z+.46];const o0=x*cy+z*sy,o2=z*cy-x*sy,w=sstep(0,.12,z);return[mix(x,o0,w),mix(Y,Y*cp+o2*sp,w),mix(z,o2*cp-Y*sp,w)+.46];};
+  return s=>{const t=max(0,(s-.41)/.86),r=.945*min((.040+.135*Math.pow(t,.85)+.02*sin(PI*min(t,1)))*mix(1,rad*(1+q[3]*t),sstep(.12,.40,t)),.0445+cap*max(0,t-.118)),p=at(0,0,t),d=V.norm(V.sub(at(0,0,t+.03),at(0,0,max(0,t-.03)))),x=V.norm(V.sub(at(.03,0,t),at(-.03,0,t))),y=V.cross(d,x);return{p,x,y,z:d,R:r,H:r*mix(1,bs[0],sstep(.10,.45,t))};};},
+ alive(n,b){const K=24,o=STRAWLIFE.surface(n,b,K),V3=(a,c,f)=>[mix(a[0],c[0],f),mix(a[1],c[1],f),mix(a[2],c[2],f)];return s=>{const x=clamp((s-.41)/.86*K,0,K-1e-4),i=floor(x),f=x-i,a=o[i],c=o[i+1],p=V3(a.c,c.c,f),d=V.norm(V.sub(o[min(K,i+2)].c,o[max(0,i-1)].c)),x_=V.norm(V.cross([0,1,0],d)),y=V.cross(d,x_);
+  return{p,x:x_,y,z:d,R:mix(a.r,c.r,f),H:max(.03,V.dot(V.sub(V3(a.top,c.top,f),p),y))};};},
+ // the same as a table over z (metres behind her), every 8 mm: middle, half width, half height with binding and gap, axis
+ table(it,n){const f=typeof STRAWLIFE!=='undefined'?this.alive(STRAWLIFE.now-(this.was||0),it.broom||BROOM0):this.rest(it.broom||BROOM0),D=it.P.broomM,N=72,z0=.34,dz=.008,T=new Float32Array(N*7);let L=[];for(let i=0;i<=60;i++){const s=.41+i*.0145,q=f(s);let{p,x,y}=q;if(D){p=M.pt(D,p);x=M.dir(D,x);y=M.dir(D,y);}L.push([p[2],p[0],p[1],q.R,q.H??q.R,x[1],y[0]]);}
+  for(let i=0,k=0;i<N;i++){const z=z0+i*dz;while(k<L.length-2&&L[k+1][0]<z)k++;const a=L[k],b=L[k+1],t=clamp((z-a[0])/max(1e-5,b[0]-a[0]),0,1),bind=.0565*sstep(.40,.44,z)*(1-sstep(.525,.56,z));for(let c=1;c<7;c++)T[i*7+c]=mix(a[c],b[c],t);T[i*7+3]=max(T[i*7+3],bind);T[i*7+4]=max(T[i*7+4],bind);}
+  // evened out along the brush, so that the step at the binding does not print through as an edge
+  for(let r=0;r<3;r++)for(const c of[3,4]){let p=T[c];for(let i=1;i<N-1;i++){const v=T[i*7+c];T[i*7+c]=max(v,.25*p+.5*v+.25*T[i*7+7+c]);p=v;}}
+  return{T,N,z0,dz,read(z,o){const x=clamp((z-z0)/dz,0,N-1.001),i=floor(x),t=x-i,a=i*7,b=a+7;for(let c=1;c<7;c++)o[c]=T[a+c]+(T[b+c]-T[a+c])*t;return o;}};},
+ // ---- the points of the skirt that are laid: way round a, share u of the way from V0 to the hem, share of the change
+ at(D){if(D.st)return D.st;const F=DRESSFOLD.at(D),hem=D.T.find(t=>t.k==='hem').L,R=D.RF,NB=96,hv=new Float32Array(NB),hw=new Float32Array(NB),y0=DRESSFOLD.y0,y1=DRESSFOLD.y1;
+  for(const i of hem){const a=Math.atan2(R[3*i],R[3*i+2]),x=(a/TAU+.5)*NB;for(let k=-3;k<=3;k++){const j=floor(x)+k,w=exp(-.5*(j+.5-x)**2);hv[(j+NB)%NB]+=w*(y0-R[3*i+1])/(y0-y1);hw[(j+NB)%NB]+=w;}}for(let j=0;j<NB;j++)hv[j]/=hw[j];
+  const hemV=a=>{const x=(a/TAU+.5)*NB-.5,i=floor(x),t=x-i;return hv[(i+NB)%NB]*(1-t)+hv[(i+1+NB)%NB]*t;},l=[],a=[],u=[],w=[],v=[],ri=[],rb=[],rw=[],sum=new Float32Array(NB);
+  for(let k=0;k<F.l.length;k++){const A=F.a[k],q=(F.v[k]-this.V0)/(hemV(A)-this.V0);
+   if(abs(F.v[k]-this.V0)<.035){const x=(A/TAU+.5)*NB,g=exp(-.5*((F.v[k]-this.V0)/.014)**2);for(let j=-4;j<=4;j++){const b=floor(x)+j,c=g*exp(-.5*((b+.5-x)/1.6)**2);ri.push(3*F.l[k]);rb.push((b+NB)%NB);rw.push(c);sum[(b+NB)%NB]+=c;}}
+   if(q<=0||abs(A)>=this.END)continue;l.push(F.l[k]);a.push(A);v.push(F.v[k]);u.push(min(q,1));w.push((1-sstep(this.ALL,this.END,abs(A)))*sstep(0,.40,q));}
+  for(let k=0;k<rw.length;k++)rw[k]/=sum[rb[k]];
+  // neighbours among the laid points
+  const no=new Int32Array(D.nf).fill(-1),E=[],cn=new Float32Array(l.length),I=D.S.idx,seen=new Set();l.forEach((i,k)=>no[i]=k);for(let i=0;i<I.length;i+=3)for(let c=0;c<3;c++){const p=no[I[i+c]],q=no[I[i+(c+1)%3]];if(p<0||q<0)continue;const g=p<q?p*65536+q:q*65536+p;if(seen.has(g))continue;seen.add(g);E.push(p,q);cn[p]++;cn[q]++;}
+  return D.st={NB,E:new Uint32Array(E),cn,l:new Uint32Array(l),a:new Float32Array(a),u:new Float32Array(u),v:new Float32Array(v),w:new Float32Array(w),ri:new Uint32Array(ri),rb:new Uint8Array(rb),rw:new Float32Array(rw)};},
+ // folds that begin where she sits and run back to the hem, metres: round ridges of uneven width with the cloth lying on the straw between them. They wander a little in the wind
+ pleat(a,u,t){const b=a+u*(.030*sin(1.3*t+2*a)+.016*sin(2.3*t-3*u+a)),x=b*25+2.6*sin(b*2.3+.6)+1.7*sin(b*5.1+2)+.9*sin(b*11.+4),y=b*13.3+1.8*sin(b*3.1+1),c=.5+.5*sin(x),d=.5+.5*sin(y),big=.55+.45*sin(b*6.7+1.9),k=sstep(.02+.22*(.5+.5*sin(b*9.+3)),.70,u)*(.65+.35*u);
+  return k*(.0150*c*Math.sqrt(c)*big+.0110*d*d);},
+ // picture of the finished film (it has no gaps where pictures of the flight are left out): clock of the wind
+ clock(n){let p=n;const L=typeof LAP!=='undefined'?LAP:null;if(L&&L.X!=null){const j=L.j;if(j!=null&&j>0&&j<L.K)p=L.X+j;else if(n>L.X)p=n+L.K-1;}let m=p;for(const[a,b]of FILMSKIP)if(p>=b)m-=b-a;return m;},
+ // share of the seat: with the landing the dress worked out for it takes over
+ share:it=>it.land?1-NIGHTFALL.g5(9100,9124,it.land):1,
+ turn(n){try{const q=RIDEFEEL.at(n);return q?q.turn:0;}catch(e){return 0;}},
+ lay(D,X,it,O,n){const sh=this.share(it);if(sh<=0)return;const S=this.at(D),{NB,l,a,u,v,w}=S,B=this.table(it,n),o=new Float32Array(7),t=this.clock(n)/FPS,J=RIGDATA;
+  // the ring at her hips where the cloth leaves her
+  const A=new Float32Array(3*NB);for(let k=0;k<S.ri.length;k++){const i=S.ri[k],b=3*S.rb[k],c=S.rw[k];A[b]+=c*X[i];A[b+1]+=c*X[i+1];A[b+2]+=c*X[i+2];}
+  const mid=3*(NB/2),zb=.5*(A[mid-1]+A[mid+2]),back=zb+.070;   // behind her: here the cloth comes down on the straw
+  const zh=max(.690,back+.130),gust=.62+.24*sin(.83*t)+.14*sin(2.1*t+1),slide=-.030*Math.tanh(this.turn(n)/45),folds=DRESSFOLD.table();
+  const cap=[];for(const[g,s]of[[0,'L'],[1,'R']]){const h=M.pt(O[12+g],J['hip'+s]),k=M.pt(O[14+g],J['kn'+s]),an=M.pt(O[14+g],J['an'+s]),foot=(x,y,z)=>M.pt(O[16+g],V.add(J['an'+s],[g?x:-x,y,z])),he=foot(0,-.092,.004),to=foot(.010,-.064,-.155);/* the shoe as it is in rider_body.bm: the heel 12 cm below the ankle, the tip 17 cm in front of it */cap.push([h,V.sub(k,h),.092,.080],[k,V.sub(an,k),.078,.046],[an,V.sub(he,an),.042,.042],[he,V.sub(to,he),.044,.038]);}for(const c of cap)c.push(V.dot(c[1],c[1]));
+  const hip=V.mad(V.mul(V.add(cap[0][0],cap[4][0]),.5),[0,0,1],.005),rh=.128;
+  // how far out her legs reach on either side, z metres behind her (every 2 cm): there the cloth hangs outside them
+  const LG=[0,1].map(g=>{const T=new Float32Array(40);for(let i=0;i<40;i++){const z=.20+.02*i;let m=0;for(let c=g*4;c<g*4+4;c++){const[p,d,ra,rb]=cap[c];for(let e=0;e<=6;e++){const t=e/6,X_=(g?1:-1)*(p[0]+d[0]*t)+ra+(rb-ra)*t+.012,dz=(p[2]+d[2]*t-z)/(p[2]+d[2]*t<z?.095:.14);m=max(m,X_*(1-dz*dz));}}T[i]=m;}for(let r=0;r<2;r++){let q=T[0];for(let i=1;i<39;i++){const v=T[i];T[i]=.25*q+.5*v+.25*T[i+1];q=v;}}return T;}),
+   leg=(z,s)=>{const x=clamp((z-.20)/.02,0,38.99),i=floor(x),T=LG[s<0?0:1];return(T[i]+(T[i+1]-T[i])*(x-i))*sstep(.02,.16,abs(s));};
+  // cross-section of the laid cloth at z: round over the straw, then down, a little inwards. s: metres from the middle line, wide: half width where her hips still hold it apart
+  const cross=(z,s,wide,h)=>{B.read(z,o);const r=max(o[3]+DRESSSEAT.GAP,wide,leg(z,s))+h,H=o[4]+DRESSSEAT.GAP+h,q=abs(s),t1=1.72,m=.5*(max(o[3]+DRESSSEAT.GAP,.6*wide)+H),th=min(q/m,t1),down=max(0,q-m*t1),g=s<0?-1:1;return[o[1]+g*(r*sin(th)+down*cos(t1)*.9),o[2]+H*cos(th)-down*sin(t1),z];};
+  const N=l.length,Y=this.Y&&this.Y.length===3*N?this.Y:this.Y=new Float32Array(3*N);
+  for(let k=0;k<N;k++){const an=a[k],q=u[k],aa=abs(an),x=(an/TAU+.5)*NB-.5,i=floor(x),f=x-i,i0=3*((i+NB)%NB),i1=3*((i+1+NB)%NB),a0=A[i0]*(1-f)+A[i1]*f,a1=A[i0+1]*(1-f)+A[i1+1]*f,a2=A[i0+2]*(1-f)+A[i1+2]*f;
+   // the hem: over the straw in the middle, then down and forwards, not quite even
+   const sH=.335*Math.tanh(an*.90)+slide,ple=this.pleat(an,1,t),zH=zh-.085*Math.pow(aa,2.2)/(1-.02*aa)-.10*sstep(1.1,2,aa)+.012*sin(3*an+.8)+.007*sin(7.3*an+2)+.40*ple+.004*gust*sin(1.9*t+2.2*an);
+   const zK=back-.055*aa*aa,sK=.215*Math.tanh(an*.95)+.6*slide;
+   const wd=sstep(.95,1.9,aa),pH=cross(zH,sH,.02+.16*wd,0),pK=cross(zK,sK,.125+.035*min(aa,1)+.03*wd,0),b0=(1-q)*(1-q),b1=2*q*(1-q),b2=q*q;
+   Y[3*k]=b0*a0+b1*pK[0]+b2*pH[0];Y[3*k+1]=b0*a1+b1*pK[1]+b2*pH[1];Y[3*k+2]=b0*a2+b1*pK[2]+b2*pH[2];}
+  for(let k=0;k<N;k++){const j=3*l[k],m=w[k]*sh;for(let c=0;c<3;c++)X[j+c]+=(Y[3*k+c]-X[j+c])*m;}
+  // ---- folds and wind
+  const Nn=D.sh.N;D.normals(X,D.S.idx,Nn,D.nf);
+  for(let k=0;k<N;k++){const j=3*l[k],m=w[k]*sh,q=u[k],x=X[j],y=X[j+1],z=X[j+2];B.read(z,o);const dx=(x-o[1])/(o[3]+this.GAP),dy=(y-o[2])/(o[4]+this.GAP),lies=(1-sstep(1.02,1.5,Math.hypot(dx,dy)))*sstep(-.35,.25,dy),
+     h=DRESSFOLD.height(a[k],v[k],t,folds)*mix(.55,.06,lies)+this.pleat(a[k],q,t)*mix(1.25,.62,lies),
+     wind=gust*q*q*((1-lies)*.013*(.5+sin(5.1*t-6.5*q+3*a[k])*.5+.35*sin(8.3*t-9*q-4*a[k]))+lies*sstep(.70,1,q)*.007*Math.pow(.5+.5*sin(3.7*t+4*a[k]+1.2*sin(1.1*t)),2)),e=m*(h+wind);
+   X[j]=x+Nn[j]*e;X[j+1]=y+Nn[j+1]*e;X[j+2]=z+Nn[j+2]*e;}
+  // ---- her hips and legs hold the cloth out: the push spreads softly through it, so that it lies over them like cloth and does not show their shape
+  const G=this.G&&this.G.length===3*N?this.G:this.G=new Float32Array(3*N),G2=this.G2&&this.G2.length===3*N?this.G2:this.G2=new Float32Array(3*N),E=S.E,cn=S.cn;
+  for(const soft of[14,6,3,0]){G.fill(0);
+   for(let k=0;k<N;k++){const j=3*l[k],m=min(1,4*w[k])*sh,x0=X[j],y0=X[j+1],z0=X[j+2];let x=x0,y=y0,z=z0;
+    {const vx=x-hip[0],vy=y-hip[1],vz=z-hip[2],d2=vx*vx+vy*vy+vz*vz;if(d2<rh*rh){const d=Math.sqrt(d2)+1e-6,g=(rh-d)/d*m;x+=vx*g;y+=vy*g;z+=vz*g;}}
+    for(let i=0;i<8;i++){const[p,d,ra,rb,dd]=cap[i],vx=x-p[0],vy=y-p[1],vz=z-p[2],c=clamp((vx*d[0]+vy*d[1]+vz*d[2])/dd,0,1),qx=vx-c*d[0],qy=vy-c*d[1],qz=vz-c*d[2],e2=qx*qx+qy*qy+qz*qz,rr=ra+(rb-ra)*c;if(e2<rr*rr){const e_=Math.sqrt(e2),bx=qx+(i<4?-1:1)*.9*(rr-e_)*(i&3?1:0),f=rr/(Math.hypot(bx,qy,qz)+1e-6);x+=(bx*f-qx)*m;y+=(qy*f-qy)*m;z+=(qz*f-qz)*m;}}
+    G[3*k]=x-x0;G[3*k+1]=y-y0;G[3*k+2]=z-z0;}
+   for(let r=0;r<soft;r++){G2.fill(0);for(let e=0;e<E.length;e+=2){const p=3*E[e],q=3*E[e+1];for(let c=0;c<3;c++){G2[p+c]+=G[q+c];G2[q+c]+=G[p+c];}}for(let k=0,j=0;k<N;k++,j+=3){const f=.6/(cn[k]||1);for(let c=0;c<3;c++)G[j+c]=.4*G[j+c]+f*G2[j+c];}}
+   for(let k=0;k<N;k++){const j=3*l[k];X[j]+=G[3*k];X[j+1]+=G[3*k+1];X[j+2]+=G[3*k+2];}}
+  // ---- the straw
+  for(let k=0;k<N;k++){const j=3*l[k],z=X[j+2];if(z<=.40)continue;B.read(z,o);const r=o[3]+this.GAP,H=o[4]+this.GAP,ex=(X[j]-o[1])/r,ey=(X[j+1]-o[2])/H,d=Math.hypot(ex,ey)+1e-6;if(d<1){const g=mix(1,1/d,w[k]*sh*sstep(.40,.44,z));X[j]=o[1]+ex*g*r;X[j+1]=o[2]+ey*g*H;}}},
+ // where the hem lies on the straw, 32 steps round the bundle: how far back (metres behind her), 0: no cloth there. For the shade on the straw (uSeatH)
+ line(D,X,it,n){const o=this.H||=new Float32Array(32),w=this.Hw||=new Float32Array(32);o.fill(0);w.fill(0);this.live=0;const sh=this.share(it);if(sh<=0||!this.on)return;const B=this.table(it,n),q=new Float32Array(7);for(const i of D.T.find(t=>t.k==='hem').L){const j=3*i,z=X[j+2];if(z<.45)continue;B.read(z,q);const x=(X[j]-q[1])/(q[3]+this.GAP),y=(X[j+1]-q[2])/(q[4]+this.GAP),d=Math.hypot(x,y);if(d>1.6)continue;const f=(Math.atan2(y,x)/TAU+.5)*32,g=1-sstep(1.25,1.6,d);for(let k=-2;k<=2;k++){const b=floor(f)+k,c=g*exp(-1.2*(b+.5-f)**2);o[(b+32)&31]+=c*z;w[(b+32)&31]+=c;}}
+  for(let k=0;k<32;k++)o[k]=w[k]>.05?o[k]/w[k]:0;B.read(.66,q);this.live=sh;this.C=[q[1],q[2]];},
+ run(D,P,Q,it){this.live=0;if(!this.on||!it||it.kind!=='rider2')return;const n=typeof JNOW==='number'?JNOW:0;this.lay(D,P,it,RID.O,n);this.line(D,P,it,n);this.was=.5;this.lay(D,Q,it.P0&&it.P0!==it.P?{...it,P:it.P0}:it,it.P0?RIG.pose(it.P0):RID.O,n-.5);this.was=0;}};
+{const own=HEMSAFE.run;HEMSAFE.run=function(D,P,Q,it){own.call(this,D,P,Q,it);DRESSSEAT.run(D,P,Q,it);};}
+// ---- the straw under and behind the hem: in the shade of the cloth, and a few single straws beside the hem that spring up over its edge. A program of its own for the flight; the short film keeps the old one
+const seatVS=s=>s.replace('void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);',`uniform float uSeatH[32];uniform vec4 uSeatC;out vec2 vHem;
+float hemAt(vec3 p){float f=(atan(p.y-uSeatC.y,p.x-uSeatC.x)/6.28318+.5)*32.-.5;int i=int(floor(f));float a=uSeatH[(i+32)&31],b=uSeatH[(i+33)&31];return min(a,b)<.1?max(a,b):mix(a,b,f-floor(f));}
+void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);vHem=vec2(9.,0.);if(uSeatC.w>0.&&aU.w<.5){float h=hemAt(p);if(h>.1){vec2 od=normalize(p.xy-uSeatC.xy+1e-5);float d=p.z-h,k=hs(id,51.);
+ p.xy=mix(uSeatC.xy,p.xy,mix(1.,.90,uSeatC.w*(1.-smoothstep(-.015,.075,d))*step(.44,p.z)));   // pressed together under the cloth
+ if(k<.006&&aS.y>.85&&od.y>-.2){float g=(.25+.75*hs(id,52.))*uSeatC.w,e=max(0.,d+.012);p.xy+=od*g*.42*e*exp(-e*4.5);t=normalize(t+vec3(od*g*.32*step(0.,d),0.));}
+ vHem=vec2(d,uSeatC.w*smoothstep(.55,.95,aS.y+.35*step(d,0.)));}}`),
+ seatFS=s=>s.replace('in float vG;','in float vG;in vec2 vHem;').replace(' oC=vec4(clamp(c,0.,uMaxC),1.);',' {float d=vHem.x;c*=mix(vec3(1.),vec3(.16,.13,.13)+vec3(.84,.87,.87)*(d<0.?0.:.55*(1.-exp(-d*85.))+.45*smoothstep(.0,.095,d)),clamp(vHem.y,0.,1.));}\n oC=vec4(clamp(c,0.,uMaxC),1.);');
+// the straw program of the flight, made when it is first asked for: out of the living straw's shaders (27m) if they are there, else out of the old ones
+const seatProg=(vs,fs)=>{const v=seatVS(vs),f=seatFS(fs);if(!v.includes('vHem=vec2(d')||!f.includes('in vec2 vHem')||!f.includes('float d=vHem.x')){console.log('seat: the straw shader has changed, no shade under the hem');return new Prog('gstraw',fs,vs);}
+ const p=new Prog('gstraw',f,v),use=p.use;p.use=function(U){const S=DRESSSEAT;return use.call(this,{...U,uSeatH:S.H||new Float32Array(32),uSeatC:S.live>0?[...S.C,0,S.live]:[0,0,0,0]});};return p;};
+{const own=initRider;initRider=function(){const first=!RID,R=own();if(!first)return R;
+  if(typeof STRAWLIFE!=='undefined'){const mk=STRAWLIFE.prog;STRAWLIFE.prog=(R,k)=>{if(k==='straw'&&!R.p.strawG)R.p.strawG=seatProg(VS_GSTRAW,FS_GSTRAW);return mk(R,k);};}
+  else{const s0=R.p.straw;let s1=null;Object.defineProperty(R.p,'straw',{get:()=>girlFlies()?s1||=seatProg(VS_RSTRAW,FS_RSTRAW):s0,configurable:true});}return R;};}
