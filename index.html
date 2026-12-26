@@ -4196,7 +4196,7 @@ const RIDEFEEL=(()=>{
  const SEEN=[24,44],fwd=(P,m,v,h)=>{const O=RIG.pose({...P,hyaw:h,handL:null,handR:null}),d=V.norm(M.dir(m,M.dir(O[3],[0,0,-1])));return V.dot(d,v);};
  const away=(P,m,cam)=>{if(!cam)return P;const O=RIG.pose({...P,handL:null,handR:null}),v=V.norm(V.sub(M.pt(m,M.pt(O[3],[0,.78,0])),cam.pos)),h=P.hyaw||0,f0=fwd(P,m,v,0),f1=fwd(P,m,v,PI/2),f2=fwd(P,m,v,-PI/2),A=(f1+f2)/2,B=f0-A,C=(f1-f2)/2,R=Math.hypot(B,C),h0=Math.atan2(C,B),x=Math.atan2(sin(h-h0),cos(h-h0)),now=Math.acos(clamp(A+R*cos(x),-1,1))*180/PI;
   if(now<=SEEN[0]||R<.05)return P;const s=SEEN[1]-SEEN[0],to=SEEN[0]+s*(1-exp(-(now-SEEN[0])/s)),y=Math.acos(clamp((cos(rad(to))-A)/R,-1,1))*Math.sign(x||1),d=y-x;return{...P,hyaw:h+1.7*Math.tanh(d/1.7)};};
- return{at,join:(n,q)=>q,/* where pictures are left out (69c_short_coast.js) */bend,away,hold:(k,f)=>spline(HOLD[k],f),seen(it){const O=RIG.pose(it.P),v=V.norm(V.sub(M.pt(it.m,M.pt(O[3],[0,.78,0])),it.cam.pos));return Math.acos(clamp(V.dot(V.norm(M.dir(it.m,M.dir(O[3],[0,0,-1]))),v),-1,1))*180/PI;},set(n){N=n;},apply(it,n=N){if(it.feel||it.takeoff)return;it.feel=1;const q=RIDEFEEL.join(n,at(n));if(!q)return;const E=it.cam;it.P0=it.P0||it.P;const w=s=>it.P['hand'+s]?it.P['hand'+s].w??1:0,free=1-max(w('L'),w('R')),P0=it.P0;it.m=tilt(it.m,q,free);it.pm=tilt(it.pm||it.m,q,free);if(it.mr)it.mr=tilt(it.mr,q,free);it.P=away(bend(it.P,q,free),it.m,E);it.P0=away(bend(P0,q,free),it.pm,it.pcam||E);}};})();
+ return{at,join:(n,q)=>q,/* where pictures are left out (69c_short_coast.js) */bend,away,hold:(k,f)=>spline(HOLD[k],f),seen(it){const O=RIG.pose(it.P),v=V.norm(V.sub(M.pt(it.m,M.pt(O[3],[0,.78,0])),it.cam.pos));return Math.acos(clamp(V.dot(V.norm(M.dir(it.m,M.dir(O[3],[0,0,-1]))),v),-1,1))*180/PI;},set(n){N=n;},apply(it,n=N){if(it.feel||it.takeoff)return;it.feel=1;const q=RIDEFEEL.join(n,at(n));if(!q)return;const E=it.cam;it.P0=it.P0||it.P;const w=s=>it.P['hand'+s]?it.P['hand'+s].w??1:0,free=q.free??1-max(w('L'),w('R')),/* q.free: 39is_calm_glide.js; else she would tip over to the side in one picture when a hand is back on the stick */P0=it.P0;it.m=tilt(it.m,q,free);it.pm=tilt(it.pm||it.m,q,free);if(it.mr)it.mr=tilt(it.mr,q,free);it.P=away(bend(it.P,q,free),it.m,E);it.P0=away(bend(P0,q,free),it.pm,it.pcam||E);}};})();
 
 // ---------- the one flight: folds in the cloth of her skirt itself. The simulation gives the great sweep of the skirt, but its cloth hangs almost smooth; here it falls in folds as gathered cloth does: ----------
 // they begin below the belt at different heights, widen towards the hem, are round on the ridge and narrow in the valley, no two alike; the wind lets them wander a little and runs down them in slow waves.
@@ -22663,13 +22663,30 @@ vec3 curtain(vec3 n,vec3 V,vec3 al,vec3 li,float gw){float seed=vS.x*977.,fh=vS.
    vec3 pane=behind*(1.-F)*mix(vec3(1.),tone,.6)+refl*tone*F;
    c=mix(pane,refl*tone*F*.85+D(24.,30.,46.)*.35+vec3(1.,.8,.56)*lum*.012,sp);
    vec3 metalc=D(150.,160.,178.)*(li*.95+.02)+envAt(rb,3.5)*.12*step(.5,uEnvOn);c=mix(c,metalc,clamp(max(tran,tr2*.7)+mul*(1.-tran),0.,1.)*.92);c=mix(c,metalc*1.3,fin);if(v<0.){vec3 top,low;vec4 m=cmap(vP.xz);float hg=vP.y-m.x;lights(n,m.w,hg,top,low);c=podium(u,v,hg,top,low,seed,px,py);}return c;}
+// the same wall while she flies along it (39is_calm_glide.js): glass in a frame that stays to be seen. Every floor has its dark sill panel between two bright rails, slender posts every 3.2 m, a broad pier every fourth; behind the panes lie the offices with their
+// ceilings and lamps, and the evening opposite is only a faint picture over them, shifted a little from floor to floor. What stands upright is drawn as its mean over the way of one picture: posts slide by as soft shades and nothing flashes; the long lines of the floors stand still
+uniform float uPane;
+vec3 paneWall(vec3 n,vec3 V,vec3 al,vec3 li,float dist){float seed=vS.x*977.+3.,fh=vS.y,g0=vG,v=vU.y,u=vU.x,px=fwidth(u),py=fwidth(v),j=1.+floor((v-g0)/fh),fy=v-g0-(j-1.)*fh;vec3 T=vec3(n.z,0.,-n.x),s=uEye-uPEye,d=vec3(dot(V,T),V.y,max(-dot(V,n),.07));
+  float way=abs(dot(s,T)+dot(s,n)*d.x/d.z),pw=px+min(way,3.)*1.3,lum;vec3 e=normalize(vec3(d.xy,max(d.z,.30)));float deep=max(pw,fwidth(e.x/e.z)*5.);
+  vec3 room=office(u,fy,j,fh,3.2,e,seed,.62,deep,py,lum);float near=smoothstep(2.,16.,dist);
+  // from pier to pier one office: most are lit, warm or pale, the others have the light of the corridor. Within reach they all draw together to one low light, or it would change with every pier that slides past
+  float bi=u/12.8,b0=floor(bi+.5),a0=clamp((bi-b0)*12.8/max(pw,.05)+.5,0.,1.);
+  #define ROOMLIT(q) (hh(q,j,seed+61.)<.58?.50+.55*hh(q,j,seed+62.):.13+.08*hh(q,j,seed+63.))
+  float Lb=mix(ROOMLIT(b0-1.),ROOMLIT(b0),a0);Lb=mix(.36,Lb,mix(.30,1.,near));vec3 warm=mix(vec3(1.,.74,.45),vec3(1.,.90,.72),hh(floor(j*.5),5.,seed));warm=mix(vec3(.96,.90,.88),warm,mix(.35,1.,near));
+  room*=Lb/max(lum,.022)*.85;room=mix(vec3(dot(room,vec3(.333))),room,.35)*warm;float Y=dot(room,vec3(.3,.55,.15)),top_=mix(.062,.34,near);room*=top_*(1.-exp(-Y/top_))/max(Y,1e-3);room+=D(18.,26.,46.)*.35;
+  vec2 q=vec2((hh(j,1.,seed)-.5)*.016,(hh(j,2.,seed)-.5)*.010);vec3 sky=envAt(reflect(V,n),2.),refl=mix(sky,max(texture(uGl,clamp(gl_FragCoord.xy/uRes+q,.001,.999)).rgb,0.)*vec3(.80,.90,1.04),uGlOn);refl*=min(1.,.42/max(dot(refl,vec3(.3,.55,.15)),1e-3));
+  float F=mix(.20,.30,pow(1.-min(d.z,1.),3.));vec3 c=room*(1.-F)*vec3(.92,.98,1.04)+refl*F;
+  // sill panel, rails, posts, piers; metal takes a little of the evening and of the light of the rooms beside it
+  float sp=lines(v-g0,fh,.80,py),ra=lines(v-g0+.06,fh,.13,py)+lines(v-g0-.76,fh,.11,py),mu=lines(u+.06,3.2,.12,pw),pi_=lines(u+.30,12.8,.60,pw);vec3 E=li*.85+envAt(n,4.)*.22+vec3(.020,.022,.030),me=D(150.,160.,178.)*E,da=D(58.,66.,84.)*E;
+  c=mix(c,da+refl*.10,sp);c=mix(c,me,clamp(mu*.9,0.,1.));c=mix(c,me*1.12+vec3(.012,.010,.007),clamp(ra,0.,1.));return mix(c,me*.80,clamp(pi_,0.,1.)*.92);}
 void main(){if(vP.y<uClip)discard;vec3 n=normalize(vN),V=vP-uEye;float dist=length(V);V/=dist;if(dot(n,V)>0.)n=-n;
  vec4 m=cmap(vP.xz);float hg=vP.y-m.x,mat=floor(vC.a+.5),party=step(19.5,mat),grand=step(39.5,mat);mat-=20.*(party+grand);party-=grand;vec3 al=mat==6.||mat==8.||mat==10.?D(vC.r,vC.g,vC.b):paint(vC.rgb),li=hlight(n,m.w,hg),c=al*li;
  if(mat==0.||mat==4.){float gw=mat==0.?decode(vS.w).gw:0.,gn=gw>.5?(n.x>.9?1.-smoothstep(55.,125.,dist):0.)*(1.-clamp(log2(max(fwidth(vU.x)/vS.z,fwidth(vU.y)/vS.y)*3.4),0.,1.)):1.;
   if(mat==4.||gn<1.)c=curtain(n,V,al,li,gw);
   if(mat==0.&&gn>0.)c=mix(c,front(n,V,dist,hg,m,al,gw),gn);
+  if(uPane>.001&&gw>.5&&n.x>.9&&vU.y>vG)c=mix(c,paneWall(n,V,al,li,dist),uPane);
   // the lit end of the glass house grows darker the nearer she comes to its corner: when it slips past, the dark mirror behind the corner takes its place without a jump
-  if(uJ>.5&&gw>.5&&n.z>.9)c*=mix(vec3(.24,.29,.40),vec3(1.),smoothstep(1.,34.,uEye.z-vP.z));}
+  if(uJ>.5&&gw>.5&&n.z>.9)c*=mix(vec3(.24,.29,.40),vec3(1.),max(smoothstep(1.,34.,uEye.z-vP.z),.55*uPane));}
  else if(mat==2.){c+=al*D(180.,184.,204.)*.28*max(n.y,0.);float s=fwidth(vU.x*3.3)+fwidth(vU.y*2.6);float t=(.75+.25*abs(sin(vU.x*10.4)))*(.82+.18*fract(vU.y*2.6));c*=mix(t,.79,smoothstep(.3,.9,s))*(.8+.4*n2(vU*.7));}
  else if(mat==3.){c+=al*D(180.,184.,204.)*.28*max(n.y,0.);float s=fwidth(vU.y*3.);c*=mix(.86+.14*step(.2,fract(vU.y*3.)),.95,smoothstep(.3,.9,s))*(.85+.3*n2(vU*.9));c+=mirrored(reflect(V,n))*.06;}
  else if(mat==6.){if(al.g>.12)al.r=min(al.r,al.g*1.75);float sz=vS.y>0.&&vS.x<1.5&&vS.x>.01&&vS.z==3.?vS.x:9.,k=clamp(sz/(length(fwidth(vP))*2.),0.,1.);c=mix(al*.3,al*2.3,k*k);}
@@ -22723,7 +22740,7 @@ void main(){if(vP.y<uClip)discard;vec3 n=normalize(vN),V=vP-uEye;float dist=leng
  if(uPass>.5&&mat==6.)c=min(c,vec3(.26,.19,.12));   // in the water a string of small lamps runs together into one bar: faint, or it lies there burnt white and the waves make a zigzag of it
  o=vec4(clamp(cair(c,vP),0.,64.),1.);vel=velo(vA,vB);
  // in the glass wall it is the mirrored things that move, not the pane: moon and fireworks stand nearly still, near houses smear as they pass. The upright joints are drawn as their mean already (swept)
- if(uJ>.5&&uGlOn>.002&&mat==0.&&n.x>.9&&decode(vS.w).gw>.5)vel.xy=mix(vel.xy,textureLod(uGlV,gl_FragCoord.xy/uRes,0.).xy,uGlOn);}`;   // the graphics card also asks for points a little outside of small shapes: no negative or endless light from there
+ if(uJ>.5&&uGlOn>.002&&mat==0.&&n.x>.9&&decode(vS.w).gw>.5)vel.xy=mix(vel.xy,textureLod(uGlV,gl_FragCoord.xy/uRes,0.).xy,uGlOn*(1.-uPane));}`;   // the graphics card also asks for points a little outside of small shapes: no negative or endless light from there
 // glass of the balcony rails: blended over everything
 const FSG=CITYFS+ENVGL+`in vec3 vN;in vec2 vU;in vec4 vA,vB;flat in vec4 vC,vS;flat in float vG;
 // glass of rails and porches: clear, each pane a little turned, mirrors the evening the more the flatter one looks at it; a pale rim on top, a breath of dust in the light
@@ -22801,8 +22818,8 @@ CITY.part.houses={
   SCENES.E.world(X.f,flip(X.cam),flip(X.pcam),'glass',this.dim);if(J)T.resolve();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(vp[0],vp[1],vp[2],vp[3]);gl.bindVertexArray(null);},
  draw(X){if(!this.en&&JOURNEY&&!(JX&&JX.peek))this.env();const eo=this.en&&this.en!==1,ev=this.ev={uWin:this.win,uEnvOn:eo?this.envW/(2*PI):0,uEnvC:this.ENV,...(eo?{uEnv:this.en}:{})},cp=X.cam.pos,flight=JOURNEY&&X.f>4400&&X.f<4680,
    /* in the one flight the exact image is there from far off, so that the house opposite slides in with the angle and does not come up on the spot */on=X.pass==='main'&&cp[0]>CITY.GLASS_X&&cp[2]>100&&cp[2]<(flight?450:270)?flight?sstep(150,116,cp[0]):sstep(-36,-58,cp[0]):0;if(on)this.reflect(X);   // on: share of the exact mirror image in the glass wall she flies along; farther off the panorama
-  const u={...X.u,...ev,uSign:this.sign,uGlOn:on,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:0,uGl:on?this.gl.tex[0]:this.win,uGlV:on?this.gl.tex[1]:this.win};this.p.use(u);   // without the mirror another texture must be bound, or WebGL drops the houses while their mirror image is being drawn (feedback)
-  const see=this.seen(X);for(const c of see)if(c.m&&c.k!=='far')c.m.draw();this.p.set('uFarB',1);for(const c of see)if(c.m&&c.k==='far')c.m.draw();this.pf.use({...X.u,...ev,uSign:this.sign,uGlOn:0,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:1,uGl:this.win,uGlV:this.win});(X.pass==='mirror'?this.low:this.far).draw();
+  const u={...X.u,...ev,uSign:this.sign,uPane:flight?GLIDE.pane(X.w??CSHORT.w(X.f)):0,uGlOn:on,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:0,uGl:on?this.gl.tex[0]:this.win,uGlV:on?this.gl.tex[1]:this.win};this.p.use(u);   // without the mirror another texture must be bound, or WebGL drops the houses while their mirror image is being drawn (feedback)
+  const see=this.seen(X);for(const c of see)if(c.m&&c.k!=='far')c.m.draw();this.p.set('uFarB',1);for(const c of see)if(c.m&&c.k==='far')c.m.draw();this.pf.use({...X.u,...ev,uSign:this.sign,uPane:0,uGlOn:0,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:1,uGl:this.win,uGlV:this.win});(X.pass==='mirror'?this.low:this.far).draw();
   // the plants: the edges of their leaves are shares of the samples of a pixel
   const ms=gl.getParameter(gl.SAMPLES)>1;if(ms)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(true,true,true,false);this.pv.use({...X.u,...ev,uLeaf:this.leaves,uMs:ms?1:0,uJ:JOURNEY?1:0});for(const c of see)if(c.l)c.l.draw();gl.colorMask(true,true,true,true);if(ms)gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);},
  glow(X){if(X.pass!=='main'&&X.pass!=='env'&&!GRID.baking)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);this.pg.use({...X.u,...this.ev});for(const c of this.seen(X))if(c.g)c.g.draw();if(this.steams){this.ps.use(X.u);this.steams.draw();}if(this.lamps){this.pl.use(X.u);this.lamps.draw();}gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.disable(gl.BLEND);}};
@@ -23488,12 +23505,15 @@ CSHORT.t=f=>CSHORT.w(f)/FPS;
 // the lean of her body comes from the way really flown: laid in the row without gaps (put in place in 69d_short_city_lean.js)
 {let T=null;const row=()=>{if(T)return T;const i=LEGS.findIndex(l=>l.id==='E'||l.k==='E'&&l.a===CITY.E0),J=journeyFlight(i),A=CITY.E0+CSHORT.K,V0=[];
    for(let n=0;n<=J.N;n++){const f=Math.round(J.a+n-CSHORT.N0);if(f<CITY.E0)continue;/* J.a: first picture of this world in the numbers of the flight */if(!CSHORT.S.some(([a,k])=>f>=a&&f<a+k))V0[CSHORT.w(f)-A]=J.v[n];}
-   const n=V0.length-1,at=k=>V0[clamp(k,0,n)],t=[],g=[];for(let k=0;k<=n;k++){const a=at(k-2),b=at(k+2),h=V.dot(b,b),q=(clamp(k+2,0,n)-clamp(k-2,0,n))||1,w=(a[0]*b[2]-a[2]*b[0])/Math.max(1e-9,Math.sqrt(V.dot(a,a)*h));t.push(clamp(Math.asin(clamp(w,-1,1))*180/PI/q*FPS,-130,130));g.push(clamp(.5*Math.log((h+1e-9)/(V.dot(a,a)+1e-9))/q*FPS,-2.5,2.5));}
-   const soft=(L,s)=>L.map((_,k)=>{let v=0,m=0;for(let j=-3*s;j<=3*s;j++){const w=Math.exp(-.5*(j/s)**2);v+=w*L[clamp(k+j,0,n)];m+=w;}return v/m;});return T={i,A,n,t:soft(t,10),g:soft(g,14)};},
+   const n=V0.length-1,soft=(L,s)=>L.map((_,k)=>{let v=0,m=0;for(let j=-3*s;j<=3*s;j++){const w=Math.exp(-.5*(j/s)**2);v+=w*L[clamp(k+j,0,n)];m+=w;}return v/m;}),
+    lean=V0=>{const at=k=>V0[clamp(k,0,n)],t=[],g=[];for(let k=0;k<=n;k++){const a=at(k-2),b=at(k+2),h=V.dot(b,b),q=(clamp(k+2,0,n)-clamp(k-2,0,n))||1,w=(a[0]*b[2]-a[2]*b[0])/Math.max(1e-9,Math.sqrt(V.dot(a,a)*h));t.push(clamp(Math.asin(clamp(w,-1,1))*180/PI/q*FPS,-130,130));g.push(clamp(.5*Math.log((h+1e-9)/(V.dot(a,a)+1e-9))/q*FPS,-2.5,2.5));}return[soft(t,10),soft(g,14)];},
+    // before and behind the calm way (39is_calm_glide.js) her weight is that of the way as it was before: it looks ahead and back
+    pos=(q,w)=>q(w).pos,old=V0.map((v,k)=>{const w=k+A;if(w<GLIDE.A-1||w>GLIDE.B+1)return v;const q=V.sub(pos(CITY.rider.wOld,w+1),pos(CITY.rider.wOld,w)),d=V.sub(v,V.sub(pos(CITY.rider.wView,w+1),pos(CITY.rider.wView,w)));return V.len(d)<1e-9?q:V.add(q,d);}),a=lean(old),b=lean(V0),go=(x,y,d)=>x.map((v,k)=>{const h=GLIDE.win(k+A-d);return h>0?mix(v,y[k],h):v;});
+   /* her head reads 16 pictures ahead, her crouch 3 */return T={i,A,n,t:go(a[0],b[0],0),ta:go(a[0],b[0],16),g:go(a[1],b[1],3)};},
   read=(L,x)=>{const k=clamp(x,0,L.length-1.001),i=floor(k);return mix(L[i],L[i+1],k-i);};
  CSHORT.feel=(n,o)=>{const f=n-CSHORT.N0;if(!o||LAY.now||f<CITY.E0||f>=CITY.B)return o;const R=row();if(journeyAt(n).i!==R.i)return o;
   const w=CSHORT.late(f),x=w-R.A,e=glide5(4,34,x)*glide5(4,34,R.n-x),h=RIDEFEEL.hold('E',CSHORT.place(w)),t=w/FPS;
-  return{turn:read(R.t,x)*e,ahead:read(R.t,x+16)*e,gas:read(R.g,x+3)*e,lean:h[0]*e,up:h[1]*e,sh:[Math.sin(t*7.3)+.6*Math.sin(t*11.9+1),Math.sin(t*6.1+2)+.6*Math.sin(t*10.3)].map(v=>v*.0045*e)};};}
+  return{...(GLIDE.on(w)?{free:GLIDE.free(w)}:{}),turn:read(R.t,x)*e,ahead:read(R.ta,x+16)*e,gas:read(R.g,x+3)*e,lean:h[0]*e,up:h[1]*e,sh:[Math.sin(t*7.3)+.6*Math.sin(t*11.9+1),Math.sin(t*6.1+2)+.6*Math.sin(t*10.3)].map(v=>v*.0045*e)};};}
 
 // ---------- life in the city: cats, balloons, gulls, drones, a helicopter ... and what the girl and the cat touch on their way ----------
 // LK: a small kit for solid things that move. A mesh has up to 16 bones; every point hangs on two of them. Metres, y up, things look along -z.
@@ -23661,7 +23681,9 @@ void main(){vec3 d=camRay(uv);float c=dot(d,uN),gz=uEye.z+d.z*dot(uP-uEye,uN)/mi
    if(M.w>.05){vec2 D=M.xy/max(length(M.xy),.01),A=vec2(-D.y,D.x)*.8;D*=2.6;float wt=0.;for(int i=0;i<28;i++){float r=sqrt((float(i)+.5)/28.),a=float(i)*2.39996,g=1.-.6*r;s+=min(texture(uC,q+(D*cos(a)+A*sin(a))*r*M.w*as),vec4(1.1))*g;wt+=g;}s/=wt;}
    else{for(int k=-1;k<=1;k++)for(int i=-1;i<=1;i++)s+=min(texture(uC,q+vec2(float(k),float(i)*1.4)*.0007),vec4(1.1))*(k==0?2.:1.)*(i==0?2.:1.);s/=16.;}
    s*=in_;float sp=clamp(.5+(.80-v)/w,0.,1.)*clamp(.5+v/w,0.,1.),tr=min(1.,.10/w)*clamp(.5+(max(.05,w*.5)-abs(v-.84))/w,0.,1.)+min(1.,.07/w)*clamp(.5+(max(.035,w*.5)-abs(v-2.55))/w,0.,1.);/* a bar thinner than a pixel covers only its share of it */
-   vec3 g=mix(vec3(dot(s.rgb,vec3(.3,.59,.11))),s.rgb,.82)*vec3(.62,.70,.90)*.80*(1.-.16*sp);o=vec4((g+vec3(.0035,.005,.010)*s.a)*(1.-.45*tr),s.a*.97*(1.-.45*tr));return;}
+   vec3 g=mix(vec3(dot(s.rgb,vec3(.3,.59,.11))),s.rgb,.82)*vec3(.62,.70,.90)*.80*(1.-.16*sp);/* she is only a breath on the pane: a quarter of her, darker, gone behind rails, posts and piers, weaker on the sill panels. The posts stand where paneWall has them and are as soft as they are fast */
+   float u=190.-gz,pw=max(fwidth(gz),uSoE),bar=clamp(.5+(.06-abs(mod(u+1.6,3.2)-1.6))/pw,0.,1.)*min(1.,.12/pw)+clamp(.5+(.30-abs(mod(u+6.4,12.8)-6.4))/pw,0.,1.)*min(1.,.60/pw),ra=smoothstep(w,-w,abs(v)-.07)+smoothstep(w,-w,abs(v-3.7)-.06)+smoothstep(w,-w,abs(v-.815)-.055),see=.24*(1.-.55*sp)*(1.-clamp(bar,0.,1.))*(1.-.95*clamp(ra,0.,1.));
+   o=vec4((g*.85+vec3(.0035,.005,.010)*s.a)*see,s.a*see);return;}
   vec4 s=vec4(0.);for(int k=-3;k<=3;k++)for(int i=-1;i<=1;i++)s+=texture(uC,q+vec2(float(k)*.00125,float(i)*.0016))*(k==0?1.4:k*k==1?1.2:k*k==4?.8:.4)*(i==0?1.4:.8);s*=in_/18.6;
   float sp=clamp(.5+(.80-v)/w,0.,1.)*clamp(.5+v/w,0.,1.),tr=clamp(.5+(.05-abs(v-.84))/w,0.,1.)+clamp(.5+(.035-abs(v-2.55))/w,0.,1.),vis=(1.-.42*sp)*(1.-.80*min(tr,1.));
   vec3 g=mix(vec3(dot(s.rgb,vec3(.3,.59,.11))),s.rgb,.74)*vec3(.55,.64,.88);o=vec4(g*vis*.62,s.a*.60*vis);return;}
@@ -23737,13 +23759,13 @@ const MOMENT={
     const t=V.add(l,[-s*.16,-.02-.26*dn,.10]);return{...o,cr:.80*aim+.25*fr,sq:.10*st,lx:s*(.36*st-.10*aim-.06*fr),lz:-.12*st,eR:-.22*prick+.45*aim+.8*st+.35*fr,eL:-.22*prick+.45*aim+.8*st+.35*fr,tx:.5*sin(f*.42)*glide5(-50,-40,x)*(1-glide5(-20,-6,x))*s,paw:{to:t,s:clamp(pw,0,1),g:s}};},
    things(f){if(f<f0||f>f1)return{a:[],l:[]};const a=[{mesh:GULL.build(),b:bones(f),q:bones(f-.5)}];return{a,l:[]};}};},
  // glass beside her: from picture a to b her finger tips run along the pane. pane(f): distance of the pane from her middle line along her right (rider space, metres) at the height of the hand
- touch({way,a,b,s='R',plane}){const g=s==='L'?-1:1;const hit=f=>{const inv=M.invRigid(way(f)),n=V.norm(M.dir(inv,plane.n)),p=M.pt(inv,plane.p),c=[0,.43,-.34],d=V.dot(V.sub(p,c),n);return{n,t:V.mad(c,n,clamp(d,-.56,.56)),d:abs(d)};};
-  return{f0:a-50,f1:b+35,hit,
-   pose(f,P){const h=hit(f),x=f-a,k=glide5(-48,-12,x)*(1-glide5(b+18,b+34,f)),o=k>0?lookAt(P,JOURNEY?V.mix(V.add(h.t,[0,.14,-.30]),V.mad([0,.68,-.34],h.n,-1.1),glide5(a-20,a+6,f)):V.add(h.t,[0,.14,-.30]),JOURNEY?k*.98:k*.9,JOURNEY?1.26:1.05):{},w=glide5(a-34,a,f)*(1-glide5(b,b+28,f));if(w<=0)return o;
+ touch({way,a,b,s='R',plane}){const g=s==='L'?-1:1;const hit=f=>{const inv=M.invRigid(way(f)),n=V.norm(M.dir(inv,plane.n)),p=M.pt(inv,plane.p),c=[0,.50,-.15],/* beside her shoulder: farther ahead her own back would hide arm and hand */d=V.dot(V.sub(p,c),n);return{n,t:V.mad(c,n,clamp(d,-.56,.56)),d:abs(d)};};
+  return{f0:a-70,f1:b+59,hit,
+   pose(f,P){const h=hit(f),x=f-a,k=glide5(-64,-6,x)*(1-glide5(b+8,b+58,f)),o=k>0?lookAt(P,JOURNEY?V.mix(V.add(h.t,[0,.14,-.30]),V.mad([0,.68,-.34],h.n,-1.1),glide5(a-34,a+10,f)):V.add(h.t,[0,.14,-.30]),JOURNEY?k*.98:k*.9,JOURNEY?1.26:1.05):{},w=glide5(a-40,a,f)*(1-glide5(b,b+36,f));if(w<=0)return o;
     const air=1-glide5(a-7,a,f)*(1-glide5(b,b+7,f)),t=V.add(h.t,V.add(V.mul(h.n,.004+.06*air),[0,.012*sin(f*.21)+.02*air,.02*sin(f*.13)+.03*glide5(a,a+9,f)])),out=V.mul(h.n,-1),e=glide5(a-2,a+7,f);
     // finger tips first, then the hand is drawn along behind the arm a little
     const q=HAND.tips(s,t,V.add(V.mul(out,.80),[0,.42,mix(-.42,-.05,e)]),V.add(V.mul(out,.35),[0,-.45,mix(-.45,-.80,e)]));o['hand'+s]=HAND.lift(P,s,q,w);o.side=(P.side||0)+g*.10*w;o.shrug=(P.shrug||0)+.01*w;return o;},
-   cat(f,P){const h=hit(f),k=glide5(a-14,a+4,f)*(1-glide5(b+8,b+26,f)),o=catLook(P,V.add(h.t,[0,-.12,-.55]),k*.95);o.lx=g*.16*k;o.hp-=.05*k;return o;},things(){return{a:[],l:[]};}};},
+   cat(f,P){const h=hit(f),k=glide5(a-30,a+6,f)*(1-glide5(b+8,b+54,f)),o=catLook(P,V.add(h.t,[0,-.12,-.55]),k*.95);o.lx=g*.16*k;o.hp-=.05*k;return o;},things(){return{a:[],l:[]};}};},
  // she waves to somebody at place to (world) from picture a to b
  wave({way,a,b,to,s='R',still}){return{f0:a-20,f1:b+30,pose(f,P){const w=glide5(a-14,a+3,f)*(1-glide5(b,b+20,f)),k=glide5(a-20,a-6,f)*(1-glide5(b+2,b+20,f)),d=M.pt(M.invRigid(way(f)),typeof to==='function'?to(f):to),o=k>0?lookAt(P,d,k*.92):{};if(still&&k>0){/* the head goes only a little down, more round: else the bow sinks behind it */const h=P.hpitch==null?(P.lean||0)*.62:P.hpitch,q=h-o.hpitch;if(q>0)o.hpitch=h-.16*Math.tanh(q/.16);o.hyaw=mix(P.hyaw||0,o.hyaw,1+.35*k);}if(w>0&&!still){/* still: she only looks there, both hands stay on the broom */o['hand'+s]=HAND.lift(P,s,waveHand(s,lifeT(f),d,glide5(a-4,a+4,f)),w);o.side=(P.side||0)-(s==='L'?-1:1)*.04*w;}return o;},cat(f,P){const k=glide5(a-8,a+6,f)*(1-glide5(b,b+16,f)),d=M.pt(M.invRigid(way(f)),typeof to==='function'?to(f):to);return catLook(P,d,k*.8);},things(){return{a:[],l:[]};}};},
  // the dive: the cat makes itself small, ears back, eyes ahead; it gets up again after b
@@ -23793,21 +23815,22 @@ CITY.rider=(()=>{const D_=PI/180;let T=null;
  // place before the camera along the flight: [plan number, x, y, z (metres), yaw, pitch, roll, how far she leans forward]
  const KEYS=[[3840,-.10,-.50,-2.6,0,.10,0,1.0],[3900,.12,-.50,-2.95,.05,.02,-.05,1.0],[3960,-.20,-.48,-3.0,-.05,0,.03,1.0],[4020,-.32,-.46,-2.9,-.09,.05,.04,.95],[4058,-.37,-.43,-2.75,-.15,.08,.04,.88],[4082,-.42,-.42,-2.75,-.20,.08,.04,.84],[4100,-.48,-.44,-2.75,-.26,.06,.03,.80],[4122,-.48,-.46,-2.66,-.25,.06,.03,.80],[4142,-.47,-.55,-2.44,-.24,.06,.03,.80],[4176,-.46,-.55,-2.42,-.23,.06,.03,.80],[4194,-.42,-.48,-2.56,-.20,.08,.02,.84],[4212,-.30,-.44,-2.7,-.12,.16,0,.95],[4240,-.38,-.44,-2.4,-.06,.16,.04,1.04],[4270,-.55,-.41,-2.4,-.10,.12,.08,1.05],[4345,-.62,-.40,-2.45,-.15,.12,.12,1.05],
   [4370,-.40,-.40,-2.85,-.28,.09,.06,1.0],[4392,-.12,-.40,-2.75,-.35,.06,0,.92],[4425,-.08,-.40,-2.7,-.35,.06,0,.92],[4458,-.05,-.40,-2.7,-.30,.06,0,.92],[4482,.25,-.42,-2.85,-.24,.08,-.06,1.0],[4508,.36,-.42,-2.95,-.06,.09,-.09,1.04],[4536,.20,-.41,-2.92,.02,.09,-.05,1.02],[4564,.22,-.39,-2.75,-.02,.08,0,.96],[4590,.12,-.37,-2.55,-.06,.07,.02,.88],[4616,-.26,-.35,-2.45,-.05,.06,.02,.84],[4642,-.32,-.36,-2.48,-.03,.07,0,.86],[4668,-.12,-.40,-2.75,-.02,.10,-.02,.98],[4700,.10,-.44,-3.25,-.04,.16,.05,1.10],[4742,.05,-.42,-3.5,-.02,.14,.03,1.12],[4775,-.10,-.34,-3.25,-.02,.10,0,1.10],[4800,-.20,-.32,-3.1,-.04,.08,0,1.05]];
- const mats=new Map(),mat=f=>{const k=Math.round(f*64);let m=mats.get(k);if(m)return m;const u=CSHORT.place(f),q=spline(KEYS,u).slice(),t=f/FPS,s=.012,n=(i,r)=>noise1(t*r+i*31.7)-.0,a=1-sstep(4545,4597,f)*(1-sstep(4643,4690,f))*.6,sh=[s*n(1,.9)*a,s*1.6*n(2,.7)*a,s*n(3,.5)*a];
+ const mat=f=>{if(!GLIDE.on(f))return mat0(f);if(!GLIDE.get())GLIDE.build(view0,mat0);return GLIDE.her(f);},/* 39is_calm_glide.js */
+  mats=new Map(),mat0=f=>{const k=Math.round(f*64);let m=mats.get(k);if(m)return m;const u=CSHORT.place(f),q=spline(KEYS,u).slice(),t=f/FPS,s=.012,n=(i,r)=>noise1(t*r+i*31.7)-.0,a=1-sstep(4545,4597,f)*(1-sstep(4643,4690,f))*.6,sh=[s*n(1,.9)*a,s*1.6*n(2,.7)*a,s*n(3,.5)*a];
    q[2]-=.32*sstep(4276,4332,u)*sstep(4374,4345,u);   // the longer lens over the roofs: as much farther away, so that she keeps her size; the balloons before it stay as they are
    m=M.mul(CITY.camR(f).w,poseM({p:V.add(q.slice(1-1,3).map((v,i)=>q[i]),sh),ypr:[q[3]+.010*n(4,.8)*a,q[4]+.012*n(5,.9)*a,q[5]+.02*n(6,.7)*a+SHOO.roll(f-4494)]}));
    if(mats.size>6000)mats.clear();mats.set(k,m);return m;};
  // ---- what happens on the way (pictures counted by the clock)
- const moments=()=>T||=(()=>{const way=mat,c=4348,t0=4602,g=4494;const o={c,t0,g,r:c+32};
+ const moments=()=>T||=(()=>{const way=mat,c=4348,t0=4612,g=4494;const o={c,t0,g,r:c+32};
    o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,34,-14,.6]});
-   o.glass={p:[-109,82,158],n:[1,0,0]};o.touch=MOMENT.touch({way,a:t0,b:t0+42,s:'L',plane:o.glass});
+   o.glass={p:[-109,82,158],n:[1,0,0]};o.touch=MOMENT.touch({way,a:t0,b:t0+24,s:'L',plane:o.glass});
    o.gull=MOMENT.gull({way,c:g,s:1});{const L=o.gull,at=f=>M.pt(M.invRigid(way(f)),L.pos(clamp(f,L.f0,L.f1)));L.pose=(f,P)=>SHOO.pose(f,g,P,at);}   // how she shoos it away: 39ea_shoo.js
      // on her right, where the eye sees past her
    o.duck=MOMENT.duck({a:4696,b:4772});
    o.list=[o.balloons,o.touch,o.gull,o.duck];return o;})();
  // the camera goes round her: [plan number, turn (degrees, + = seen from her right), up, nearer]
  const ORB=[[4420,0,0,1],[4446,0,-1,.95],[4462,1,-3,.84],[4478,2,-5,.68],[4488,2,-6,.62],[4502,2,-6,.62],[4516,1,-4,.72],[4540,0,0,1],[4570,0,0,1],[4690,0,0,1]];
- const view=f=>{const u=f,c=CITY.camR(u);if(u<=4420||u>=4594)return c;const[y,p,k]=spline(ORB,u),m=mat(f),P=M.pt(m,[0,.28,-.30]),o=V.sub(c.pos,P),R=M.ry(y*D_),x=M.dir(R,[c.w[0],c.w[1],c.w[2]]),Rp=M.mul(M.rz(0),R),d=V.mul(M.dir(Rp,o),k),w=M.mul(R,[...c.w.slice(0,12),0,0,0,1]);d[1]+=p*D_*V.len(o);const g=mkCam(M.mul(w,M.rx(-p*D_)),V.add(P,d),c.F,.12,9000),q=swingFor(M.mul(g.view,m),sstep(4420,4464,u)*(1-sstep(4540,4592,u)));return q?mkCam(M.mul(g.w,q.R),V.add(g.pos,M.dir(g.w,q.o)),c.F,.12,9000):g;};   // always seen from behind: swingFor in 62_journey.js
+ const view=f=>{if(!GLIDE.on(f))return view0(f);if(!GLIDE.get())GLIDE.build(view0,mat0);return GLIDE.view(f);},view0=f=>{const u=f,c=CITY.camR(u);if(u<=4420||u>=4594)return c;const[y,p,k]=spline(ORB,u),m=mat0(f),P=M.pt(m,[0,.28,-.30]),o=V.sub(c.pos,P),R=M.ry(y*D_),x=M.dir(R,[c.w[0],c.w[1],c.w[2]]),Rp=M.mul(M.rz(0),R),d=V.mul(M.dir(Rp,o),k),w=M.mul(R,[...c.w.slice(0,12),0,0,0,1]);d[1]+=p*D_*V.len(o);const g=mkCam(M.mul(w,M.rx(-p*D_)),V.add(P,d),c.F,.12,9000),q=swingFor(M.mul(g.view,m),sstep(4420,4464,u)*(1-sstep(4540,4592,u)));return q?mkCam(M.mul(g.w,q.R),V.add(g.pos,M.dir(g.w,q.o)),c.F,.12,9000):g;};   // always seen from behind: swingFor in 62_journey.js
  // her light: [plan number | sun or lamp ahead: direction x y z, colour | sky | horizon | ground | cool light from above and behind | warm light from below]
  const LT=[[4000,0,0.2,1,0.1,0.12,0.16,0.128,0.152,0.203,0.06,0.07,0.1,0.04,0.04,0.05,0.268,0.321,0.429,0.05,0.04,0.03],
   [4040,0,0.6,0.4,0.35,0.3,0.28,0.221,0.264,0.364,0.2,0.16,0.15,0.3,0.17,0.09,0.438,0.519,0.688,0.55,0.32,0.15],
@@ -23833,7 +23856,7 @@ CITY.rider=(()=>{const D_=PI/180;let T=null;
  const cat=f=>{const o={},P=params(f);for(const m of moments().list)if(f>=m.f0&&f<=m.f1){const c=m.cat(f,P);for(const k in c)o[k]=k==='paw'?c.paw:(o[k]||0)+c[k];}return o;};
  // all of this counts in the row without gaps (39dz_short_city.js); what is asked for from outside comes with the number of the picture
  const R_=CSHORT.w,by=q=>f=>q(R_(f));
- return{KEYS,moments,wMat:mat,wView:view,wParams:params,lightAt,mat:by(mat),view:by(view),light:by(light),params:by(params),
+ return{KEYS,moments,wMat:mat,wView:view,wOld:view0,wParams:params,lightAt,mat:by(mat),view:by(view),light:by(light),params:by(params),
   item(f,cam,pcam,t){const c=CITY.cloth(f),it=riderItem(c.f,cam,pcam,t),g=max(CITY.E0,f-.5);it.P=params(R_(f));it.P0=params(R_(g));it.m=mat(R_(f));it.pm=mat(R_(g));it.look=look(R_(f));it.air=f;it.t=t;if(c.mix)it.mix=c.mix;it.clothx=SHOO.cloth(R_(f),4494);it.cat=q=>cat(R_(f+q-it.f));return it;}};})();
 CITY.view=f=>CITY.rider.view(f);
 SCENES.E.light=f=>CITY.rider.light(f);
@@ -23850,7 +23873,7 @@ CITY.part.life={init(){LK.init();CITY.rider.moments();},
  near(X,it,L){if(JX&&JX.peek)return;const U=this.env(X,L,0),gu=glide5(4410,4450,X.w)*(1-glide5(4540,4570,X.w));for(const k of['uSky','uHor','uGnd'])U[k]=V.mul(U[k],1+.9*gu);for(const m of CITY.rider.moments().list){const w=this.held(X.w,m);if(!w)continue;const q=m.things(X.w);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
    if(w<1){gl.colorMask(false,false,false,false);LK.draw(q.a,U);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendColor(0,0,0,w);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);}
    LK.draw(q.a,U);gl.disable(gl.BLEND);gl.depthFunc(gl.LESS);LK.lines(q.l.map(e=>({...e,a:(e.a??1)*w})),U);}},
- over(X,it,L,rt){const o=CITY.rider.moments(),k=glide5(o.t0-44,o.t0-8,X.w)*(1-glide5(o.t0+62,o.t0+76,X.w));/* her image has her own size at the mirrored distance, always; the front edge of the pane, as soft as it is fast, uncovers it */if(k>0)MIRROR.draw(rt,POST.env,it,X.cam,X.pcam,o.glass.p,o.glass.n,L,X.t,{tol:.8,k:.24,z:[126,190],arm:.032,face:1,cover:.86,edge:.9,floors:MIRROR.rows()});}};
+ over(X,it,L,rt){const o=CITY.rider.moments(),k=glide5(o.t0-56,o.t0-6,X.w)*(1-glide5(o.t0+30,o.t0+62,X.w));/* her image has her own size at the mirrored distance, always; the front edge of the pane, as soft as it is fast, uncovers it */if(k>0)MIRROR.draw(rt,POST.env,it,X.cam,X.pcam,o.glass.p,o.glass.n,L,X.t,{tol:.8,k:.24,z:[126,190],arm:.032,face:1,cover:.86,edge:.9,floors:MIRROR.rows()});}};
 
 // ---------- she shoos the gull away from the cat (city, MOMENT.gull in 39e_city_life.js; x: pictures from its picture c on) ----------
 // -52 she notices it: the head turns, a small start back, the shoulders go up. -42 the right hand leaves the broom, the elbow bends, the hand is drawn back to the shoulder. -25 a first small flick, -9 the second, big one with the hand wide open at its end (at 0 the gull takes fright);
@@ -24216,6 +24239,61 @@ const CSWAY=(()=>{const old=CITY.cam,J0=4384,J1=4592,D=180/PI,yaw=c=>Math.atan2(
  const cam=w=>{const t=T||build();if(w>=J1)return old(w);if(w>J0)return t.fly(w);if(w>=4356)return old(w-210);
   const c=old(w-280),p=V.mad(c.pos,t.off,glide5(4140,4356,w)),k=glide5(4322,4356,w),h=glide5(4296,4356,w);if(h<=0)return mkCam([...c.w.slice(0,12),0,0,0,1],p,c.F,.12,9000);const s=old(w-210);return look(V.mix(p,s.pos,k),V.mix(ang(c),ang(s),h).concat(mix(Math.log(c.F),Math.log(s.F),h)).slice(0,3).concat(mix(Math.log(c.F),Math.log(s.F),h)));};
  CITY.camR=cam;CITY.cam=w=>w<4811?cam(CSHORT.w(w)):old(w);return{cam,old,J0,J1,G,V_,S_,info:()=>T||build()};})();
+
+// ---------- from the gull to the glass tower and on: her way and the eye behind her as one calm curve (row of 39dz_short_city.js, w 4430-4700) ----------
+// Before, five things worked on her size and place one over the other (the keys before the camera, the swing round her, the turn that keeps her seen from behind, the longer lens, the bank of the way), each with joints of its own:
+// she shrank to half within twenty pictures, slid sideways past the tower at the corner and swung upright again. Here thirteen curves are laid down as a whole: where she is in the city, where the eye looks, and how large and where in the picture she is.
+// Each curve is the smoothest one that comes near its keys: the sum of the squares of its third differences is the least possible. The first and last pictures are held where they were, so before and behind everything is as it was.
+const GLIDE=(()=>{const A=4430,B=4700,D=180/PI,
+ // [picture of the row, value]
+ KEYS={
+  // her middle in the city, metres: over the edge of the harbour, one long bend to the left round the corner tower, slowing down evenly, and out of it along the pane
+  x:[[4440,72.2],[4456,81],[4470,82.5],[4500,61],[4516,36],[4530,5],[4548,-41],[4566,-78],[4582,-98],[4596,-106.2],[4610,-108.3],[4622,-108.45],[4634,-108.45],[4646,-108.3],[4658,-107.0],[4672,-101],[4686,-85.2]],
+  y:[[4440,84.1],[4456,95],[4470,95.6],[4490,92.6],[4510,88.4],[4530,84.6],[4550,82.4],[4570,81.7],[4600,81.8],[4630,81.9],[4650,81.4],[4668,78.8],[4686,71.6]],
+  z:[[4440,853],[4456,762],[4470,672.4],[4500,478],[4516,385],[4530,317],[4548,250],[4566,212],[4582,193],[4596,181.5],[4610,169.5],[4622,158.5],[4634,146.5],[4646,132.3],[4658,114.5],[4672,88.8],[4686,56.5]],
+  // the look of the eye: heading, pitch, lean (degrees), lens (as a power)
+  yaw:[[4440,9.6],[4456,9],[4470,5.5],[4484,-1.5],[4498,-10.5],[4512,-19.5],[4526,-26.5],[4540,-30.5],[4554,-31],[4568,-28],[4582,-23],[4596,-18],[4610,-14],[4624,-11.8],[4638,-8],[4652,-1],[4666,8],[4684,17.5]],
+  pit:[[4440,3.6],[4456,-3.6],[4470,-5.8],[4490,-4.2],[4510,-2.6],[4540,-2.8],[4570,-3.2],[4600,-3.8],[4630,-4.8],[4650,-7],[4668,-10.8],[4686,-15.6]],
+  rol:[[4440,2.2],[4456,1],[4470,-.6],[4490,-3],[4510,-3.6],[4530,-2],[4550,.6],[4570,2.4],[4590,2.4],[4610,1.4],[4630,1.2],[4650,2.8],[4668,4.8],[4686,5]],
+  len:[[4440,1.30],[4470,1.42],[4500,1.515],[4530,1.51],[4570,1.495],[4600,1.505],[4630,1.52],[4660,1.485],[4686,1.45]].map(([w,v])=>[w,Math.log(v)]),
+  // her place in the picture (halves of its width and height) and how large she is (lens / distance, as a power): close while she shoos the gull, then slowly smaller, all the way to the tower
+  sx:[[4440,-.138],[4460,-.185],[4480,-.175],[4500,-.115],[4520,-.045],[4540,.005],[4560,.005],[4580,-.06],[4600,-.15],[4620,-.20],[4640,-.18],[4660,-.09],[4680,-.02]],
+  sy:[[4440,-.075],[4460,-.02],[4480,.045],[4496,.068],[4512,.045],[4530,.0],[4550,-.03],[4580,-.045],[4620,-.045],[4660,-.052],[4680,-.06]],
+  siz:[[4440,.585],[4456,.690],[4472,.815],[4486,.905],[4498,.930],[4512,.905],[4528,.840],[4546,.765],[4566,.700],[4590,.650],[4616,.620],[4644,.585],[4668,.535],[4686,.490]].map(([w,v])=>[w,Math.log(v)]),
+  // her body before the eye, degrees: heading, nose up, lean
+  ry:[[4440,3],[4456,5],[4470,6.5],[4486,4],[4504,-1],[4526,-5.5],[4548,-8],[4568,-7],[4588,-1],[4606,3],[4636,3],[4660,2],[4684,2]],
+  rp:[[4440,8],[4460,5],[4490,4],[4520,4.6],[4560,4.4],[4600,3.6],[4640,4],[4670,6],[4688,8]],
+  rr:[[4440,0],[4460,-.5],[4490,-1],[4526,-3.5],[4546,-3],[4568,.5],[4584,2.5],[4600,1.5],[4614,0],[4640,0],[4680,-1.5]]},
+ names=Object.keys(KEYS),N=B-A+1,STIFF={x:1e-4,y:1e-5,z:1e-4,yaw:1e-5},
+ // the smoothest row of numbers near its keys; own: the old values, kept at the three first and the three last pictures
+ fit=(K,own,name)=>{const n=N,k0=STIFF[name]||4e-6,a=Array.from({length:n},()=>[0,0,0,0]),r=new Float64Array(n),c=[-1,3,-3,1],add=(i,j,v)=>{if(j<=i)a[i][i-j]+=v;};
+  for(let i=0;i+3<n;i++)for(let p=0;p<4;p++)for(let q=0;q<=p;q++)add(i+p,i+q,c[p]*c[q]);for(const[w,v]of K){const i=w-A;a[i][0]+=k0;r[i]+=k0*v;}
+  for(const i of[0,1,2,n-3,n-2,n-1]){a[i][0]+=1e6;r[i]+=1e6*own(A+i);}
+  for(let i=0;i<n;i++)for(let k=min(3,i);k>=0;k--){let s=a[i][k];const j=i-k;for(let m=1;m<=3-k&&j-m>=0;m++)s-=a[i][k+m]*a[j][m];a[i][k]=k?s/a[j][0]:Math.sqrt(s);}
+  for(let i=0;i<n;i++){let s=r[i];for(let k=1;k<=3&&i-k>=0;k++)s-=a[i][k]*r[i-k];r[i]=s/a[i][0];}for(let i=n-1;i>=0;i--){let s=r[i];for(let k=1;k<=3&&i+k<n;k++)s-=a[i+k][k]*r[i+k];r[i]=s/a[i][0];}
+  return r;},
+ // between the pictures: a curve through six of them, smooth in slope and bend
+ read=(L,x)=>{const n=L.length,i=clamp(floor(x),0,n-2),u=x-i,g=k=>k<0?L[0]+(L[1]-L[0])*k:k>n-1?L[n-1]+(L[n-1]-L[n-2])*(k-n+1):L[k],a=g(i-2),b=g(i-1),c=g(i),d=g(i+1),e=g(i+2),f=g(i+3);
+  const c1=(a-8*b+8*d-e)/12,d1=(b-8*c+8*e-f)/12,c2=(-a+16*b-30*c+16*d-e)/12,d2=(-b+16*c-30*d+16*e-f)/12,h=d-c;
+  const p3=10*h-6*c1-4*d1-(3*c2-d2)/2,p4=-15*h+8*c1+7*d1+(3*c2-2*d2)/2,p5=6*h-3*c1-3*d1-(c2-d2)/2;return c+u*(c1+u*(c2/2+u*(p3+u*(p4+u*p5))));};
+ const o={A,B,KEYS,names,fit,read,on:w=>w>A&&w<B,
+  // how far the wall of the glass tower is the framed one of paneWall (39c_city_houses.js): it changes while it is far off, and after it has gone past
+  pane:w=>sstep(4452,4500,w)*(1-sstep(4662,4680,w)),
+  // 0 at both ends, 1 between them: what else has to go over from the old way to the new one
+  win:w=>glide5(A,A+40,w)*(1-glide5(B-40,B,w))};
+ //=====HOOK
+ let T=null;const angles=m=>[Math.atan2(-m[8],m[10])*D,Math.asin(clamp(-m[9],-1,1))*D,-Math.atan2(m[1],m[5])*D],turned=(y,p,r)=>M.mul(M.ry(-rad(y)),M.mul(M.rx(rad(p)),M.rz(-rad(r)))),C=[0,.3,0];
+ // view, mat: the eye and her place as they were (39e_city_life.js)
+ o.build=(view,mat)=>{const keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;const own={};for(const w of[0,1,2,N-3,N-2,N-1].map(i=>A+i)){const c=view(w),m=mat(w),rel=M.mul(M.invRigid(c.w),m),q=M.pt(rel,C),p=M.pt(m,C),a=angles(c.w),b=angles(rel),F=c.F;
+   own[w]={x:p[0],y:p[1],z:p[2],yaw:a[0],pit:a[1],rol:a[2],len:Math.log(F),sx:q[0]*F/-q[2]/ASP,sy:q[1]*F/-q[2],siz:Math.log(F/-q[2]),ry:b[0],rp:b[1],rr:b[2]};}
+  [CAMX,CAMO,SWING]=keep;T={};for(const n of names)T[n]=fit(KEYS[n],w=>own[w][n],n);return T;};
+ const at=w=>{const v={};for(const n of names)v[n]=read(T[n],w-A);const F=Math.exp(v.len),d=F/Math.exp(v.siz),R=turned(v.yaw,v.pit,v.rol),q=[v.sx*d/F*ASP,v.sy*d/F,-d],pos=V.sub([v.x,v.y,v.z],M.dir(R,q));return{v,F,R,q,pos};};
+ o.view=w=>{const a=at(w);return mkCam(a.R,a.pos,a.F,.12,9000);};
+ // her: the same place, and how the broom tips while she shoos the gull (39ea_shoo.js)
+ o.her=w=>{const{v,R,q,pos}=at(w),b=turned(v.ry,v.rp,v.rr-.5*SHOO.roll(w-4494)*D),m=M.mul(R,b),p=V.sub(V.add(pos,M.dir(R,q)),M.dir(m,C));return[...m.slice(0,12),...p,1];};
+ // how much of the bank of the way (27f_ride_feel.js) she takes: none while her hand runs along the pane
+ o.free=w=>1-glide5(4536,4606,w)*(1-glide5(4650,4700,w));o.get=()=>T;
+ return o;})();
 
 // ---------- the race is already running when she sees it from high above (the one flight only): twenty cars at full speed on the straight along the sea, no start, no red lights ----------
 // n: picture of the film's own count (city + 425, track + 4453). A car is so many metres ahead of the eye as it flies in the race scene, laid backwards at even speed into the city; so nothing changes for any car where the two worlds meet.
