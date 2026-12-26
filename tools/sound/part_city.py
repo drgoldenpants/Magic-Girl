@@ -4,7 +4,7 @@ The numbers below are read out of the film (39e_city_life, 39i_city_way, 39f_cit
 eye, side from -1 (left) to 1 (right). Nobody is heard here but the girl's way, animals, water, engines and shells."""
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
-from kit import *
+from kit import when,*
 FROM,TO=4290,5700
 DELAY=.45                                                      # share of the real time that the thunder of a shell takes to her: the whole of it (up to 5 s) would part it from its picture
 # houses she flies past: picture, metres to the wall, side, metres a second
@@ -181,5 +181,5 @@ def make():
     t=T.t(); a,b=float(film_second(FROM)),float(film_second(TO)); T.y*=(np.sin(np.pi/2*np.clip(t-a,0,1))*np.cos(np.pi/2*np.clip(t-b,0,1)))[:,None]
     # ---------- shells: over the city far off, over the bay nearer
     for k,(q,d,s,kind) in enumerate(CITY_SHELLS+BAY_SHELLS):
-        bay=k>=len(CITY_SHELLS); T.put(burst(d,kind,400+3*k)*np.array([1-.5*s,1+.5*s]),q+DELAY*d/340*30,(-23.5 if bay else -28)-20*np.log10(d/700),0)
+        bay=k>=len(CITY_SHELLS); T.put(burst(d,kind,400+3*k)*np.array([1-.5*s,1+.5*s]),float(when(q))+DELAY*d/340*30,(-23.5 if bay else -28)-20*np.log10(d/700),0)
     return T
