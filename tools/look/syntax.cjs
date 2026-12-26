@@ -1,0 +1,2 @@
+// syntax.cjs <page.html>: all source files share one scope, so a name declared twice stops the whole page; node --check of the single files does not see that. Must say "2 scripts ok"
+const fs=require('fs'),vm=require('vm');const s=[...fs.readFileSync(process.argv[2],'utf8').matchAll(/<script(?![^>]*type="(?:application|text)\/(?:json|plain))[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);let n=0;for(const c of s){try{new vm.Script(c);n++;}catch(e){console.log('SYNTAX',e.message);}}console.log(n+' scripts ok');

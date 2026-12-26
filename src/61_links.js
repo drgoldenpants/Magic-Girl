@@ -1,0 +1,34 @@
+// ---------- the links of the journey: what she flies through between two worlds, one entry a pair of legs (62_journey.js says in which order the worlds come) ----------
+// x: pictures from the change. inn, out: how long before and after it the link is seen, hold: pictures in between in which both worlds are hidden and stand still, pose: how long before and after it she glides from pose to pose,
+// camA, camB: extra turn of the camera [pitch, yaw, roll] in degrees, van: vanishing point of the flight in the picture (u, v from below) before and after
+// New links have files of their own (61b_...). LINKDEF['I>L'] is what lies between the legs I and L.
+const glide5=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*t*(t*(t*6-15)+10);};
+const PINK=[1,.90,.93],LILAC=[.56,.50,.78],NAVY=[.13,.15,.36],WHITE=[.95,.97,.99],STEEL=[.52,.60,.70],STEAM=[.70,.79,.90],TEAL=[.13,.27,.38];
+const LINKDEF={};
+// from the ground straight up through the underside of a morning cloud, out above it into the first world, still climbing
+LINKDEF['T>A']={type:'cloud',inn:40,fade:14,out:60,hold:12,pose:26,near:[56,34],camB:x=>[34*(1-glide5(6,62,x)),0,0],sun:[[-.85,.35,.10],[-.05,.55,-.8]],lit:[[1,.80,.54],[1,.92,.86]],sh:[[.90,.64,.60],[.72,.66,.84]],dim:1,end:[[1,.86,.62],[1,.94,.90]],seed:16,deep:.82,air:[1,.84,.72],mist:.34,post:36,rag:26,open:x=>glide5(0,18,x),wisp:3,shred:x=>.95*glide5(-36,-22,x)*glide5(46,26,x),lift:x=>glide5(0,16,x),clear:[-4,120]};
+// she tips over and dives through the deck of cloud down to the coast
+LINKDEF['A>B']={type:'cloud',inn:999,out:70,hold:12,pose:26,camA:x=>[-26*glide5(-50,2,x),0,0],sun:[[-.05,.55,-.8],[.3,.9,-.2]],lit:[[1,.93,.90],[.86,.93,.96]],sh:[[.64,.58,.74],TEAL],seed:1,dim:1,backlit:.35,deep:.56,air:[.62,.60,.86]};
+LINKDEF['B>C']={type:'wall',inn:999,out:38,hold:16,pose:26,cross:6,camA:x=>[CLIFF_LINK.pitch(x),0,0],gas:x=>CLIFF_LINK.gas(x),camB:x=>[-34*(1-glide5(2,34,x)),0,0]};
+// the meadow rises to the rim of the cliff: she skims over the flowers, the eye looks down over her until nothing but meadow is in the picture; in that moment the world is changed, and the rim rushes past below
+LINKDEF['C>D']={type:'crest',inn:999,out:62,hold:12,pose:26,camA:x=>crestCamA(x),gas:x=>crestGas(x),nose:x=>x<0?-crestLook(x):COASTP.nose(COASTP.a+x-6),van:[[.5,.5],[.5,.5]]};
+// from the ships steeply up into the clouds above (they come into the picture from above, when she looks up)
+LINKDEF['D>S']={type:'cloud',calm:x=>.42*glide5(-62,-40,x)*glide5(44,22,x),inn:146,out:40,hold:12,pose:26,post:36,rag:15,open:x=>glide5(2,16,x),gone:[12,33],wisp:1.8,shred:x=>.95*glide5(-36,-22,x)*glide5(40,22,x),lift:x=>glide5(2,14,x),clear:[-4,110],sun:[[.1,.72,-.62],[-.75,.35,-.56]],lit:[WHITE,[1,.95,.87]],sh:[[.82,.90,.98],[.84,.89,.98]],dim:1,deep:.92,end:[[.97,.99,1],[1,.97,.90]],seed:14,air:[.62,.78,.92]};
+// and down through their underside over the city
+LINKDEF['S>E']={type:'cloud',inn:28,fade:20,out:70,hold:12,pose:26,near:[56,34],sun:[[-.6,.5,-.62],[.4,.4,-.8]],lit:[[.90,.64,.74],[.72,.58,.80]],sh:[[.42,.28,.56],[.32,.24,.52]],end:[[.92,.68,.76],[.80,.64,.82]],seed:15,air:[.52,.38,.66],post:36,rag:24,open:x=>glide5(2,30,x),wisp:3,shred:x=>.95*glide5(-36,-22,x)*glide5(50,28,x),lift:x=>glide5(2,24,x),clear:[-4,146]};
+LINKDEF['E>F']={type:'smoke',inn:70,out:34,hold:12,pose:30};
+// away from the track, straight up through the night cloud into the evening light
+LINKDEF['F>G']={type:'cloud',inn:999,out:70,hold:20,pose:30,camA:x=>[42*glide5(-54,4,x),0,0],gas:x=>1+1.6*glide5(-56,-8,x),camB:x=>[14*(1-glide5(-6,46,x)),0,0],sun:[[.2,-.6,-.6],[-.05,.5,-.8]],lit:[[.50,.52,.74],PINK],sh:[[.035,.04,.10],LILAC],end:[[.50,.46,.72],[1,.90,.86]],seed:5,dim:.30,rag:22,sunFar:[-.25,-.85,.45],air:[.05,.06,.14],airK:.007};
+// half a roll: from here on the sea is above her
+LINKDEF['G>H']={type:'cloud',calm:x=>.45*glide5(-66,-42,x)*glide5(48,24,x),inn:999,out:70,hold:12,pose:24,sun:[[.05,.5,-.8],[0,.4,-.9]],lit:[[1,.93,.90],PINK],sh:[[.64,.58,.74],[.50,.45,.74]],end:[[1,.92,.88],[1,.88,.86]],seed:6,dim:1,backlit:.35,deep:.56,air:[.60,.58,.86]};
+LINKDEF['H>I']={type:'cloud',inn:999,out:70,hold:12,pose:26,sun:[[0,.1,-1],[.2,.8,-.4]],lit:[PINK,[.90,.92,.94]],sh:[[.50,.45,.76],STEAM],end:[[1,.86,.84],[.97,.99,1]],seed:7,deep:.52,air:[.66,.54,.78]};
+LINKDEF['I>J']={type:'cloud',inn:999,out:70,hold:12,pose:26,near:[40,26],sun:[[.2,.8,-.4],[.35,.3,-.85]],lit:[[.90,.92,.94],[1,.84,.88]],sh:[[.71,.82,.99],[.36,.33,.62]],rag:17,end:[[.93,.95,.98],[1,.88,.84]],seed:8,deep:.92,wisp:2.2,thin:.3,sky:110,fogIn:.13,air:[.62,.76,.90]};
+LINKDEF['J>K']={type:'cloud',inn:999,out:70,hold:12,pose:26,near:[56,34],camA:x=>[24*glide5(-56,2,x),0,0],gas:x=>1+2*glide5(-60,-8,x),camB:x=>[-40*(1-glide5(4,70,x)),0,0],sun:[[.35,.3,-.85],[.3,.7,-.6]],lit:[[1,.84,.88],WHITE],sh:[[.46,.47,.76],[.66,.76,.88]],end:[[1,.86,.80],[1,1,.97]],seed:9,air:[.56,.58,.84],
+// down out of its underside: holes tear open in the mist, the green lies deep below, rags stream past, then only haze is left. open(x): how far it has torn, clear: from where to where along the flight the haze goes
+post:36,rag:24,open:x=>glide5(2,30,x),wisp:3,shred:x=>.95*glide5(-36,-22,x)*glide5(50,28,x),lift:x=>glide5(2,24,x),clear:[-4,146]};
+LINKDEF['K>L']={type:'leaves',inn:999,out:62,hold:20,pose:28,seed:31,camA:x=>VEILS.leaves.warm(legI("K")),camB:x=>VEILS.leaves.warm(legI("K")),tn:[[.62,.72,.68],[.55,.68,.95],[1,.98,.72],[.80,.95,1]],
+pal:[[[.028,.105,.045],[.135,.33,.065],[.62,.80,.15],[.86,.95,.28],[.55,.72,.20],[.012,.062,.040],[.80,.93,.55]],[[.010,.047,.140],[.028,.160,.36],[.07,.45,.72],[.22,.80,.90],[.22,.85,1],[.012,.058,.185],[.22,.66,1]]]};
+LINKDEF['L>M']={type:'leaves',inn:130,out:40,hold:20,pose:28,seed:47,camA:x=>VEILS.leaves.warm(legI("L")),camB:x=>VEILS.leaves.warm(legI("L")),gas:x=>1+2*glide5(-70,-8,x),tn:[[.55,.68,.95],[1,.78,.74],[.82,.94,1],[1.18,.96,.82]],
+pal:[[[.003,.016,.055],[.010,.058,.135],[.022,.17,.30],[.04,.36,.46],[.10,.72,.85],[.004,.020,.072],[.12,.30,.70]],[[.105,.036,.085],[.35,.125,.135],[.95,.45,.23],[1,.74,.34],[1,.80,.55],[.50,.19,.26],[1,.85,.72]]]};
+// up into the thunderstorm
+LINKDEF['M>N']={type:'cloud',inn:999,out:70,hold:18,pose:30,near:[60,40],camA:x=>[30*glide5(-60,4,x),0,0],gas:x=>1+2.4*glide5(-66,-10,x),sun:[[.4,.3,-.85],[.3,.5,-.7]],lit:[[.80,.64,.80],PINK],sh:[[.13,.12,.32],[.36,.31,.62]],end:[[.72,.60,.90],[1,.90,.92]],seed:12,dim:.42,air:[.36,.38,.62],glow:[.84,.78,1],flash:x=>{const s=(t,b)=>t<0?0:Math.exp(-t/b),p=a=>s(x-a,1.6)+.45*s(x-a-4,1.6),g=a=>.5*sstep(-1,4,x-a)*sstep(13,4,x-a);/* a stroke and a weak return stroke in the same channel; the mist round it glows up and dies away softly and only about once a second, the stroke between is a thin bolt with a faint light: no flicker over the whole picture */return x<-15?[1.1*p(-27),13,4,-24,g(-27)]:x<5?[1.0*p(-14),-12,2,4,.3*g(-14)]:[p(6),12,0,56,g(6)];}};

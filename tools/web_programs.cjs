@@ -1,0 +1,10 @@
+// Finds out which shader programs the first film uses and writes tools/web_programs.json: node tools/web_programs.cjs <page made by tools/build.mjs> [browsers side by side, 4]
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const NP=+process.argv[3]||4,t0=Date.now(),say=s=>console.log(((Date.now()-t0)/1000).toFixed(0)+' s  '+s);
+(async()=>{const src=fs.readFileSync(process.argv[2],'utf8'),names=src.slice(src.lastIndexOf('/*programs*/'),src.lastIndexOf('/*end*/')).match(/\[[^\]]*\]/g),all=new Set();
+const todo='D L F I K G J B C A M N H'.split(' ');   // the heavy ones first
+await Promise.all(Array.from({length:NP},async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage();p.setDefaultTimeout(0);p.on('pageerror',e=>console.log('page error',e.message));
+ await p.goto('file://'+path.resolve(process.argv[2])+'?headless=1');
+ await p.evaluate(async()=>{await loadAssets();const c=document.getElementById('c');c.width=192;c.height=108;const real=Prog.ready,has=real.has.bind(real),get=real.get.bind(real);window.SEEN=new Set();real.has=k=>{SEEN.add(k);return has(k);};real.get=k=>{SEEN.add(k);return get(k);};boot(c,{q:.25,keep:false,sm:512});});
+ for(let k;k=todo.shift();){await p.evaluate(k=>{const s=CHAPTERS.find(c=>c.key===k);for(const n of[s.from,(s.from+s.to)>>1,s.to-1])drawScene(filmToSource(n));if(k==='L')for(const f of[2200,2300,2420])drawScene(f);gl.finish();},k);say('scene '+k);}
+ const u=await p.evaluate(names=>names.map(n=>{try{const[fs,vs]=(0,eval)(n);return SEEN.has((vs||VS_FSQ)+fs);}catch(e){return false;}}),names);u.forEach((x,k)=>x&&all.add(names[k]));await b.close();}));
+const L=[...new Set(names)].filter(x=>all.has(x));fs.writeFileSync(path.join(__dirname,'web_programs.json'),JSON.stringify(L).replace(/","/g,'",\n"')+'\n');say(L.length+' programs used, '+new Set(names).size+' known');})().catch(e=>{console.error(e.message);process.exit(1);});

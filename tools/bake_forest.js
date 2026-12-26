@@ -1,0 +1,13 @@
+// Light bake for the night forest: node tools/bake_forest.js [rays]. Builds the rooms with the same code as the film (src/37_forest_geo.js),
+// traces the haze light with tools/bake_light.c and writes assets/l_lit<room>.bin.gz: per vertex [light, magenta glow, main direction (2), sun, tone of the sun], one byte each, delta coded.
+const fs=require('fs'),path=require('path'),vm=require('vm'),zlib=require('zlib'),cp=require('child_process'),os=require('os');
+const root=path.join(__dirname,'..'),src=n=>fs.readFileSync(path.join(root,'src',n),'utf8'),rays=+(process.argv[2]||96),tmp=process.env.TMP_BAKE||fs.mkdtempSync(path.join(os.tmpdir(),'forest-'));
+const ctx=vm.createContext({console,Math,TextDecoder,atob,window:{}});
+vm.runInContext(['00_math.js','01_gl.js','02_glsl.js','03_shared.js','05_assets.js','10_tracks.js','12_tracks_land.js','12_tracks_lforest.js','29_land.js','37_forest_geo.js'].map(src).join('\n')+';globalThis.__x={ASSET,forestRoom,forestBake,TRACKS};',ctx);const X=ctx.__x;
+for(let i=1;i<=3;i++){const b=zlib.gunzipSync(fs.readFileSync(path.join(root,'assets','l_g'+i+'.bin.gz')));X.ASSET['l_g'+i+'.bin']=b.buffer.slice(b.byteOffset,b.byteOffset+b.length);for(const k of'cth'){const c=zlib.gunzipSync(fs.readFileSync(path.join(root,'assets','l_'+k+i+'.bin.gz')));X.ASSET['l_'+k+i+'.bin']=c.buffer.slice(c.byteOffset,c.byteOffset+c.length);}}
+const exe=path.join(tmp,'bake_light');cp.execFileSync('gcc',['-O3','-march=native','-ffast-math',path.join(__dirname,'bake_light.c'),'-o',exe,'-lm']);
+const F=a=>Buffer.from(Float32Array.from(a).buffer),only=process.argv[3]?process.argv[3].split(',').map(Number):[1,2,3];
+for(const r of only){const t=Date.now(),W=X.forestRoom(r-1);fs.writeFileSync(path.join(tmp,'ctl'+r+'.bin'),F(W.H.C));const q=X.forestBake(W),f=path.join(tmp,'room'+r+'.bin'),o=path.join(tmp,'lit'+r+'.bin');
+ fs.writeFileSync(f,Buffer.concat([F([q.P.length/3,q.T.length/9,q.L.length/4,rays]),F(q.P),F(q.N),F(q.K),F(q.T),F(q.A),F(q.L),F(q.fog)]));console.log('room',r,'vertices',q.P.length/3,'occluder triangles',q.T.length/9,'glowing plants',q.L.length/4,'built in',Date.now()-t,'ms');
+ cp.execFileSync(exe,[f,o],{stdio:'inherit'});const d=fs.readFileSync(o);for(let i=0;i<d.length;i+=4){const l=(d[i]/255)**2*2,v=(l*1.35)**2.3;d[i]=Math.min(255,Math.round(255*Math.sqrt(v**(1/2.3)/2.2/2)));for(const k of[2,3])d[i+k]=Math.round(d[i+k]/17)*17;}const n=d.length/4,e=Buffer.alloc(n*6);for(let k=0;k<4;k++){let p=0;for(let i=0;i<n;i++){const v=d[i*4+k];e[k*n+i]=(v-p)&255;p=v;}}
+ const z=zlib.gzipSync(e,{level:9});z[9]=255;fs.writeFileSync(path.join(root,'assets','l_lit'+r+'.bin.gz'),z);console.log('  asset',z.length,'bytes');}

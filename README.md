@@ -1,1 +1,100 @@
-# Project-Kiki
+# Magic Girl
+
+A 91-second film of a girl with a red bow on a broom, drawn completely by code. It rebuilds the shots of two short video clips: a flight above the clouds, over an ocean and a flower meadow, down a cliff, past a race car at night, through a storm, past a steam train, over the sea at dusk, across green hills and through a glowing forest.
+
+- `index.html` is the whole film as one page. It needs a browser with WebGL2 and nothing else: no server, no downloads, no libraries.
+- `node tools/build_web.mjs <folder>` makes the same live player as a small web site: a short page, the code and the baked assets in ten files that load side by side. `tools/web_programs.cjs` lists the shader programs it prepares ahead. Phones do not have the memory for the live film, so there the page plays `film.mp4` with `poster.jpg` as its title picture; both lie in the folder beside `index.html`, and `#video` or `#live` at the end of the address chooses by hand.
+- The same code draws the film files (MP4) picture by picture at higher quality than a browser can manage live.
+
+## What is code and what is not
+
+Every picture is computed: geometry, clouds, water, plants, light, cloth and hair. No frame, texture or cut-out from the clips or from reference pictures is stored in this folder.
+
+The clips were used for measuring only. These things were read off them: camera paths, the poses of the rider, outlines of coasts, clouds and rocks, colours of light, coarse maps of where grass, pale rock, steam and mist lie, the large cloud masses of the dusk sky (as ellipses), a rough 3D map of where wood and leaves fill the forest (cells of 34 cm), a coarse brightness map of the two storm cloud layers (one value per cell, 52 to 72 cells across) with a table of sky colours by direction, and the timing of the cuts. They are stored as numbers (`src/1*_*.js`, `tools/landmarks/`, `tools/rider/landmarks/`). The face, hair, bow, dress and shoes follow the proportions of two reference pictures of a figurine.
+
+It is a very close rebuild, not a pixel-identical copy. Differences on purpose:
+
+- Camera and rider fly more evenly, and passing clouds and scenery keep one speed, so some of them pass at another moment than in the clips.
+- The caption that lies over the clips is left out.
+- She wears a longer dress that stays down in the wind, as on the figurine.
+- The race car has invented lettering and emblems.
+
+## How a picture is made
+
+1. The scene is drawn with its depth and its movement (`src/3*.js`).
+2. Movement becomes motion blur, as in a camera.
+3. The rider is drawn on top, with single straws and single hairs (`src/26*.js`, `src/27_rider.js`).
+4. Glow, colour, lens errors and grain follow (`src/40_post.js`).
+
+Clouds, rocks, trees and distant landscapes were computed beforehand by the scripts in `tools/` and lie in `assets/`.
+
+In the one flight the clouds of the daytime are not painted: `src/29_live_sky.js` lets one field of cumulus grow, drift and dissolve over farm, train, meadows, cliff and sea, and gives the land its cloud shadows (`lvSun`) and the water its mirrored sky (`lvMirror`). The head of the file explains how.
+
+The land, rocks, trees, race track, train and cloud layers of a shot have one fixed place and size. Only the camera, the rider, water, wind and weather move. The camera paths and her course in the picture were read off the clips and then smoothed (`src/11_calm.js`, `src/25_rider_pose.js`), because the measured ones tremble. The hills are one single height map (`tools/still_hills.py`).
+
+The dress, the hair and the bow move by simulation. A cloth solver (`tools/rider/garment.c`, `tools/rider/hairsim.mjs`) computed them for every shot with the wind of that shot. The page plays a compact copy of the result; the film files use the full one.
+
+## Build the page
+
+    node tools/build.mjs
+
+This joins `src/*.js` and `assets/` into `index.html`.
+
+## Draw the film
+
+    node tools/render_film.mjs --dir <work folder> --audio <film.wav> --master <large file.mp4> --mp4 <normal file.mp4> --limit 95
+
+This needs Node, Playwright with Chromium, and ffmpeg. It can be stopped and started again; finished pictures are kept. The comment at the top of the script lists all options (size, smoothing, single shots).
+
+To share the work between several machines, let each draw some shots and join the pieces at the end:
+
+    node tools/render_part.mjs <work folder> D:409-600 D:600-784
+    tools/join_parts.sh <folder with all pieces> <film.wav> <film.mp4>
+
+The film has 2767 pictures. The shots: A 0-102, B 102-208, C 208-409, D 409-784, F 784-1079, G 1079-1371, H 1371-1579, I 1579-1778, J 1778-1884, K 1884-2192, L 2192-2442, M 2442-2598, N 2598-2767.
+
+The finished film has 1920x1080 pictures, 30 a second, and lasts 92 seconds. The film files are too large for this folder.
+
+There is also a version of the same film with the shots of one place joined into one: 1 minute 47 seconds, order clouds, coast, meadows, race, train, forest, evening sea. The pictures between the shots are drawn like all others (`src/62d_joined.js`, letter Q for `tools/render_part.mjs`); `tools/join_first.sh` puts everything together.
+
+The first film can also begin with the take-off: she starts from the lane, pulls up over the train into a white cloud and comes out above the evening clouds of the first shot.
+
+    node tools/render_part.mjs <work folder> Y:0-514
+    python3 tools/pre_song.py <film.wav> <sound.wav>
+    tools/pre_join.sh <work folder>/frames <first film.mp4> <sound.wav> <film.mp4>
+
+One picture:
+
+    node tools/shoot.cjs <folder> 1086 --w 1920 --film
+
+Pictures are counted as in the clips: 0 to 1370 are the first clip, 2000 to 3372 the second.
+
+## The continuous flight
+
+There is a second film: one flight without a cut, 6637 pictures, 3 minutes 41 seconds, nearly always seen from behind her. She hovers over a farm lane, the black cat gallops up and leaps on to the bristles; rings of wind run out through the grass, her hair floats up, she rises slowly, and then she shoots off low over the ground and leaves a wall of dust behind. A steam train comes in from the side at a crossing; she lines up with it and flies along its roofs over a viaduct. She flies low over a mountain forest, dips in between the trunks and through a glowing blue wood. Green hills and a flower meadow lead up to the rim of a cliff: she drops over it, flies along the face, past a waterfall and out to sea, past a white cruise liner, a container ship and a tanker. A thunderstorm stands on the horizon, grows and closes over her, with rain, lightning and great waves. She climbs straight up through its layers into clear sky, an airliner flies beside her, a rocket rises out of the clouds, and it grows dark. Through a hole in the clouds she dives into a harbour city at night, round its towers, through its streets, and down to the track in the middle of a race. She pulls up over the bay into the fireworks and draws their sparks into a singularity that swallows her. A second one opens over the farm; she comes out of it, takes shape again, lands in a great ring of dust, gets off with the cat and waves goodbye.
+
+On the way she and the cat touch things: her hand cuts a cloud, brushes through flowers and draws a line of foam on the sea, the cat swats at a firefly, lantern flowers light up when she taps one, and a dolphin comes up under her hand.
+
+The city is invented and drawn by code like everything else: `src/39_city.js` holds its ground plan, its light and the flight, `src/39a_*.js` to `src/39e_*.js` hold the harbour and the mountains, the streets, the houses, the start of the race and the life in it. `tools/CITY.md` is its plan.
+
+The take-off is in `src/38d_takeoff.js` (her way, ground, trees, sky), `src/38f_farm.js` (cottage, fences, village), `src/38e_dust.js` (dust), `src/42c_takeoff_light.js` (light and floating seeds), `src/27d_takeoff_act.js` (how she moves) and `src/27e_takeoff_cat.js` (the cat). The coast is in `src/11b_coast_path.js` (her way), `src/34d_coast.js` (its shape), `src/34e_coast_look.js` (rock, arch, waterfall), `src/34f_birds.js` and `src/37_ships.js`; the world above the clouds in `src/38_above.js` and the files `src/38b_*.js`, `src/38c_*.js` for airliner and rocket.
+
+`src/62_journey.js` puts the worlds in a row, `src/63_*.js` to `src/68_*.js` draw what she flies through in between. `tools/JOURNEY.md` explains how such a passage is built. `src/69_tempo.js` says how fast it all runs: `own:1` is the flight at its own length (picture 5401 to 5700 of the film are the long race, `filmOrder()` in `src/62_journey.js`), `own:0` a short film that flies the same way in 2700 pictures, 1 minute 30 seconds.
+
+    node tools/render_part.mjs <work folder> V:0-6637
+    tools/join_parts.sh <folder with all pieces> <film.wav> <film.mp4> 6637
+
+The sound: `tools/song.py <song> --plan verse --dry --wav song.wav` shortens the full song to one verse with a single join on a break, at its original speed; `tools/sound/mix.py song.wav film.wav` puts the sound effects under it, which are computed as well (`tools/sound/part_*.py`), and lets them go on alone after the last chord. The full song is not in this folder.
+
+## Check the film
+
+    node tools/test_player.cjs
+    node tools/test_resize.cjs
+    python3 tools/check_jumps.py <folder with pictures> <clip 1> <clip 2>
+    python3 tools/compare_strip.py <sheet.png> <folder with pictures> <clip 1> <clip 2> 1680 6 16 4
+
+The first two test the page: the player, and changing the picture size while the film runs. `check_jumps.py` lists places where the film changes more suddenly than the clip. `compare_strip.py` puts the clip and the film above each other on one sheet. The clips are not in this folder.
+
+## Rebuild the rider and the cloth
+
+`tools/rider/build_dress.sh` lists all steps from the cut of the dress to the packed simulation. It needs Python with Blender (`bpy`), numpy, scipy and OpenCV. The other `tools/bake_*.py` scripts say in their first lines what they produce.

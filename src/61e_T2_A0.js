@@ -1,0 +1,5 @@
+// ---------- link: from the summer day over the lane up into a white cloud, out above it into the evening sky of the first film (only with ?pre=1, 38p_climb_up.js) ----------
+// In the thick of the cloud she is all but gone for a moment (mistW). In the first film the cat sits before her on the stick, at the take-off behind her on the brush: it changes its place there (catBack, 28_cat.js). far: from then on nothing stands before the cloud any more; the soft edges of far clouds hold half a distance and would shine through it as white outlines.
+LINKDEF['T2>A0']={type:'cloud',inn:120,fade:20,out:60,hold:12,pose:26,near:[56,34],mistC:0,mistW:32,camB:x=>[34*(1-glide5(6,62,x)),0,0],
+ sun:[[.25,.80,-.45],[-.05,.55,-.8]],heap:1,wide:46,lit:[[1.20,1.19,1.20],[1,.92,.90]],sh:[[.72,.83,.97],[.66,.60,.84]],end:[[1.35,1.33,1.32],[1.35,1.27,1.27]],dim:1,seed:16,deep:.82,air:[.60,.78,.94],
+ far:-62,post:36,rag:30,open:x=>glide5(0,18,x),wisp:3,shred:x=>.95*glide5(-36,-22,x)*glide5(46,26,x),lift:x=>glide5(0,16,x),clear:[-4,120]};

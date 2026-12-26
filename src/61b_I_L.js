@@ -1,0 +1,4 @@
+// from the train down into the wood: she banks off the side of the high bridge, noses down past its steel towers toward the fir slope, finds the gap where the stream runs in, and flies in below the crowns; it grows dark because they close above her, and the blue glow of the old wood is seen far ahead (66_veil_leaves.js)
+{const dive=x=>{VEILS.leaves.warm(legI("I"));const u=glide5(-42,-18,x)*(1-glide5(-4,30,x));return[-24*u,13*u,15*glide5(-46,-30,x)*(1-glide5(-28,-6,x))];};
+LINKDEF['I>L']={type:'leaves',inn:40,out:74,hold:20,pose:28,seed:31,camA:dive,camB:x=>VEILS.leaves.warm(legI("I")),tn:[[.62,.72,.68],[.55,.68,.95],[1,.98,.72],[.80,.95,1]],
+ pal:[[[.028,.105,.045],[.135,.33,.065],[.62,.80,.15],[.86,.95,.28],[.55,.72,.20],[.012,.062,.040],[.80,.93,.55]],[[.010,.047,.140],[.028,.160,.36],[.07,.45,.72],[.22,.80,.90],[.22,.85,1],[.012,.058,.185],[.22,.66,1]]]};}

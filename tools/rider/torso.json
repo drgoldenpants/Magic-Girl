@@ -1,0 +1,4 @@
+{"note":"shape of the clothed torso in the standing rest pose (metres): the dress, the straps and the hip belt lie on it. Ellipsoids: centre, radii; shoulder and collar (base of the neck, wider at the bottom): capsule ends, radii; blends of the soft union in this order. strap: way of the right strap of the backpack over the shoulder and round the side",
+"chest":[[0,0.415,0],[0.096,0.15,0.077]],"waist":[[0,0.225,0.004],[0.084,0.13,0.077]],"hips":[[0,0.105,0.004],[0.104,0.1,0.09]],
+"shoulder":[[0.0254,0.5156,-0.0196],[0.094,0.498,-0.009],0.0398,0.038],"collar":[[0.0,0.5868,-0.0102],[0.0,0.5336,-0.0149],0.0295,0.0355],"neck":[[0,0.58,-0.009],[0,0.66,-0.022],0.031,0.031],"blend":[0.09,0.07,0.05,0.02,0.02],
+"strap":[[0.05,0.478,0.112],[0.062,0.548,0.062],[0.067,0.566,-0.004],[0.063,0.54,-0.058],[0.06,0.466,-0.084],[0.068,0.376,-0.086],[0.092,0.3,-0.046],[0.106,0.238,0.04],[0.096,0.218,0.104]]}

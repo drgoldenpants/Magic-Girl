@@ -1,0 +1,68 @@
+// ---------- post: velocity motion blur, bloom, grade ----------
+// Lengths in pixels are meant for a picture with 720 lines and grow with it: a larger picture looks the same, only cleaner.
+const FS_MBLUR=G_NOISE+`in vec2 uv;uniform sampler2D uC,uV;uniform vec2 uRes;uniform float uK,uSeed,uTap,uFt;uniform int uN,uPass;out vec4 o;   // uFt: what stands calmly in front of a rushing sky keeps its own speed and does not smear into the sky (z of uV: distance, 0 = far away)
+// a pixel without a value (0/0 somewhere in a scene) takes the one beside it: glow and blur would spread it over the picture
+vec4 tc(vec2 p){vec4 c=texture(uC,p);if(dot(c,c)<1e18)return c;c=texture(uC,p+vec2(3.,2.)/vec2(textureSize(uC,0)));return dot(c,c)<1e18?c:vec4(0.,0.,0.,1.);}
+void main(){vec2 v=texture(uV,uv).xy*uK;if(!(dot(v,v)<1e9))v=vec2(0.);float z=max(1.,uRes.y/720.),z0=uFt>0.?texture(uV,uv).z:0.;
+ // the rim of a thing before the sky holds the mean of both speeds: it takes the speed of the thing itself, or the edge gets teeth
+ if(uFt>0.&&z0>0.){ivec2 c0=ivec2(gl_FragCoord.xy),c1=textureSize(uV,0)-1;float lo=z0,hi=z0;vec2 vh=v;for(int i=0;i<9;i++){vec3 q=texelFetch(uV,clamp(c0+ivec2(i%3-1,i/3-1),ivec2(0),c1),0).xyz;lo=min(lo,q.z);if(q.z>hi){hi=q.z;vh=q.xy*uK;}}if(lo<=0.&&dot(vh,vh)<1e9){v=vh;z0=hi;}}
+ // dilate slightly so fast pixels smear over slow silhouettes
+ for(int i=0;i<4;i++){vec3 q3=texture(uV,uv+vec2(i<2?-1.:1.,(i&1)==0?-1.:1.)*6.*z/uRes).xyz;vec2 q=q3.xy*uK;if(dot(q,q)>dot(v,v)*1.6&&!(uFt>0.&&z0>0.&&(q3.z<=0.||q3.z>z0*1.3)))v=mix(v,q,.5);}
+ float l=length(v*uRes);if(l<.7){o=tc(uv);return;}float mxl=uRes.x*.17;if(l>mxl)v*=mxl/l;l=min(l,mxl);
+ int n=int(clamp(l*(uFt>0.?1.1:.6),6.,float(uN)));vec4 s=vec4(0.);float w=0.;
+ // fine blur: pass 1 takes evenly spaced samples without noise, pass 2 the mean over the gap between two of them: together one smooth streak
+ if(uPass==2){vec2 g=v/float(n);float e=length(g*uRes);if(e<1.){o=tc(uv);return;}int m=int(min(ceil(e),32.));for(int i=0;i<m;i++){vec2 p=uv+g*((float(i)+.5)/float(m)-.5);float k=1.;if(uFt>0.){vec3 q=texture(uV,p).xyz;if(z0<=0.?q.z>0.&&length(q.xy*uK)<.92*length(v):q.z<=0.)k=.02;}s+=tc(p)*k;w+=k;}o=s/w;return;}
+ float j=uPass==1?.5:fract(52.9829189*fract(dot(gl_FragCoord.xy+mod(uSeed,8.)*5.588,vec2(.06711056,.00583715))));
+ for(int i=0;i<n;i++){float t=(float(i)+j)/float(n)-.5;float k=1.-uTap*smoothstep(.12,.52,abs(t));vec2 p=uv+v*t;if(min(p.x,p.y)<0.||max(p.x,p.y)>1.)k*=.02;if(uFt>0.){vec3 m=texture(uV,p).xyz;if(m.z>0.&&(z0<=0.||m.z<z0*.77)&&length(m.xy*uK)<(z0<=0.?max(2.*abs(t),.92):2.*abs(t))*length(v))k*=.02;}vec4 c=tc(p);c.rgb=min(c.rgb,vec3(60.));s+=c*k;w+=k;}o=s/w;}`;
+// mean over the area of one pixel of a smaller target
+const FS_BOX=`in vec2 uv;uniform sampler2D uC;uniform vec2 uPx;uniform int uN;out vec4 o;void main(){vec3 s=vec3(0.);for(int j=0;j<uN;j++)for(int i=0;i<uN;i++){vec3 c=texture(uC,uv+((vec2(i,j)+.5)/float(uN)-.5)*uPx).rgb;s+=dot(c,c)<1e18?c:vec3(0.);}o=vec4(s/float(uN*uN),1.);}`;
+const FS_DOWN=`in vec2 uv;uniform sampler2D uC;uniform vec2 uPx;uniform float uTh;out vec4 o;
+void main(){vec3 s=vec3(0.);float w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float k=(i==0?2.:1.)*(j==0?2.:1.);vec3 c=texture(uC,uv+vec2(i,j)*uPx).rgb;if(!(dot(c,c)<1e18))c=vec3(0.);if(uTh>0.){float l=max(c.r,max(c.g,c.b));k/=1.+l*.08;c*=smoothstep(uTh*.5,uTh*1.6,l);}s+=c*k;w+=k;}o=vec4(s/w,1.);}`;
+const FS_UP=`in vec2 uv;uniform sampler2D uC,uB;uniform vec2 uPx;uniform float uMix;out vec4 o;
+void main(){vec3 s=vec3(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)s+=texture(uC,uv+vec2(i,j)*uPx).rgb*(i==0?2.:1.)*(j==0?2.:1.);o=vec4(texture(uB,uv).rgb+s/16.*uMix,1.);}`;
+const FS_COMP=`in vec2 uv;uniform sampler2D uC,uF,uM;uniform float uHaze;uniform vec3 uHazeC,uFz,uTint;uniform int uFn;out vec4 o;void main(){vec4 f=texture(uF,uv);
+ // straw: soft, slightly out-of-focus bristles (uM.w = how soft)
+ if(uFz.x>0.){vec4 M=texture(uM,uv);float m0=M.w,m=m0;for(int i=0;i<16;i++){float a=float(i)*.7854;vec4 e=texture(uM,uv+vec2(cos(a),sin(a))*uFz.x*(i<8?1.:2.2)*uFz.yz);if(e.w>m){m=e.w;M=e;}}vec2 D=M.xy/max(length(M.xy),.01),A=vec2(-D.y,D.x)*.55;D*=2.4;
+  if(m>.05&&(m0>.2||f.a<.97)){vec4 s=f;float a0=6.283*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));for(int i=0;i<uFn;i++){float t=(float(i)+.5)/float(uFn),a=a0+float(i)*2.39996;s+=texture(uF,uv+(D*cos(a)+A*sin(a))*sqrt(t)*uFz.x*m*uFz.yz);}f=s/float(uFn+1);}}
+ vec3 c=texture(uC,uv).rgb;if(uHazeC.r<0.)f*=1.-uHaze;else f.rgb=mix(f.rgb*uTint,uHazeC*f.a,uHaze);o=vec4(c*(1.-f.a)+f.rgb,1.);}`;
+// whole-layer motion blur along one screen vector (rider sweeping past the camera)
+const FS_LBLUR=`in vec2 uv;uniform sampler2D uC;uniform vec2 uVc,uAc;uniform int uN;out vec4 o;void main(){float j=uN>18?.5:fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec4 s=vec4(0.);for(int i=0;i<uN;i++)s+=texture(uC,uv+uVc*((float(i)+j)/float(uN)-.5)+uAc*(float(i&1)-.5));o=s/float(uN);}`;
+const FS_COPY=`in vec2 uv;uniform sampler2D uC;out vec4 o;void main(){o=texture(uC,uv);}`;
+// last step before the picture leaves: grain that is as strong on any size when the whole picture is looked at, and noise of one 8-bit step (uDith) against bands in smooth skies
+const G_LAST=`uniform float uGrain,uSeed,uDith;vec3 last(vec3 c){c+=(h12(ivec2(gl_FragCoord.xy)+int(uSeed)*131)-.5)*uGrain;return c+(fract(52.9829189*fract(dot(gl_FragCoord.xy+mod(uSeed,64.)*5.588238,vec2(.06711056,.00583715))))-.5)*uDith;}`;
+const FS_FINAL=G_NOISE+G_LAST+`in vec2 uv;uniform sampler2D uC,uB;uniform vec2 uPx;uniform float uExp,uBloom,uSat,uCon,uVig,uCA,uSharp,uFade,uLin;uniform vec3 uLift,uGamma,uGain,uShk,uT0,uT1,uT2;out vec4 o;
+vec3 tm(vec3 x){x=max(x,0.);return(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);}
+vec3 grab(vec2 p){return texture(uC,p).rgb;}
+void main(){vec2 w=clamp((uv-.5)*uShk.z+.5+uShk.xy,vec2(0.),vec2(1.)),q=uv-.5,px=uPx;float r2=dot(q,q);vec3 c;c.r=grab(w+q*uCA*r2).r;c.g=grab(w).g;c.b=grab(w-q*uCA*r2).b;
+ vec3 b=(grab(w+vec2(px.x,0.))+grab(w-vec2(px.x,0.))+grab(w+vec2(0.,px.y))+grab(w-vec2(0.,px.y)))*.25;c=max(c+clamp((c-b)*uSharp,-.12*(c+.05),.12*(c+.05)),0.);
+ c+=texture(uB,w).rgb*uBloom;c*=uExp;c*=1.-uVig*smoothstep(.12,.62,r2*1.35);c=tm(c);c=clamp(c,0.,1.);
+ c=pow(c,vec3(1./2.2));c=c*uGain+uLift*(1.-c);c=pow(max(c,0.),1./uGamma);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uSat);c=mix(c,c*c*(3.-2.*c),uCon);
+ c=pow(clamp((c-uT0)*uT1,0.,1.),uT2);c*=uFade;o=vec4(uLin>0.?pow(clamp(c,0.,1.),vec3(2.2)):last(c),1.);}`;
+// large picture to its final size, one direction at a time, in linear light: cubic filter (uBC) held between the nearest samples, so that bright edges get no dark lines
+const FS_SCALE=G_NOISE+G_LAST+`uniform sampler2D uC;uniform float uZ;uniform vec2 uBC;uniform int uY;out vec4 o;
+float kr(float x){float B=uBC.x,C=uBC.y;x=abs(x);return x<1.?((12.-9.*B-6.*C)*x*x*x+(-18.+12.*B+6.*C)*x*x+6.-2.*B)/6.:x<2.?((-B-6.*C)*x*x*x+(6.*B+30.*C)*x*x+(-12.*B-48.*C)*x+8.*B+24.*C)/6.:0.;}
+void main(){ivec2 p=ivec2(gl_FragCoord.xy),n=textureSize(uC,0)-1;float c=(float(uY>0?p.y:p.x)+.5)*uZ-.5,w=0.;vec3 s=vec3(0.),lo=vec3(9.),hi=vec3(0.);
+ for(int i=int(ceil(c-2.*uZ)),e=int(floor(c+2.*uZ));i<=e;i++){float x=(float(i)-c)/uZ,k=kr(x);vec3 v=texelFetch(uC,uY>0?ivec2(p.x,clamp(i,0,n.y)):ivec2(clamp(i,0,n.x),p.y),0).rgb;s+=v*k;w+=k;if(abs(x)<.8){lo=min(lo,v);hi=max(hi,v);}}
+ s=clamp(s/w,lo,hi);o=vec4(uY>0?last(pow(s,vec3(1./2.2))):s,1.);}`;
+let POST;
+// two finished pictures mixed as light
+const FS_MIX=`in vec2 uv;out vec4 o;uniform sampler2D uA,uB;uniform float uW;void main(){vec3 g=vec3(2.2),a=pow(max(texture(uA,uv).rgb,0.),g),b=pow(max(texture(uB,uv).rgb,0.),g);o=vec4(pow(mix(a,b,uW),1./g),1.);}`;
+function initPost(){
+ const p={blur:new Prog('mblur',FS_MBLUR),box:new Prog('box',FS_BOX),down:new Prog('down',FS_DOWN),up:new Prog('up',FS_UP),comp:new Prog('comp',FS_COMP),lb:new Prog('lblur',FS_LBLUR),copy:new Prog('copy',FS_COPY),fin:new Prog('final',FS_FINAL),scale:new Prog('scale',FS_SCALE),mix:new Prog('mix',FS_MIX)};
+ p.env=new RT(W,H,2,{depth:true});p.envMS=null;p.fg=new RT(W*FGK,H*FGK,2,{depth:true,ms:4});p.a=new RT(W,H,1);p.b=new RT(W,H,1);p.bl=[];p.bu=[];
+ // bloom: always the same steps, so that the glow is as wide in every picture size. b0, b1: start and end of the chain for more than 720 lines
+ for(let i=0;i<6;i++){const w=1280>>(i+1),h=720>>(i+1);p.bl.push(new RT(w,h));p.bu.push(new RT(w,h));}p.b0=p.b1=null;p.black=tex2D(1,1);
+ POST=p;}
+// grain: the clips have none to speak of (0.3 of 255 in smooth sky); .005 is just enough to keep smooth skies free of bands
+const GRADE0={exp:1,bloom:.12,th:1.2,sat:1,con:0,vig:.25,ca:.006,sharp:.5,grain:.005,lift:[0,0,0],gamma:[1,1,1],gain:[1,1,1],fade:1,tone:[[0,0,0],[1,1,1],[1,1,1]]};
+// target: a framebuffer for the picture instead of the canvas; 'float': P.out gets it with 32 bits and without the 8-bit noise
+function finishFrame(src,g,seed,target){const P=POST;g={...GRADE0,...g};gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+ let s=src.tex[0],w=src.w,h=src.h;const big=w>1280;
+ if(big){P.b0=P.b0||new RT(1280,720);P.b1=P.b1||new RT(1280,720);P.b0.bind();fsq(P.box,{uC:s,uPx:[1/1280,1/720],uN:Math.ceil(w/1280)});s=P.b0.tex[0];w=1280;h=720;}
+ P.bl.forEach((r,i)=>{r.bind();fsq(P.down,{uC:s,uPx:[1/w,1/h],uTh:i?0:g.th});s=r.tex[0];w=r.w;h=r.h;});
+ let u=P.bl[5];const up=(r,b,k)=>{r.bind();fsq(P.up,{uC:u.tex[0],uB:b,uPx:[1/u.w,1/u.h],uMix:k});u=r;};for(let i=4;i>=0;i--)up(P.bu[i],P.bl[i].tex[0],.95);if(big)up(P.b1,P.black,1);
+ const k=max(1,H/720),fl=target==='float',L={uSeed:seed,uGrain:g.grain*GRAINK*max(1,OH/720)*g.fade,uDith:fl?0:1/255},
+  F={uC:src.tex[0],uB:u.tex[0],uPx:[k/W,k/H],uExp:g.exp,uBloom:g.bloom,uSat:g.sat,uCon:g.con,uVig:g.vig,uCA:g.ca,uSharp:g.sharp*SHARPK,uLift:g.lift,uGamma:g.gamma,uGain:g.gain,uFade:g.fade,uShk:g.shk||[0,0,1],uT0:g.tone[0],uT1:g.tone[1],uT2:g.tone[2]};
+ if(fl){P.out=P.out||new RT(OW,OH,1,{fmt:gl.RGBA32F,nearest:true});target=P.out.fb;}const last=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);gl.viewport(0,0,OW,OH);};
+ if(SS===1){last();fsq(P.fin,{...F,...L,uLin:0});return;}
+ P.big=P.big||new RT(W,H);P.mid=P.mid||new RT(OW,H);P.big.bind();fsq(P.fin,{...F,...L,uLin:1});P.mid.bind();fsq(P.scale,{...L,uC:P.big.tex[0],uZ:W/OW,uY:0,uBC:[0,.5]});last();fsq(P.scale,{...L,uC:P.mid.tex[0],uZ:H/OH,uY:1,uBC:[0,.5]});}

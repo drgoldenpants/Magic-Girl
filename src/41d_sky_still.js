@@ -1,0 +1,8 @@
+// ---------- the speed blur of the flight (41_speed.js, smear) and the sky: what is as far away as sky, moon and stars does not rush past ----------
+// The blur draws every point outwards from the place she flies to, so the moon became an egg and the clouds and stars threads. Where the picture shows the sky (distance over 5 km in the picture of the motion)
+// only the near things that sweep over it are laid over it, blurred as before; the sky under them stays as it is. Only in the one flight, and only for pictures the city's sky was drawn for (CSKY.seen)
+{const FS_STILL=()=>`in vec2 uv;uniform sampler2D uC,uV;uniform vec3 uVan;uniform vec4 uR;uniform vec2 uRes;uniform int uN;uniform float uDeep;out vec4 o;void main(){vec2 A=vec2(${ASP},1.),d=(uv-uVan.xy)*A;float l=length(d),r=length((uv-uR.xy)*A);float k=uVan.z*smoothstep(uR.z,uR.w,r)*min(l,.8);vec2 v=d/max(l,1e-4)*k/A;float n=length(v*uRes);vec4 me=texture(uC,uv);if(n<.8){o=me;return;}
+ float sky=smoothstep(uDeep,uDeep*1.4,texture(uV,uv).z);int m=int(clamp(n*.7,6.,float(uN)));float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec4 s=vec4(0.);
+ for(int i=0;i<m;i++){vec2 p=clamp(uv+v*((float(i)+(uN>40?.5:j))/float(m)-.5),.5/uRes,1.-.5/uRes);vec4 c=texture(uC,p);c.rgb=min(c.rgb,vec3(40.));if(sky>0.)c=mix(c,me,sky*smoothstep(uDeep,uDeep*1.4,textureLod(uV,p,0.).z));s+=c;}o=s/float(m);}`,old=AirLayer.prototype.smear;
+ AirLayer.prototype.smear=function(cur,nxt,f,cam,it){if(!JOURNEY||CSKY.seen!==f)return old.call(this,cur,nxt,f,cam,it);CSKY.seen=null;
+  const r=this.rush,q=this.still||=new Prog('still',FS_STILL()),fq=fsq;this.rush=q;q.use({uV:POST.env.tex[1],uDeep:CSKY.deep});try{old.call(this,cur,nxt,f,cam,it);}finally{this.rush=r;}};}

@@ -1,0 +1,14 @@
+// clear.cjs <absolute page.html> <from> <to> <step> [<offset>]: walks along the way of the eye through the city (scene pictures of world E, 3840-4811) and measures how much room it has.
+// From every place it draws the real city all round (six faces) and reads the distances: nearest thing ahead (up to 25 degrees off the way), at the sides, above, below; and how many pictures it is until something straight ahead would be reached
+const{chromium}=(()=>{try{return require('playwright');}catch(e){return require('/opt/node22/lib/node_modules/playwright');}})();(async()=>{const[,,P,a,b,st,of]=process.argv;const br=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await br.newPage();p.setDefaultTimeout(0);p.on('pageerror',e=>console.log('page error '+e.message));await p.goto('file://'+P+'?headless=1');
+await p.evaluate(async()=>{await loadAssets();const c=document.getElementById('c');c.width=192;c.height=108;boot(c,{q:1,fg:1,ss:1,fine:0,sm:512});journeyScene('E');const E=SCENES.E;E.targets();
+ window.room=f=>{const c0=CITY.view(f),c1=CITY.view(f+.5),v=V.mul(V.sub(c1.pos,c0.pos),2),sp=V.len(v),dir=V.norm(v),px=new Float32Array(W*H*4),R={ahead:[1e9],side:[1e9],up:[1e9],down:[1e9],all:[1e9]};
+  // faces turned with the way: ahead, right, back, left, down, up. F=1: 90 degrees high, 121 wide
+  const h=Math.atan2(dir[0],-dir[2]),put=(k,d,w)=>{if(d<R[k][0])R[k]=[d,...w];};
+  for(const[y,q]of[[0,0],[90,0],[180,0],[-90,0],[0,-90],[0,90]]){const w=M.mul(M.ry(-h-rad(y)),M.rx(rad(q))),cam=mkCam(w,c0.pos,1,.05,9000);
+   E.rt.bind([0,0,0,1]);gl.clearBufferfv(gl.COLOR,1,[0,0,9000,1]);E.world(f,cam,cam,'main',E.mr.tex[0]);E.rt.resolve();gl.bindFramebuffer(gl.READ_FRAMEBUFFER,E.rt.fb);gl.readBuffer(gl.COLOR_ATTACHMENT1);gl.readPixels(0,0,W,H,gl.RGBA,gl.FLOAT,px);
+   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const z=px[(j*W+i)*4+2];if(!(z>.01&&z<5000))continue;const l=[((i+.5)/W*2-1)*ASP,(j+.5)/H*2-1,-1],n=Math.hypot(...l),d=z*n,g=V.mul(M.dir(w,l),1/n),e=[Math.round(Math.atan2(g[0],-g[2])*57.3),Math.round(Math.asin(g[1])*57.3)],c=V.dot(g,dir);put('all',d,e);if(c>.906)put('ahead',d,e);if(g[1]>.7)put('up',d,e);else if(g[1]<-.7)put('down',d,e);else if(c<.906)put('side',d,e);}}
+  return[f,sp,...['ahead','side','up','down'].map(k=>R[k])];};});
+if(!+of)console.log(' picture  m/pic | nearest thing in metres (heading, height in degrees) ahead | at the sides | above | below | v/room');
+for(let f=+a+(+of||0);f<=+b;f+=+st){const r=await p.evaluate(f=>room(f),f),s=k=>r[k][0]>8e8?'      -          ':(r[k][0].toFixed(1).padStart(6)+' ('+r[k][1]+', '+r[k][2]+')').padEnd(18);console.log(String(f).padStart(8),r[1].toFixed(2).padStart(6),'|',s(2),'|',s(3),'|',s(4),'|',s(5),'|',(r[1]/Math.min(r[2][0],r[3][0],r[4][0],r[5][0])).toFixed(3));}
+await br.close();})();
