@@ -1,8 +1,8 @@
 // ---------- the driver of the red car (39p_letter.js): helmet, trunk, both arms; one hand stays on the wheel, the other takes the letter ----------
-//  DRIVER.draw(it, cam, pcam, L, t, lane, now, before, gold)   now, before: what FIVE.driver(p) says: {p, a, b: wrist, fingers point, palm looks; pole: where the elbow goes, up: how far the shoulder is lifted, f: 12 bends of the fingers (index finger first, three joints each, degrees), s: spread, t: [thumb along the hand, out of the palm, across, bend], h: [helmet to the left, up, aslant, degrees]}, places in the car
+//  DRIVER.draw(it, cam, pcam, L, t, lane, now, before)   now, before: what FIVE.driver(p) says: {p, a, b: wrist, fingers point, palm looks; pole: where the elbow goes, up: how far the shoulder is lifted, f: 12 bends of the fingers (index finger first, three joints each, degrees), s: spread, t: [thumb along the hand, out of the palm, across, bend], h: [helmet to the left, up, aslant, degrees]}, places in the car
 const DRIVER=(()=>{
  const n_=V.norm,DEG=PI/180,ortho=(a,b)=>{a=n_(a);return[a,n_(V.mad(b,a,-V.dot(a,b)))];},bell=(c,w,x)=>exp(-(((x-c)/w)**2));
- const S_=[-.172,.660,-2.475],L1=.292,L2=.270,HS=.92/* size of the glove */;
+ const S_=[-.172,.660,-2.475],L1=.292,L2=.270,HS=1/* size of the glove */;
  const bones=q=>{const O=[],h=q.h,j=q.j||0,S=[S_[0]-.03*q.up,S_[1]+.045*q.up,S_[2]-.01*q.up],[a_,b_]=ortho(q.a,q.b);
   // 0 trunk, 1 helmet, 2 upper arm, 3 lower arm, 4 hand, 5.. fingers (three each, from the index finger on), 17, 18 thumb
   O[0]=M.tr(0,j*.3,0);O[1]=M.mul(M.tr(0,.690+j,-2.475),M.mul(M.ry(h[0]*DEG),M.mul(M.rx(h[1]*DEG),M.rz(h[2]*DEG))));
@@ -28,6 +28,7 @@ const DRIVER=(()=>{
   // hand with its cuff: a along it, b out of the palm, e towards the little finger
   {const L=[[3,Bx([.050,-.001,0],[.049,.0165,.0435],.015)],[3,E([.034,.011,-.022],[.030,.012,.017]),.010],[3,E([.034,.010,.026],[.034,.010,.014]),.010],[3,C([-.010,0,0],[.016,0,0],.0315,.029),.016]],T=[];
    FING.forEach((f,i)=>{const s=f.s*DEG,d=[cos(s),0,sin(s)],o=[f.o[0],0,f.o[1]],J=[o,V.mad(o,d,f.l[0]),V.mad(o,d,f.l[0]+f.l[1]),V.mad(o,d,f.l[0]+f.l[1]+f.l[2]-f.r*.8)];T.push({o,d,l:f.l,i});L.push([3,C(V.mad(o,d,-.012),J[1],f.r*1.06,f.r*1.02),.006],[3,C(J[1],J[2],f.r*1.02,f.r*.97),.003],[3,C(J[2],J[3],f.r*.97,f.r*.86),.003]);});
+   FING.forEach(f=>L.push([3,E([f.o[0]-.003,-.0075,f.o[1]],[.0135,.0105,.0100]),.005]));/* knuckles */
    const td=n_([.62,.10,-.78]),to=[.022,.004,-.030],t1=V.mad(to,td,.046);L.push([3,C(to,t1,.0165,.0148),.012],[3,C(t1,V.mad(to,td,.083),.0148,.0125),.004]);
    part(L,[-.055,-.05,-.118],[.20,.05,.078],160,.006,p=>{let best=null,bd=.002;const dt=cap(p,V.mad(to,td,.012),V.mad(to,td,.083),.015,.013);
     for(const t of T){const q=V.sub(p,t.o),x=V.dot(q,t.d),e=abs(-q[0]*t.d[2]+q[2]*t.d[0]);if(x<-.012)continue;const m=e-.0118;if(!best||m<best.m)best={t,x,m};}
@@ -44,12 +45,11 @@ void main(){int a=int(aA.z+.5),b=int(aA.w+.5);// bones of the arm: the lower one
  const restGLSL=()=>{const o=Array.from({length:19},()=>[0,0,0]),d=Array.from({length:19},()=>null);o[3]=[0,L1,0];FING.forEach((f,i)=>{const s=f.s*DEG,q=[cos(s),0,sin(s)];let c=[f.o[0],0,f.o[1]];for(let j=0;j<3;j++){o[5+3*i+j]=c;d[5+3*i+j]=[q,[0,1,0]];c=V.mad(c,q,f.l[j]);}});
   const td=n_([.62,.10,-.78]),tz=n_(V.mad([0,1,0],td,-V.dot([0,1,0],td))),to=[.022,.004,-.030];o[17]=to;o[18]=V.mad(to,td,.046);d[17]=d[18]=[td,tz];const F=x=>x.toFixed(5),I=q=>{if(!q)return'mat3(1.)';const[x,y]=q,z=V.cross(x,y);/* transposed: rest space -> bone */return'mat3('+[x[0],y[0],z[0],x[1],y[1],z[1],x[2],y[2],z[2]].map(F).join(',')+')';};
   return'const vec3 RO[19]=vec3[19]('+o.map(p=>'vec3('+p.map(F).join(',')+')').join(',')+');const mat3 RI[19]=mat3[19]('+d.map(I).join(',')+');\n#define uO(i) RO[i]\n#define uI(i) RI[i]\n';};
- const FS_FIVE=()=>FS_RCAR.slice(0,FS_RCAR.indexOf('void main(){int m=vM;'))+`uniform vec4 uGo;
-void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl_FrontFacing)n=-n;float nv=max(dot(n,v),.03),ao=vA.x,fw=length(dFdx(q))+length(dFdy(q));gp=gm=vec3(1.);
+ const FS_FIVE=()=>FS_RCAR.slice(0,FS_RCAR.indexOf('void main(){int m=vM;'))+`void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl_FrontFacing)n=-n;float nv=max(dot(n,v),.03),ao=vA.x,fw=length(dFdx(q))+length(dFdy(q));gp=gm=vec3(1.);
  vec3 red=uTeam[0],al;float ro=.8,f0=.02,coat=0.,cloth=1.;const float ARMEND=${(L1+L2).toFixed(4)};
  if(m==0)al=red*.62;else if(m==1)al=vec3(.020,.021,.027);else if(m==7){// dark stripe down the outside, light band, then the cuff
   float w=max(fw,.0008),b=q.y-(ARMEND);al=mix(red*.62,vec3(.020,.021,.027),smoothstep(w,-w,abs(atan(q.z,q.x)*.045-.0)-.017));al=mix(al,vec3(.50,.49,.46),smoothstep(w,-w,abs(b+.094)-.0085));al=mix(al,vec3(.43,.425,.42),smoothstep(-w,w,b+.076));al=mix(al,vec3(.020,.021,.027),smoothstep(w,-w,abs(b+.072)-.0035));}
- else if(m==3){al=vec3(.43,.425,.42);ro=.6;float w=max(fw,.0008);/* padded back of the glove in the colour of the car, seams between the palm and it */if(q.x>-.5){float k=smoothstep(w,-w,q.y+.0068)*smoothstep(-w,w,q.x-.018)*smoothstep(w,-w,q.x-.128);al=mix(al,red*.72,k);al*=1.-.45*smoothstep(w+.0012,.0,abs(q.y+.0055))*step(.018,q.x);}}else if(m==6){al=vec3(.012);ro=.5;f0=.04;cloth=0.;}
+ else if(m==3){al=vec3(.43,.425,.42);ro=.6;float w=max(fw,.0008);/* padded back of the glove in the colour of the car, seams between the palm and it */if(q.x>-.5){/* across the hand: 0 in the middle of a finger, .5 between two */float dz=max(q.x-.09,0.),zf=q.z/(1.+5.2*dz),gz=abs(fract((zf+.0447)/.0223)-.5),gr=smoothstep(.26,.5,gz)*smoothstep(.070,.094,q.x)*step(-.040,zf)*step(zf,.040);float k=smoothstep(w,-w,q.y+.0068)*smoothstep(-w,w,q.x-.018)*smoothstep(w,-w,q.x-.076+1.6*gz*gz*.02)*smoothstep(-.0365,-.0325,q.z);al=mix(al,red*.72,k);al*=1.-.45*smoothstep(w+.0012,.0,abs(q.y+.0055))*step(.018,q.x);al*=1.-.78*gr;ao*=1.-.5*gr;}}else if(m==6){al=vec3(.012);ro=.5;f0=.04;cloth=0.;}
  else{// helmet: paint of the car, a white band round it, black below; the visor is dark glass with a rim
   cloth=0.;al=red*.9;ro=.3;f0=.04;coat=1.;float w=max(fw,.0015),a=atan(q.x,-q.z),y=q.y;
   al=mix(al,vec3(.60,.58,.55),smoothstep(-w,w,.0085-abs(y-.150-.012*cos(a)))*smoothstep(-w*8.,w*8.,abs(a)-.0));al=mix(al,vec3(.014,.014,.018),smoothstep(-w,w,.018-abs(q.x))*step(.10,y));al=mix(al,vec3(.014,.014,.018),smoothstep(w,-w,y-.012+.03*cos(a)));
@@ -66,7 +66,6 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
  float fr=pow(1.-nv,5.);vec3 Rw=mat3(uM)*R,pw=vec3(vP.x+uRd.x,vP.y,-vP.z);Rw.z=-Rw.z;if(coat>0.)sp+=world(pw,Rw,ro*.35+sqrt(nk)*.5)*(.05+.75*fr)*sh;
  // the edge of the cloth against the lit road
  col+=al*cloth*ao*(uHzn+uStd)*.16*pow(1.-max(nv,.2),2.);
- /* the golden light out of the letter */{vec3 L=uGo.xyz-vR;float q=dot(L,L);L/=sqrt(q);float nl=dot(n,L);col+=vec3(1.,.50,.13)*uGo.w/(q+.10)*(al*.318*max(nl*.85+.15,0.)+(.02+.10*coat)*pow(max(dot(n,normalize(L+v)),0.),24.)*max(nl,0.));}
  col=min(col+sp,vec3(16.));vec2 vel=(vC.xy/vC.w-vPC.xy/vPC.w)*.5;oC=vec4(max(col,0.),1.);oV=vec4(vel,length(uEyeO-vP),0.);}`;
  // how the hand holds a sheet: it lies on the inner side of the four fingers, the end of the thumb on top of it.
  //  tilt: the sheet against the palm (degrees), d: how far from the knuckles, s, e: where the thumb touches (along the fingers from the knuckles, across), bend: second and third joint of the index finger; x, y: the point of the sheet under the thumb, turn: the sheet turned round it (degrees)
@@ -75,7 +74,7 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
   FING.forEach((q,i)=>{const j1=bend[0]+i*3.2,j2=bend[1]+i*2;let lo=-25,hi=95;for(let r=0;r<18;r++){const a=(lo+hi)/2,A=[a,a+j1,a+j1+j2].map(v=>v*DEG),hh=g=>(q.o[0]+q.l[0]*cos(A[0])+q.l[1]*cos(A[1])+g*cos(A[2])-K[0])*n[0]+(q.l[0]*sin(A[0])+q.l[1]*sin(A[1])+g*sin(A[2])-K[1])*n[1],h=max(hh(.2*q.l[2]),hh(q.l[2]-q.r*.8)+.0006);if(h<-q.r*1.0)lo=a;else hi=a;}f.push(lo,j1,j2);});
   const at=V.mad(V.mad(K,u,s),[0,0,1],e),o=[.022,.004,-.030],T=V.sub(V.mad(at,n,.0128),o),l=V.len(T),a1=.046,a2=.0305,D=min(l,(a1+a2)*.996),h=n_(T),w=n_(V.mad(n,h,-V.dot(n,h))),ca=(a1*a1+D*D-a2*a2)/(2*a1*D),al=Math.acos(clamp(ca,-1,1)),cb=(a1*a1+a2*a2-D*D)/(2*a1*a2),dir=V.add(V.mul(h,cos(al)),V.mul(w,sin(al)));hold.miss=l-D;
   const cg=cos(turn*DEG),sg=sin(turn*DEG),X=V.add(V.mul([0,0,1],cg),V.mul(u,-sg)),Y=V.add(V.mul(u,cg),V.mul([0,0,1],sg));return{f,t:[...dir,-(PI-Math.acos(clamp(cb,-1,1)))/DEG],m:M.basis(X,Y,n,V.mad(V.mad(V.mul(at,HS),X,-x),Y,-y))};};
- let prog=null;const E={hold,bones,S:S_,L1,L2,FING};E.draw=(it,cam,pcam,L,t,lane,now,before,gold)=>{const C=CAR,inv=M.invRigid(it.m),lm=[],n=min(NLM,L.lm.length);for(let i=0;i<n;i++)lm.push(...M.pt(inv,L.lm[i]),L.lm[i][3]);while(lm.length<NLM*4)lm.push(0,1,0,0);
+ let prog=null;const E={hold,bones,S:S_,L1,L2,FING};E.draw=(it,cam,pcam,L,t,lane,now,before)=>{const C=CAR,inv=M.invRigid(it.m),lm=[],n=min(NLM,L.lm.length);for(let i=0;i<n;i++)lm.push(...M.pt(inv,L.lm[i]),L.lm[i][3]);while(lm.length<NLM*4)lm.push(0,1,0,0);
   prog||=new Prog('five',FS_FIVE(),VS_FIVE.replace('void main(){',restGLSL()+'void main(){'));const m=mesh||build(),f=a=>Float32Array.from(a.flat());
-  prog.use({uVPo:cam.vp,uPVPo:pcam.vp,uM:it.m,uPM:it.pm||it.m,uEyeO:cam.pos,uEyeC:M.pt(inv,cam.pos),uLm:lm,uLn:n,uT:t,...L.u,...RLIV.uni(0),uRd:[lane,0,0],uNb:it.near||[0,0,0,0,0,0,0,0],uNc:it.nearC||[0,0,0,0,0,0],uB:f(bones(now)),uBp:f(bones(before)),uGo:gold});m.draw();};
+  prog.use({uVPo:cam.vp,uPVPo:pcam.vp,uM:it.m,uPM:it.pm||it.m,uEyeO:cam.pos,uEyeC:M.pt(inv,cam.pos),uLm:lm,uLn:n,uT:t,...L.u,...RLIV.uni(0),uRd:[lane,0,0],uNb:it.near||[0,0,0,0,0,0,0,0],uNc:it.nearC||[0,0,0,0,0,0],uB:f(bones(now)),uBp:f(bones(before))});m.draw();};
  return E;})();
