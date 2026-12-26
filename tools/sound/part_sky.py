@@ -21,7 +21,7 @@ def new(n): return float(np.interp(n,*zip(*CLOCK)))
 ROLL=[(3380,-3),(3390,3),(3396,11),(3402,25),(3408,42),(3414,65),(3420,90),(3426,120),(3432,149),(3438,181),(3444,212),(3450,241),(3456,268),(3462,292),(3468,311),(3474,326),(3480,336),(3492,343)]
 # The airliner (PWAY in src/68lb_plane_way.js): it comes up from deep over the sea at her right, a cloud sweeps over it, she flies on over its wing and along it, it opens up and draws away. u: pictures of the film since its picture 3030, which is 3629 here;
 # pictures are left out twice on the way. REL is the one there: units of 2 m to the right, up, ahead of her, its middle. The engines hang 4.75 to each side, 1.7 below and 3.5 before the middle
-REL=[(-40,112,-84,160),(0,88,-70,132),(30,66,-55,104),(60,44.5,-38,74),(88,28.5,-23.5,49),(115,17.8,-13,32),(140,12.2,-7.2,21),(165,9,-3.9,12.6),(190,7.2,-2.4,5),(212,6.9,-2,-.5),(235,7,-1.9,-3.2),(255,7.4,-1.9,-1.5),(270,8,-2.15,3.2),(282,8.6,-1.5,7.4),(296,9.1,.1,13.5),(312,9.8,1.8,26),(340,12,5,64),(374,16,14,128),(420,25,30,235)]
+REL=[(20,440,-54,135),(44,221,-43.6,106),(56,116,-37.7,91),(68,66,-31.9,73.5),(80,38.6,-26.6,58),(92,26,-21.3,45.4),(104,20.4,-16.6,37),(115,17.8,-13,32),(140,12.2,-7.2,21),(165,9,-3.9,12.6),(190,7.2,-2.4,5),(212,6.9,-2,-.5),(235,7,-1.9,-3.2),(255,7.4,-1.9,-1.5),(270,8,-2.15,3.2),(282,8.6,-1.5,7.4),(296,9.1,.1,13.5),(312,9.8,1.8,26),(340,12,5,64),(374,16,14,128),(420,25,30,235)]
 U0=3629; UP=[(3180,3180-U0),(3734,105),(3736,-33),(3991,222),(3993,174),(4330,511)]     # what is heard over the gaps goes over from the one side to the other there (mix.py)
 def soft(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 def smooth(x,seconds): k=int(seconds*SR); w=np.hanning(k+2)[1:-1]; w/=w.sum(); p=np.pad(x,(k//2,k-1-k//2),'edge'); from_=np.fft.irfft(np.fft.rfft(p,2*len(p))*np.fft.rfft(w,2*len(p)))[k-1:k-1+len(x)]; return from_
@@ -47,10 +47,10 @@ def make():
     # ---- her right hand skims the edge of the two great sheets of cloud (39ed_cloud_hands.js), film pictures 2929-2938 and 2980-2994: fine and soft, the fingers flutter in it
     for q,side,a,b,c_,d_ in ((360,.5,3573,3577,3586,3592),(370,.55,3632,3637,3650,3656)):
         g=on(a,b)*(1-on(c_,d_)); x=sweep(noise(n,q,0.)[:,0],1500+500*wander(n,2.,q+1),1.6,6); fl=.6+.4*np.sin(2*np.pi*np.cumsum(13+5*wander(n,2.,q+2))/SR)*wander(n,3.,q+3); add(place(unit(x)*fl,side),g*db(-34)); add(place(unit(band(noise(n,q+4,0.)[:,0],180,520))*wander(n,5.,q+5,.4,1),side*.9),g*db(-35))
-    # ---- the airliner. First only a deep hum from far below, dull, one feels it more than one hears it; then it bursts out of the cloud and is there, wide and heavy; past the wing to the engine: the fans whine, behind them the jets roar
-    u=T.curve(UP); way=CubicSpline([q[0] for q in REL],[q[1:] for q in REL],bc_type='natural'); at=way(np.clip(u,-40,420)); at[:,2]+=3.5; at[:,1]-=1.7
+    # ---- the airliner. First only a deep hum inside the bank of cloud, dull, one feels it more than one hears it; then it breaks out of its side (3104), is swallowed once more (3111) and is there, wide and heavy; past the wing to the engine: the fans whine, behind them the jets roar
+    u=T.curve(UP); way=CubicSpline([q[0] for q in REL],[q[1:] for q in REL],bc_type='natural'); at=way(np.clip(u,20,420)); at[:,2]+=3.5; at[:,1]-=1.7
     eng=[2*np.sqrt((at[:,0]+k)**2+at[:,1]**2+at[:,2]**2) for k in (-4.75,4.75)]; du=lambda a,b: np.clip(smooth(soft((u-a)/(b-a)),.12),0,1)
-    here=du(8,40)*(1-du(372,440)); open_=du(58,112); push=du(250,280)*(1-.35*du(320,374));
+    here=du(30,66)*(1-du(372,440)); open_=du(70,90)*(1-.45*du(79.5,81)*(1-du(82,84))); push=du(250,280)*(1-.35*du(320,374));
     v=np.gradient(smooth(np.minimum(*eng),.5))*SR; v[np.abs(v)>200]=0; dop=(340/(340+smooth(np.clip(v,-150,150),.3)))**.5
     def whine(f,seed,wide):                                                                                            # a tone of a fan blurred by the air: narrow noise that follows the pitch
         a,b=(band(noise(n,seed+k,0.)[:,0],0,wide) for k in (0,1)); p=2*np.pi*np.cumsum(f)/SR; return unit(a)*np.cos(p)+unit(b)*np.sin(p)
@@ -65,7 +65,7 @@ def make():
     # its weight in the air: a slow deep swell while the great body goes by
     add(unit(band(noise(n,540,.6),32,92))*wander(n,.9,541,.55,1)[:,None],du(28,96)*(1-du(300,360))*db(-25.5))
     # the cloud that pours off nose, wings and tail; then her own air along the skin of it
-    x=sweep(noise(n,542,.6),700+700*wander(n,.8,543)-300*du(110,190),1.8,8); add(unit(x)*wander(n,5.,544,.45,1)[:,None],du(60,82)*(1-du(112,186))*db(-26)); add(unit(band(noise(n,546,.3),900,4200))*wander(n,2.,547,.5,1)[:,None],du(176,200)*(1-du(262,284))*db(-33))
+    x=sweep(noise(n,542,.6),700+700*wander(n,.8,543)-300*du(110,190),1.8,8); add(unit(x)*wander(n,5.,544,.45,1)[:,None],du(70,80)*(1-du(90,140))*db(-26)); add(unit(band(noise(n,546,.3),900,4200))*wander(n,2.,547,.5,1)[:,None],du(176,200)*(1-du(262,284))*db(-33))
     # the wing goes away under her: air pressed together, a dull push; then, a moment after the airliner has gone by, the wake: heavy blows that throw the broom about, dress and straw flutter in it
     e=du(262,274)*(1-du(281,300)); add(place(unit(band(noise(n,548,0.)[:,0],42,210)),-.2),e*db(-21))
     hit=du(296,306)*np.exp(-np.maximum(0,u-306)/FPS/1.0)*(u<420); ph=np.cumsum(2.6+.9*wander(n,1.,549))/SR; blow=np.maximum(0,np.sin(2*np.pi*ph))**2; add(unit(band(noise(n,550,.7),34,190))*(.35+.65*blow)[:,None],hit*db(-16.5)); add(unit(band(noise(n,551,.7),190,1500))*(blow*wander(n,8.,552,.4,1))[:,None],hit*db(-24))
