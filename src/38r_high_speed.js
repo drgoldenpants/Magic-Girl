@@ -33,20 +33,20 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
    lane=(la,s,top)=>{const g=top>.45?s*1.12+.75:top>.1?s*.8+.35:0;return Math.sign(la||1)*max(Math.abs(la),g);};
   for(let k=this.CUT;k<this.K1;k++){const n=this.n(k),end=k>E-150,floor_=k>KR-40,cl=.5+.5*sin(k*.0131+1.3)*sin(k*.0057+.4);
    // the deck far below: patches of heaps with gaps, single clouds, greater heaps along the skyline
-   if(!end&&R()<.075+.11*cl){const la=(R()<.55?-1:1)*(.9+R()*R()*9),r=.45+1.3*R(),m=r<.9?2:r<1.4?3:4;for(let i=0;i<m;i++){const an=(i+R()*.8)/m*6.283,q=r*(.30+.42*R()),h=R(),s=r*.8*(.85+.5*R()),t=s<.42?pick(h,.55,'frac',.8,'cu1',1,'bank'):s<.8?pick(h,.42,'cu1',.66,'bank',.84,'cu2',1,'frac'):pick(h,.4,'cu1',.76,'cu2',1,'bank');
-     if(floor_)continue;const c=put(k+Math.sin(an)*q/SKYV,la+Math.cos(an)*q,-1+.12*R()+.05*s,s,.55*Math.tanh(s*(.72+.36*R())/.55),t,{d:2.8,g:(R()-.5)*.3});P.push([c.x,c.z,c.s*CLR[t]]);}}
-   if(R()<.34){const h=R(),s=1.9+2.4*R();put(k,-(9+22*R()),-.66+.42*R(),s,s*(.55+.4*R()),pick(h,.4,'cu1',.8,'cu2',1,'bank'));}
-   for(const sd of[-1,1])if(R()<(sd<0?.42:.28)){const la=5.2+R()*R()*22,h=R(),s=1.1+1.7*R()*R();if(floor_&&la<11)continue;put(k,sd*la,-1+.12*R(),s,s*(.6+.35*R()),pick(h,.34,'bank',.62,'strat',.82,'cu1',.92,'cu2',1,'frac'));}
+   if(!end&&R()<.075+.10*cl){const la=(R()<.55?-1:1)*(.9+R()*R()*9),r=.45+1.3*R(),m=r<.9?2:r<1.4?3:4;for(let i=0;i<m;i++){const an=(i+R()*.8)/m*6.283,q=r*(.30+.42*R()),h=R(),s=r*.8*(.85+.5*R()),t=s<.42?pick(h,.55,'frac',.8,'cu1',1,'bank'):s<.8?pick(h,.42,'cu1',.66,'bank',.84,'cu2',1,'frac'):pick(h,.4,'cu1',.76,'cu2',1,'bank');
+     if(floor_)continue;const c=put(k+Math.sin(an)*q/SKYV,la+Math.cos(an)*q,-1+.12*R()+.05*s,s,.55*Math.tanh(s*(.72+.36*R())/.55),t,{d:2.8,g:(R()-.5)*.3});c.pp=c.s*CLR[t];}}
+   if(R()<.24){const h=R(),s=2.2+2.6*R();put(k,-(9+22*R()),-.66+.42*R(),s,s*(.55+.4*R()),pick(h,.4,'cu1',.8,'cu2',1,'bank'));}
+   for(const sd of[-1,1])if(R()<(sd<0?.30:.22)){const la=5.2+R()*R()*22,h=R(),s=1.1+1.7*R()*R();if(floor_&&la<11)continue;put(k,sd*la,-1+.12*R(),s,s*(.6+.35*R()),pick(h,.34,'bank',.62,'strat',.82,'cu1',.92,'cu2',1,'frac'));}
    if(end)continue;
    // torn clouds over her
    if(R()<.020*(.5+cl)){const s=.9+1.6*R(),la=(R()<.5?-1:1)*(1.3+8*R()*R()+s*.5);put(k,la,1.95+1.9*R()+.12*Math.abs(la),s,s*(.45+.25*R()),R()<.6?'frac':'strat',{d:.8,a:.85});}}
   // towers beside her: they come up out of the haze, stand higher than she flies and shoot past. On each side one after the other with open sky between, so that the light does not flutter
-  for(const sd of[-1,1])for(let k=-205+(sd>0?38:0);k<E-150;k+=62+78*R()){const s=3.0+3.4*R(),top=1.25+R()*(.8+.42*s),la=lane(sd*(s*1.12+1.6+7*R()*R()),s,top),t=pick(R(),.5,'cu2',.88,'cu1',1,'bank'),b=-1.35-.2*R();if(k>KR-40&&sd>0)continue;
-   put(k,la,top,s,min((top-b)/T[t],s*1.25),t,{d:1.4,g:.02+.1*(R()-.5)});if(R()<.55){const q=s*(.45+.25*R()),w=.6+R()*.9;put(k+(R()-.5)*s*2,la+sd*s*(.7+.4*R()),w,q,q*(.8+.3*R()),pick(R(),.5,'cu1',.8,'cu2',1,'bank'),{d:1.6});}}
+  for(const sd of[-1,1])for(let k=-205+(sd>0?38:0);k<E-150;k+=84+80*R()){const s=3.0+3.4*R(),top=1.25+R()*(.8+.42*s),la=lane(sd*(s*1.12+1.6+7*R()*R()),s,top),t=pick(R(),.5,'cu2',.88,'cu1',1,'bank'),b=-1.35-.2*R();if(k>KR-40&&sd>0)continue;
+   put(k,la,top,s,min((top-b)/T[t],s*1.25),t,{d:1.4,pr:0,g:.02+.1*(R()-.5)});if(R()<.55){const q=s*(.45+.25*R()),w=.6+R()*.9;put(k+(R()-.5)*s*2,la+sd*s*(.7+.4*R()),w,q,q*(.8+.3*R()),pick(R(),.5,'cu1',.8,'cu2',1,'bank'),{d:1.6,pr:0});}}
   // heaps close to her line, their crowns under her or just beside her
-  for(let k=-190;k<KR-50;k+=30+52*R()){const s=.55+.8*R(),top=.28+.62*R()*R(),sd=R()<.5?-1:1,la=lane(sd*(s*.6+.3+2.6*R()*R()),s,top),t=pick(R(),.4,'cu1',.7,'cu2',.9,'bank',1,'frac');put(k,la,top,s,s*(.7+.35*R()),t,{d:1.6,g:.05*(R()-.5)});}
+  for(let k=-190;k<KR-50;k+=30+44*R()){const s=.55+.8*R(),top=.28+.62*R()*R(),sd=R()<.5?-1:1,la=lane(sd*(s*.6+.3+2.6*R()*R()),s,top),t=pick(R(),.4,'cu1',.7,'cu2',.9,'bank',1,'frac');put(k,la,top,s,s*(.7+.35*R()),t,{d:1.6,pr:1,g:.05*(R()-.5)});}
   // what lies in the way of the moments is taken out: nothing passes between the eye and the gull, the airliner or the rocket
-  const L=this.cl_=N.filter(c=>this.free(c));
+  const L=this.cl_=this.calm(N.filter(c=>this.free(c)),T);for(const c of L)if(c.pp)P.push([c.x,c.z,c.pp]);
   // the end: under the dive the heaps lie beneath the sheet she goes down into
   for(const c of L)c.lo=c.k>E-175?1:0;
   // torn wisps right beside her line, thin as smoke, long in the wind; some lie on it: those she tears through (WISP)
@@ -56,15 +56,35 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   this.cl=[...H.cl.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c.x-q[0])*q[2]+(c.z-q[1])*q[3]<0;}).map(c=>({...c,lo:1})),...L].map(c=>({...c,q:c.k??-1e3}));this.pat=[...H.pat.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c[0]-q[0])*q[2]+(c[1]-q[1])*q[3]<0;}),...P];
   // the great sheets, as in 38q: [from, to, left, right, top there and here, foot, light there and here, rim, ...]
   const F=this.F=H.F.filter(b=>b[0]<-100).map(b=>b.slice()),Q=rng(33);let k=F.at(-1)[1]+90,sd=1;
-  while(k<KR-90){const l=130+90*Q(),r=.35+1.1*Q()*Q(),e=min(k+l,KR-40);F.push(sd>0?[k,e,r,15.5,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,-11,15,1]:[k,e,-15.5,-r,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,11,15,1]);k+=l*(.72+.5*Q())+34;sd=Q()<.72?-sd:sd;}
+  while(k<KR-90){const l=130+90*Q(),r=1.5+1.7*Q(),e=min(k+l,KR-40);F.push(sd>0?[k,e,r,15.5,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,-11,15,1]:[k,e,-15.5,-r,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,11,15,1]);k+=l*(.72+.5*Q())+34;sd=Q()<.72?-sd:sd;}
   F.push([KR,E+30,-9.8,9.7,-.54,-.46,-1.08,.52,.84,1.7,7,-18,34,1]);
-  this.B=[H.B.find(b=>b[0]===-376),[E-70,E+146,-17,17,-.46,-.34,-1.35,.62,.84,2.4,7,-35,76]];},
+  this.B=[H.B.find(b=>b[0]===-376),[E-165,E+146,-17,17,-.46,-.34,-1.35,.62,.84,2.4,7,-35,76]];},
  // [picture at which she is in it, to the right, up, size, how thick]
  WISP:[[3322,.25,.02,1.5,.8],[3384,-.3,-.05,1.6,.9],[3532,.3,-.1,1.6,.8],[3716,-.35,.0,1.7,.9],[3778,.3,-.05,1.8,1],[3842,-.2,-.05,1.5,.8]],
  // the wisps, marched one by one: smoke that stands still in the world, bright where the sun gets through. Before the heaps, behind her
  smoke(n,o,up,U,CU,A){const k=this.k(n),R=62,l=this.wi.filter(e=>e.k>k-9&&e.k<k+R*1.7).map(e=>({e,d:Math.hypot(e.p[0]-o[0],e.p[1]-o[1])})).filter(q=>q.d<R).sort((a,b)=>b.d-a.d).slice(-6);if(!l.length)return;const a=[],b=[],c=[];
   for(let i=0;i<6;i++){const q=l[i];if(!q){a.push(0,0,0,0);b.push(1,1,1,0);c.push(0,1);continue;}const e=q.e;a.push(e.p[0]-o[0],e.y+up+1,e.p[1]-o[1],e.a*(1-sstep(R*.6,R,q.d)));b.push(e.w,e.h,e.l,e.r);c.push(e.p[2],e.p[3]);}
   blendPre();fsq(this.ps||=new Prog('hismoke',FS_HISMOKE),{...U,...CU,uA:a,uB:b,uC:c,uNoise:NOISE3,uOrg:o.slice(0,2),uUp:up,uSeed:floor(n)%64});},
+ // At this speed the clouds could make the picture flutter between white and deep blue. So the clouds are set one by one, the great ones first, on a coarse picture (18 x 10 fields) of what she sees all along the way,
+ // and one that would make too many fields change more than about twice a second is left out. PIT: how far the eye looks down, by picture
+ PIT:[[3215,-.05],[3300,.13],[3380,.21],[3500,.13],[3560,-.12],[3600,-.04],[3660,.25],[3720,.22],[3850,.22],[3920,.11],[4000,.06],[4080,.13],[4140,-.2],[4180,.12]],CALM:[3,.10],
+ calm(N,T){const H=HIGH,GX=18,GY=10,C=GX*GY,A=this.A,M=this.END-A,cov=new Uint8Array(C*M),bad=new Uint16Array(M),eye=[],[most,share]=this.CALM,out=[];
+  for(let i=0;i<M;i++){const n=A+i,k=this.k(n)-H.K0,j=clamp(floor(k),0,this.dp.length-2),q=this.dp[j],r=this.dp[j+1],f=k-j,p=this.PIT;let a=0;while(a<p.length-2&&p[a+1][0]<n)a++;const v=mix(p[a][1],p[a+1][1],clamp((n-p[a][0])/(p[a+1][0]-p[a][0]),0,1));eye.push([mix(q[0],r[0],f),mix(q[1],r[1],f),q[2],q[3],Math.sin(v),Math.cos(v)]);}
+  const F=1.36,FX=F/ASP,ord=N.map((c,i)=>[c,i]).sort((a,b)=>(a[0].pr??2)-(b[0].pr??2)||a[1]-b[1]);
+  for(const[c]of ord){const R=52,nk=this.n(c.k),hit=[];let lo=M,hi=-1;
+   for(let i=clamp(floor(nk-A)-46,0,M-1);i<=min(M-1,Math.ceil(nk-A)+4);i++){const e=eye[i],x=c.x-e[0],z=c.z-e[1],f=x*e[2]+z*e[3],l=-x*e[3]+z*e[2];if(f<-.4*c.s||f>R)continue;
+    const y0=c.y-1-.22*c.sy,y1=c.y-1+T[c.t]*c.sy*.92,ym=(y0+y1)/2,zc=max(.3,f*e[5]-ym*e[4]),cx=FX*l/zc,cy=F*(ym*e[5]+f*e[4])/zc,rx=FX*.78*c.s/zc,ry=F*(y1-y0)*.5/zc;
+    const a0=max(0,floor((cx-rx+1)/2*GX)),a1=min(GX-1,floor((cx+rx+1)/2*GX)),b0=max(0,floor((cy-ry+1)/2*GY)),b1=min(GY-1,floor((cy+ry+1)/2*GY));
+    for(let b=b0;b<=b1;b++)for(let a=a0;a<=a1;a++){const u=((a+.5)/GX*2-1-cx)/rx,v=((b+.5)/GY*2-1-cy)/ry;if(u*u+v*v<1)hit.push(i*C+b*GX+a);}}
+   if(!hit.length){out.push(c);continue;}
+   for(const h of hit){cov[h]++;const i=floor(h/C);lo=min(lo,i);hi=max(hi,i);}
+   const i0=max(1,lo),i1=min(M-1,hi+31),was=[];
+   // how many fields change too often within a second, before and after this cloud is there
+   const over=(g,i)=>{let s=0;for(let j=max(1,i-29);j<=i;j++)s+=(cov[j*C+g]>0)!==(cov[(j-1)*C+g]>0)?1:0;return s>most?1:0;};
+   let no=false;for(let i=i0;i<=i1;i+=3){let b=0;for(let g=0;g<C;g++)b+=over(g,i);if(b/C>share*(c.pr===0?2:1)&&b>(bad[i]||0)){no=true;break;}was.push([i,b]);}
+   if(no){for(const h of hit)cov[h]--;continue;}
+   for(const[i,b]of was)bad[i]=b;out.push(c);}
+  this.set=[N.length,out.length];return out.sort((a,b)=>a.k-b.k);},
  free(c){const n=this.n(c.k),A=(a,b)=>n>a&&n<b;
   if(A(3575,3690)&&c.la<0&&c.la>-3.2&&c.y>-1.6&&c.s>.5)return false;   // the gull at her left hand
   if(A(3880,4040)&&c.la<0&&c.la>-12&&(c.y+c.sy*.9)>.35)return false;    // the airliner
@@ -77,7 +97,7 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  // the shutter for sea and land
  sea:n=>1-.5*glide5(3222,3300,n)*(1-glide5(4120,4200,n)),
  // the wisp she is in lies before her as well, for a few pictures and thin
- veil(n){let m=0;for(const w of this.WISP)m+=.24*w[4]*Math.exp(-(((n-w[0]+.4)/2.1)**2));return min(m,.30);},
+ veil(n){let m=0;for(const w of this.WISP)m+=.075*w[4]*Math.exp(-(((n-w[0]+.4)/2.1)**2));return min(m,.09);},
  // how far one sees the heaps: they come out of the haze farther away, the faster she is
  sight:n=>46+58*glide5(3216,3296,n)*(1-.35*glide5(4110,4190,n)),
  near(n,o,up,L,L2){const R=this.sight(n),w=HIGH.way(this.k(n),this.dp),k=this.k(n);for(const e of this.cl){if(e.q>-900&&(e.q<k-40||e.q>k+R*2.4))continue;const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d>=R||x*w[0]+z*w[1]<-1.5*e.s-1)continue;(e.lo?L:L2).push({...e,p:[x,e.y+up,z],a:(e.a??1)*(1-sstep(R*.66,R,d))});}},
