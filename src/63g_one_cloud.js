@@ -32,11 +32,11 @@ float carve(vec3 p){vec3 P=vec3(p.x+uOrg.x,p.y-uUp,p.z+uOrg.y);Y=P.y;hc=dot(P,uD
  float up=smoothstep(.30,.0,u);k.y*=k.y>0.?mix(1.,.12,up):1.15;                                                          // at the beginning it is a valley, open to the sky
  tub=length(k)-w.z+9.*smoothstep(.02,.0,u);return tub;}
 float bodyAll(vec3 p,float fp,bool fine){float c=carve(p),d=-9.,fo=.6;
- if(Y>-1.5){d=bodyT(p,fp,fine);fo=fold;Kt=K.x-uUp;}else Kt=-.46;
- deep=max(smoothstep(-.50,-1.05,Y)*(1.-smoothstep(.10,.80,c)),uGr*smoothstep(-1.2,-1.5,Y));float e=max(Kt,mix(-6.,-1.25,uGr))-.80-Y;                                               // under the skin all is cloud
+ if(Y>-2.3){d=bodyT(p,fp,fine);fo=fold;Kt=K.x-uUp;}else Kt=Y>-3.2?mp(p.xz+uOrg).x-uUp:-.46;
+ deep=max(smoothstep(-.50,-1.05,Y)*(1.-smoothstep(.30,1.1,c)),uGr*smoothstep(-.70,-1.15,Y));float e=max(Kt,mix(-6.,-1.25,uGr))-.80-Y;                                               // under the skin all is cloud
  e=min(e,(hc-86.+80.*low)*.036+bl(RT1*vec3(p.x+uOrg.x,Y,p.z+uOrg.y)*.05).y*2.2);                                              // down to its underside
- float g=min(e,c);bool own=g>d||c<d;if(g<-1.1&&d<-1.1)return max(min(d,c),g)+.45;
- if(own){vec3 q=RT1*vec3(p.x+uOrg.x+gD.x,Y,p.z+uOrg.y+gD.y),a=bl(q*.176+.13)*vec3(oct(1.42,fp),oct(.71,fp),oct(.355,fp));float r=dot(a,vec3(1.15,.80,.45)),f=.52+dot(a,vec3(.95,.95,.80));
+ float g=min(e,c);bool own=g>d-.6||c<d+.6;if(g<-1.1&&d<-1.1)return max(min(d,c),g)+.45;
+ if(own){vec3 q=RT1*vec3(p.x+uOrg.x,Y,p.z+uOrg.y),a=bl(q*.176+.13)*vec3(oct(1.42,fp),oct(.71,fp),oct(.355,fp));float r=dot(a,vec3(1.15,.80,.45)),f=.52+dot(a,vec3(.95,.95,.80));
   if(fine&&min(e,c)+r>-.25){vec4 t=textureLod(uBil,q.yzx*1.37+.57,0.);vec3 b=(t.rgb-BM)*vec3(oct(.182,fp),oct(.091,fp),oct(.046,fp));float w=clamp(.7+a.r*1.8+a.g*1.5,.25,1.4);r+=dot(b,vec3(.15,.075,.032))*w-(t.a-.42)*.06;f+=dot(b,vec3(.60,.48,.32))*w;}
   float s=min(e,c)+r*smoothstep(.02,.2,c+r+.4);s=max(d,e+min(r,.3));s=min(s,c+r);if(s==c+r||s>d)fo=f;d=s;}
  fold=clamp(fo,0.,1.15);return d;}
@@ -55,7 +55,8 @@ vec3 inside(vec3 p,float s,float sf,float fp,float f0,float a){float e=max(.055,
   g=g.replace('float body(vec3 p,float fp,bool fine){','float bodyT(vec3 p,float fp,bool fine){');if(!g.includes('bodyT'))throw new Error('one cloud: body');
   R('yb=-1.42+uUp','yb=-15.+uUp');
   R('float s=body(p,fp,T>.25);','float s=body(p,fp,T>.25);/* thin mist in the gorge: what is far in it pales */if(deep>0.&&s<.1&&tub<.1){float w=s<=0.?max(h*1.2,min(-s*.62,t*.22+.1)):h,n=bl(RT1*vec3(p.x+uOrg.x,Y,p.z+uOrg.y)*.21+.7).x,z=clamp((-.6-Y)*.125,0.,1.),al=1.-exp(-(.03+.42*smoothstep(-.02,.24,n))*smoothstep(-.6,-2.2,Y)*smoothstep(30.,110.,hc)*smoothstep(.15,1.6,t)*w);C+=T*al*((uSkyL*.62+uSunL*.13)*exp(-z*2.6)*mix(.7,1.25,smoothstep(0.,.3,n))+uSkyL*.05+vec3(.09,.04,.05)*smoothstep(210.,60.,hc)+vec3(.40,.17,.19)*smoothstep(125.,40.,hc));dd+=T*al*t;T*=1.-al;}');
-  R('float gf=gF,f0=fold','float dq=deep;float gf=gF,f0=fold');R('float th=clamp((K.x-K.y)*1.1,0.,1.),sf=','float th=mix(clamp((K.x-K.y)*1.1,0.,1.),1.,deep),sf=');R('sf=max(mix(.34,.10,th*th),fp*1.6)','sf=max(mix(mix(.34,.10,th*th),.21,deep),fp*1.6)');R('*thick(t);','*mix(thick(t),1.,deep);');
+  // down here a stride may end far behind the skin: more steps back to it, or the walls show rings
+  R('for(int k=0;k<3;k++)','for(int k=0;k<(deep>0.||tub<1.?8:3);k++)');R('float gf=gF,f0=fold','float dq=deep;float gf=gF,f0=fold');R('float th=clamp((K.x-K.y)*1.1,0.,1.),sf=','float th=mix(clamp((K.x-K.y)*1.1,0.,1.),1.,deep),sf=');R('sf=max(mix(.34,.10,th*th),fp*1.6)','sf=max(mix(mix(.34,.10,th*th),.21,deep),fp*1.6)');R('*thick(t);','*mix(thick(t),1.,deep);');
   R('C+=T*al*c*mix(','if(dq>0.)c=mix(c,inside(p,s,sf,fp,f0,a),dq);C+=T*al*c*mix(');
   R('float hz=.90*','float hz=(1.-smoothstep(.4,1.4,uUp))*.90*');
   // near the gorge the heads keep their relief, however close she passes
