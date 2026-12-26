@@ -9,7 +9,13 @@ const G_STORMSEA=(()=>{const f=v=>{const s=(+v).toFixed(6);return s;},v4=q=>`vec
 const vec4 SA[${STORMN}]=vec4[${STORMN}](${STORMT.map(t=>v4([...t.d,t.k,t.w])).join()}),SB[${STORMN}]=vec4[${STORMN}](${STORMT.map(t=>v4([t.A,t.Q,t.g,t.o])).join()});
 uniform float uSy;uniform vec4 uSr,uSh;   // uSh: the one great wave that rises beside her: place, second, how much higher
 // uSr: where the first swell begins and is there, where the high waves begin and are full
-float stormE(vec2 p){return .15*smoothstep(uSr.x,uSr.y,p.y)+.85*smoothstep(uSr.z,uSr.w,p.y);}
+// the great breaker she flies through (68gb_barrel.js): uBx: where its middle line runs, every uBq.y metres from uBq.x on; uBq.z: how far it has risen. Round it the other waves lie down, under it the water sinks out of its way
+uniform float uBx[24];uniform vec4 uBq;
+vec2 barAt(vec2 p){float x=clamp((p.y-uBq.x)/uBq.y,0.,22.999),i=floor(x),a=uBx[int(i)],b=uBx[int(i)+1];return vec2((p.x-mix(a,b,x-i))/sqrt(1.+pow((b-a)/uBq.y,2.)),x*uBq.y);}
+float barZ(float z){return smoothstep(20.,95.,z)*smoothstep(375.,325.,z);}
+float barE(vec2 p){if(uBq.z<=0.)return 1.;vec2 q=barAt(p);return 1.-.90*uBq.z*barZ(q.y)*smoothstep(-105.,-55.,q.x)*smoothstep(90.,38.,q.x);}
+float barDip(vec2 p){if(uBq.z<=0.)return 0.;vec2 q=barAt(p);return 3.4*uBq.z*smoothstep(88.,116.,q.y)*smoothstep(345.,318.,q.y)*smoothstep(-66.,-46.,q.x)*smoothstep(29.,21.,q.x);}
+float stormE(vec2 p){return (.15*smoothstep(uSr.x,uSr.y,p.y)+.85*smoothstep(uSr.z,uSr.w,p.y))*barE(p);}
 float sW(float s,float u,float o){return 1.2*sin(s*.0113+o+.003*u)+.5*sin(s*.0291+2.3*o-.005*u);}
 float sV(float s,float u,float o){return (o<.01?uSy:0.)+1.9*sin(s*.0092+3.1*o+1.+.0031*u)+1.0*sin(s*.0175+1.3*o-.004*u)+.35*sin(s*.047+2.*o);}
 float sZ(float s,float u,float i,float k){float m=sqrt(k*23.873);return smoothstep(-.95,.25,sin(s*.021*m+u*.013+2.1*i)+.7*sin(u*.031*m-s*.017+4.*i)+.28*sin(s*.041*m-u*.027+i));}   // where the sea is wild and where it takes breath, else the breakers would lie on it like a net
@@ -20,7 +26,7 @@ vec3 stormD(vec2 p,float t,float E,float r){vec3 o=vec3(0.);float gg=clamp((stor
  o+=vec3(-a.x*b.y*A*sin(h),A*cos(h)+.36*a.z*A*A*cos(2.*h),-a.y*b.y*A*sin(h));   // the second part makes the crests narrow and high, the troughs wide and flat
 
  if(i<${STORMB}){float c,k=sB(y,c)*z*Z;k*=smoothstep(0.,.42,c)*smoothstep(1.,.58,c);if(k>.003){float q=(mod(h+3.141593,6.283185)-3.141593)/a.z,L=exp(-pow(q/(1.75*A+.3),2.)),g=i==0?gg:0.,x=(q-.16*A)/A,P=exp(-pow(abs(x)/(x<0.?1.6:.50),2.)),D=exp(-pow(abs(x-.20)/.42,2.));   // the great wave throws a lip: it grows out of the face, reaches forward and falls
-   o+=vec3(a.x,0.,a.y)*A*k*mix(mix(.35,1.05,c)*L,mix(.75,1.50,c)*P,g);o.y+=A*k*mix(L*(.42-.75*c),.20*L-D*.75*smoothstep(.3,.85,c),g);}}}return o;}
+   o+=vec3(a.x,0.,a.y)*A*k*mix(mix(.35,1.05,c)*L,mix(.75,1.50,c)*P,g);o.y+=A*k*mix(L*(.42-.75*c),.20*L-D*.75*smoothstep(.3,.85,c),g);}}}o.y-=barDip(p);return o;}
 float stormH(vec2 p,float n){float t=n/30.,E=stormE(p);vec2 q=p;for(int i=0;i<6;i++)q=mix(q,p-stormD(q,t,E,0.).xz,.8);return stormD(q,t,E,0.).y;}
 `;})();
 const VS_STSEA=`#version 300 es
@@ -151,13 +157,13 @@ const STORMSEA={SEA:3.3,A:2570,B:3046,
  MIST:1,
  mist(x,n,y){const R=typeof RAINX==='undefined'?null:RAINX,c=R?R.col(x).map(v=>v*.8):this.look(n).uLo;return[...c.slice(0,3),(R?R.amt(x):Math.pow(sstep(-72,2,x),1.4))*sstep(70,14,y)];},
  // smooth steps and the wave table in numbers, as in G_STORMSEA
- env(p){const R=this.uni.uSr;return .15*sstep(R[0],R[1],p[1])+.85*sstep(R[2],R[3],p[1]);},
+ env(p){const R=this.uni.uSr;return(.15*sstep(R[0],R[1],p[1])+.85*sstep(R[2],R[3],p[1]))*BARREL.calm(p);},
  W:(s,u,o)=>1.2*sin(s*.0113+o+.003*u)+.5*sin(s*.0291+2.3*o-.005*u),V(s,u,o){return(o?0:this.uni.uSy)+1.9*sin(s*.0092+3.1*o+1+.0031*u)+1.0*sin(s*.0175+1.3*o-.004*u)+.35*sin(s*.047+2*o);},
  Z:(s,u,i)=>{const m=sqrt(STORMT[i].k*23.873);return sstep(-.95,.25,sin(s*.021*m+u*.013+2.1*i)+.7*sin(u*.031*m-s*.017+4*i)+.28*sin(s*.041*m-u*.027+i));},
  zone(p,t,s,u,i){const z=this.Z(s,u,i);if(i)return z;const h=this.uni.uSh,a=STORMT[0],c=a.w/a.k*(t-h[2]),x=p[0]-h[0]-a.d[0]*c,y=p[1]-h[1]-a.d[1]*c;return mix(z,clamp((this.great(p,t)-1)*2.4-.42,0,1),exp(-(x*x+y*y)/12000)*exp(-(((t-h[2])/2.8)**2)));},
  brk(y){const m=(a,b)=>((a%b)+b)%b,r=(m(y+PI/2,TAU)-PI)/1.45+.5;return[sstep(0,.22,r)*sstep(1,.72,r),r];},
  disp(p,t,E){const o=[0,0,0];if(E<.004)return o;const gg=clamp((this.great(p,t)-1)*2.4,0,1);for(let i=0;i<STORMN;i++){const a=STORMT[i],[dx,dz]=a.d,u=p[0]*dx+p[1]*dz,s=p[1]*dx-p[0]*dz,h=a.k*u-a.w*t+this.W(s,u,a.s),y=a.g*u-a.o*t+this.V(s,u,a.s),e=.5+.5*sin(y),Z=i<STORMB?this.zone(p,t,s,u,i):.6,A=a.A*E*(.62+.75*e*e)*(.84+.28*Z)*(i?1:this.great(p,t)),q=-a.Q*(1-.80*gg)*A*sin(h);o[0]+=dx*q;o[2]+=dz*q;o[1]+=A*cos(h)+.36*a.k*A*A*cos(2*h);
-  if(i<STORMB){const[b,c]=this.brk(y),k=b*E*Z*sstep(0,.42,c)*sstep(1,.58,c);if(k>.003){const m=(((h+PI)%TAU+TAU)%TAU-PI)/a.k,g=i?0:gg,L=exp(-((m/(1.75*A+.3))**2)),x=(m-.16*A)/A,P=exp(-((x/(x<0?1.6:.50))**2)),D=exp(-(((x-.20)/.42)**2)),f=A*k*mix(mix(.35,1.05,c)*L,mix(.75,1.50,c)*P,g);o[0]+=dx*f;o[2]+=dz*f;o[1]+=A*k*mix(L*(.42-.75*c),.20*L-D*mix(.0,.75,sstep(.3,.85,c)),g);}}}return o;},
+  if(i<STORMB){const[b,c]=this.brk(y),k=b*E*Z*sstep(0,.42,c)*sstep(1,.58,c);if(k>.003){const m=(((h+PI)%TAU+TAU)%TAU-PI)/a.k,g=i?0:gg,L=exp(-((m/(1.75*A+.3))**2)),x=(m-.16*A)/A,P=exp(-((x/(x<0?1.6:.50))**2)),D=exp(-(((x-.20)/.42)**2)),f=A*k*mix(mix(.35,1.05,c)*L,mix(.75,1.50,c)*P,g);o[0]+=dx*f;o[2]+=dz*f;o[1]+=A*k*mix(L*(.42-.75*c),.20*L-D*mix(.0,.75,sstep(.3,.85,c)),g);}}}o[1]-=BARREL.dip(p);return o;},
  great(p,t){const h=this.uni.uSh,a=STORMT[0],c=a.w/a.k*(t-h[2]),x=p[0]-h[0]-a.d[0]*c,z=p[1]-h[1]-a.d[1]*c;const al=x*a.d[0]+z*a.d[1],cr=z*a.d[0]-x*a.d[1];return 1+h[3]*exp(-al*al/1500-cr*cr/1900)*exp(-(((t-h[2])/2.6)**2));},
  // the place at rest of the water that is now at x, z
  rest(x,z,n){const t=n/30,E=this.env([x,z]);let q=[x,z];for(let i=0;i<6;i++){const d=this.disp(q,t,E);q=[mix(q[0],x-d[0],.8),mix(q[1],z-d[2],.8)];}return q;},
@@ -182,11 +188,11 @@ const STORMSEA={SEA:3.3,A:2570,B:3046,
     for(const q of see){const s=cc*(q.n-o.n)/30,p=[c[0]+w.d[0]*s,c[1]+w.d[1]*s],e=[p[0]-q.x,p[1]-q.z],D=Math.hypot(...e),u=max(.5,e[0]*q.f[0]+e[1]*q.f[1]),X=(e[1]*q.f[0]-e[0]*q.f[1])/u*q.F/ASP,late=q.n>2818;
      m+=Math.abs(sin(ph(p,q.n/30)[0]/2))*(late?5:2)+max(0,X-.60)*4+max(0,.36-X)*(late?3:1.2)+(late?max(0,38-D)*.10+(1+(e[0]*w.d[0]+e[1]*w.d[1])/D)*.7:0);}
     if(!b||m<b.m){const s=cc*(T-o.n/30),p=[c[0]+w.d[0]*s,c[1]+w.d[1]*s];b={m,c:p,t:T,a,d,y:ph(p,T)[1]};}}
-   this.G=b;this.uni.uSh=[...b.c,b.t,.62];this.uni.uSy=PI/2-1.45*.22-b.y;}this.ed=[at(2630)[2],at(2712)[2]];
+   this.G=b;this.uni.uSh=[...b.c,-99,0];/* the great wave is a body of its own now: 68gb_barrel.js */this.uni.uSy=PI/2-1.45*.22-b.y;}BARREL.set(at);this.ed=[at(2630)[2],at(2712)[2]];
   const h=P.map((p,i)=>{const n=a+i,q=P[min(i+3,P.length-1)],o=P[max(i-3,0)],L=Math.hypot(q[0]-o[0],q[2]-o[2])||1,f=[(q[0]-o[0])/L,(q[2]-o[2])/L];let m=-1e9;for(const u of[-1,2,4.5,7,10])for(const v of[-3,-1.5,0,1.5,3])m=max(m,this.height(p[0]+f[0]*u+f[1]*v,p[2]+f[1]*u-f[0]*v,n));return m;});
   // the highest water within a few pictures, then drawn smooth: she swings over the crests and sinks into the troughs, and keeps her distance
   const top=h.map((_,i)=>max(...h.slice(max(0,i-4),i+5))),W=9,ga=i=>exp(-.5*(i/3.8)**2);this.R=top.map((_,i)=>{let s=0,w=0;for(let j=-W;j<=W;j++){const g=ga(j);s+=g*top[clamp(i+j,0,top.length-1)];w+=g;}return s/w;});this.h0=h;this.a0=a;},
- rise(n){this.way();const i=clamp(n-this.a0,0,this.R.length-1.001),k=floor(i);return mix(this.R[k],this.R[k+1],i-k);},
+ rise(n){this.way();const i=clamp(n-this.a0,0,this.R.length-1.001),k=floor(i);return BARREL.rise(n,mix(this.R[k],this.R[k+1],i-k));},
  // EYE: a camera from outside, n => {m, pos, F} in the axes of the storm or null; pos as in raw(), but with its whole height
  EYE:null,
  view(n){const e=this.EYE&&this.EYE(n);if(e)return e;const q=this.raw(n);return{...q,pos:[q.pos[0],q.pos[1]+this.rise(n),q.pos[2]]};},

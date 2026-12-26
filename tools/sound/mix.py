@@ -8,7 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 HERE=Path(__file__).resolve().parent; sys.path.insert(0,str(HERE))
-from kit import SR,FPS,PICTURES,band,db
+from kit import SR,FPS,PICTURES,SKIPS,band,db
 from song import lufs,true_peak,encode
 UNDER,ALONE=-24.,-19.                                          # loudness of the sounds (LUFS over their loud places): while the song (-14) plays, and alone
 def load(p): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',p,'-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True,check=True).stdout,np.float32).reshape(-1,2).astype(float)
@@ -17,11 +17,15 @@ def follow(x,up,down):                                         # loudness of a s
     h=SR//100; e=np.sqrt((x[:len(x)//h*h]**2).mean(1).reshape(-1,h).mean(1)+1e-12); o=np.empty_like(e); v=0.; a,b=1-np.exp(-1/(100*up)),1-np.exp(-1/(100*down))
     for i,q in enumerate(e): v+=(q-v)*(a if q>v else b); o[i]=v
     return np.interp(np.arange(len(x))/h,np.arange(len(o))+.5,o)
+def leave_out(x,a,b,h=SR):                                       # the pictures the film leaves out (FILMSKIP, src/62f_hills_skip.js): the sounds before them go over into those behind them within two seconds
+    w=np.linspace(0,np.pi/2,2*h)[:,None]; return np.concatenate([x[:a-h],x[a-h:a+h]*np.cos(w)+x[b-h:b+h]*np.sin(w),x[b+h:]])
 def main():
     song,out=sys.argv[1:3]; at=float(sys.argv[3]) if len(sys.argv)>3 else 0.; n=int(round(PICTURES/FPS*SR)); fx=np.zeros((n,2)); t=np.arange(n)/SR
     with ProcessPoolExecutor(3) as P:
         for name,t0,y in P.map(part,sorted(HERE.glob('part_*.py'))):
             i=int(round(t0*SR)); a,b=max(0,-i),min(len(y),n-i); fx[i+a:i+b]+=y[a:b]; print('%-16s from %6.2f s, %5.1f s'%(name,t0,len(y)/SR))
+    for q in sorted(SKIPS,reverse=True): fx=leave_out(fx,*[int(round(p/FPS*SR)) for p in q])
+    n=len(fx); t=np.arange(n)/SR
     fx=band(fx,35,None); fx*=db(ALONE-lufs(fx)); up=np.ones(n); s=np.zeros((n,2))
     if song!='-':
         x=load(song); x*=db(-14-lufs(x)); i=int(round(at*SR)); k=min(len(x),n-i); s[i:i+k]=x[:k]; f=int(1.2*SR)

@@ -26,7 +26,7 @@ const MELD=(()=>{const M_={},I_=M.id();let g=null;
  // the shadow of the cloud: where it begins, is full, thins and ends (parts of the way); how strong her own shadow is
  const CL=[.10,.36,.66,.92];M_.sunny=(n=LAY.now.n)=>{if(J()<0)return 1;geo();const s=g_s(LAY.eye(n).p)/g.L;return 1-sstep(CL[0],CL[1],s)*sstep(CL[3],CL[2],s);};
  // the far flanks of the flower hill at picture n: how deep they still lie (m) beyond the stretch where the two lands mix; seen from the green hills they would stand there as a bare slab
- M_.deep=n=>{if(J()<0)return 0;geo();const i=n-g.n0;return i>=40?0:170*(1-glide5(-58,40,i));};
+ M_.deep=n=>0;   // now she comes over the hills straight towards them: they lie there from the first moment, their flowers seen from afar
  M_.far=n=>{const h=M_.deep(n);if(J()<0)return{uFz:[0,0,1,0],uFy:[0,0,1],uGf:0};const a=LAY.toOwn('C',I_,[g.a[0],0,g.a[2]]).p,b=LAY.toOwn('C',I_,[g.a[0]+g.d[0],0,g.a[2]+g.d[1]]).p;return{uFz:[a[0],a[2],b[0]-a[0],b[2]-a[2]],uFy:[h,112,230],uGf:1};};
  // where the way from the green hills begins and its direction, in the axes of scene id: [x, z, dx, dz]; over how many metres the flowers take over, whether both lands are drawn, how long the way is; over: how far she has come into the second (0..1)
  M_.from=(id='K')=>{if(J()<0)return[0,1e9,0,1];geo();const a=LAY.toOwn(id,I_,[g.a[0],0,g.a[2]]).p,b=LAY.toOwn(id,I_,[g.a[0]+g.d[0],0,g.a[2]+g.d[1]]).p;return[a[0],a[2],b[0]-a[0],b[2]-a[2]];};
@@ -43,6 +43,7 @@ void main(){vec3 d=mat3(uM)*normalize(vec3((uv*2.-1.)*uK,-1.));float el=degrees(
  vec3 g=vec3(2.2);o=vec4(pow(mix(pow(max(texture(uA,uv).rgb,0.),g),pow(max(texture(uB,uv).rgb,0.),g),w),1./g),1.);}`),{uA:LAY.RTT('skA').tex[0],uB:LAY.RTT('skB').tex[0],uL:LAY.RTT('raw',W,H_()).tex[0],uLa:q.la,uM:e.w,uK:[ASP/e.F,1/e.F],uEl:q.el});return r.tex[0];},H_=()=>POST.env.h/* the height of the ground: at fg 2 her layer is twice as high, and "raw" was made anew while it was read (black sky) */;
  M_.opens=(j,n)=>{const q=skyAt(j,n);return q.first||q.last?null:dome(j,n,q);};
  // picture n; false: only one of the two is to be seen, it is drawn as always. Else both lands are drawn into one picture (33b_l_photo.js) before one sky
+ M_.two=n=>{geo();return seen(n)[1]>0;};
  M_.draw=(n,target,seed)=>{geo();const i=n-g.n0,q=skyAt(J(),n),[lo,hi]=seen(n);if(q.first&&hi<=0||q.last&&lo>=1)return false;
   let back;if(q.first||q.last){LAY.world(q.first?g.A:g.B,n,{sky:1,clean:1,name:'skA',girl:false});back=LAY.RTT('skA').tex[0];}else back=dome(J(),n,q);
   M_.both=true;try{LAY.world(i<g.N?g.A:g.B,n,{back,target,seed});}finally{M_.both=false;}return true;};
