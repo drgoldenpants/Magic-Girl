@@ -2,12 +2,12 @@
 //  DRIVER.draw(it, cam, pcam, L, t, lane, now, before)   now, before: what FIVE.driver(p) says: {p, a, b: wrist, fingers point, palm looks; pole: where the elbow goes, up: how far the shoulder is lifted, f: 12 bends of the fingers (index finger first, three joints each, degrees), s: spread, t: [thumb along the hand, out of the palm, across, bend], h: [helmet to the left, up, aslant, degrees]}, places in the car
 const DRIVER=(()=>{
  const n_=V.norm,DEG=PI/180,ortho=(a,b)=>{a=n_(a);return[a,n_(V.mad(b,a,-V.dot(a,b)))];},bell=(c,w,x)=>exp(-(((x-c)/w)**2));
- const S_=[-.172,.660,-2.475],L1=.292,L2=.270,HS=1/* size of the glove */;
+ const S_=[-.168,.660,-2.475],L1=.292,L2=.270,HS=1/* size of the glove */;
  // the arm is modelled with its elbow bent by 60 degrees, half way of all it does: so the elbow keeps its point and the crook its folds. YL, XL: along the lower arm and to its inner side, BI: the way straight through the elbow
  const FX=60*DEG,YL=[sin(FX),cos(FX),0],XL=[cos(FX),-sin(FX),0],BI=[sin(FX/2),cos(FX/2),0];
- const bones=q=>{const O=[],h=q.h,j=q.j||0,S=[S_[0]-.03*q.up,S_[1]+.045*q.up,S_[2]-.01*q.up],[a_,b_]=ortho(q.a,q.b);
+ const bones=q=>{const O=[],h=q.h,j=q.j||0,S=[S_[0]-.004*q.up,S_[1]+.068*q.up,S_[2]],[a_,b_]=ortho(q.a,q.b);
   // 0 trunk, 1 helmet, 2 upper arm, 3 lower arm, 4 hand, 5.. fingers (three each, from the index finger on), 17, 18 thumb
-  O[0]=M.tr(0,j*.3,0);O[1]=M.mul(M.tr(0,.690+j,-2.475),M.mul(M.ry(h[0]*DEG),M.mul(M.rx(h[1]*DEG),M.rz(h[2]*DEG))));
+  O[0]=M.tr(0,j*.3,0);O[1]=M.mul(M.tr(.022*q.up,.690+j-.006*q.up,-2.475),M.mul(M.ry(h[0]*DEG),M.mul(M.rx(h[1]*DEG),M.rz(h[2]*DEG))));
   const d=V.sub(q.p,S),l=min(V.len(d),(L1+L2)*.992),u=n_(d),a=(L1*L1-L2*L2+l*l)/(2*l),k=sqrt(max(0,L1*L1-a*a)),e=n_(V.mad(q.pole,u,-V.dot(q.pole,u))),E=V.mad(V.mad(S,u,a),e,k),W=V.mad(S,u,l),nn=n_(V.cross(u,e)),fr=(y,o)=>{y=n_(y);const z=n_(V.mad(nn,y,-V.dot(nn,y)));return M.basis(V.cross(y,z),y,z,o);};
   O[2]=fr(V.sub(E,S),S);O[3]=fr(V.sub(W,E),E);const H=O[4]=M.basis(V.mul(a_,HS),V.mul(b_,HS),V.mul(V.cross(a_,b_),HS),W);bones.miss=V.len(V.sub(W,q.p));
   FING.forEach((f,i)=>{let m=M.mul(H,M.mul(M.tr(f.o[0],0,f.o[1]),M.mul(M.ry(-f.s*(.35+.65*q.s)*DEG),M.rz(q.f[3*i]*DEG))));O[5+3*i]=m;m=M.mul(m,M.mul(M.tr(f.l[0],0,0),M.rz(q.f[3*i+1]*DEG)));O[6+3*i]=m;O[7+3*i]=M.mul(m,M.mul(M.tr(f.l[1],0,0),M.rz(q.f[3*i+2]*DEG)));});
@@ -20,7 +20,7 @@ const DRIVER=(()=>{
  let mesh=null;const build=()=>{const v=[],ix=[],E=(q,r)=>p=>ell(p,q,r),Bx=(q,b,r)=>p=>rbox(p,q,b,r),C=(a,b,r,s)=>p=>cap(p,a,b,r,s);
   const part=(list,lo,hi,res,k,bone,dim)=>{const f=p=>{let d=1e9;for(const[,s,kk]of list)d=smin(d,s(p),kk??k);return d;},m=surfaceNets(f,lo,hi,res),o=v.length/11;for(let i=0;i<m.pos.length;i+=3){const p=[m.pos[i],m.pos[i+1],m.pos[i+2]],n=[m.nrm[i],m.nrm[i+1],m.nrm[i+2]];let b=1e9,mt=0;for(const[c,s]of list){const d=s(p);if(d<b){b=d;mt=typeof c==='function'?c(p):c;}}let ao=0;for(const e of[.008,.02,.045])ao+=max(0,e-f(V.mad(p,n,e)))/e;v.push(...p,...n,mt,clamp(1-ao*.26,.25,1)*(dim?dim(p):1),...bone(p));}for(const t of m.idx)ix.push(t+o);};
   // trunk, right arm and hand on the wheel, the wheel
-  part([[0,C([-.165,.625,-2.465],[.165,.625,-2.465],.072)],[1,E([0,.50,-2.52],[.20,.17,.125])],[0,C([0,.64,-2.47],[0,.71,-2.475],.062)],[0,C([.172,.645,-2.475],[.215,.500,-2.66],.055,.048),.02],[0,C([.215,.500,-2.66],[.140,.590,-2.83],.046,.038),.01],[3,C([.150,.575,-2.81],[.128,.612,-2.88],.036,.034),.008],[3,C([.120,.632,-2.915],[.138,.590,-2.935],.026),.01],
+  part([[0,C([-.145,.625,-2.465],[.165,.625,-2.465],.072)],[1,E([0,.50,-2.52],[.20,.17,.125])],[0,C([0,.64,-2.47],[0,.71,-2.475],.062)],[0,C([.172,.645,-2.475],[.215,.500,-2.66],.055,.048),.02],[0,C([.215,.500,-2.66],[.140,.590,-2.83],.046,.038),.01],[3,C([.150,.575,-2.81],[.128,.612,-2.88],.036,.034),.008],[3,C([.120,.632,-2.915],[.138,.590,-2.935],.026),.01],
    [6,C([-.075,.655,-2.905],[.075,.655,-2.905],.015),.004],[6,C([-.128,.560,-2.935],[-.128,.640,-2.905],.016),.004],[6,C([.128,.560,-2.935],[.128,.640,-2.905],.016),.004],[6,Bx([0,.600,-2.93],[.095,.050,.020],.012),.02]],[-.27,.42,-2.98],[.29,.76,-2.33],84,.03,()=>[0,0,0]);
   // helmet; origin where it turns
   part([[5,E([0,.075,.000],[.122,.132,.142])],[5,E([0,.018,-.062],[.098,.068,.098])],[5,E([0,.060,.045],[.112,.105,.105])],[5,C([0,.150,.075],[0,.128,.150],.022,.010),.05]],[-.15,-.07,-.19],[.15,.23,.19],70,.035,()=>[1,1,0]);
@@ -28,13 +28,13 @@ const DRIVER=(()=>{
   {const E0=[0,L1,0],lo=(p)=>{const e=V.sub(p,E0);return[V.dot(e,XL),V.dot(e,YL),p[2]];},on=(x,y,z)=>V.add(E0,V.add(V.mad(V.mul(XL,x),YL,y),[0,0,z])),el=p=>[2,3,sstep(-.050,.050,V.dot(V.sub(p,E0),BI))],
     // folds of the overall: a fan out of the crook, rings pushed together above the elbow and before the cuff, long slack ones below the shoulder; over the point of the elbow the cloth is tight
     ruck=p=>{const q=lo(p),up=V.dot(V.sub(p,E0),BI)<0,x=p[0]-.034,y=p[1]-(L1-.020),r=Math.hypot(x,y),a=Math.atan2(y*BI[1]+x*BI[0],x*BI[1]-y*BI[0]),A=up?Math.atan2(p[2],p[0]):Math.atan2(p[2],q[0]),t=up?p[1]:q[1],in_=.5+.5*cos(A);
-     return .0070*sin(a*6.5+1.1*sin(p[2]*55)+.6)*exp(-(((r-.034)/.034)**2))*in_+(up?.0048*sin(t*108+1.7*sin(A*1.+.7)+1.2*sin(A*2.))*bell(.205,.050,t)*(.35+.65*in_)+.0044*sin(t*62+2.1*A+.8)*bell(.085,.055,t):.0044*sin(t*112+1.6*sin(A+2.)+.9*sin(2.*A+1.))*bell(.165,.045,t)+.0032*sin(t*66-1.6*A)*bell(.09,.045,t));};
+     return .0026*sin(a*3.4+.9*sin(p[2]*38)+.6)*exp(-(((r-.050)/.034)**2))*in_+(up?0.0040*sin(t*66+1.7*sin(A*1.+.7)+1.2*sin(A*2.))*bell(.205,.050,t)*(.35+.65*in_)+0.0042*sin(t*44+2.1*A+.8)*bell(.085,.055,t):0.0038*sin(t*68+1.6*sin(A+2.)+.9*sin(2.*A+1.))*bell(.165,.045,t)+0.0030*sin(t*46-1.6*A)*bell(.09,.045,t));};
    const G=(g,k)=>p=>g(p)+(k??1)*ruck(p);
-   part([[7,G(E([-.004,.026,0],[.080,.090,.077]))],[7,G(C([0,.03,0],[0,L1-.045,0],.0665,.0555)),.02],[7,G(E([.020,.150,0],[.051,.090,.052])),.02],[7,G(E([-.018,.135,.004],[.052,.100,.055])),.02],
-    [7,G(C([-.004,L1-.040,0],[-.008,L1+.002,0],.0535,.0510)),.022],[7,G(E([-.030,L1+.013,0],[.030,.034,.032]),0),.020],[7,G(C(on(0,.010,0),on(0,L2-.070,0),.0525,.0400)),.018],[7,G(E(on(.006,.078,-.006),[.052,.074,.055])),.022],
-    [7,C(on(0,L2-.082,0),on(0,L2-.024,0),.0415,.0400),.005]],[-.10,-.085,-.09],[.31,.50,.09],150,.02,el,p=>V.dot(V.sub(p,E0),YL)>L2-.085?1:clamp(1.02+72*ruck(p),.50,1.06));}
+   part([[7,G(E([-.004,.026,0],[.080,.090,.077]))],[7,G(C([0,.03,0],[0,L1-.045,0],.0700,.0600)),.03],[7,G(E([.020,.150,0],[.055,.095,.056])),.02],[7,G(E([-.018,.135,.004],[.055,.105,.058])),.02],
+    [7,G(C([-.004,L1-.040,0],[-.008,L1+.002,0],.0590,.0555)),.035],[7,G(E([-.030,L1+.013,0],[.026,.034,.034]),0),.020],[7,G(C(on(0,.010,0),on(0,L2-.070,0),.0580,.0470)),.030],
+    [7,C(on(0,L2-.082,0),on(0,L2-.024,0),.0415,.0400),.005]],[-.10,-.085,-.09],[.31,.50,.09],150,.02,el,p=>V.dot(V.sub(p,E0),YL)>L2-.085?1:clamp(1.0+52*ruck(p),.68,1.06));}
   // the shoulder of the overall: it goes up and out with the arm, its inner end stays at the neck
-  part([[7,C([-.055,.668,-2.470],[-.168,.660,-2.475],.060,.069)]],[-.26,.57,-2.56],[.02,.75,-2.38],44,.02,p=>[0,19,sstep(-.055,-.150,p[0])]);
+  part([[7,C([-.055,.668,-2.470],[-.164,.660,-2.475],.062,.072)]],[-.26,.57,-2.56],[.02,.75,-2.38],44,.02,p=>[0,19,sstep(-.050,-.140,p[0])]);
   // hand with its cuff: a along it, b out of the palm, e towards the little finger
   {const L=[[3,Bx([.050,-.001,0],[.049,.0165,.0435],.015)],[3,E([.034,.011,-.022],[.030,.012,.017]),.010],[3,E([.034,.010,.026],[.034,.010,.014]),.010],[3,C([-.010,0,0],[.016,0,0],.0315,.029),.016]],T=[];
    FING.forEach((f,i)=>{const s=f.s*DEG,d=[cos(s),0,sin(s)],o=[f.o[0],0,f.o[1]],J=[o,V.mad(o,d,f.l[0]),V.mad(o,d,f.l[0]+f.l[1]),V.mad(o,d,f.l[0]+f.l[1]+f.l[2]-f.r*.8)];T.push({o,d,l:f.l,i});L.push([3,C(V.mad(o,d,-.012),J[1],f.r*1.06,f.r*1.02),.006],[3,C(J[1],J[2],f.r*1.02,f.r*.97),.003],[3,C(J[2],J[3],f.r*.97,f.r*.86),.003]);});
@@ -59,7 +59,7 @@ void main(){int a=int(aA.z+.5),b=int(aA.w+.5);// bones of the arm: the lower one
  vec3 red=uTeam[0],al;float ro=.8,f0=.02,coat=0.,cloth=1.;const float ARMEND=${(L1+L2).toFixed(4)};
  if(m==0)al=red*.62;else if(m==1)al=vec3(.020,.021,.027);else if(m==7){// dark stripe down the outside, light band, then the cuff
   vec2 e=q.xy-vec2(0.,${L1.toFixed(4)});float k=smoothstep(-.034,.034,dot(e,vec2(${BI[0].toFixed(5)},${BI[1].toFixed(5)})))*step(-1.,q.z);vec3 a=vec3(mix(q.x,dot(e,vec2(${XL[0].toFixed(5)},${XL[1].toFixed(5)})),k),${L1.toFixed(4)}+mix(e.y,dot(e,vec2(${YL[0].toFixed(5)},${YL[1].toFixed(5)})),k),q.z);
-  float w=max(fw,.0008),b=a.y-(ARMEND),sd=step(-1.,q.z);al=mix(red*.62,vec3(.020,.021,.027),sd*smoothstep(w,-w,abs(a.x+.006)-.013)*step(.02,abs(a.z)));al=mix(al,vec3(.50,.49,.46),sd*smoothstep(w,-w,abs(abs(a.x+.006)-.0165)-.0022)*step(.02,abs(a.z)));if(q.z<-1.)b=-1.;al=mix(al,vec3(.50,.49,.46),smoothstep(w,-w,abs(b+.094)-.0085));al=mix(al,vec3(.43,.425,.42),smoothstep(-w,w,b+.076));al=mix(al,vec3(.020,.021,.027),smoothstep(w,-w,abs(b+.072)-.0035));}
+  float w=max(fw,.0008),b=a.y-(ARMEND),sd=step(-1.,q.z);al=red*.62*(1.-.38*sd*smoothstep(w,-w,abs(a.x+.006)-.0016)*step(.02,abs(a.z)));if(q.z<-1.)b=-1.;al=mix(al,vec3(.50,.49,.46),smoothstep(w,-w,abs(b+.094)-.0085));al=mix(al,vec3(.43,.425,.42),smoothstep(-w,w,b+.076));al=mix(al,vec3(.020,.021,.027),smoothstep(w,-w,abs(b+.072)-.0035));}
  else if(m==3){al=vec3(.43,.425,.42);ro=.6;float w=max(fw,.0008);/* dark padded back of the glove, seams between the palm and it */if(q.x>-.5){/* across the hand: 0 in the middle of a finger, .5 between two */float dz=max(q.x-.09,0.),zf=q.z/(1.+5.2*dz),gz=abs(fract((zf+.0447)/.0223)-.5),gr=smoothstep(.26,.5,gz)*smoothstep(.070,.094,q.x)*step(-.040,zf)*step(zf,.040);float k=smoothstep(w,-w,q.y+.0068)*smoothstep(-w,w,q.x-.018)*smoothstep(w,-w,q.x-.086+12.*q.z*q.z)*smoothstep(-.0350,-.0310,q.z)*smoothstep(.0390,.0350,q.z);al=mix(al,vec3(.034,.035,.042),k);al*=1.-.45*smoothstep(w+.0012,.0,abs(q.y+.0055))*step(.018,q.x);al*=1.-.78*gr;ao*=1.-.5*gr;}}else if(m==6){al=vec3(.012);ro=.5;f0=.04;cloth=0.;}
  else{// helmet: paint of the car, a white band round it, black below; the visor is dark glass with a rim
   cloth=0.;al=red*.9;ro=.3;f0=.04;coat=1.;float w=max(fw,.0015),a=atan(q.x,-q.z),y=q.y;
