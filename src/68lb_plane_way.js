@@ -1,20 +1,20 @@
 // ---------- the one flight, above the clouds: the great airliner comes up out of the cloud beside her (film pictures 3030-3400) ----------
 // One meeting without a cut, over the open sea and among the clouds that stand there anyway. It flies unseen in the long bank of cloud at her right (it comes into the picture behind it), pushes its nose out of the side of the bank (3104), the last tower of the bank sweeps over it once more (3111), then it is out over the sea, thin threads of cloud trailing off its wings and tail. It is solid in every picture; only clouds that are really nearer hide it.
-// She flies on over its wing, along its windows to its nose. Then it opens up and draws ahead; she drops in behind its wing beside the engine, it leans into a wide turn, vapour on wing tips and flaps, and is gone in the evening light;
+// She flies on over its wing, along its windows to its nose. Then it opens up and draws ahead; she drops in behind its wing beside the engine, it leans into a wide turn, vapour on wing tips and flaps, grows small in the evening haze and is hidden at last by the cloud she dives into;
 // behind it its wake winds the closed cloud into two rolls and shakes her. The eye is that of the flight, turned a little towards it for a while.
 // All of it is a function of the film picture. u: pictures since film picture 3030. Lengths of the airliner in units of 2 m, of her in metres. It is heavy: every curve here goes through its points without a corner
 // in speed or in acceleration, the roll builds up and dies out slowly, the nose turns first and the path follows, the wings bend under the load and swing after.
 const PWAY=(()=>{
- const N0=3629,END=374,SC=13;   // SC: units of the airliner in one unit of the sky in 38q_high_sky.js
+ const N0=3629,END=400,SC=13;   // SC: units of the airliner in one unit of the sky in 38q_high_sky.js
  // a curve through points [u, value...] whose acceleration has no jumps (natural cubic spline), value j
  const cub=(k,j=1)=>{const n=k.length,x=k.map(q=>q[0]),y=k.map(q=>q[j]),a=[],m=new Array(n).fill(0),c=[0],d=[0];for(let i=1;i<n-1;i++){const h=x[i]-x[i-1],g=x[i+1]-x[i],r=6*((y[i+1]-y[i])/g-(y[i]-y[i-1])/h),b=2*(h+g)-h*c[i-1];c[i]=g/b;d[i]=(r-h*d[i-1])/b;}
   for(let i=n-2;i>0;i--)m[i]=d[i]-c[i]*m[i+1];
   return t=>{t=clamp(t,x[0],x[n-1]);let i=0;while(i<n-2&&t>x[i+1])i++;const h=x[i+1]-x[i],p=(x[i+1]-t)/h,q=1-p;return p*y[i]+q*y[i+1]+((p*p*p-p)*m[i]+(q*q*q-q)*m[i+1])*h*h/6;};};
  const cubs=k=>{const f=k[0].slice(1).map((_,j)=>cub(k,j+1));return t=>f.map(g=>g(t));};
  let c0=null;const u=n=>{c0??=HSHORT.at(HSHORT.now(N0));return HSHORT.at(n)-c0;};
- const on=n=>JOURNEY&&n>3700&&n<4215;
+ const on=n=>JOURNEY&&n>3700&&n<4224;
  // ---- where it is, seen from her: to the right, up, ahead (its middle)
- const REL=cubs([[20,440,-54,135],[44,221,-43.6,106],[56,116,-37.7,91],[68,66,-31.9,73.5],[80,38.6,-26.6,58],[92,26,-21.3,45.4],[104,20.4,-16.6,37],[115,17.8,-13,32],[140,12.2,-7.2,21],[165,9,-3.9,12.6],[190,7.2,-2.4,5],[212,6.9,-2,-.5],[235,7,-1.9,-3.2],[255,7.4,-1.9,-1.5],[270,8,-2.15,3.2],[282,8.6,-1.5,7.4],[296,9.1,.1,13.5],[312,9.8,1.8,26],[340,12,5,64],[374,16,14,128]]);
+ const REL=cubs([[20,440,-54,135],[44,221,-43.6,106],[56,116,-37.7,91],[68,66,-31.9,73.5],[80,38.6,-26.6,58],[92,26,-21.3,45.4],[104,20.4,-16.6,37],[115,17.8,-13,32],[140,12.2,-7.2,21],[165,9,-3.9,12.6],[190,7.2,-2.4,5],[212,6.9,-2,-.5],[235,7,-1.9,-3.2],[255,7.4,-1.9,-1.5],[270,8,-2.15,3.2],[282,8.6,-1.5,7.4],[296,9.1,.1,13.5],[312,9.8,1.8,26],[340,12,5,64],[358,13.5,7.6,102],[374,15.5,9.6,158],[390,18,11,240],[410,22,12.5,380],[430,27,14,560]]);
  const PIT=cub([[-40,3],[0,5],[60,6.4],[100,6.2],[140,3.6],[180,1.6],[240,1.2],[270,2.0],[310,4.2],[340,5.6],[374,5.4]]);
  // the roll: degrees a picture, builds up and dies out; the heading follows it, the path follows the heading
  const RR=t=>.21*glide5(256,306,t)*(1-glide5(312,368,t));
@@ -46,8 +46,10 @@ const PWAY=(()=>{
  const slip=t=>Math.atan((REL(t+3)[0]-REL(t-3)[0])/27)*.85*(1-glide5(165,205,t)),lean=t=>7*glide5(44,96,t)*(1-glide5(112,186,t))+6*glide5(52,86,t)*(1-glide5(92,142,t));
  const at=n=>{const t=u(n),q=REL(t),z=sim(t),y=yaw0(n),E=her(n),r=M.dir(M.ry(-y),[q[0]+z[2],q[1],-q[2]]);
   return M.mul(M.tr(...V.add(E,r)),M.mul(M.ry(-y-rad(z[1])-slip(t)),M.mul(M.rx(rad(PIT(t))),M.rz(-rad(z[0]+lean(t))))));};
+ // the trails lie where it flew, not where its nose points: the same place and lean, but turned along its way through the air
+ const along=n=>{const t=u(n),a=REL(t+1),b=REL(t-1),z=sim(t),m=at(n),vx=(a[0]-b[0]+sim(t+1)[2]-sim(t-1)[2])/2,vz=(a[2]-b[2])/2,r=M.mul(M.ry(-yaw0(n)-Math.atan(vx/(27+vz))),M.mul(M.rx(rad(PIT(t))),M.rz(-rad(z[0]+lean(t)))));return M.mul(M.tr(m[12],m[13],m[14]),r);};
  // how much cloud still pours off it, steam where it comes through, thrust, vapour, rolls of the wake
- const pour=t=>glide5(68,78,t)*(1-glide5(86,128,t)),flap=t=>.8*glide5(268,302,t)*(1-glide5(330,362,t)),thr=t=>glide5(250,276,t)*(1-.45*glide5(300,350,t)),vap=t=>1.25*glide5(262,292,t),roll=t=>glide5(262,312,t),gone=t=>glide5(352,372,t);
+ const pour=t=>glide5(68,78,t)*(1-glide5(86,128,t)),flap=t=>.8*glide5(268,302,t)*(1-glide5(330,362,t)),thr=t=>glide5(250,276,t)*(1-.45*glide5(300,350,t)),vap=t=>1.25*glide5(262,292,t),roll=t=>glide5(262,312,t);
  // the eye of the sky turned over to the one of this meeting
  const turn=(c,n)=>{const k=wt(u(n));if(k<=0)return c;const e=EYE(u(n));return plain(M.mul(M.ry(-rad(k*e[0])),M.mul(R3(c.w),M.mul(M.rx(rad(k*e[1])),M.rz(-rad(k*e[2]))))),c.F);};
  return{u,at,put,turn,sim,flex,on,REL,HIT,
@@ -57,14 +59,14 @@ const PWAY=(()=>{
   // for the closed sheet of cloud (furrow() and hull() in 38q): its shadow lies behind it, for the sun stands low ahead
   sheet(n){const z={uPl:[0,0,0,1],uPw:[0,1,0,0],uPy:-1.5};if(!on(n))return z;const t=u(n);if(t<=200||t>=END+6)return z;const m=at(n),l=Math.hypot(m[0],m[2]),bk=11;
    return{uPl:[(m[12]+bk*m[8])/SC,(m[14]+bk*m[10])/SC,m[2]/l,m[0]/l],uPw:[.5*glide5(215,255,t)*(1-glide5(300,350,t)),8,0,.62*roll(t)*(1-glide5(340,374,t))],uPy:-1.5};},
-  draw(n,cam,pc,L,t_){if(!on(n))return;const t=u(n);if(t<46||t>=372)return;const S=SCENES.S,H_=HIGH,c=plain(H_.cam(cam,n).w,H_.cam(cam,n).F,.12,60000),p=plain(H_.cam(pc,n-.36).w,H_.cam(pc,n-.36).F,.12,60000),m=at(n),q=at(n-.36),ev=H_.evening(n),
+  draw(n,cam,pc,L,t_){if(!on(n))return;const t=u(n);if(t<46)return;const S=SCENES.S,H_=HIGH,c=plain(H_.cam(cam,n).w,H_.cam(cam,n).F,.12,60000),p=plain(H_.cam(pc,n-.36).w,H_.cam(pc,n-.36).F,.12,60000),m=at(n),q=at(n-.36),ev=H_.evening(n),
     U={...camU(c,p,t_),...L,uSun:azel(0,mix(16.2,8,ev))},g=gl;
    const fg=this.fg||=new RT(W>>1,H>>1,1,{});if(fg.w!==W>>1||fg.h!==H>>1)fg.alloc(W>>1,H>>1);g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fg.bind([0,0,0,0]);
-   fsq(this.pf||=new Prog('pwnear',FS_PWNEAR),{uL:H_.rD.tex[0],uZ:H_.rC.tex[1],uSc:SC,uGone:gone(t)});S.rt.bind();
-   PLANE.draw(n,U,m,{q,flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
+   fsq(this.pf||=new Prog('pwnear',FS_PWNEAR),{uL:H_.rD.tex[0],uZ:H_.rC.tex[1],uSc:SC});S.rt.bind();
+   PLANE.draw(n,U,m,{q,tm:along(n),flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
    this.cloud(n,t,U,m,q,flex(t),fg);g.disable(g.BLEND);g.enable(g.DEPTH_TEST);g.depthMask(true);},
   // the cloud that pours off it, the steam at the place where it comes through, the rolls of its wake: marched at half size, laid over it
-  cloud(n,t,U,m,q,fl,fg){const A=pour(t),D=flap(t),B=0,C=roll(t)*(1-gone(t));if(A+B+C+D<=.002)return;const S=SCENES.S,g=gl,r=this.rt||=new RT(W>>1,H>>1,2,{});if(r.w!==W>>1||r.h!==H>>1)r.alloc(W>>1,H>>1);const s=S.rt.resolve();
+  cloud(n,t,U,m,q,fl,fg){const A=pour(t),D=flap(t),B=0,C=roll(t)*(1-glide5(338,362,t));/* the turn is over, the wings carry less: the air in the rolls is no longer wrung out */if(A+B+C+D<=.002)return;const S=SCENES.S,g=gl,r=this.rt||=new RT(W>>1,H>>1,2,{});if(r.w!==W>>1||r.h!==H>>1)r.alloc(W>>1,H>>1);const s=S.rt.resolve();
    g.disable(g.BLEND);g.disable(g.DEPTH_TEST);r.bind([0,0,0,0]);const pr=[...V.sub([q[12],q[13],q[14]],[m[12],m[13],m[14]])];
    fsq(this.pc||=new Prog('pwcloud',FS_PWCLOUD),{...U,uNoise:NOISE3,uV:s.tex[1],uI:M.invRigid(m),uM:m,uK:[A,B,C,t],uW:D,uYs:-1.5*SC,uFl:fl,uFg:fg.tex[0],uMv:pr,uSeed:floor(n)%64});
    S.rt.bind();blendPre();fsq(this.pu||=new Prog('pwput',FS_PWPUT),{uC:r.tex[0],uV:r.tex[1]});},
@@ -73,8 +75,8 @@ const PWAY=(()=>{
   // what she and the cat look at: the windows beside her, the engine, then all of it as it goes away
   look:t=>glide5(68,98,t)*(1-glide5(338,366,t)),
   aim(n,cam,m){const t=u(n),P=at(n),z=M.pt(M.invRigid(P),her(n))[2],k=glide5(150,185,t)*(1-glide5(238,268,t)),a=M.pt(P,[-1.4*k,.3*k,mix(-2,clamp(z-4,-13,9),k)]);return M.pt(M.invRigid(m),M.pt(cam.w,V.mul(M.dir(M.invRigid(HIGH.cam(cam,n).w),a),2)));}};})();
-const FS_PWNEAR=`in vec2 uv;uniform sampler2D uL,uZ;uniform float uSc,uGone;layout(location=0)out vec4 o;void main(){float n=0.,w=1e-4;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec4 c=textureLod(uZ,uv+vec2(i,j)*vec2(.0016,.0028),0.);if(c.a>.01){n+=c.a*c.a/max(c.z,.02);w+=c.a;}}
- vec4 q=vec4(n/w/uSc,clamp(texture(uL,uv).a,0.,1.),0.,1.);o=uGone>0.?vec4(mix(q.x,1.,step(.5,uGone)*0.+smoothstep(0.,.02,uGone)*step(q.y,uGone)),max(q.y,uGone),0.,1.):q;}`;
+const FS_PWNEAR=`in vec2 uv;uniform sampler2D uL,uZ;uniform float uSc;layout(location=0)out vec4 o;void main(){float n=0.,w=1e-4;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec4 c=textureLod(uZ,uv+vec2(i,j)*vec2(.0016,.0028),0.);if(c.a>.01){n+=c.a*c.a/max(c.z,.02);w+=c.a;}}
+ o=vec4(n/w/uSc,clamp(texture(uL,uv).a,0.,1.),0.,1.);}`;
 const FS_PWPUT=`in vec2 uv;uniform sampler2D uC,uV;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){vec2 p=1.1/vec2(textureSize(uC,0));vec4 c=vec4(0.),v=vec4(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float g=(i==0?.5:.25)*(j==0?.5:.25);vec2 o=vec2(i,j)*p;c+=g*textureLod(uC,uv+o,0.);v+=g*textureLod(uV,uv+o,0.);}if(c.a<.002)discard;oC=c;oV=v;}`;
 const FS_PWCLOUD=G_NOISE+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform sampler2D uV,uFg;uniform mat4 uI,uM;uniform vec4 uK;uniform vec2 uFl;uniform vec3 uMv,uSun,uSunC,uSky,uHor,uGnd;uniform float uYs,uSeed,uW;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 ${'${PLAN}'}
