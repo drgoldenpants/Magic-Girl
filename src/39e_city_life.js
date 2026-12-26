@@ -199,7 +199,7 @@ const catLook=(P,t,k=1)=>{const c=[0,.30,catZ({...RIG.DEF,...P})],d=V.norm(V.sub
 const MOMENT={
  // the bunch comes up out of the street, she stretches out for it, the strings run into her open hand and she closes it (picture c); it tears her arm back, then hangs in the wind beside her; she lifts it up and lets it go (picture r), and it rises away over the roofs.
  // s: hand; base(f): her pose without what happens on the way. The arm is worked out first, without the balloons; the strings are then tied to the middle of the closed hand as it really is, so they can never run past it
- balloons({way,base,c,r,s='R',f0=c-75,f1=r+150,rise=.9,wind=()=>[.2,0,0],free}){const g=s==='L'?-1:1,G=([x,y,z])=>[g*x,y,z],J=RIGDATA,LEN=(V.len(V.sub(J['el'+s],J['sh'+s]))+V.len(V.sub(J['wr'+s],J['el'+s])))*.985;
+ balloons({way,base,c,r,s='R',f0=c-75,f1=r+150,rise=.9,wind=()=>[.2,0,0],free,eye}){const g=s==='L'?-1:1,G=([x,y,z])=>[g*x,y,z],J=RIGDATA,LEN=(V.len(V.sub(J['el'+s],J['sh'+s]))+V.len(V.sub(J['wr'+s],J['el'+s])))*.985;
   const U=(x,y,z,l)=>V.mul(V.norm([x,y,z]),l*LEN),REACH=U(.50,.34,-.80,.985),TORN=U(.66,.74,.10,.99),HELD=U(.60,.70,-.38,.88),HIGH=U(.36,.92,-.16,.985);
   const arm=(f,P)=>{const x=f-c,y=f-r,w=glide5(-27,-8,x)*(1-glide5(14,44,y));if(w<=0)return null;
    const lead=glide5(-27,-5,x)*(1-glide5(1,15,x)),torn=glide5(0,10,x)*(1-glide5(12,28,x)),up=glide5(-10,3,y)*(1-glide5(14,40,y)),still_=glide5(16,30,x)*(1-glide5(-8,0,y)),o={};
@@ -215,11 +215,16 @@ const MOMENT={
   const tied=f=>{const P={...RIG.DEF,...base(f)},m=RIG.pose({...P,...arm(f,P)})[BONE['ha'+s]];return M.pt(way(f),M.pt(m,J['gc'+s]));},hold=f=>f<c||f>r?null:tied(f),K0=tied(c);
   // the bunch starts where it has to start to be at her hand in time
   let p0=V.sub(K0,[0,rise*(c-f0)/FPS,0]),T;for(let i=0;i<4;i++){T=BUNCH.solve({f0,f1:c,p0,rise,hold:()=>null,air:wind});p0=V.add(p0,V.sub(K0,T.at(-1).k));}T=BUNCH.solve({f0,f1,p0,rise,hold,air:wind,free});
-  const mid=(f,m)=>{const A=BUNCH.at(T,f0,f),q=A.p.reduce((a,b)=>V.add(a,b),[0,0,0]).map(v=>v/BUNCH.N);return[M.pt(m,A.k),M.pt(m,q)];};
-  return{f0,f1,at:f=>BUNCH.at(T,f0,f),
+  // as it tears at her hand the bunch swung half a metre towards the eye and back: beside her it grew to one and a half times its size. The same swing goes sideways, away from her, and up and down:
+  // the whole bunch is turned round her hand, so the strings stay as long and as taut as they are and no balloon comes nearer to another
+  let T1=null;const tab=()=>{if(!eye||!(JX||JOURNEY))return T;if(T1)return T1;T1=T.map(q=>({...q}));for(let f=c;f<=f1;f++){const q=T1[f-f0],m=q.p.reduce((a,b)=>V.add(a,b),[0,0,0]).map(v=>v/BUNCH.N),w=eye(f).w,E=[0,1,2].map(i=>[w[i*4],w[i*4+1],w[i*4+2]]),d=V.sub(m,q.k),l=V.len(d),[x,y,z]=E.map(e=>V.dot(d,e)/l);if(z<=0)continue;
+   const e=.08*Math.tanh(z/.08),a=Math.atan2(x,y)+g*(.45*(Math.asin(z)-Math.asin(e))+.10*sin((f-c)*.5)*glide5(c+4,c+12,f)*(1-glide5(r-10,r,f))),h=sqrt(1-e*e),n=V.add(V.add(V.mul(E[0],sin(a)*h),V.mul(E[1],cos(a)*h)),V.mul(E[2],e)),u=V.mul(d,1/l),o=V.cross(u,n),k=1/(1+V.dot(u,n));
+   q.p=q.p.map(p=>{const v=V.sub(p,q.k),b=V.cross(o,v);return V.add(q.k,V.add(V.add(v,b),V.mul(V.cross(o,b),k)));});}return T1;};
+  const mid=(f,m)=>{const A=BUNCH.at(tab(),f0,f),q=A.p.reduce((a,b)=>V.add(a,b),[0,0,0]).map(v=>v/BUNCH.N);return[M.pt(m,A.k),M.pt(m,q)];};
+  return{f0,f1,at:f=>BUNCH.at(tab(),f0,f),
    pose(f,P){const x=f-c,y=f-r,inv=M.invRigid(way(f)),[k,q]=mid(f,inv),near=glide5(c-52,c-30,f)*(1-glide5(r+26,r+50,f)),a=arm(f,{...RIG.DEF,...P}),o=a?{...a}:{};if(f>f0&&near>0)Object.assign(o,lookAt({...P,...o},x<-4?k:V.mix(k,q,glide5(1,16,x)),near*(x>20&&y<-8?.82:.95)));return o;},
    cat(f,P){const x=f-c,o={hy:0,hp:0,ex:0,ey:0};let W=0;for(let j=-5;j<=5;j++){const g=clamp(f+j,f0+1,f1-1),w=cos(j/6*PI/2)**2,[k,q]=mid(g,M.invRigid(way(g))),l=catLook(P,V.mix(k,q,glide5(c-4,c+8,g)),glide5(c-40,c-25,g)*(1-glide5(r+20,r+40,g))*.9);W+=w;for(const h in o)o[h]+=w*l[h];}for(const h in o)o[h]/=W;/* the middle over some pictures: a calm turn also when the bunch jerks */o.hy=.95*Math.tanh(o.hy/.80);o.hp=.05*Math.tanh(o.hp/.05);/* the balloons end up straight above it: the head turns only so far that both ears stay clear of her sleeve, the eyes do the rest */const b=Math.exp(-(((x-4)/5)**2));o.cr=.35*b;o.eR=o.eL=.7*b;return o;},
-   things(f){if(f<f0||f>f1-1)return{a:[],l:[]};const q=BUNCH.parts(T,f0,f,{wind:wind([0,0,0],f)});return{a:q.things,l:q.strings};}};},
+   things(f){if(f<f0||f>f1-1)return{a:[],l:[]};const q=BUNCH.parts(tab(),f0,f,{wind:wind([0,0,0],f)});return{a:q.things,l:q.strings};}};},
  // a gull comes from behind to the side of the cat and hangs there in the wind. x = f-c: -58 the cat's ears go up, -44 it crouches, -25 its paw strikes and misses; the gull lifts a hand's breadth and settles again;
  // -14 her small flick, the gull bobs; -2 her big one: it throws up its wings, brakes, tips over, is carried off up and back, beats away in fright and glides out of the picture
  gull({way,c,s=1,f0=c-105,f1=c+88}){const K=[[-105,[5.6,2.3,3.0]],[-80,[3.9,1.60,.9]],[-60,[2.35,1.08,-.55]],[-43,[1.22,.73,-1.10]],[-32,[.78,.63,-1.22]],[-26,[.64,.60,-1.22]],[-22,[.78,.74,-1.23]],[-17,[.91,.82,-1.25]],[-12.5,[1.00,.88,-1.27]],[-7,[1.07,.92,-1.26]],[-1.5,[1.06,.92,-1.25]],[2.5,[1.09,.98,-1.20]],[7,[1.17,1.05,-1.14]],[13,[1.34,1.12,-1.16]],[20,[1.66,1.20,-1.40]],[29,[2.20,1.42,-1.90]],[42,[3.4,2.0,-2.85]],[58,[6.6,3.7,-4.4]],[75,[12.4,6.4,-6.6]],[88,[17.6,8.9,-8.4]]].map(([x,p])=>[c+x,p[0],p[1],p[2]]);
@@ -305,7 +310,7 @@ CITY.rider=(()=>{const D_=PI/180;let T=null;
    if(mats.size>6000)mats.clear();mats.set(k,m);return m;};
  // ---- what happens on the way (pictures counted by the clock)
  const moments=()=>T||=(()=>{const way=mat,c=4348,t0=4612,g=4494;const o={c,t0,g,r:c+32};
-   o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,34,-14,.6]});
+   o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,34,-14,.6],eye:f=>view(f)});
    o.glass={p:[-109,82,158],n:[1,0,0]};o.touch=MOMENT.touch({way,a:t0,b:t0+24,s:'L',plane:o.glass});
    o.gull=MOMENT.gull({way,c:g,s:1});{const L=o.gull,at=f=>M.pt(M.invRigid(way(f)),L.pos(clamp(f,L.f0,L.f1)));L.pose=(f,P)=>SHOO.pose(f,g,P,at);}   // how she shoos it away: 39ea_shoo.js
      // on her right, where the eye sees past her
