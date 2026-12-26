@@ -113,7 +113,7 @@ vec3 clight(vec3 n,float g,float hg){vec3 up=D(38.,58.,122.)*1.15,we=D(224.,196.
  vec3 s=mix(ea*.6,up,n.y*.5+.5)+we*w*w*smoothstep(35.,80.,hg);return s+vec3(1.,.82,.62)*g*(.55+.45*max(0.,-n.y)+.25*(1.-abs(n.y)))*(.8*exp(-max(hg,0.)*.085)+.2*exp(-max(hg,0.)*.022))*1.55;}   // the light of the street spills far up the walls
 // air between here and there. It thins out upwards, so a look down from high above is clear and one along the coast is not; near by it is dark blue, far off lighter and bluer,
 // with a breath of the afterglow in the west. Over the streets lies a thin haze lit by their lamps
-vec3 cair(vec3 c,vec3 p){c=max(c,0.);vec3 d=p-uEye;float l=length(d);d/=max(l,1e-3);
+vec3 cair0(vec3 c,vec3 p){c=max(c,0.);vec3 d=p-uEye;float l=length(d);d/=max(l,1e-3);
  float y0=max(uEye.y,0.)/620.,y1=max(p.y,0.)/620.,dy=y1-y0,mean=abs(dy)<.03?exp(-.5*(y0+y1)):(exp(-y0)-exp(-y1))/dy,k=1.-exp(-l*.00028*mean);
  float night=smoothstep(3838.,3900.,uFr);   // she comes down out of the clouds: the air turns from their rose to the blue of the city
  float w=dot(normalize(d.xz+1e-5),normalize(vec2(-1.,-.30)))*.5+.5;w*=w;
@@ -122,6 +122,7 @@ vec3 cair(vec3 c,vec3 p){c=max(c,0.);vec3 d=p-uEye;float l=length(d);d/=max(l,1e
  vec2 q=(p.xz-uBox.xy)*uBox.zw,ed=smoothstep(vec2(0.),vec2(.03),q)*smoothstep(vec2(0.),vec2(.03),1.-q);if(ed.x*ed.y<=0.)return c;
  vec4 m=textureLod(uMap,q,0.);float hg=p.y-m.x,len=min(min(max(34.-hg,0.)/max(-d.y,.09),l),220.);
  return c+vec3(.36,.205,.092)*(smoothstep(.10,.62,m.w)*(1.-exp(-len/70.))*smoothstep(45.,300.,l)*exp(-l*.00030)*ed.x*ed.y*night);}
+`+G_BBLIT+`vec3 cair(vec3 c,vec3 p){return cair0(bbLit(max(c,0.),p),p);}
 `;
 // ---- first simple parts; the files 39a to 39e replace them one by one
 CITY.part.sky={init(){this.p=new Prog('csky0',CITYFS+`in vec2 uv;uniform mat4 uCamM,uVP,uPVP;uniform float uF,uAsp;void main(){vec3 d=normalize(mat3(uCamM)*vec3((uv.x*2.-1.)*uAsp/uF,(uv.y*2.-1.)/uF,-1.));o=vec4(csky(d),1.);vec4 a=uVP*vec4(d,0.),b=uPVP*vec4(d,0.);vel=vec4((a.xy/a.w-b.xy/b.w)*.5,9000.,1.);}`);},
