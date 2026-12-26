@@ -36,7 +36,7 @@ const CLOUDV={off:0,
  ON:[3890,4207],LOW:[4108,4132],
  one(n){const H=HIGH,S=HSPD;if(!S.on(n)||n<this.ON[0]||n>this.ON[1])return{uOne:[0,0,0,0],uFin:[0,0,0,1],uRim:[0,0,0,1],uEnd:[0,0],tGro:this.tg0||=tex2D(1,1),uMapG:[0,0,1,1]};
   const c=this.o1||=(()=>{const N=this.ON[1],at=m=>H.at(S.k(m),S.dpE),e=at(N),o=H.at(S.k(N),S.dp),f=this.frame(N).off,w=H.way(S.k(N),S.dp),s=m=>{const p=at(m);return(p[0]-e[0])*w[0]+(p[1]-e[1])*w[1];},r=H.at(S.KR,S.dpE),q=H.way(S.KR,S.dpE);
-   return{uOne:[1,...this.LOW.map(s),s(4050)],uFin:[e[0],e[1],w[0],w[1]],uRim:[r[0],r[1],q[0],q[1]],uEnd:[e[0]-o[0],e[1]-o[1]],uFr:[o[0]+f[0]-e[0],o[1]+f[1]-e[1],1,0],tGro:S.tg.t,uMapG:S.tg.R};})();
+   return{uOne:[1,...this.LOW.map(s),s(4078)],uFin:[e[0],e[1],w[0],w[1]],uRim:[r[0],r[1],q[0],q[1]],uEnd:[e[0]-o[0],e[1]-o[1]],uFr:[o[0]+f[0]-e[0],o[1]+f[1]-e[1],1,0],tGro:S.tg.t,uMapG:S.tg.R};})();
   const dp=S.maps(n).dp,a=H.aside(n,H.at(S.k(n),dp),0),b=H.aside(n,S.before(n),-1),d=H.aside(n,H.atF(n),0);return{...c,uShift:[a[0]-b[0],a[1]-b[1]],uDri:[d[0]-a[0],d[1]-a[1],n<4012?1:0]};},
  handU(n,cam){const h=this.hand&&this.hand(n,cam);if(!h)return{uHd:[0,0,0,1],uHw:[1,0,1,0]};const l=Math.hypot(...h.dir)||1;return{uHd:[h.p[0],h.p.length>2?h.p[2]:h.p[1],h.dir[0]/l,h.dir[1]/l],uHw:[h.w,h.d,h.l,0]};},
  calm:.20,
@@ -108,7 +108,7 @@ float thick(float t){return mix(smoothstep(.02,.34,K0),1.,(uOne.x>0.?gC:uFlo)*(1
    float s1=body(p+uSun*e,fp,true),s2=body(p+uSun*e*2.8,fp*1.6,false),s3=body(p+uSun*e*7.5,fp*3.,false),s4=plain(p+uSun*max(e*18.,1.3)),s5=plain(p+uSun*max(e*42.,3.2)),su=body(p+vec3(0.,e*4.,0.),fp*1.7,false);
    float od=(clamp(s1/sf,0.,1.)*1.6+clamp(s2/sf,0.,1.)*3.2)*e*4.6+clamp(s3/.4,0.,1.)*e*22.+clamp(s4/.4,0.,1.)*3.0+clamp(s5/.5,0.,1.)*3.2;
    float lean=clamp((s-s1)/e*.5+(s-s2)/(e*2.8)*.5,-1.,1.),up=clamp(1.-(tp-p.y)*.62,0.,1.)*.62+.38*clamp((s-su)/(e*4.)*.5+.5,0.,1.);
-   vec3 c=glow(od+max(0.,.35-lean)*.8,f0,up,castAt(p),mu,a);c=mix(c,glow(1.0,.66,.62,1.,mu,a),(uOne.x>0.?gC:uFlo)*(1.-smoothstep(2.,10.,uOne.x>0.?Lp:t))*.55*(1.-gf));C+=T*al*c*mix(vec3(1.),vec3(.40,.44,.62),min(1.,dkP*1.7));dd+=T*al*t;T*=1.-al;}
+   vec3 c=glow(od+max(0.,.35-lean)*.8,f0,up,castAt(p),mu,a);c=mix(c,glow(1.0,.66,.62,1.,mu,a),(uOne.x>0.?gC*mix(.55*(1.-smoothstep(2.,10.,Lp)),.76*(1.-smoothstep(9.,26.,Lp)),gV)/* where she is quick light and shade would alternate too often: there the floor is lit evenly */:uFlo*(1.-smoothstep(2.,10.,t))*.55)*(1.-gf));C+=T*al*c*mix(vec3(1.),vec3(.40,.44,.62),min(1.,dkP*1.7));dd+=T*al*t;T*=1.-al;}
   t+=h;}
  float a=1.-T;if(a<.004)return;dd/=a;C/=a;a=min(1.,a*1.02);vec3 k=enc(C);
  float hz=.90*(1.-exp(-max(0.,dd-5.)*.040));k=mix(k,mix(uHzA,uHzB,exp(-pow(ga/40.,1.6)))/255.,hz);a*=smoothstep(46.,30.,dd);

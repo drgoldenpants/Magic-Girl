@@ -81,11 +81,13 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   for(const w of this.WISP)this.wi.push({p:at(this.k(w[0]),w[1]),y:w[2],w:w[3],h:w[3]*.42,l:w[3]*2.1,a:w[4],r:w[0]*.37,k:this.k(w[0])});
   // in the closed floor itself no heap stands, only beyond its sides, and the torn clouds over her stay
   const inF=k=>k>this.k(4041)&&k<this.k(4207)-7;for(let i=L.length;i--;)if(inF(L[i].k)&&L[i].y+T[L[i].t]*L[i].sy<1.5&&Math.abs(L[i].la)<11+.5*L[i].s)L.splice(i,1);this.wi=this.wi.filter(w=>!inF(w.k));
+  // a dark tower rushed by at her left just as the floor closed under her (V 3243-3254)
+  for(let i=L.length;i--;)if(L[i].pr===0&&L[i].la<0&&L[i].la>-12&&L[i].s>4&&Math.abs(L[i].k-this.k(4020))<14)L.splice(i,1);
   this.cl=[...H.cl.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c.x-q[0])*q[2]+(c.z-q[1])*q[3]<0;}).map(c=>({...c,lo:1})),...L].map(c=>({...c,q:c.k??-1e3}));this.pat=[...H.pat.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c[0]-q[0])*q[2]+(c[1]-q[1])*q[3]<0;}),...P];
   // the great sheets, as in 38q: [from, to, left, right, top there and here, foot, light there and here, rim, ...]
   const F=this.F=H.F.filter(b=>b[0]<-100).map(b=>b.slice()),Q=rng(33);let k=F.at(-1)[1]+90,sd=1;
   while(k<KR-90){const l=130+90*Q(),r=1.5+1.7*Q(),e=min(k+l,KR-40);F.push(sd>0?[k,e,r,15.5,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,-11,15,1]:[k,e,-15.5,-r,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,11,15,1]);k+=l*(.72+.5*Q())+34;sd=Q()<.72?-sd:sd;}
-  this.G=[KR,Math.ceil(this.k(this.BR[2]))+165,-9.8,9.7,-.54,-.46,-1.08,.52,.84,1.7,7,-18,70,1];   // the closed floor: it stands still in the world, on the way dpE
+  this.G=[KR,Math.ceil(this.k(this.BR[2]))+165,-9.8,9.7,-.54,-.46,-1.08,.52,.84,1.7,7,-18,70,1,1];   // the closed floor: it stands still in the world, on the way dpE
   this.B=[H.B.find(b=>b[0]===-376),[E-165,E+146,-17,17,-.46,-.34,-1.35,.62,.84,2.4,7,-35,76]];},
  // nothing small lies close beside her line: at this speed it would swish past in two or three pictures. What does is moved out to its own side, a cluster as one, so that it comes up from ahead and goes by at the side.
  // OUT: the nearest a single cloud may lie. FAR: great heaps moved by hand: [passed at about this picture, larger than, so much farther out]: this one stood before the airliner when it had just come out of the long bank
