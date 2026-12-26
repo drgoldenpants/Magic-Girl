@@ -114,6 +114,7 @@ void main(){vec3 r=vec3((uv*2.-1.)*uK,-1.);float a=dot(uN,r),z=a>1e-5?uD/a:1e9;v
  // cut: plane beyond which its land is not drawn, clean: without glow, dark corners and grain, target
  const world=(id,n,o={})=>{const j=IDS.indexOf(id),l=leg(id),R=range()[j],k=l.k,f=l.a+n-R.from,s=at(n),keep=[JX,CAMX,CAMO,SWING,JOURNEY,AIR,JLIGHT.k,JLIGHT.F,JONLY,NORIDER,L_.now,L_.back,L_.only,L_.bare,QOV],S=SCENES[k];
   JX=CAMX=CAMO=SWING=AIR=null;JOURNEY=k==='L'?1:0;JONLY=NORIDER=o.girl===false?1:0;JLIGHT.k=k==='L'?'L':null;L_.now={id,k,n,at:HILLSKIP.clock(n),f,door:o.door!=null?doorOf(o.door,n):null,cut:o.cut||[0,0,0,0],sky:o.sky,sink:o.sink||[0,0,0,0],...(s.id?{}:{j:s.j,i:s.i,side:id===IDS[s.j]?0:1})};L_.back=o.back||null;L_.only=o.only||null;L_.bare=o.bare?1:null;QOV=s.id?null:{lay:1};
+  if(typeof STORMCOME!=='undefined')STORMCOME.before(k,HILLSKIP.clock(n),f);
   try{const t=k==='L'?lifeT(clamp(f,l.a,l.b),'L'):f/FPS,out=o.sky?{rt:S.laySky(f,t),grade:S.layGrade?S.layGrade(f):L_.grade[k](f)}:k==='K'?S.draw(f,t):S.frame(f,t,k),g={...out.grade,tone:out.tone||(k==='D'?TONE.D||TONE1:toneAt(f,k))};
    if(o.bare){finishFrame(L_.bareRT,{...g,...plain},0,RTT('bare').fb);}
    finishFrame(out.rt,o.clean?{...g,...plain}:g,o.clean?0:o.seed??0,o.target===undefined?RTT(o.name||'w').fb:o.target);return g;}
