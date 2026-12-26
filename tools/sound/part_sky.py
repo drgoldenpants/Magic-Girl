@@ -64,7 +64,7 @@ def make():
     # its weight in the air: a slow deep swell while the great body goes by
     add(unit(band(noise(n,540,.6),32,92))*wander(n,.9,541,.55,1)[:,None],du(28,96)*(1-du(300,360))*db(-25.5))
     # the cloud that pours off nose, wings and tail; then her own air along the skin of it
-    x=sweep(noise(n,542,.6),700+700*wander(n,.8,543)-300*du(110,190),1.8,8); add(unit(x)*wander(n,5.,544,.45,1)[:,None],du(74,100)*(1-du(130,206))*db(-26)); add(unit(band(noise(n,546,.3),900,4200))*wander(n,2.,547,.5,1)[:,None],du(176,200)*(1-du(262,284))*db(-33))
+    x=sweep(noise(n,542,.6),700+700*wander(n,.8,543)-300*du(110,190),1.8,8); add(unit(x)*wander(n,5.,544,.45,1)[:,None],du(96,118)*(1-du(130,206))*db(-26)); add(unit(band(noise(n,546,.3),900,4200))*wander(n,2.,547,.5,1)[:,None],du(176,200)*(1-du(262,284))*db(-33))
     # the wing goes away under her: air pressed together, a dull push; then, a moment after the airliner has gone by, the wake: heavy blows that throw the broom about, dress and straw flutter in it
     e=du(256,267)*(1-du(272,292)); add(place(unit(band(noise(n,548,0.)[:,0],42,210)),-.2),e*db(-21))
     hit=du(296,306)*np.exp(-np.maximum(0,u-306)/FPS/1.0)*(u<420); ph=np.cumsum(2.6+.9*wander(n,1.,549))/SR; blow=np.maximum(0,np.sin(2*np.pi*ph))**2; add(unit(band(noise(n,550,.7),34,190))*(.35+.65*blow)[:,None],hit*db(-16.5)); add(unit(band(noise(n,551,.7),190,1500))*(blow*wander(n,8.,552,.4,1))[:,None],hit*db(-24))

@@ -109,6 +109,8 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   if(A(3575,3690)&&c.la<0&&c.la>-3.2&&c.y>-1.6&&c.s>.5)return false;   // the gull at her left hand
   if(A(3404,3468)&&Math.abs(c.la)<6&&c.s>.6&&(c.y+c.sy*.9)>-.2)return false;   // the roll: everything turns there, a great heap close by would make it flicker
   if(A(3735,4215)&&c.la>-1.5&&c.la<14&&(c.y+c.sy*.9)>(n>4060?.3:-.35))return false;    // the airliner beside her and ahead of her
+  if(A(3822,3892)&&c.la>-9&&c.la<0&&c.s<3)return false;   // and at her left while it breaks through: one after the other they would jump past the eye
+  if(A(3738,3968)&&Math.abs(c.la)<16&&(c.y+c.sy*.9)<=-.35)return false;   // low heaps half sunk in the floor under it: from above they would flash by as pale spots
   return true;},
  // how much of the great speed there is, 0 .. 1
  rush:n=>n==null||n<=3215||n>=4245?0:glide5(3218,3312,n)*(1-glide5(4150,4244,n)),

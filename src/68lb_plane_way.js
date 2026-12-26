@@ -48,16 +48,17 @@ const PWAY=(()=>{
  const at=n=>{const t=u(n),q=REL(t),z=sim(t),h=HER(t),y=yaw0(n),E=V.mul(M.dir(eye(n),h),.5),r=M.dir(M.ry(-y),[q[0]+z[2],q[1],-q[2]]);
   return M.mul(M.tr(...V.add(E,r)),M.mul(M.ry(-y-rad(z[1])),M.mul(M.rx(rad(PIT(t))),M.rz(-rad(z[0])))));};
  // how much cloud still pours off it, steam where it comes through, thrust, vapour, rolls of the wake
- const pour=t=>glide5(66,92,t)*(1-glide5(136,206,t)),flap=t=>.8*glide5(268,302,t)*(1-glide5(330,362,t)),steam=t=>glide5(70,96,t)*(1-glide5(128,176,t)),thr=t=>glide5(236,262,t)*(1-.45*glide5(300,350,t)),vap=t=>.25*glide5(100,130,t)*(1-glide5(170,205,t))+1.25*glide5(262,292,t),roll=t=>glide5(262,312,t),gone=t=>glide5(352,372,t);
+ const pour=t=>glide5(96,118,t)*(1-glide5(136,206,t)),flap=t=>.8*glide5(268,302,t)*(1-glide5(330,362,t)),steam=t=>.6*glide5(76,100,t)*(1-glide5(124,170,t)),thr=t=>glide5(236,262,t)*(1-.45*glide5(300,350,t)),vap=t=>.25*glide5(120,150,t)*(1-glide5(170,205,t))+1.25*glide5(262,292,t),roll=t=>glide5(262,312,t),gone=t=>glide5(352,372,t);
  // the eye of the sky turned over to the one of this meeting
  const turn=(c,n)=>{const k=wt(u(n));return k<=0?c:plain(rot(c.w,eye(n),k),mix(c.F,1.30,k));};
  return{u,at,put,turn,sim,flex,on,REL,HIT,
   // plan of the airliner, seen from above: how far a place lies outside it (its own axes)
   PLAN:`float sdPl(vec2 p){p.x=abs(p.x);float f=length(vec2(p.x,max(abs(p.y)-13.6,0.)))-1.42,x=clamp(p.x,1.,15.2),a=-4.6+(x-1.1)*.70,c=x<5.3?mix(6.9,4.25,(x-1.1)/4.2):mix(4.25,1.35,(x-5.3)/9.7),w=max(a-p.y,p.y-a-c)*.82;
  if(p.x>15.2)w=length(vec2(p.x-15.2,max(w,0.)));float y=clamp(p.x,0.,5.6),b=10.3+.72*y,t=max(b-p.y,p.y-b-mix(3.3,1.25,y/5.6))*.82;if(p.x>5.6)t=length(vec2(p.x-5.6,max(t,0.)));return min(f,min(w,t));}`,
-  // for the sheet of cloud (furrow() in 38q)
-  sheet(n){const z={uPl:[0,0,0,1],uPw:[0,1,0,0]};if(!on(n))return z;const t=u(n);if(t<=0||t>=END+6)return z;const m=at(n),y=-1.5*SC,dn=y-m[13],un=glide5(-6,3,dn),l=Math.hypot(m[0],m[2]),bk=11*glide5(2,14,-dn);/* its shadow lies behind it, for the sun stands low ahead */
-   return{uPl:[(m[12]+bk*m[8])/SC,(m[14]+bk*m[10])/SC,m[2]/l,m[0]/l],uPw:[glide5(4,40,t)*(1.5*un*Math.exp(-max(0,dn-6)/20)+.55*(1-un)*(1-glide5(300,350,t))),mix(2,8,clamp(dn/11))+4.5*glide5(3,14,-dn),.62*glide5(36,92,t)*(1-glide5(96,170,t)),.62*roll(t)*(1-glide5(340,374,t))]};},
+  // for the sheet of cloud (furrow() and calm() in 38q)
+  calm(n){if(!on(n))return 0;const t=u(n);return glide5(4,34,t)*(1-glide5(205,290,t));},
+  sheet(n){const z={uPl:[0,0,0,1],uPw:[0,1,0,0],uPy:-1.5};if(!on(n))return z;const t=u(n);if(t<=0||t>=END+6)return z;const m=at(n),y=-1.5*SC,dn=y-m[13],un=glide5(-9,-2,dn),l=Math.hypot(m[0],m[2]),bk=11*glide5(2,14,-dn);/* its shadow lies behind it, for the sun stands low ahead */
+   return{uPl:[(m[12]+bk*m[8])/SC,(m[14]+bk*m[10])/SC,m[2]/l,m[0]/l],uPw:[glide5(4,40,t)*(1.05*un*Math.exp(-max(0,dn-6)/20)+.55*(1-un)*(1-glide5(300,350,t))),mix(3.5,10,clamp(dn/11))+4.5*glide5(3,14,-dn),.62*glide5(36,92,t)*(1-glide5(96,170,t)),.62*roll(t)*(1-glide5(340,374,t))],uPy:Math.min(m[13]/SC,-1.5)};},
   draw(n,cam,pc,L,t_){if(!on(n))return;const t=u(n);if(t<20||t>=372)return;const S=SCENES.S,H_=HIGH,c=plain(H_.cam(cam,n).w,H_.cam(cam,n).F,.12,60000),p=plain(H_.cam(pc,n-.36).w,H_.cam(pc,n-.36).F,.12,60000),m=at(n),q=at(n-.36),ev=H_.evening(n),
     U={...camU(c,p,t_),...L,uSun:azel(0,mix(16.2,8,ev))},g=gl;
    const fg=this.fg||=new RT(W>>2,H>>2,1,{});if(fg.w!==W>>2||fg.h!==H>>2)fg.alloc(W>>2,H>>2);g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fg.bind([0,0,0,0]);

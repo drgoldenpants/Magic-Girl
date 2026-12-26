@@ -16631,12 +16631,15 @@ float sunPath(vec3 r,vec3 s,vec2 g){float a=degrees(atan(r.x,-r.z)-atan(s.x,-s.z
  // the swell breaks it: bright flecks close by, an even shine far out where they would be finer than a point; ragged at its sides
  float l=length(g),n=fbm2(g*26.+2.,3),m=fbm2(g*3.1+8.,3),q=mix(.34,.10+1.15*smoothstep(.38,.72,n),smoothstep(3.6,1.4,l))*(.55+.9*m);a*=1.+.9*(m-.5);
  return .50*q*exp(-pow(a/(3.0+.14*max(e,0.)),2.)-pow(e/(e>0.?19.:10.),2.));}`]);
-  this.bank=own('hibank',FS_SKYBANK,['uniform vec2 uThin;',`uniform vec2 uThin;uniform float uUp;uniform vec4 uWay;uniform vec4 uPl,uPw;uniform sampler2D tFlo;uniform vec3 uDri;uniform vec4 uMapF;vec2 gD=vec2(0.);
+  this.bank=own('hibank',FS_SKYBANK,['uniform vec2 uThin;',`uniform vec2 uThin;uniform float uUp;uniform vec4 uWay;uniform vec4 uPl,uPw;uniform float uCalm,uPy;uniform sampler2D tFlo;uniform vec3 uDri;uniform vec4 uMapF;vec2 gD=vec2(0.);
 // what the airliner does to the sheet (68lb_plane_way.js): the dark of its hull under the cloud and its shadow later on, the dome it lifts before it breaks through, and behind it the two rolls its wake winds the cloud into.
 // uPl: its place seen from the eye (across, along, in units of this sky), heading (sin, cos); uPw: how dark, how soft the edge (its own units), height of the dome, of the rolls
 ${PWAY.PLAN}
+float calm(float l,float t){return mix(l,.66,uCalm*mix(.76,.0,smoothstep(3.,20.,t)));}
+// how dark its hull makes the cloud in this direction: seen where it really is (height uPy), not on the billows that rush past above it, or it would change its shape in every picture
+float hull(vec3 d){if(uPw.x<=0.||d.y>-.03)return 0.;vec2 a=d.xz*uPy/d.y-uPl.xy,p=vec2(dot(a,uPl.wz),dot(a,vec2(-uPl.z,uPl.w)))*13.;if(abs(p.x)>40.||abs(p.y)>40.)return 0.;return uPw.x*smoothstep(uPw.y,-1.5,sdPl(p)+7.*(textureLod(uNoise,vec3(p*vec2(.040,.020)+uOrg*.018,.37),1.).b-.5)+3.*(textureLod(uNoise,vec3(p*vec2(.11,.05)+uOrg*.035,.61),1.).b-.5));}
 void furrow(vec2 w,inout vec4 k){vec2 a=w-uOrg-uPl.xy,p=vec2(dot(a,uPl.wz),dot(a,vec2(-uPl.z,uPl.w)))*13.;if(abs(p.x)>60.||p.y<-60.)return;float n=textureLod(uNoise,vec3(w*.42,.37),1.).b-.5,n2=textureLod(uNoise,vec3(w*1.3,.61),1.).b-.5;
- if(uPw.x>0.||uPw.z>0.){float s=sdPl(p)+5.*n;k.z-=uPw.x*smoothstep(uPw.y,-1.5,s);k.x+=uPw.z*exp(-pow(max(s+1.5,0.)/6.5,2.))*(1.+1.1*n+.7*n2);}
+ if(uPw.z>0.){/* the lumps here creep along the hull: such as stand still in the world would flicker */vec2 e=p*vec2(.045,.022)+w*.06;float n=textureLod(uNoise,vec3(e,.37),1.).b-.5,n2=textureLod(uNoise,vec3(e*3.1,.61),1.).b-.5,s=sdPl(p)+5.*n;k.x+=uPw.z*exp(-pow(max(s+1.5,0.)/6.5,2.))*(1.+1.1*n+.7*n2);}
  if(uPw.w>0.){float l=p.y-4.,x=abs(p.x),c=14.+.05*l,r=4.6+.022*l,q=(x-c)/r,g=uPw.w*smoothstep(0.,45.,l)*exp(-max(l,0.)/420.),o=exp(-q*q);
   k.x+=g*(.50*o*(1.+1.5*n+1.*n2)-.34*exp(-pow(x/(c*.62),2.)));k.z+=g*(.34*o*clamp(q*1.6+n*2.,-1.,1.)*sign(-p.x)-.30*exp(-pow((x-c+r*1.5)/(r*.55),2.)));}}`],['return textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);','vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uPw.x+uPw.z+uPw.w>0.)furrow(w,k);return k;'],['vec3 q=vec3(w.x,p.y,w.y);','vec3 q=vec3(w.x+gD.x,p.y,w.y+gD.y);'],
    // close under her the swells rush past in a picture or two: there the relief is calm, else the sheet flickers
@@ -16649,13 +16652,13 @@ float nz(vec3 q,float ld){float z=exp2(ld)*222.,f=1.-smoothstep(1.5,7.,z);if(uWa
    // a ray that skims the sheet had used up its 90 steps some eight units ahead: a row of holes there, like the teeth of a comb
    ['d.y<-.022?1.35/-d.y','d.y<-.022?(1.35+max(0.,-uUp))/-d.y'],['i<90;','i<520;'],['t+=max(max(.07,t*.055)*jt,min((sd-am)*.6,t*.25))','t+=uWay.w>0.?max(max(.07,t*mix(.020,.011,smoothstep(5.,9.,t)))*jt,min((sd-am)*.42,t*.10)):max(max(.07,t*.055)*jt,min((sd-am)*.6,t*.25))']/* small strides before the great heads: else the rays enter them at uneven depth, seen as grain and teeth */,['t=.06+.10*j,jt','t=.06+.10*(uWay.w>0.?.5:j),jt'],['jt=.8+.4*mix(j,.5,smoothstep(4.,14.,t));','jt=uWay.w>0.?.8:.8+.4*mix(j,.5,smoothstep(4.,14.,t));'],['max(.07,t*.022)','max(.07,t*(uWay.w>0.?mix(.024,.0085,smoothstep(4.,9.,t)):.024))']/* within the great heads fine steps from the middle distance on: at full HD coarser ones stand as a dotted grid */,
    ['float nz(vec3 q,float ld){return','float nzI(vec3 q,float ld){return'],['g=n-(nz(q+vec3(su.x,.35,su.y)*.24,ld)','g=n-(nz(q+vec3(su.x,.35,su.y)*.24+vec3(-uWay.y,0.,uWay.x)*.16*(1.-smoothstep(1.5,7.,t)),ld)'],
-   ['vec2 su=normalize(uSun.xz);','vec2 su=normalize(uSun.xz);'],['al=(1.-exp(','al=smoothstep(.02,.34,th)*(1.-exp('],
+   ['vec2 su=normalize(uSun.xz);','vec2 su=normalize(uSun.xz);float dkP=hull(d);'],['al=(1.-exp(','al=smoothstep(.02,.34,th)*(1.-exp('],
    // broad soft lumps, crowns in the light and hollows in the shade: from the middle distance on; close to her they would make the whole floor pale and dark by turns
    ['float l=k.z+','float lw=smoothstep(2.2,6.5,t)*smoothstep(44.,24.,t),lh=lw>0.?lump(w+gD):.5,l=k.z+lw*(.80*(lh-.5)+1.5*(lh-lump(w+gD+su*.55))-.05)+'],
    ['void main(){vec3 d=camRay(uv);','float lump(vec2 w){return .68*textureLod(uNoise,vec3(w*.105,.31),1.).b+.32*textureLod(uNoise,vec3(w.yx*.25,.63),1.).b;}\nvoid main(){vec3 d=camRay(uv);'],
-   ['uBv.z*(g*3.4+n*.9','uBv.z*mix(mix(.46,.85,smoothstep(.12,.42,uUp)),1.,smoothstep(.7,4.5,t))*(g*3.4+n*.9'],
-   // under the hull of the airliner it is darker than the ramp of the cloud goes
-   ['C+=T*al*textureLod(uRamp,vec2(clamp(l,0.,1.)*.984+.008,.5),0.).rgb;','C+=T*al*textureLod(uRamp,vec2(clamp(l,0.,1.)*.984+.008,.5),0.).rgb*exp(.55*min(k.z+.1,0.));']);
+   ['uBv.z*(g*3.4+n*.9','uBv.z*mix(mix(.46,.85,smoothstep(.12,.42,uUp)),1.,smoothstep(.7,mix(4.5,13.,uCalm),t))*(g*3.4+n*.9'],
+   // under the hull of the airliner it is darker than the ramp of the cloud goes. While the eye looks down on the floor beside it (uCalm) light and shade of the near billows are drawn together: they rush by and would flicker over half the picture
+   ['C+=T*al*textureLod(uRamp,vec2(clamp(l,0.,1.)*.984+.008,.5),0.).rgb;','C+=T*al*textureLod(uRamp,vec2(clamp(calm(l,t)-dkP,0.,1.)*.984+.008,.5),0.).rgb*exp(.55*min(.1-dkP,0.));']);
   this.frag=own('hifrag',FS_SKYFRAG,['uniform float uSeed;','uniform float uSeed,uUp;'],['zf=.98/-d.y','zf=max(.98-uUp,.05)/-d.y'],['y=mix(-1.14,-.80,Y)','y=min(mix(-1.14,-.80,Y)+uUp,-.03)']);
   this.lay=new Prog('hilay',FS_HILAY);this.course();this.clouds();const X=this.grid=[this.dp,this.dpF].map(D=>{const l=D.at(-1);return[min(...D.map(q=>q[0]),l[0]+l[2]*50)-18,min(...D.map(q=>q[1]),l[1]+l[3]*50)-18];});
   // of the old course only the beginning is flown, then the fast one takes over (38r_high_speed.js)
@@ -16732,7 +16735,7 @@ float nz(vec3 q,float ld){float z=exp2(ld)*222.,f=1.-smoothstep(1.5,7.,z);if(uWa
   C.bind([0,0,0,0]);fsq(A.haze,{...U,...CU,uRes:[W>>1,H>>1],uHc0:[70,84,160],uHc1:[142,132,194],uHaze:[-1.30,.34,.045,.42],uMist:[-.7,0,0,1],uOrg:o2,uFlc:X.dir,uCir:[2.6,0]});
   blendPre();if(up<.62)fsq(this.frag,{...U,...CU,...BM,uRamp:A.framp,uCv:[SKYK.cv[0]-.30*sstep(.15,.6,up)-.035*(1-sstep(3290,3330,n))/* over the open sea no thin rags close under her: the speed draws them into upright stripes */,...SKYK.cv.slice(1)],uHzA:[128,138,208],uHzB:[214,186,212]});
   const VU={...CU,uRamp:A.dramp,uTone:SKYK.tone,uNear:[SKYK.nr,2.7],uStk:SKYK.stk,uPow:2,uOrg:o2,uCast:[.062,.50,.30],uHzA:[156,154,212],uHzB:[214,194,220],uHz:[.045,5,.92],uPx:4/H/c.F,uSeed:floor(n)%64,uDet:1};A.vol.draw(L,VU);
-  blendPre();fsq(this.bank,{...U,...CU,...BM,tFlo:Q.tFlo,uMapF:Q.mapF,uDri:[of[0]-o[0],of[1]-o[1],fl?1:0],...(n>3231&&n<4155?{uShift:[of[0]-oq[0],sh[1],of[1]-oq[1]]}:{}),...PWAY.sheet(n),uWay:[...(hs?HSPD.way(n):this.way(k)).slice(0,3),max(n>3189&&n<4400?1e-4:0,sstep(3222,3236,n)*(1-sstep(4130,4165,n)))/* a breath of it before and after: the fine steps come on and go off while the bank is hidden or far */],uRamp:A.bramp,uBv:[SKYK.bk[0],SKYK.bk[1]*(1+1.6*sstep(4150,4200,n)),SKYK.bk[2]*(1+.5*sstep(4150,4200,n))*(1-(hs?.46:.32)*sstep(3975,4015,n)*(1-sstep(4125,4155,n)))/* the closed floor fills half the picture: less contrast in its folds */,SKYK.bk[3]],uHzA:[128,138,208],uHzB:[214,190,216]});if(L2.length)A.vol.draw(L2,VU);/* the great sheets lie lower than the heaps: those stand before them */if(hs)HSPD.smoke(n,o,up,U,CU);g.disable(g.BLEND);
+  blendPre();fsq(this.bank,{...U,...CU,...BM,tFlo:Q.tFlo,uMapF:Q.mapF,uDri:[of[0]-o[0],of[1]-o[1],fl?1:0],...(n>3231&&n<4155?{uShift:[of[0]-oq[0],sh[1],of[1]-oq[1]]}:{}),...PWAY.sheet(n),uCalm:PWAY.calm(n),uWay:[...(hs?HSPD.way(n):this.way(k)).slice(0,3),max(n>3189&&n<4400?1e-4:0,sstep(3222,3236,n)*(1-sstep(4130,4165,n)))/* a breath of it before and after: the fine steps come on and go off while the bank is hidden or far */],uRamp:A.bramp,uBv:[SKYK.bk[0],SKYK.bk[1]*(1+1.6*sstep(4150,4200,n)),SKYK.bk[2]*(1+.5*sstep(4150,4200,n))*(1-(hs?.46:.32)*sstep(3975,4015,n)*(1-sstep(4125,4155,n)))/* the closed floor fills half the picture: less contrast in its folds */,SKYK.bk[3]],uHzA:[128,138,208],uHzB:[214,190,216]});if(L2.length)A.vol.draw(L2,VU);/* the great sheets lie lower than the heaps: those stand before them */if(hs)HSPD.smoke(n,o,up,U,CU);g.disable(g.BLEND);
   // a shorter shutter from the first great sheet on: else the round heads are drawn out to mere streaks
   const sm=1.25*(1-(.75-.75*sstep(3400,3416,n)*(1-sstep(3473,3497,n)))*sstep(3222,3244,n)*(1-sstep(4140,4165,n)))*HSPD.shut(n),bl=(r,s,i)=>{r.bind();fsq(A.cbl,{uC:s,uV:C.tex[1],uRes:[W,H],uK:sm,uMax:.20,uN:30,uX:SKYK.cx,uRim:1,uPass:i});};bl(b1,C.tex[0],0);bl(b2,b1.tex[0],1);
   rt.bind([0,0,0,1]);g.enable(g.DEPTH_TEST);g.depthFunc(g.ALWAYS);g.depthMask(true);fsq(this.lay,{uC:E.tex[0],uV:E.tex[1],uL:b2.tex[0],uSh:SKYK.sh,uEv:ev,uK:(1-.84*sstep(-166,-144,k)*(1-sstep(-74,-50,k)))/1.35*(hs?HSPD.sea(n):1)/* a short shutter in the roll: over so long a way the taps of the smear stand apart */,});},};
@@ -16854,6 +16857,8 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   if(A(3575,3690)&&c.la<0&&c.la>-3.2&&c.y>-1.6&&c.s>.5)return false;   // the gull at her left hand
   if(A(3404,3468)&&Math.abs(c.la)<6&&c.s>.6&&(c.y+c.sy*.9)>-.2)return false;   // the roll: everything turns there, a great heap close by would make it flicker
   if(A(3735,4215)&&c.la>-1.5&&c.la<14&&(c.y+c.sy*.9)>(n>4060?.3:-.35))return false;    // the airliner beside her and ahead of her
+  if(A(3822,3892)&&c.la>-9&&c.la<0&&c.s<3)return false;   // and at her left while it breaks through: one after the other they would jump past the eye
+  if(A(3738,3968)&&Math.abs(c.la)<16&&(c.y+c.sy*.9)<=-.35)return false;   // low heaps half sunk in the floor under it: from above they would flash by as pale spots
   return true;},
  // how much of the great speed there is, 0 .. 1
  rush:n=>n==null||n<=3215||n>=4245?0:glide5(3218,3312,n)*(1-glide5(4150,4244,n)),
@@ -29823,16 +29828,17 @@ const PWAY=(()=>{
  const at=n=>{const t=u(n),q=REL(t),z=sim(t),h=HER(t),y=yaw0(n),E=V.mul(M.dir(eye(n),h),.5),r=M.dir(M.ry(-y),[q[0]+z[2],q[1],-q[2]]);
   return M.mul(M.tr(...V.add(E,r)),M.mul(M.ry(-y-rad(z[1])),M.mul(M.rx(rad(PIT(t))),M.rz(-rad(z[0])))));};
  // how much cloud still pours off it, steam where it comes through, thrust, vapour, rolls of the wake
- const pour=t=>glide5(66,92,t)*(1-glide5(136,206,t)),flap=t=>.8*glide5(268,302,t)*(1-glide5(330,362,t)),steam=t=>glide5(70,96,t)*(1-glide5(128,176,t)),thr=t=>glide5(236,262,t)*(1-.45*glide5(300,350,t)),vap=t=>.25*glide5(100,130,t)*(1-glide5(170,205,t))+1.25*glide5(262,292,t),roll=t=>glide5(262,312,t),gone=t=>glide5(352,372,t);
+ const pour=t=>glide5(96,118,t)*(1-glide5(136,206,t)),flap=t=>.8*glide5(268,302,t)*(1-glide5(330,362,t)),steam=t=>.6*glide5(76,100,t)*(1-glide5(124,170,t)),thr=t=>glide5(236,262,t)*(1-.45*glide5(300,350,t)),vap=t=>.25*glide5(120,150,t)*(1-glide5(170,205,t))+1.25*glide5(262,292,t),roll=t=>glide5(262,312,t),gone=t=>glide5(352,372,t);
  // the eye of the sky turned over to the one of this meeting
  const turn=(c,n)=>{const k=wt(u(n));return k<=0?c:plain(rot(c.w,eye(n),k),mix(c.F,1.30,k));};
  return{u,at,put,turn,sim,flex,on,REL,HIT,
   // plan of the airliner, seen from above: how far a place lies outside it (its own axes)
   PLAN:`float sdPl(vec2 p){p.x=abs(p.x);float f=length(vec2(p.x,max(abs(p.y)-13.6,0.)))-1.42,x=clamp(p.x,1.,15.2),a=-4.6+(x-1.1)*.70,c=x<5.3?mix(6.9,4.25,(x-1.1)/4.2):mix(4.25,1.35,(x-5.3)/9.7),w=max(a-p.y,p.y-a-c)*.82;
  if(p.x>15.2)w=length(vec2(p.x-15.2,max(w,0.)));float y=clamp(p.x,0.,5.6),b=10.3+.72*y,t=max(b-p.y,p.y-b-mix(3.3,1.25,y/5.6))*.82;if(p.x>5.6)t=length(vec2(p.x-5.6,max(t,0.)));return min(f,min(w,t));}`,
-  // for the sheet of cloud (furrow() in 38q)
-  sheet(n){const z={uPl:[0,0,0,1],uPw:[0,1,0,0]};if(!on(n))return z;const t=u(n);if(t<=0||t>=END+6)return z;const m=at(n),y=-1.5*SC,dn=y-m[13],un=glide5(-6,3,dn),l=Math.hypot(m[0],m[2]),bk=11*glide5(2,14,-dn);/* its shadow lies behind it, for the sun stands low ahead */
-   return{uPl:[(m[12]+bk*m[8])/SC,(m[14]+bk*m[10])/SC,m[2]/l,m[0]/l],uPw:[glide5(4,40,t)*(1.5*un*Math.exp(-max(0,dn-6)/20)+.55*(1-un)*(1-glide5(300,350,t))),mix(2,8,clamp(dn/11))+4.5*glide5(3,14,-dn),.62*glide5(36,92,t)*(1-glide5(96,170,t)),.62*roll(t)*(1-glide5(340,374,t))]};},
+  // for the sheet of cloud (furrow() and calm() in 38q)
+  calm(n){if(!on(n))return 0;const t=u(n);return glide5(4,34,t)*(1-glide5(205,290,t));},
+  sheet(n){const z={uPl:[0,0,0,1],uPw:[0,1,0,0],uPy:-1.5};if(!on(n))return z;const t=u(n);if(t<=0||t>=END+6)return z;const m=at(n),y=-1.5*SC,dn=y-m[13],un=glide5(-9,-2,dn),l=Math.hypot(m[0],m[2]),bk=11*glide5(2,14,-dn);/* its shadow lies behind it, for the sun stands low ahead */
+   return{uPl:[(m[12]+bk*m[8])/SC,(m[14]+bk*m[10])/SC,m[2]/l,m[0]/l],uPw:[glide5(4,40,t)*(1.05*un*Math.exp(-max(0,dn-6)/20)+.55*(1-un)*(1-glide5(300,350,t))),mix(3.5,10,clamp(dn/11))+4.5*glide5(3,14,-dn),.62*glide5(36,92,t)*(1-glide5(96,170,t)),.62*roll(t)*(1-glide5(340,374,t))],uPy:Math.min(m[13]/SC,-1.5)};},
   draw(n,cam,pc,L,t_){if(!on(n))return;const t=u(n);if(t<20||t>=372)return;const S=SCENES.S,H_=HIGH,c=plain(H_.cam(cam,n).w,H_.cam(cam,n).F,.12,60000),p=plain(H_.cam(pc,n-.36).w,H_.cam(pc,n-.36).F,.12,60000),m=at(n),q=at(n-.36),ev=H_.evening(n),
     U={...camU(c,p,t_),...L,uSun:azel(0,mix(16.2,8,ev))},g=gl;
    const fg=this.fg||=new RT(W>>2,H>>2,1,{});if(fg.w!==W>>2||fg.h!==H>>2)fg.alloc(W>>2,H>>2);g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fg.bind([0,0,0,0]);
