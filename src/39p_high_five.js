@@ -11,7 +11,7 @@ const FIVE=(()=>{
 
  // ================= the ways of the eye and of her =================
  // the eye: place, and the point it looks at
- const EYE=[[5660,1.05,1.95,.45,-.50,1.12,-2.60],[5690,.86,1.80,-.12,-.60,1.08,-2.60],[5706,.80,1.76,-.26,-.58,1.08,-2.60],[5720,.80,1.80,-.20,-.60,1.16,-2.60],[5736,.80,1.86,.20,-.55,1.42,-2.6],[5750,.8,1.9,.8,-.4,1.6,-2.6]];
+ const EYE=[[5660,1.05,1.95,.45,-.50,1.12,-2.60],[5690,.80,1.78,-.24,-.62,1.08,-2.60],[5706,.69,1.71,-.52,-.56,1.10,-2.60],[5720,.74,1.78,-.34,-.62,1.18,-2.60],[5736,.80,1.86,.20,-.55,1.42,-2.6],[5750,.8,1.9,.8,-.4,1.6,-2.6]];
  const eyeW=p=>g5(5644,5690,p)*(1-g5(5716,5764,p));
  // she: the place of the broom under her, heading (right +), nose up, bank (right +), degrees
  const HER=[[5655,-.55,2.10,-.90,6,-6,-4],[5670,-1.15,1.40,-1.80,8,-8,-10],[5684,-1.33,.98,-2.40,5,-3,2],[5696,-1.24,.84,-2.53,2,0,12],[5706,-1.11,.83,-2.57,1,0,17],[5714,-1.15,.85,-2.58,0,2,10],[5724,-1.34,.98,-2.54,-3,8,-8],[5736,-1.40,1.22,-2.30,-2,13,-14],[5750,-1.1,1.60,-1.9,3,12,-6]];
@@ -38,14 +38,14 @@ const FIVE=(()=>{
  const S_=[-.172,.660,-2.475],L1=.292,L2=.270;
  // wrist, fingers point, palm looks (car): on the wheel, up through the ring of the halo, ready
  const WRIST=[[5684,-.128,.605,-2.835,.10,.34,-.94,.92,-.30,.10],[5689,-.150,.735,-2.76,.05,.75,-.62,.75,-.10,.2],[5694,-.215,.965,-2.655,-.06,1,-.15,.1,-.05,.6],[5699,-.300,1.120,-2.600,-.02,1,-.02,-.75,.1,.45]];
- const BACK=[[5711,-.325,1.140,-2.60,-.08,1,-.05,-.70,.1,.5],[5718,-.315,1.135,-2.63,-.50,.28,-.82,.80,.05,-.55],[5726,-.300,1.155,-2.64,-.52,.25,-.82,.80,.05,-.55],[5732,-.300,1.140,-2.64,-.45,.30,-.82,.8,0,-.5],[5738,-.215,.970,-2.67,-.1,.8,-.5,.6,-.1,.0],[5743,-.155,.745,-2.76,.05,.62,-.7,.9,-.2,.1],[5749,-.128,.605,-2.835,.10,.34,-.94,.92,-.30,.10]];
+ const BACK=[[5711,-.325,1.140,-2.60,-.08,1,-.05,-.70,.1,.5],[5714,-.322,1.128,-2.61,-.12,1,-.12,-.30,.12,.95],[5717,-.316,1.126,-2.62,-.28,.88,-.38,.52,.42,.74],[5721,-.308,1.140,-2.635,-.48,.38,-.79,.84,.16,-.42],[5726,-.300,1.155,-2.64,-.52,.25,-.82,.80,.05,-.55],[5732,-.300,1.140,-2.64,-.45,.30,-.82,.8,0,-.5],[5738,-.215,.970,-2.67,-.1,.8,-.5,.6,-.1,.0],[5743,-.155,.745,-2.76,.05,.62,-.7,.9,-.2,.1],[5749,-.128,.605,-2.835,.10,.34,-.94,.92,-.30,.10]];
  const ortho=(a,b)=>{a=n_(a);return[a,n_(V.mad(b,a,-V.dot(a,b)))];};
  const AD=n_([.02,1,-.02]),AH=n_([-.10,1,-.16]);   // where the fingers point in the clap: the driver's, hers
  const wrist=(p,Q)=>{const pre=p<HIT+1,k=key(pre?WRIST:BACK,p),w=pre?g5(5694,5702,p):1-g5(LAST+.6,5713,p),pt=v=>Q?M.pt(Q,v):v,dr=v=>Q?M.dir(Q,v):v;let q=k.slice(0,3),a=k.slice(3,6),b=k.slice(6,9);
   if(w>0){const X=V.mad(meet(p),N,p<HIT?gap(p,.085,5700):gap(p)*.75),[a1,b1]=ortho(AD,V.mul(N,-1)),c=V.mad(V.mad(X,a1,-.082),b1,-.021);q=V.mix(q,pt(c),w);a=V.mix(n_(a),dr(a1),w);b=V.mix(n_(b),dr(b1),w);}
   [a,b]=ortho(a,b);const sh=p>5716&&p<5736?.010*sin((p-5718)*.9)*hump(5716,5720,5730,5736,p):0;q=[q[0],q[1]+sh,q[2]];return{p:q,a,b};};
  // fingers: 0 straight and a little apart (the clap) .. 1 closed; thumb: 0 out beside the hand, 1 laid over the closed fingers, up: held up
- const grip=p=>p<HIT+3?1-g5(5688,5697,p):p<5735?.97*g5(5710,5717,p)-0:.97,thumb=p=>p<HIT+3?1-g5(5688,5697,p):g5(5733,5741,p),spread=p=>1-grip(p);
+ const grip=p=>p<HIT+3?1-g5(5688,5697,p):p<5735?.97*g5(5710,5720,p):.97,thumb=p=>p<HIT+3?1-g5(5688,5697,p):g5(5733,5741,p),spread=p=>1-grip(p);
  // the helmet: turned to the left (degrees), up; a nod with the clap and one with the thumb
  const HEAD=[[5670,0,0],[5676,2,-1],[5686,34,10],[5698,40,14],[5706,38,13],[5712,40,15],[5726,42,20],[5736,34,14],[5748,2,0],[5760,0,0]];
  const bones=(p,Q)=>{const O=[],h=key(HEAD,p),w=wrist(p,Q),r=blow(p-HIT,3),jt=.004*sin(p*1.7)+.003*sin(p*2.9),S=[S_[0]-.026*g5(5688,5698,p)*(1-g5(5736,5748,p))+.006*r,S_[1]+.030*g5(5688,5698,p)*(1-g5(5736,5748,p))-.004*r,S_[2]];
@@ -60,7 +60,7 @@ const FIVE=(()=>{
  // fingers from the index finger to the little one: root (along the hand, across), length of the joints, spread, thickness
  const FING=[{o:[.092,-.0335],l:[.036,.024,.020],s:-9,r:.0122},{o:[.097,-.0112],l:[.040,.027,.021],s:-2.5,r:.0126},{o:[.094,.0112],l:[.037,.026,.020],s:4,r:.0122},{o:[.086,.0325],l:[.029,.020,.018],s:11,r:.0110}];
  // ---- the body: distances, each part with its bones. A point: place, normal, (material, shade, bone a, bone b), share of b
- // 0 suit, 1 dark side of the suit, 2 light band, 3 glove, 4 back of the glove, 5 helmet, 6 wheel
+ // 0 suit, 1 dark front of the suit, 3 glove, 5 helmet, 6 wheel, 7 left arm with the cuff of the glove
  let mesh=null;const build=()=>{const v=[],ix=[],E=(q,r)=>p=>ell(p,q,r),Bx=(q,b,r)=>p=>rbox(p,q,b,r),C=(a,b,r,s)=>p=>cap(p,a,b,r,s);
   const part=(list,lo,hi,res,k,bone)=>{const f=p=>{let d=1e9;for(const[,s,kk]of list)d=smin(d,s(p),kk??k);return d;},m=surfaceNets(f,lo,hi,res),o=v.length/11;for(let i=0;i<m.pos.length;i+=3){const p=[m.pos[i],m.pos[i+1],m.pos[i+2]],n=[m.nrm[i],m.nrm[i+1],m.nrm[i+2]];let b=1e9,mt=0;for(const[c,s]of list){const d=s(p);if(d<b){b=d;mt=typeof c==='function'?c(p):c;}}let ao=0;for(const e of[.008,.02,.045])ao+=max(0,e-f(V.mad(p,n,e)))/e;v.push(...p,...n,mt,clamp(1-ao*.26,.25,1),...bone(p));}for(const t of m.idx)ix.push(t+o);};
   // trunk, right arm and hand on the wheel, the wheel
@@ -70,12 +70,12 @@ const FIVE=(()=>{
   part([[5,E([0,.075,.000],[.122,.132,.142])],[5,E([0,.018,-.062],[.098,.068,.098])],[5,E([0,.060,.045],[.112,.105,.105])],[5,C([0,.150,.075],[0,.128,.150],.022,.010),.05]],[-.15,-.07,-.19],[.15,.23,.19],70,.035,()=>[1,1,0]);
   // arm: along y, the elbow at L1
   {const el=p=>[2,3,sstep(L1-.055,L1+.055,p[1])],wv=(p,a)=>.0022*sin(p[1]*95+2.2*sin(Math.atan2(p[0],p[2])*2.+a))*bell(L1,.085,p[1])+.0014*sin(p[1]*70+3*p[0]/.05)*bell(.09,.07,p[1]);
-   part([[p=>p[1]>L1+.185&&p[1]<L1+.205?2:Math.atan2(p[2],p[0])>-.9&&Math.atan2(p[2],p[0])<.9?1:0,p=>cap(p,[0,.0,0],[0,L1,0],.060,.047)+wv(p,0)],[p=>p[1]>L1+.185&&p[1]<L1+.205?2:0,p=>cap(p,[0,L1,0],[0,L1+L2-.035,0],.047,.036)+wv(p,1)]],[-.08,-.08,-.08],[.08,L1+L2+.03,.08],100,.02,el);}
+   part([[7,p=>cap(p,[0,.0,0],[0,L1,0],.060,.047)+wv(p,0)],[7,p=>cap(p,[0,L1,0],[0,L1+L2-.060,0],.047,.037)+wv(p,1)],[7,p=>cap(p,[0,L1+L2-.078,0],[0,L1+L2-.022,0],.0385,.0375),.006]],[-.08,-.08,-.08],[.08,L1+L2+.05,.08],100,.02,el);}
   // hand with its cuff: a along it, b out of the palm, e towards the little finger
-  {const L=[[p=>p[1]<-.004?4:3,Bx([.050,-.001,0],[.049,.0165,.0435],.015)],[3,E([.034,.011,-.022],[.030,.012,.017]),.010],[3,E([.034,.010,.026],[.034,.010,.014]),.010],[p=>p[0]<-.028?2:3,C([-.046,0,0],[.012,0,0],.0375,.029),.014]],T=[];
-   FING.forEach((f,i)=>{const s=f.s*DEG,d=[cos(s),0,sin(s)],o=[f.o[0],0,f.o[1]],J=[o,V.mad(o,d,f.l[0]),V.mad(o,d,f.l[0]+f.l[1]),V.mad(o,d,f.l[0]+f.l[1]+f.l[2]-f.r*.8)];T.push({o,d,l:f.l,i});L.push([p=>p[1]<-.005&&(p[0]-o[0])<f.l[0]*.8?4:3,C(V.mad(o,d,-.012),J[1],f.r*1.06,f.r*1.02),.006],[3,C(J[1],J[2],f.r*1.02,f.r*.97),.003],[3,C(J[2],J[3],f.r*.97,f.r*.86),.003]);});
+  {const L=[[3,Bx([.050,-.001,0],[.049,.0165,.0435],.015)],[3,E([.034,.011,-.022],[.030,.012,.017]),.010],[3,E([.034,.010,.026],[.034,.010,.014]),.010],[3,C([-.010,0,0],[.016,0,0],.0315,.029),.016]],T=[];
+   FING.forEach((f,i)=>{const s=f.s*DEG,d=[cos(s),0,sin(s)],o=[f.o[0],0,f.o[1]],J=[o,V.mad(o,d,f.l[0]),V.mad(o,d,f.l[0]+f.l[1]),V.mad(o,d,f.l[0]+f.l[1]+f.l[2]-f.r*.8)];T.push({o,d,l:f.l,i});L.push([3,C(V.mad(o,d,-.012),J[1],f.r*1.06,f.r*1.02),.006],[3,C(J[1],J[2],f.r*1.02,f.r*.97),.003],[3,C(J[2],J[3],f.r*.97,f.r*.86),.003]);});
    const td=n_([.62,.10,-.78]),to=[.022,.004,-.030],t1=V.mad(to,td,.042);L.push([3,C(to,t1,.0165,.0148),.012],[3,C(t1,V.mad(to,td,.074),.0148,.0125),.004]);
-   part(L,[-.095,-.05,-.10],[.20,.05,.075],150,.006,p=>{let best=null,bd=.002;const dt=cap(p,V.mad(to,td,.012),V.mad(to,td,.074),.015,.013);
+   part(L,[-.055,-.05,-.118],[.20,.05,.078],160,.006,p=>{let best=null,bd=.002;const dt=cap(p,V.mad(to,td,.012),V.mad(to,td,.074),.015,.013);
     for(const t of T){const q=V.sub(p,t.o),x=V.dot(q,t.d),e=abs(-q[0]*t.d[2]+q[2]*t.d[0]);if(x<-.012)continue;const m=e-.0118;if(!best||m<best.m)best={t,x,m};}
     if(dt<.0035&&!(best&&best.x>.0&&best.m<0)){const x=V.dot(V.sub(p,to),td);return x>.026?[17,18,sstep(.034,.050,x)]:[4,17,sstep(.0,.020,x)*sstep(.0035,-.003,dt)];}
     if(!best)return[4,4,0];const{t,x}=best,b=5+3*t.i,l0=t.l[0],l1=t.l[1];return x<l0*.5?[4,b,sstep(-.011,.011,x)]:x<l0+l1*.5?[b,b+1,sstep(l0-.009,l0+.009,x)]:[b+1,b+2,sstep(l0+l1-.008,l0+l1+.008,x)];});}
@@ -92,8 +92,10 @@ void main(){int a=int(aA.z+.5),b=int(aA.w+.5);// bones of the arm: the lower one
   return'const vec3 RO[19]=vec3[19]('+o.map(p=>'vec3('+p.map(F).join(',')+')').join(',')+');const mat3 RI[19]=mat3[19]('+d.map(I).join(',')+');\n#define uO(i) RO[i]\n#define uI(i) RI[i]\n';};
  const FS_FIVE=()=>FS_RCAR.slice(0,FS_RCAR.indexOf('void main(){int m=vM;'))+`
 void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl_FrontFacing)n=-n;float nv=max(dot(n,v),.03),ao=vA.x,fw=length(dFdx(q))+length(dFdy(q));gp=gm=vec3(1.);
- vec3 red=uTeam[0],al;float ro=.8,f0=.02,coat=0.,cloth=1.;
- if(m==0)al=red*.62;else if(m==1)al=vec3(.020,.021,.027);else if(m==2)al=vec3(.62,.60,.56);else if(m==3){al=vec3(.52,.51,.50);ro=.6;}else if(m==4){al=red*.72;ro=.6;}else if(m==6){al=vec3(.012);ro=.5;f0=.04;cloth=0.;}
+ vec3 red=uTeam[0],al;float ro=.8,f0=.02,coat=0.,cloth=1.;const float ARMEND=${(L1+L2).toFixed(4)};
+ if(m==0)al=red*.62;else if(m==1)al=vec3(.020,.021,.027);else if(m==7){// dark stripe down the outside, light band, then the cuff
+  float w=max(fw,.0008),b=q.y-(ARMEND);al=mix(red*.62,vec3(.020,.021,.027),smoothstep(w,-w,abs(atan(q.z,q.x)*.045-.0)-.017));al=mix(al,vec3(.50,.49,.46),smoothstep(w,-w,abs(b+.094)-.0085));al=mix(al,vec3(.43,.425,.42),smoothstep(-w,w,b+.076));al=mix(al,vec3(.020,.021,.027),smoothstep(w,-w,abs(b+.072)-.0035));}
+ else if(m==3){al=vec3(.43,.425,.42);ro=.6;float w=max(fw,.0008);/* padded back of the glove in the colour of the car, seams between the palm and it */if(q.x>-.5){float k=smoothstep(w,-w,q.y+.0068)*smoothstep(-w,w,q.x-.018)*smoothstep(w,-w,q.x-.128);al=mix(al,red*.72,k);al*=1.-.45*smoothstep(w+.0012,.0,abs(q.y+.0055))*step(.018,q.x);}}else if(m==6){al=vec3(.012);ro=.5;f0=.04;cloth=0.;}
  else{// helmet: paint of the car, a white band round it, black below; the visor is dark glass with a rim
   cloth=0.;al=red*.9;ro=.3;f0=.04;coat=1.;float w=max(fw,.0015),a=atan(q.x,-q.z),y=q.y;
   al=mix(al,vec3(.60,.58,.55),smoothstep(-w,w,.0085-abs(y-.150-.012*cos(a)))*smoothstep(-w*8.,w*8.,abs(a)-.0));al=mix(al,vec3(.014,.014,.018),smoothstep(-w,w,.018-abs(q.x))*step(.10,y));al=mix(al,vec3(.014,.014,.018),smoothstep(w,-w,y-.012+.03*cos(a)));
@@ -106,10 +108,10 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
  float nk=min(.30,.35*(dot(dFdx(n),dFdx(n))+dot(dFdy(n),dFdy(n)))),a=sqrt(ro*ro*ro*ro+nk),ac=sqrt(.0004+nk),sh=mix(.35,1.,ao);vec3 sp=vec3(0.),R=reflect(-v,n);
  for(int i=0;i<2;i++){vec3 p=vec3(uRow[i].xy-vR.xy,0.);float dd=dot(p,p),c=dot(p,R);vec3 d=p/sqrt(dd);col+=al*uLw*uRow[i].z*max(dot(n,d)*.9+.1*cloth,0.)*sh;
   if(coat>0.){float tz=c>0.?clamp(dd*R.z/c,-90.,90.):sign(R.z)*90.;vec3 L=normalize(p+vec3(0.,0.,tz));float nl=dot(n,L);if(nl>0.){vec3 h=normalize(L+v);float fr=pow(1.-max(dot(v,h),0.),5.);sp+=uLw*uRow[i].w*sqrt(dd/(dd+tz*tz))*nl*coat*(.04+.96*fr)*ggx(dot(n,h),sqrt(.004+nk))*.05*sh;}}}
- for(int i=0;i<uLn;i++){vec3 L=uLm[i].xyz-vR;float e=dot(L,L);L/=sqrt(e);float nl=dot(n,L)*(1.-.12*cloth)+.12*cloth;if(nl<=0.)continue;float I=uLm[i].w*400./e*sh;col+=al*uLw*I*nl;vec3 h=normalize(L+v);float nh=max(dot(n,h),0.);sp+=uLw*I*nl*(f0*lobe(nh,a)*.25+coat*.04*ggx(nh,max(ac,.05))*.12);}
+ for(int i=0;i<uLn;i++){vec3 L=uLm[i].xyz-vR;float e=dot(L,L);L/=sqrt(e);float nl=dot(n,L)*(1.-.12*cloth)+.12*cloth;if(nl<=0.)continue;float I=uLm[i].w*400./e*sh;col+=al*uLw*I*nl;vec3 h=normalize(L+v);float nh=max(dot(n,h),0.);sp+=uLw*I*nl*smoothstep(.03,.25,nv)*(f0*min(lobe(nh,a),4.)*.25+coat*.04*ggx(nh,max(ac,.05))*.12);}
  float fr=pow(1.-nv,5.);vec3 Rw=mat3(uM)*R,pw=vec3(vP.x+uRd.x,vP.y,-vP.z);Rw.z=-Rw.z;if(coat>0.)sp+=world(pw,Rw,ro*.35+sqrt(nk)*.5)*(.05+.75*fr)*sh;
  // the edge of the cloth against the lit road
- col+=al*cloth*ao*(uHzn+uStd)*.55*pow(1.-nv,3.);
+ col+=al*cloth*ao*(uHzn+uStd)*.16*pow(1.-max(nv,.2),2.);
  col=min(col+sp,vec3(16.));vec2 vel=(vC.xy/vC.w-vPC.xy/vPC.w)*.5;oC=vec4(max(col,0.),1.);oV=vec4(vel,length(uEyeO-vP),0.);}`;
  let prog=null;const driver=(it,cam,pcam,L,t,lane)=>{const p=F.p,C=CAR,inv=M.invRigid(it.m),lm=[],n=min(NLM,L.lm.length);for(let i=0;i<n;i++)lm.push(...M.pt(inv,L.lm[i]),L.lm[i][3]);while(lm.length<NLM*4)lm.push(0,1,0,0);
   prog||=new Prog('five',FS_FIVE(),VS_FIVE.replace('void main(){',restGLSL()+'void main(){'));const m=mesh||build(),f=a=>Float32Array.from(a.flat());
@@ -123,7 +125,7 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
   o.hyaw=mix(P.hyaw,.10+.80*lk,w);o.hroll=mix(P.hroll,.10*lk-.06*r,w);o.shrug=(P.shrug||0)+.02*ln;
   const h=off(p);if(h>.001){const i=M.invRigid(m),O=RIG.pose({...o,handR:null}),q=O[BONE.haR],ha=J.haR,p0=M.pt(q,J.wrR),a0=M.dir(q,ha.slice(0,3)),b0=M.dir(q,ha.slice(4,7));
    // at the driver's hand (metres of the car -> her own)
-   const X=V.mad(meet(p),N,-(p<HIT?gap(p,.21,5698):gap(p))),lift=p<HIT?.05*wind:0,[a1,b1]=ortho(AH,N),c=V.mad(V.mad(V.add(X,[0,lift,0]),a1,-.060),b1,-.0125),T=M.mul(i,L);let W=M.pt(T,c),a=M.dir(T,a1),b=M.dir(T,b1);
+   const X=V.mad(meet(p),N,-(p<HIT?gap(p,.25,5698):gap(p))),lift=p<HIT?.05*wind:0,[a1,b1]=ortho(AH,N),c=V.mad(V.mad(V.add(X,[0,lift,0]),a1,-.060),b1,-.0125),T=M.mul(i,L);let W=M.pt(T,c),a=M.dir(T,a1),b=M.dir(T,b1);
    // after it: the open hand swings up and out beside her
    const u=after(p);if(u>0){W=V.mix(W,V.add(M.pt(O[1],J.shR),[.27,.10+.10*op,-.13]),u);a=V.mix(a,[.50,.84,.10],u);b=V.mix(b,[.62,-.22,-.75],u);}
    const k=sin(PI*h);W=V.mix(p0,W,h);W=[W[0]+.05*k,W[1]+.03*k,W[2]];[a,b]=ortho(V.mix(a0,a,h),V.mix(b0,b,h));
@@ -132,8 +134,8 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
   return o;};
  // ---- the sparks of the clap: a small puff of gold that the wind takes along. From the palms in the plane of the clap, slower and slower, back with the air, and down
  const puff=(S,f,cc)=>{const p=F.p,o=[];if(!F.on||p<HIT||p>HIT+24)return o;const pj=(q,c)=>{const m=c.vp,w=m[3]*q[0]+m[7]*q[1]+m[11]*q[2]+m[15];return w<.3?null:[(m[0]*q[0]+m[4]*q[1]+m[8]*q[2]+m[12])/w,(m[1]*q[0]+m[5]*q[1]+m[9]*q[2]+m[13])/w,w];},L=level(S.rig(f).car),L0=level(S.rig(f-.5).car),x=n_(V.cross([0,1,0],N)),c0=S.rig(f-.5).cc;
-  for(let i=0;i<54;i++){const R=q=>hash1(i*17.31+q*5.7+3.1),t0=.2+1.6*R(0),life=9+13*R(1)*R(1),at=u=>{const s=max(0,u-HIT-t0),e=TAU*R(2),v=.010+.030*R(3)*R(3),k=(1-exp(-.20*s))/.20,d=V.add(V.add(V.mul(x,cos(e)*v),[0,sin(e)*v+.004,0]),V.mul(N,(R(4)-.5)*.012)),b=MEET;return[b[0]+x[0]*.04*cos(e)+d[0]*k,b[1]+.05*sin(e)+d[1]*k-.00045*s*s,b[2]+x[2]*.04*cos(e)+d[2]*k+.0016*s*s+.012*s];},age=p-HIT-t0;if(age<=0||age>=life)continue;
-   const a=pj(M.pt(L,at(p)),cc),b=pj(M.pt(L0,at(p-.5)),c0);if(!a||!b)continue;const dx=(a[0]-b[0])*ASP,dy=a[1]-b[1],l=Math.hypot(dx,dy),u=age/life,I=(1.2+2.6*R(5))*(1-u)*(1-u*.5)*sstep(0,1,age)/(1+l*14),s=(.0032+.0026*R(6))*cc.F/a[2];o.push((a[0]+b[0])/2,(a[1]+b[1])/2,l*.6+s,s,Math.atan2(dy,dx),5,0,0,I*1.0,I*.66,I*.22,0);}
+  for(let i=0;i<70;i++){const R=q=>hash1(i*17.31+q*5.7+3.1),t0=.2+1.6*R(0),life=9+13*R(1)*R(1),at=u=>{const s=max(0,u-HIT-t0),e=TAU*R(2),v=.010+.030*R(3)*R(3),k=(1-exp(-.20*s))/.20,d=V.add(V.add(V.mul(x,cos(e)*v),[0,sin(e)*v+.004,0]),V.mul(N,(R(4)-.5)*.012)),b=meet(HIT+t0);return[b[0]+x[0]*.04*cos(e)+d[0]*k,b[1]+.05*sin(e)+d[1]*k-.00045*s*s,b[2]+x[2]*.04*cos(e)+d[2]*k+.0011*s*s+.004*s];},age=p-HIT-t0;if(age<=0||age>=life)continue;
+   const a=pj(M.pt(L,at(p)),cc),b=pj(M.pt(L0,at(p-.5)),c0);if(!a||!b)continue;const dx=(a[0]-b[0])*ASP,dy=a[1]-b[1],l=Math.hypot(dx,dy),u=age/life,dot=i%2,I=(dot?2.6:2.2)*(.5+R(5))*(1-u)*(1-u*.5)*sstep(0,1,age)/(1+l*(dot?5:9)),s=(dot?.0075:.0042)*(.6+.8*R(6))*cc.F/a[2];o.push((a[0]+b[0])/2,(a[1]+b[1])/2,l*.6+s,s,Math.atan2(dy,dx),dot?4:5,0,0,I*1.0,I*.62,I*.17,0);}
   return o;};
 
  // ================= into the race =================
