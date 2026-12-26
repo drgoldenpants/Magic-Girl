@@ -4260,7 +4260,7 @@ const DRESSSEAT={
  n:0,clock(n){const p=n>=7000?LAP.X+n-6999:n>LAP.X?n+LAP.K-1:n;let m=p;for(const[a,b]of FILMSKIP)if(p>=b)m-=b-a;return m;},
  // share of the seat: at the landing until she rises from the stick and her leg comes over it (her act, 9138); then the dress worked out for it takes over
  share:it=>it.land?1-NIGHTFALL.g5(9100,9138,it.land):1,
- turn(n){try{const q=RIDEFEEL.at(n);return q?q.turn:0;}catch(e){return 0;}},
+ turn(n){/* the lap of the race has pictures of its own (7000 and on), for which the feeling of the ride knows no bend: there one long bend that comes and goes softly */if(n>=7000){const q=n-6999;return -22*glide5(0,40,q)*(1-glide5(LAP.K-40,LAP.K,q));}try{const q=RIDEFEEL.at(n);return q?q.turn:0;}catch(e){return 0;}},
  lay(D,X,it,O,n){const sh=this.share(it);if(sh<=0)return;const S=this.at(D),{NB,l,a,u,v,w}=S,B=this.table(it,n),o=new Float32Array(7),t=this.clock(n)/FPS,J=RIGDATA;
   // the ring at her hips where the cloth leaves her
   const A=new Float32Array(3*NB);for(let k=0;k<S.ri.length;k++){const i=S.ri[k],b=3*S.rb[k],c=S.rw[k];A[b]+=c*X[i];A[b+1]+=c*X[i+1];A[b+2]+=c*X[i+2];}
@@ -4271,7 +4271,7 @@ const DRESSSEAT={
   // where a foot hangs lower than usual the skirt falls lower on that side too, so that it still covers the shoe
   const low=[0,1].map(g=>{const c=cap[g*4+3],y=min(c[0][1],c[0][1]+c[1][1])-.042;return .55*(-.168-y+Math.sqrt((-.168-y)**2+.0004));}).map(x=>.115*Math.tanh(x/.115));
   // the hem reaches farther back than her soles do
-  const soles=max(...[2,3,6,7].map(c=>cap[c][0][2]))+.045,/* only with her feet drawn up: where they stand low the sides hang outside them */ shut=this.eyeLow(it)*(1-sstep(.045,.100,-min(cap[2][0][1]+cap[2][1][1],cap[6][0][1]+cap[6][1][1])));
+  const soles=max(...[2,3,6,7].map(c=>cap[c][0][2]))+.045,/* only with her feet wholly drawn up: where they stand lower the sides hang outside them, and half closed the hem would jerk (under water) */ shut=this.eyeLow(it)*(1-sstep(.022,.040,-min(cap[2][0][1]+cap[2][1][1],cap[6][0][1]+cap[6][1][1])));
   // how far out her legs reach on either side, z metres behind her (every 2 cm): there the cloth hangs outside them
   const LG=[0,1].map(g=>{const T=new Float32Array(40);for(let i=0;i<40;i++){const z=.20+.02*i;let m=0;for(let c=g*4;c<g*4+4;c++){const[p,d,ra,rb]=cap[c];for(let e=0;e<=6;e++){const t=e/6,X_=(g?1:-1)*(p[0]+d[0]*t)+ra+(rb-ra)*t+.012,dz=(p[2]+d[2]*t-z)/(p[2]+d[2]*t<z?.095:.14);m=max(m,X_*(1-dz*dz));}}T[i]=m;}for(let r=0;r<2;r++){let q=T[0];for(let i=1;i<39;i++){const v=T[i];T[i]=.25*q+.5*v+.25*T[i+1];q=v;}}return T;}),
    leg=(z,s)=>{const x=clamp((z-.20)/.02,0,38.99),i=floor(x),T=LG[s<0?0:1];return(T[i]+(T[i+1]-T[i])*(x-i))*sstep(.02,.16,abs(s));};
