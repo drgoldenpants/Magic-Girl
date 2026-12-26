@@ -20,6 +20,8 @@ A world of the continuous flight only, between the clouds and the night race: pi
 
 `CITY.cam(f)` is the camera: ask it for the place of the eye. `39i_city_way.js` gives its pace and view for 3840-4075, 4275-4597 and 4655-4811. `CITY.at(f)` is its place only from 4075 to 4275 and from 4597 to 4655; between 4275 and 4811 it runs through the same places at another pace; before 4075 it is the old way, which only the plan of the houses still uses (it must not change, else all towers change). The world stands still; whatever moves (cars, yachts rocking, people, flags) is a pure function of the picture number.
 
+From the gull to behind the glass tower (row of `39dz_short_city.js` 4430 to 4700, film pictures 3785 to 4056) none of this counts any more: `GLIDE` in `39is_calm_glide.js` lays down her way, the view, her size and place in the picture and the lean of her body as thirteen smooth curves; its first and last pictures join the old way exactly. Change her movement there by its keys, and look at the numbers afterwards: her size must not change by more than 1.5 % from one picture to the next. While she flies along the tower its wall is `paneWall` (`39c_city_houses.js`): frames, floors and lit offices, over them the city as a faint reflection, and she herself only as a quarter of an image (`MIRROR` in `39e_city_life.js`).
+
 ## The map
 
 Metres, y up, sea level 0, x east, z south, so she flies towards -z. The start straight is the axis x=0 from z=420 to z=-1160. Harbour basin x 45..430, z 250..690, open to the east. Flat land along the sea lies 3.2 m high.

@@ -111,17 +111,16 @@ def make():
     # ---- crests that break close by
     for i,(p,s,l) in enumerate(((2870,.45,-28),(2886,-.35,-28),(2941,-.2,-27.5),(2984,.3,-31))): T.put(splash(1.5,340+i,110,2600),p-6,l+3.5,s)
     # ---- the great breaker (68gb_barrel.js): it rises ahead of her, its lip strikes the water; inside the hollow (2766 to 2836) the roar comes from all sides, dull and booming, and the wall
-    # rushes past; she breaks through the falling water (2839); behind her the roll falls in
-    m=int(7.2*SR); u=np.arange(m)/SR; q=u*30+2690; c=lambda pts:np.interp(q,[a[0] for a in pts],[a[1] for a in pts]); w=np.zeros((m,2)); crisp=1-.5*wander(m,13.,354); ins=c([(2756,0),(2772,1),(2834,1),(2840,0)])
+    # rushes past; its mouth opens (2824 to 2842) and she shoots out into the open storm, no water falls across her way; behind her the roll falls in
+    m=int(7.2*SR); u=np.arange(m)/SR; q=u*30+2690; c=lambda pts:np.interp(q,[a[0] for a in pts],[a[1] for a in pts]); w=np.zeros((m,2)); crisp=1-.5*wander(m,13.,354); ins=c([(2756,0),(2772,1),(2824,1),(2844,0)])
     low=band(noise(m,351,.4),42,170,1); mid=band(noise(m,352,.7),170,1100,1); top=band(noise(m,353,.8),1300,5000,1)
-    for x,pts in ((low,[(2690,-60),(2712,-42),(2736,-31),(2752,-25),(2764,-22),(2800,-22.5),(2834,-21.5),(2842,-24),(2852,-23),(2868,-29),(2890,-42),(2906,-60)]),(mid,[(2690,-66),(2716,-46),(2738,-34),(2750,-26),(2760,-24),(2776,-26),(2830,-25),(2839,-22),(2852,-25),(2870,-34),(2890,-46),(2906,-62)]),
-                  (top,[(2690,-75),(2722,-52),(2742,-38),(2754,-31),(2764,-33),(2776,-41),(2824,-39),(2836,-31),(2840,-28),(2850,-33),(2870,-43),(2906,-66)])): w+=x/rms(x)*(db(c(pts))*(crisp if x is not low else 1))[:,None]
+    for x,pts in ((low,[(2690,-60),(2712,-42),(2736,-31),(2752,-25),(2764,-22),(2800,-22.5),(2834,-21.5),(2842,-24),(2852,-23),(2868,-29),(2890,-42),(2906,-60)]),(mid,[(2690,-66),(2716,-46),(2738,-34),(2750,-26),(2760,-24),(2776,-26),(2830,-25),(2842,-24.5),(2852,-25.5),(2870,-34),(2890,-46),(2906,-62)]),
+                  (top,[(2690,-75),(2722,-52),(2742,-38),(2754,-31),(2764,-33),(2776,-41),(2824,-39),(2836,-34),(2842,-32),(2852,-34),(2870,-43),(2906,-66)])): w+=x/rms(x)*(db(c(pts))*(crisp if x is not low else 1))[:,None]
     boom=sum(g*band(noise(m,360+k,.5),f*.93,f*1.07,1)/rms(band(noise(m,360+k,.5),f*.93,f*1.07,1)) for k,(f,g) in enumerate(((78,1.),(127,.8),(196,.6),(283,.4),(410,.25)))); w+=boom*(ins*db(-29.5)*(.7+.6*wander(m,3.1,366)))[:,None]                      # the hollow sounds like a great pipe
     rush=sweep(noise(m,367,.9),340*2**(1.1*wander(m,1.6,368)+.8*c([(2766,0),(2836,1)])),1.1); w+=rush/rms(rush)*(ins*db(-29)*(.45+.9*wander(m,4.3,369)))[:,None]
     T.y[int(290/30*SR):][:m]+=w
     T.put(splash(1.7,371,90,2400),2744,-23,.45)                 # the lip strikes
     for i,(p,s) in enumerate(((2779,-.5),(2793,.4),(2806,-.3),(2819,.5))): T.put(splash(.6,372+i,500,4200),p,-33,s)        # drops from the roof
-    k=int(.5*SR); z=np.arange(k)/SR; hit=band(noise(k,381,.3),60,900,1)*(np.minimum(1,z/.012)*np.exp(-z/.085))[:,None]; T.put(hit,2837.6,-17.5); T.put(splash(1.9,382,260,5200),2838,-19.5)       # through the curtain
     # ---- thunder
     duck=np.ones(n)
     for i,(p,s,km,h,l,st) in enumerate(STRIKES):

@@ -1,4 +1,4 @@
-"""part_sky.py - above the clouds, 3180 to 4290: thin high wind, clouds that brush past, the roll, her hand in the cloud, the great airliner, down through the cloud to the city.
+"""part_sky.py - above the clouds, 3180 to 4290: thin high wind, clouds that brush past, the roll, her hand on the clouds, the great airliner, down through the cloud to the city.
 
 All places are read out of the film (38q_high_sky.js, 38_above_scene.js, 68lb_plane_way.js and the drawn pictures): distances in metres from the eye, sides as they are in the picture.
 A sound comes with its picture, not later by its way through the air.
@@ -44,8 +44,9 @@ def make():
     # ---- the roll: sea and clouds, and with them the thick air, go once round her: right, over her, left, back below
     r=np.radians(c(ROLL,.3)); g=on(3388,3412)*(1-on(3462,3490)); low,thin=(unit(sweep(noise(n,s_,0.)[:,0],f*(1-.35*np.cos(r)),1.5,8)) for s_,f in ((350,330),(351,1250)))
     add(place(band(low,0,2500),.95*np.sin(r))*(.80+.20*np.cos(r))[:,None],g*db(-28.5)); add(place(band(thin,0,4500),.95*np.sin(r-.6)),g*db(-34))
-    # ---- her hand ploughs through the cloud at her left: fine and soft, the fingers flutter in it
-    g=on(3598,3608)*(1-on(3630,3642)); x=sweep(noise(n,360,0.)[:,0],1500+500*wander(n,2.,361),1.6,6); fl=.6+.4*np.sin(2*np.pi*np.cumsum(13+5*wander(n,2.,362))/SR)*wander(n,3.,363); add(place(unit(x)*fl,-.55),g*db(-34)); add(place(unit(band(noise(n,364,0.)[:,0],180,520))*wander(n,5.,365,.4,1),-.5),g*db(-35))
+    # ---- her right hand skims the edge of the two great sheets of cloud (39ed_cloud_hands.js), film pictures 2929-2938 and 2980-2994: fine and soft, the fingers flutter in it
+    for q,side,a,b,c_,d_ in ((360,.5,3573,3577,3586,3592),(370,.55,3632,3637,3650,3656)):
+        g=on(a,b)*(1-on(c_,d_)); x=sweep(noise(n,q,0.)[:,0],1500+500*wander(n,2.,q+1),1.6,6); fl=.6+.4*np.sin(2*np.pi*np.cumsum(13+5*wander(n,2.,q+2))/SR)*wander(n,3.,q+3); add(place(unit(x)*fl,side),g*db(-34)); add(place(unit(band(noise(n,q+4,0.)[:,0],180,520))*wander(n,5.,q+5,.4,1),side*.9),g*db(-35))
     # ---- the airliner. First only a deep hum from far below, dull, one feels it more than one hears it; then it bursts out of the cloud and is there, wide and heavy; past the wing to the engine: the fans whine, behind them the jets roar
     u=T.curve(UP); way=CubicSpline([q[0] for q in REL],[q[1:] for q in REL],bc_type='natural'); at=way(np.clip(u,-40,420)); at[:,2]+=3.5; at[:,1]-=1.7
     eng=[2*np.sqrt((at[:,0]+k)**2+at[:,1]**2+at[:,2]**2) for k in (-4.75,4.75)]; du=lambda a,b: np.clip(smooth(soft((u-a)/(b-a)),.12),0,1)

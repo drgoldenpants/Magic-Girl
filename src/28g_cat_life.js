@@ -79,7 +79,7 @@ let CATL=(()=>{
  // the swing of the tail at an earlier picture, link after link
  const tailAt=n=>{const s=lag(mind,n,12,.8),r=lag(feel,n,5,.45),r0=lag(feel,n,42);return[s[AT.tx]+2.2*(r0[0]-r[0]),s[AT.tz],s[AT.wr]];};
  // what the moments of the story add. f: picture of the world
- const acts=(o,it,f,n)=>{const e=1-where(n).cut;if(e<=0)return o;const k=it.q&&CATM.d[it.q.k]?it.q.k:shotAt(f)[0];let a={...o,pR:0,pL:0,sw:0};if(!(it.q&&it.q.catAt))for(const h in CATX)CATX[h](a,f,k);a=catAdd(it,catAct(a,f,it),f);if(e>=1)return a;const r={...a};for(const c in o)if(typeof o[c]==='number')r[c]=mix(o[c],a[c]??o[c],e);r.share=e;return r;};
+ const acts=(o,it,f,n)=>{const e=1-where(n).cut;if(e<=0)return o;const k=it.q&&CATM.d[it.q.k]?it.q.k:shotAt(f)[0];let a={...o,pR:0,pL:0,sw:0};if(!(it.q&&it.q.catAt))for(const h in CATX)CATX[h](a,f,k,n);a=catAdd(it,catAct(a,f,it),f);if(e>=1)return a;const r={...a};for(const c in o)if(typeof o[c]==='number')r[c]=mix(o[c],a[c]??o[c],e);r.share=e;return r;};
 
  // ================= riding =================
  const LK=.190/9;   // the tail of the figure
