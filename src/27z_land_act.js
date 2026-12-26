@@ -179,9 +179,9 @@ const NIGHTCAT=(()=>{const{make,into,filmPose,put}=TAKECAT,N=NIGHTFALL,{g5,K,LEA
  // at her last wave it lifts its right fore paw too, and dips it twice
  const greet=f=>{const a=N.act(WAVE.at+85),b=N.act(WAVE.at+131);return g5(a,a+15,f)*(1-g5(b,b+18,f));},dips=f=>sin((f-N.act(WAVE.at+85))*.27);
  // it sits down as the figure of the short film (28f), its fore paws where they have stepped; its ears turn, the tip of its tail lifts and falls; the paw it lifts is the reaching foreleg of the short film (CatArm, 28_cat.js)
- const sitting=f=>{const t=f-9000,q=mix(yawAt(LEN),QS(),g5(T1+C-8,C+T1+24,f)),hi=typeof WAVE==='undefined'?0:greet(f),c=on(LEN+.075,0),e=eyes(f),flick=(c,u,d)=>g5(c,c+u,f)*(1-g5(c+u+1.5,c+u+1.5+d,f)),fw=[sin(q),0,-cos(q)],tl=x=>[.30*sin(x*.034)+.12*sin(x*.083),.18*sin(x*.047+1)];
-  const X=[cos(q),0,sin(q)],k=RCAT.k,o=[c[0],c[1]+RCAT.foot*k-.002,c[2]],s=CATR.figure(o,X,[0,1,0],V.mul(fw,-1),[0,1,0],fw,{hy:e.yaw,hp:e.pit-.04,hr:e.roll,cr:0,sq:.012*sin(t*.05),lx:0,lz:.012*sin(t*.037),ex:clamp(e.yaw*.4,-.5,.5),ey:.25*e.pit,bl:min(1,Math.exp(-(((f-9334)/2.4)**2))+Math.exp(-(((f-9396)/2.6)**2))+Math.exp(-(((f-9478)/2.6)**2))),
-   eR:.62*flick(9312,3,8)+.30*flick(9336,3.5,9)+.55*flick(9372,3,9),eL:.55*flick(9334,3,8)+.34*flick(9353,3.5,8)+.40*flick(9397,3,7)},[0,1,2,3].map(i=>tl(t-3.5*i)),t/FPS);
+ const sitting=(f,mod)=>{const t=f-9000,q=mix(yawAt(LEN),QS(),g5(T1+C-8,C+T1+24,f)),hi=typeof WAVE==='undefined'?0:greet(f),c=on(LEN+.075,0),e=eyes(f),flick=(c,u,d)=>g5(c,c+u,f)*(1-g5(c+u+1.5,c+u+1.5+d,f)),fw=[sin(q),0,-cos(q)],tl=x=>[.30*sin(x*.034)+.12*sin(x*.083),.18*sin(x*.047+1)];
+  const X=[cos(q),0,sin(q)],k=RCAT.k,o=[c[0],c[1]+RCAT.foot*k-.002,c[2]],cm={hy:e.yaw,hp:e.pit-.04,hr:e.roll,cr:0,sq:.012*sin(t*.05),lx:0,lz:.012*sin(t*.037),ex:clamp(e.yaw*.4,-.5,.5),ey:.25*e.pit,bl:min(1,Math.exp(-(((f-9334)/2.4)**2))+Math.exp(-(((f-9396)/2.6)**2))+Math.exp(-(((f-9478)/2.6)**2))),
+   eR:.62*flick(9312,3,8)+.30*flick(9336,3.5,9)+.55*flick(9372,3,9),eL:.55*flick(9334,3,8)+.34*flick(9353,3.5,8)+.40*flick(9397,3,7)},s=CATR.figure(o,X,[0,1,0],V.mul(fw,-1),[0,1,0],fw,mod?mod(cm):cm,[0,1,2,3].map(i=>tl(t-3.5*i)),t/FPS);
   if(hi>.001){const a=.62+.30*dips(f)*hi,sh=V.add(V.mad(o,X,.020*k),[fw[0]*.024*k,-.100*k,fw[2]*.024*k]);s.paw={g:1,s:hi,to:V.mad(sh,V.norm(V.add(V.mul(X,.42+.50*a),V.add([0,.80,0],V.mul(fw,.50)))),.160*k)};}return s;};
  // ---- on the stick, in the space of the broom: it turns to the right, one paw after the other, and gathers its four feet under it; it looks down to where it will land
  let SEAT=null;const seat=()=>SEAT??=catZ(N.pose(9168))+.085,ST=.0205;
@@ -229,4 +229,4 @@ const NIGHTCAT=(()=>{const{make,into,filmPose,put}=TAKECAT,N=NIGHTFALL,{g5,K,LEA
    const s=arm_(f,it.m);if(s){(cat.fa||=new CatArm()).update(s,arm_(g,it.pm)||s);cat.fl=cat.fa.sh;}return true;};}
  // riding with her it looks ahead over the farm, then down to the path it is going to jump on
  CATACT.push((mv,g,it)=>{if(!it||it.land==null)return mv;const f=it.land,o={...mv},t=f/FPS,d=g5(9130,9160,f);Object.assign(o,{lx:.04*sin(t*1.7),lz:.02*sin(t*1.1),sq:.015*sin(t*2.3),cr:.3+.2*d,hy:(.40*sin(t*.9)+.1)*(1-d)+.35*d,hp:.05*sin(t*.83)-.28*d,ex:.3*sin(t*.9)*(1-d),ey:-.2*d,eR:0,eL:0,bl:max(0,sin(t*1.9))**40,pR:0,pL:0,sw:0,tx:.45*sin(t*1.3),tz:.3*sin(t*.9+1)});o.paw=null;o.arm=o.aL=o.aR=undefined;return o;});
- return{world,ON,LEN,sit:P2,way,on,STEPS,MOVE};})();
+ return{world,ON,LEN,sit:P2,way,on,STEPS,MOVE,sitting/* mod: what the end of the film adds to its movement (69f) */};})();
