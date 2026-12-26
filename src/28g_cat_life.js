@@ -17,7 +17,7 @@ let CATL=(()=>{
   if(s<=0)return at(floor(n));if(typeof o==='number')return o/s;for(let i=0;i<o.length;i++)o[i]/=s;return o;};
 
  // ================= what goes on in it, for whole pictures m =================
- const where=m=>{const T=JT();let i=0;while(i<T.cut.length&&m>=T.cut[i])i++;let d=1e9;for(const c of T.cut)d=min(d,abs(m-c));return{k:LEGS[i].k,f:LEGS[i].a+m-T.leg[i].from,cut:1-sstep(8,44,d)};};
+ const cuts=()=>JT().cut.map((c,i)=>LEGS[i].id==='D0'?COASTSKIP.cut:c),where=m=>{const T=JT(),C=cuts();let i=0;while(i<C.length&&m>=C[i])i++;let d=1e9;for(const c of C)d=min(d,abs(m-c));return{k:LEGS[i].k,f:LEGS[i].a+m-T.leg[i].from,cut:1-sstep(8,44,d)};};
  // how low it sits of itself: 0 upright, 1 flat on the straw
  const LOW=[[0,0],[104,0],[180,0],[197,1.05],[232,1.05],[262,.62],[340,.48],[500,.42],[560,.30],[690,.38],[740,.58],[900,.52],[960,.22],[1130,.20],[1230,.10],[1460,.14],[1530,.34],[1640,.30],[1830,.30],[1886,.22],[1990,.45],[2030,.75],[2300,.72],[2380,.48],[2740,.50],[2800,.80],[3050,.75],[3140,.40],[3300,.22],[4230,.25],[4290,.45],[5200,.45],[5245,.72],[5480,.66],[5530,.25],[6300,.25]];
  // how fast the air goes past it
@@ -71,7 +71,7 @@ let CATL=(()=>{
   {const[w,a,b,c,d,shut]=BACK;if(w===k){const u=g5(a,b,f)*(1-g5(c,d,f));put(o,u,{hy:-2.35,hp:.06,ex:-.1,ey:0,eR:0,eL:0,cr:.05,lx:-.10});o.bl=max(o.bl,exp(-(((f-shut)/8)**2))*u);}}};
 
  // ================= the way of the broom as the cat feels it =================
- const FEEL=[],feel=m=>FEEL[m]||=(()=>{const q=m>=0?RIDEFEEL.at(m):null;return q?[rad(clamp(q.turn*.42,-38,38)),Math.tanh(q.gas*1.1),q.up]:[0,0,0];})();
+ const FEEL=[],feel=m=>FEEL[m]||=(()=>{const q=m>=0?(RIDEFEEL.was||RIDEFEEL.at)(m):null;return q?[rad(clamp(q.turn*.42,-38,38)),Math.tanh(q.gas*1.1),q.up]:[0,0,0];})();
  // all that moves it at picture n, each part with its own weight. d: so many pictures earlier
  const now=n=>{const q=lag(mind,n,21),s=lag(mind,n,9,.72),e=lag(mind,n,42),c=lag(mind,n,10,.85),r=lag(feel,n,7,.55),r0=lag(feel,n,42),o={};
   CH.forEach((k,i)=>o[k]=e[i]);for(const k of['hy','hp','hr'])o[k]=q[AT[k]];for(const k of['cr','lx','lz','sq','wr','bw','puff'])o[k]=s[AT[k]];o.cy=c[AT.hy];

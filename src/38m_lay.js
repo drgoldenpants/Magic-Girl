@@ -42,7 +42,10 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
  const place=id=>{if(P[id])return P[id];const i=IDS.indexOf(id);if(i===1)return P[id]={y:0,s:1,o:[0,0,0]};
   const turn=(y,v)=>M.dir(M.ry(-rad(y)),v);
   if(i>1){const A=place(IDS[i-1]),q=bridge(i-1),y0=q.a.h+A.y,pe=V.add(V.add(A.o,V.mul(turn(A.y,q.a.p),A.s)),turn(y0,q.X.at(-1))),y=y0+q.hd(1)-q.b.h,s=q.b.s;q.y0=y0;q.p0=V.add(A.o,V.mul(turn(A.y,q.a.p),A.s));return P[id]={y,s,o:V.sub(pe,V.mul(turn(y,q.b.p),s))};}
-  const q=bridge(0),y0=q.b.h-q.hd(1),p0=V.sub(q.b.p,turn(y0,q.X.at(-1)));q.y0=y0;q.p0=p0;const y=y0-q.a.h,s=q.a.s;return P[id]={y,s,o:V.sub(p0,V.mul(turn(y,q.a.p),s))};};L_.place=place;L_.bridge=j=>{place(IDS[j]);place(IDS[j+1]);return bridge(j);};
+  const q=bridge(0),y0=q.b.h-q.hd(1),p0=V.sub(q.b.p,turn(y0,q.X.at(-1)));q.y0=y0;q.p0=p0;const y=y0-q.a.h,s=q.a.s;return P[id]={y,s,o:V.sub(p0,V.mul(turn(y,q.a.p),s))};};L_.place=place;
+ // how far the axes of scene a are turned against those of scene b (degrees); 0 outside the one flight
+ L_.turnTo=(a,b)=>L_.now&&IDS.includes(a)&&IDS.includes(b)?place(a).y-place(b).y:0;
+ L_.bridge=j=>{place(IDS[j]);place(IDS[j+1]);return bridge(j);};
  L_.reset=()=>{L_.kl=null;for(const k in P)delete P[k];for(const k in B)delete B[k];L_.x_=null;for(const k in lows)delete lows[k];for(const k in E)delete E[k];for(const k in gr)delete gr[k];for(const k in states)delete states[k];};
  const toLand=(id,w,p)=>{const T=place(id),R=M.ry(-rad(T.y));return{w:M.mul(R,[...w.slice(0,12),0,0,0,1]),p:V.add(T.o,V.mul(M.dir(R,p),T.s))};},toOwn=(id,w,p)=>{const T=place(id),R=M.ry(rad(T.y));return{w:M.mul(R,[...w.slice(0,12),0,0,0,1]),p:V.mul(M.dir(R,V.sub(p,T.o)),1/T.s)};};L_.toLand=toLand;L_.toOwn=toOwn;L_.dirOwn=(id,d)=>M.dir(M.ry(rad(place(id).y)),d);
  // which stretch picture n lies in: {id,f} on the way of a scene, {j,i} in the bridge after IDS[j]
