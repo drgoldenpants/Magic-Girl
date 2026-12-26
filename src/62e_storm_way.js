@@ -2,7 +2,7 @@
 // In the clip the eye swings round her while she flies a bend of her own; laid over the storm sea she flew up to sixty degrees sideways there. In the one flight (here: what the storm, the rain and the front are seen from)
 // she lies into one bend to the right and one to the left, and the eye looks where she flies. The scene itself goes on drawing her, and the spray she throws up, with the eye of the clip: both only know the place before the eye.
 const STORMWAY=(()=>{const A=2407,N0=2770,// [middle of the bend (picture of the flight), half its length, degrees, right is +]
- BENDS=[[2792,22,32],[2838,28,-24]];let T=null;
+ BENDS=[[2794,24,17],[2840,26,-9]];let T=null;
  // how far she has turned since the leg began, and how fast she turns (degrees, degrees a picture)
  const turned=n=>BENDS.reduce((s,[m,h,d])=>{const u=clamp((n-m)/h,-1,1);return s+d*(.5+.5*u+sin(PI*u)/TAU);},0),rate=n=>BENDS.reduce((s,[m,h,d])=>{const u=clamp((n-m)/h,-1,1);return s+d/h*(.5+.5*cos(PI*u));},0);
  // one place every quarter of a picture, at the speed of the scene
