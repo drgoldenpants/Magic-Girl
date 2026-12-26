@@ -1,4 +1,4 @@
-"""part_sky.py - above the clouds, 3180 to 4290: thin high wind, clouds that brush past, the roll, her hand in the cloud, the airliner, the rocket, down through the cloud to the city.
+"""part_sky.py - above the clouds, 3180 to 4290: thin high wind, clouds that brush past, the roll, her hands in the cloud, the airliner, the rocket, down through the cloud to the city.
 
 All places are read out of the film (38q_high_sky.js, 38_above_scene.js, 38c_rocket.js and the drawn pictures): distances in metres from the eye, sides as they are in the picture.
 A sound comes with its picture, not later by its way through the air: from the rocket that would be a whole second.
@@ -6,9 +6,9 @@ A sound comes with its picture, not later by its way through the air: from the r
 import numpy as np
 from kit import SKIPS,SR,Track,band,db,env,noise,place,rms,room,sweep,tone,wander,wind
 FROM,TO=3180,4290
-# clouds that pass close (0 at the end: she tears through it or it goes by under her): comes, nearest, gone, side at the end, dB
+# clouds that pass close (-90 dB: this one is no longer in the picture, its line stays because the others take their noise by number; 0 at the end: she tears through it or it goes by under her): comes, nearest, gone, side at the end, dB
 CLOUDS=[(3168,3186,3214,0,-27),(3214,3222,3228,-.6,-32),(3231,3239,3245,.6,-32),(3266,3273,3278,0,-26),(3270,3276,3281,.65,-30.5),(3383,3390,3395,.65,-30.5),(3392,3399,3405,0,-27),(3401,3408,3414,-.65,-30),(3468,3478,3485,.6,-31),(3482,3489,3494,.7,-29),(3487,3493,3498,-.6,-30.5),
- (3495,3502,3508,0,-26.5),(3514,3522,3528,.6,-31.5),(3523,3531,3537,.7,-28.5),(3532,3539,3545,-.6,-31),(3585,3593,3598,.7,-28.5),(3615,3621,3626,-.65,-29.5),(3617,3623,3628,.65,-30.5),(3623,3629,3634,0,-26),(3631,3639,3644,-.7,-28.5),(3647,3654,3660,0,-26),(3802,3809,3814,.7,-28.5),
+ (3495,3502,3508,0,-26.5),(3514,3522,3528,.6,-31.5),(3523,3531,3537,.7,-28.5),(3532,3539,3545,-.6,-90),(3585,3593,3598,.7,-28.5),(3615,3621,3626,-.65,-29.5),(3617,3623,3628,.65,-30.5),(3623,3629,3634,0,-26),(3631,3639,3644,-.7,-28.5),(3647,3654,3660,0,-26),(3802,3809,3814,.7,-28.5),
  (3811,3818,3824,-.6,-31),(3828,3834,3840,0,-26.5),(3843,3851,3856,.7,-28.5),(3873,3880,3885,.6,-28.5),(3886,3895,3903,-.55,-32),(3903,3910,3916,0,-28.5),(3915,3921,3927,.4,-31.5),(3930,3936,3942,0,-30.5),(3936,3943,3948,.65,-31.5),(4034,4042,4048,-.65,-30),(4050,4058,4064,.6,-30.5),
  (4071,4079,4086,-.6,-31),(4172,4195,4215,0,-29),(4232,4247,4262,.1,-27)]
 # a cloud near a place where pictures are left out is heard on both sides of it: mix.py lets the one side go over into the other there
@@ -45,8 +45,14 @@ def make():
     # ---- the roll: sea and clouds, and with them the thick air, go once round her: right, over her, left, back below
     r=np.radians(c(ROLL,.3)); g=on(3388,3412)*(1-on(3462,3490)); low,thin=(unit(sweep(noise(n,s_,0.)[:,0],f*(1-.35*np.cos(r)),1.5,8)) for s_,f in ((350,330),(351,1250)))
     add(place(band(low,0,2500),.95*np.sin(r))*(.80+.20*np.cos(r))[:,None],g*db(-28.5)); add(place(band(thin,0,4500),.95*np.sin(r-.6)),g*db(-34))
-    # ---- her hand ploughs through the cloud at her left: fine and soft, the fingers flutter in it
-    g=on(3598,3608)*(1-on(3630,3642)); x=sweep(noise(n,360,0.)[:,0],1500+500*wander(n,2.,361),1.6,6); fl=.6+.4*np.sin(2*np.pi*np.cumsum(13+5*wander(n,2.,362))/SR)*wander(n,3.,363); add(place(unit(x)*fl,-.55),g*db(-34)); add(place(unit(band(noise(n,364,0.)[:,0],180,520))*wander(n,5.,365,.4,1),-.5),g*db(-35))
+    # ---- her hands run through the top of a cloud (39ed_cloud_hands.js), first the left, for a moment both, then the right: fine and soft, the fingers flutter in it. The seeds of the left one are the old ones
+    for q,side,a,b,c_,d_ in ((360,-.55,3587,3598,3617,3627),(370,.55,3626,3637,3661,3670)):
+        g=on(a,b)*(1-on(c_,d_)); x=sweep(noise(n,q,0.)[:,0],1500+500*wander(n,2.,q+1),1.6,6); fl=.6+.4*np.sin(2*np.pi*np.cumsum(13+5*wander(n,2.,q+2))/SR)*wander(n,3.,q+3); add(place(unit(x)*fl,side),g*db(-34)); add(place(unit(band(noise(n,q+4,0.)[:,0],180,520))*wander(n,5.,q+5,.4,1),side*.9),g*db(-35))
+    # hem and straw draw their own wake in it, wide and dull; the cat dabs at it once and shakes the drops off its paw
+    add(unit(band(noise(n,380,.7),110,420))*wander(n,2.4,381,.45,1)[:,None],on(3592,3616)*(1-on(3664,3684))*db(-39))
+    k=int(.30*SR); T.y*=0; T.put(place(unit(band(noise(k,384,0.)[:,0],300,1500))*env(k,.03,.10),-.35),new(3651),-37)
+    for i in range(4): k=int(.07*SR); T.put(place(unit(band(noise(k,386+i,0.)[:,0],1800,5200))*env(k,.012,.022),-.35),new(3660)+3.6*i,-43-1.5*i)
+    out+=T.y
     # ---- the airliner: lies ahead, she draws slowly level with it, twenty-four metres off, higher than its wing, it stays behind
     d=c([(q[0],np.log(q[1])) for q in PLANE],.3); d=np.exp(d); side=c([(q[0],q[2]) for q in PLANE],.4); ahead=c([(q[0],q[3]) for q in PLANE],.4)
     v=np.gradient(d)*SR; dop=(340/(340+np.clip(v,-190,190)))**.6                                                       # the real step in pitch would be an octave: a comic effect
