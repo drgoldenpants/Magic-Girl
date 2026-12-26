@@ -1,162 +1,132 @@
-// ---------- the letter (the one flight only, film pictures 5630-5790): before she pulls up over the town she sinks to the left side of the red car, reaches over her shoulder into her backpack (39pa_satchel.js), draws out a sealed letter
-// (39pb_envelope.js) and hands it to the driver at full speed. He breaks the seal with his thumb, golden sparks fly out (39pc_letter_sparks.js), go round the cockpit and after her; thumbs up, and the canopy closes ----------
+// ---------- the letter (the one flight only, film pictures 5532-5790): before she pulls up over the town she sinks to the left side of the red car, slips one arm out of her backpack, lets it swing round to her lap (39pa_satchel.js),
+// opens it, draws out a sealed letter (39pb_envelope.js) and hands it to the driver at full speed (39pe_driver.js). He breaks the seal with his thumb, golden sparks fly out (39pc_letter_sparks.js); the bag goes back on her back as she climbs ----------
 // p: picture of the film (in the lap 5400 + LAP.j, after it scene picture + 4753). Everything is a pure function of p, so the pose of half a picture before (motion blur) comes from the same numbers.
-// Places are metres in the frame of the red car (x right, y up, -z ahead, 0 on the road under the rear axle), kept level: the car may roll and tremble, the eye does not.
-// Pictures: 5652 her hand leaves the stick, 5666 it is at the bag, 5682 the letter is out, 5706-5710 both hold it, 5724 the seal breaks, 5725 the first sparks, 5744-5752 thumbs up.
+// Places: car = metres in the frame of the red car (x right, y up, -z ahead, 0 on the road under the rear axle), kept level: the car may roll and tremble, the eye does not. her = the space in which she sits on the broom (24_rig.js).
 const FIVE=(()=>{
- const GIVE=5706,LET=5710,SEAL=5724,A=5628,B=5792,g5=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*t*(t*(t*6-15)+10);},hump=(a,b,c,d,x)=>g5(a,b,x)*(1-g5(c,d,x)),bell=(c,w,x)=>exp(-(((x-c)/w)**2)),n_=V.norm,DEG=PI/180;
- // a blow that rises within w pictures and dies away: 0 before t=0, 1 at t=w
- const blow=(t,w)=>t<=0?0:t/w*exp(1-t/w);
- // rows [picture, values...]: smooth through all of them, resting at both ends
- const key=(K,p)=>spline(K,p);
+ const A=5530,B=5792,GIVE=5694,LET=5699,SEAL=5718,n_=V.norm,DEG=PI/180,g5=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*t*(t*(t*6-15)+10);},hump=(a,b,c,d,x)=>g5(a,b,x)*(1-g5(c,d,x)),bell=(c,w,x)=>exp(-(((x-c)/w)**2)),key=(K,p)=>spline(K,p),I4=M.id();
+ const F={A,B,GIVE,LET,SEAL,on:false,p:0,LAB:null};
+ const ortho=(a,b)=>{a=n_(a);return[a,n_(V.mad(b,a,-V.dot(a,b)))];};
 
  // ================= the ways of the eye and of her =================
- // the eye: place, and the point it looks at
- const EYE=[[5656,.60,2.06,.05,-1.00,1.72,-2.2],[5672,.12,1.94,-.72,-1.02,1.46,-2.42],[5686,.24,1.82,-.80,-.90,1.24,-2.56],[5706,.56,1.72,-.70,-.56,1.12,-2.60],[5724,.60,1.76,-.66,-.50,1.16,-2.60],[5742,.72,1.88,-.10,-.56,1.34,-2.60],[5758,.85,2.02,.6,-.5,1.94,-2.6],[5774,.90,2.10,.9,-.5,2.42,-2.6]];
- const eyeW=p=>g5(5636,5674,p)*(1-g5(5738,5788,p));
- // she: the place of the broom under her, heading (right +), nose up, bank (right +), degrees
- const HER=[[5648,-.80,1.78,-1.20,6,-6,-4],[5660,-1.12,1.30,-1.88,7,-6,-6],[5672,-1.30,1.06,-2.30,5,-3,-2],[5686,-1.33,.92,-2.48,3,-1,2],[5696,-1.24,.86,-2.55,2,0,11],[5706,-1.12,.84,-2.58,1,0,16],[5714,-1.16,.86,-2.58,0,1,10],[5726,-1.34,.96,-2.56,-3,4,-4],[5740,-1.42,1.16,-2.44,-2,10,-10],[5756,-1.2,1.48,-2.0,3,12,-6]];
- const herW=p=>g5(5630,5668,p)*(1-g5(5732,5782,p));
+ // the eye: place, and the point it looks at (car)
+ const EYE=[[5556,.46,1.98,-.70,-1.12,1.44,-2.20],[5580,.32,1.86,-1.15,-1.08,1.34,-2.20],[5612,.20,1.75,-1.38,-1.02,1.28,-2.28],[5650,.20,1.74,-1.38,-.98,1.25,-2.34],[5674,.32,1.80,-1.32,-.82,1.18,-2.46],[5694,.47,1.92,-1.12,-.70,1.13,-2.54],[5722,.49,1.95,-1.04,-.60,1.15,-2.54],[5742,.60,1.94,-.60,-.58,1.32,-2.58],[5758,.80,2.03,.45,-.5,1.94,-2.6],[5774,.90,2.10,.9,-.5,2.42,-2.6]];
+ const eyeW=p=>g5(5532,5574,p)*(1-g5(5738,5788,p));
+ // she: the place of the broom under her (car), heading (right +), nose up, bank (right +), degrees
+ const HER=[[5550,-1.45,1.12,-2.05,3,-2,0],[5568,-1.34,1.02,-2.32,2,-1,1],[5610,-1.30,1.00,-2.44,1,0,3],[5655,-1.28,.99,-2.52,1,0,3],[5676,-1.24,.94,-2.62,0,0,5],[5694,-1.17,.90,-2.68,0,0,9],[5703,-1.19,.93,-2.68,0,1,6],[5722,-1.34,1.04,-2.62,-2,3,-1],[5740,-1.40,1.18,-2.46,-2,9,-8],[5756,-1.2,1.48,-2.0,3,12,-6]];
+ const herW=p=>g5(5532,5570,p)*(1-g5(5732,5782,p));
  const level=c=>{const h=n_([c[8],0,c[10]]);return M.basis([h[2],0,-h[0]],[0,1,0],h,[c[12],c[13],c[14]]);};
  const turn3=m=>[...m.slice(0,12),0,0,0,1];
  // from the old place to the new one, by w: where the old one is without the climb (m0) says how far it is to go, so that the climb (m) goes on underneath
  const toward=(m,m0,T,w)=>{if(w<=0)return m;const R=M.mul(M.mul(turn3(m),M.invRigid(turn3(m0))),unquat(slerp(quat(m0),quat(T),w),[0,0,0]));for(let i=12;i<15;i++)R[i]=m[i]+w*(T[i]-m0[i]);return R;};
- const eyeAt=(L,p)=>{const k=key(EYE,p),e=k.slice(0,3),z=n_(V.sub(e,k.slice(3,6))),x=n_(V.cross([0,1,0],z));return M.mul(L,M.basis(x,V.cross(z,x),z,e));};
- const herAt=(L,p)=>{const k=key(HER,p);return M.mul(L,M.mul(M.tr(k[0],k[1]+.010*sin(p*.21),k[2]),M.mul(M.ry(-k[3]*DEG),M.mul(M.rx(k[4]*DEG),M.rz(-k[5]*DEG)))));};
+ const eyeAt=(L,p)=>{const k=F.LAB||key(EYE,p),e=k.slice(0,3),z=n_(V.sub(e,k.slice(3,6))),x=n_(V.cross([0,1,0],z));return M.mul(L,M.basis(x,V.cross(z,x),z,e));};
+ const herAt=(L,p)=>{const k=key(HER,p);return M.mul(L,M.mul(M.tr(k[0],k[1]+.008*sin(p*.19),k[2]),M.mul(M.ry(-k[3]*DEG),M.mul(M.rx(k[4]*DEG),M.rz(-k[5]*DEG)))));};
 
- // ================= the letter between the two hands =================
- const ortho=(a,b)=>{a=n_(a);return[a,n_(V.mad(b,a,-V.dot(a,b)))];},frameOf=(y,n,o)=>{[y,n]=ortho(y,n);return M.basis(V.cross(y,n),y,n,o);};
- // where they meet: middle of the letter, its up (towards her hand), and the side with the seal, which looks at the eye
- const MEET=[-.475,1.175,-2.60],MY=[-.56,.81,-.12],MN=[.50,.21,.84];
- const meet=p=>frameOf(MY,MN,[MEET[0]+.004*sin(p*.9),MEET[1]+.006*sin(p*.55),MEET[2]+.004*sin(p*.7+1)]);
- // the letter in her hand (hand: a fingers, b palm, c = a x b): her fingers lie on the side with the seal, the thumb behind; and in his: palm behind it, fingers round its right edge, the thumb free in front of it
- const INHER=[.126,.0229,.060],TILT=[Math.cos(.1489),Math.sin(.1489)],INHIS=[.082,.0215,-.070];
- // the level frame seen from the car, which rolls a little (five: SF.rig below)
- const inCar=c=>c&&c.five?M.mul(M.invRigid(c.five.car),c.five.L):null;
+ // ================= a way through places that may themselves move =================
+ // rows {p, m: matrix that carries the row's own space into the common one, x: place, q: turn, c: what it touches}. Between two rows that touch the same thing it stays on it; before and after a touch it comes to rest against the thing
+ const flow=(R,p)=>{let i=0;while(i<R.length-2&&R[i+1].p<=p)i++;const a=R[i],b=R[i+1],u=clamp((p-a.p)/(b.p-a.p)),X=r=>r.X||=M.pt(r.m,r.x),Q=r=>r.Q||=quat(M.mul(turn3(r.m),r.r));if(a.c&&a.c===b.c){const t=u*u*(3-2*u);return{x:M.pt(a.m,V.mix(a.x,b.x,t)),q:slerp(quat(M.mul(turn3(a.m),a.r)),quat(M.mul(turn3(a.m),b.r)),t)};}
+  const h=b.p-a.p,z=R[i-1],y=R[i+2],near=(q,o)=>q.reduce((s,v,k)=>s+v*o[k],0)<0?q.map(v=>-v):q,qa=Q(a),qb=near(Q(b),qa),sl=(r,o,f)=>!o||r.c?null:f,ma=a.c||!z?null:1,mb=b.c||!y?null:1,u2=u*u,u3=u2*u;
+  const H=(pa,pb,pz,py)=>pa.map((v,k)=>{const d0=ma?(pb[k]-pz[k])/(b.p-z.p)*h:0,d1=mb?(py[k]-pa[k])/(y.p-a.p)*h:0;return(2*u3-3*u2+1)*v+(u3-2*u2+u)*d0+(3*u2-2*u3)*pb[k]+(u3-u2)*d1;});
+  const q=H(qa,qb,ma?near(Q(z),qa):qa,mb?near(Q(y),qb):qb),l=Math.hypot(...q);return{x:H(X(a),X(b),ma?X(z):X(a),mb?X(y):X(b)),q:q.map(v=>v/l)};};
+
+ // ================= the letter =================
+ // its own space (39pb): x along it, y to the edge the flap hangs from, z out of the side with the seal. Her hand holds the end -x, thumb on top (HERS: seen from there); his the lower long edge -y, fingers under it, thumb on top, near the seal
+ const sheet=(x,z,c)=>{[x,z]=ortho(x,z);return M.basis(x,V.cross(z,x),z,c);},HERS=[-1,0,0,0,0,-1,0,0,0,0,1,0,0,0,0,1];
+ const MEET=[-.655,1.105,-2.720],meet=p=>sheet([.75,-.26+.02*sin(p*.31),-.62],[.36,.86,.30],[MEET[0]+.003*sin(p*.7),MEET[1]+.005*sin(p*.42),MEET[2]+.003*sin(p*.6+1)]);
+ // in her hand (a fingers, b palm, c thumb side; millimetres -> metres), and the hand from the letter
+ const INH=[.136,.030,.0319],heldBy=(W,a,b)=>{const c=V.cross(a,b);return M.basis(V.mul(a,-1),V.mul(b,-1),c,V.mad(V.mad(V.mad(W,a,INH[0]),b,INH[1]),c,INH[2]));};
+ const handOf=f=>{const a=V.mul(f.slice(0,3),-1),b=V.mul(f.slice(4,7),-1),c=f.slice(8,11);return{x:V.mad(V.mad(V.mad(f.slice(12,15),a,-INH[0]),b,-INH[1]),c,-INH[2]),r:M.basis(a,b,c,[0,0,0])};};
+
+ // ================= how she sits =================
+ // picture | aside (right +), leaning forward, turned (right shoulder ahead +), head: to the right, up, aslant; shoulders lifted
+ const SIT=[[5550,0.0,0.66,0.0,0.05,0.405,0.0,0.0],[5558,0.05,0.62,-0.02,-0.12,0.335,-0.03,0.004],[5566,0.03,0.60,0.16,-0.2,0.25,-0.04,0.016],[5575,0.02,0.60,0.2,-0.05,0.247,0.0,0.01],[5586,0.1,0.62,0.04,0.42,0.225,0.05,0.0],[5598,0.11,0.62,-0.1,0.7,0.097,0.08,-0.004],[5612,0.04,0.64,-0.02,0.62,-0.01,0.06,0.0],[5622,0.05,0.65,-0.03,0.6,-0.057,0.06,0.004],[5640,0.07,0.68,-0.04,0.58,-0.105,0.08,0.008],[5652,0.05,0.64,0.0,0.56,0.015,0.06,0.006],[5662,0.06,0.62,0.02,0.74,0.2,0.05,0.002],[5672,0.12,0.66,0.06,1.02,0.285,0.06,0.002],[5686,0.31,0.7,0.13,0.98,0.21,0.05,0.008],[5695,0.38,0.71,0.15,0.96,0.192,0.06,0.01],[5702,0.32,0.68,0.12,0.98,0.223,0.06,0.006],[5712,0.12,0.64,0.0,0.88,0.205,0.06,0.0],[5722,0.05,0.63,-0.08,0.72,0.172,0.05,0.0],[5734,0.0,0.64,-0.02,0.6,0.265,0.03,0.006],[5746,-0.04,0.63,0.1,0.25,0.367,0.0,0.01],[5760,0.0,0.66,0.02,0.1,0.425,0.0,0.0]];
+ const sitW=p=>g5(5536,5556,p)*(1-g5(5752,5782,p)),SEAT=[0,.012,.452];
+ // elbows: where they go. right | left
+ const ELBOW=[[5560,.75,-.10,.55,-.75,-.10,.55],[5567,.75,-.10,.55,-.80,.25,.60],[5578,.75,-.10,.55,-.80,.00,.60],[5588,.80,.10,.45,-.75,-.10,.55],[5600,.90,.25,.35,-.75,-.10,.55],[5640,.90,.35,.35,-.75,-.10,.55],[5656,.80,-.25,.50,-.75,-.10,.55],[5672,.60,-.70,.35,-.75,-.10,.55],[5694,.35,-.85,.35,-.75,-.10,.55],[5708,.75,-.35,.45,-.75,-.10,.55],[5722,.90,.20,.40,-.75,-.10,.55],[5740,.75,-.10,.55,-.80,.10,.60],[5760,.75,-.10,.55,-.75,-.10,.55]];
+ const sit=p=>{const k=key(SIT,p),e=key(ELBOW,p),br=sin(p*.21);return{seat:SEAT,side:k[0],lean:k[1]+.006*br,twist:k[2],hyaw:k[3],hpitch:k[4]+.008*sin(p*.17),hroll:k[5],shrug:k[6]+.0015*br,gripL:[0,-.010,.010],gripR:[0,-.010,-.060],poleR:e.slice(0,3),poleL:e.slice(3,6)};};
+
+ // ================= the bag =================
+ // its middle; picture, space (w: on her back, h: her space), place, turned to the right about the upright, top tilted outwards, aslant (degrees)
+ const C0=[0,.35,.175],BAG=[[5540,'w'],[5570,'w'],[5580,'h',.085,.345,.485,22,-28,6],[5590,'h',.240,.285,.430,62,-10,10],[5601,'h',.290,.255,.265,90,4,4],[5611,'h',.225,.180,.145,103,9,-2],[5617,'h',.222,.168,.140,102,10,-2,'l'],[5668,'h',.222,.168,.140,102,10,-2,'l'],[5686,'h',.215,.155,.235,99,5,-2,'l'],[5697,'h',.215,.155,.235,99,5,-2,'l'],[5706,'h',.222,.168,.150,102,10,-2,'l'],[5714,'h',.222,.170,.142,102,9,-2],[5722,'h',.290,.255,.255,90,3,4],[5730,'h',.240,.305,.430,58,-12,8],[5738,'h',.080,.350,.490,18,-26,4],[5745,'w'],[5790,'w']];
+ const place=k=>M.mul(M.tr(k[0],k[1],k[2]),M.mul(M.ry(k[3]*DEG),M.mul(M.rx(k[4]*DEG),M.rz(k[5]*DEG))));
+ const bagAt=(p,T)=>{const R=BAG.map(k=>k[1]==='w'?{p:k[0],m:T,x:C0,r:I4,c:'w'}:{p:k[0],m:I4,x:k.slice(2,5),r:turn3(place(k.slice(2,8))),c:k[8]}),f=flow(R,p),z=s=>s>0?exp(-s/5)*sin(s*.62):0;
+  const q=M.mul(unquat(f.q,f.x),M.mul(M.rx((5*z(p-5612)-4*z(p-5746))*DEG),M.rz(3*z(p-5613)*DEG)));q[13]-=.012*z(p-5611)+.006*z(p-5745);return M.mul(q,M.tr(-C0[0],-C0[1],-C0[2]));};
+ // how far the lid is turned
+ const LID=[[5618,0],[5621,.12],[5626,.95],[5632,1.95],[5636,2.20],[5641,2.12],[5647,2.18],[5700,2.18],[5706,1.9],[5711,.55],[5714,.0]],lid=p=>p<=5618||p>=5714?0:max(0,key(LID,p)[0]);
+ const lidM=t=>{const c=cos(t),s=sin(t),Y=SATCHEL.HY,Z=SATCHEL.HZ;return[1,0,0,0,0,c,-s,0,0,s,c,0,0,Y-c*Y-s*Z,Z+s*Y-c*Z,1];};
+ // the letter in the bag, before she has it: upright on its short end, the seal towards her
+ const INBAG=sheet([-.52,.85,0],[0,0,-1],[.004,.362,.187]);
+
+ // ================= her hands =================
+ // bends of the fingers (39pd_hands.js): round the stick | at ease | open | laid on the bag | paper between thumb and first finger | the same, just let go
+ const H_={stick:[58,58,26,0,60,60,28,0,62,62,30,0,64,60,30,0,30,18,8,14,10],ease:[16,18,10,1,22,22,12,0,28,26,14,0,34,30,16,-1,6,10,6,8,4],open:[6,8,4,4,9,10,6,1,13,13,8,-2,18,17,10,-5,-4,-4,2,4,0],lay:[22,20,10,3,24,24,12,1,27,28,14,-1,31,30,15,-4,2,6,4,8,2],
+  pinch:[38,38,14,2,44,41,15,0,49,44,17,-1,54,46,19,-2,13,9,8,14,15],loose:[24,24,10,3,30,29,12,0,36,33,14,-2,42,36,16,-3,2,-4,4,8,2]};
+ const fingers=(K,p)=>{let i=0;while(i<K.length-2&&K[i+1][0]<=p)i++;const a=H_[K[i][1]],b=H_[K[i+1][1]],u=(p-K[i][0])/(K[i+1][0]-K[i][0]);/* the little finger a little before the others */return a.map((v,k)=>{const q=k<16?k>>2:4,t=clamp(u*1.24-.08*(q===4?0:3-q));return mix(v,b[k],t*t*(3-2*t));});};
+ const gripOf=(s,g)=>{const J=RIGDATA,h=J['ha'+s],G=s==='L'?-1:1,a0=n_([G*.16,-.88,-.42]),c=n_(V.mad([0,0,-1],a0,a0[2])),b=V.mul(V.cross(c,a0),G),a=a0;/* as RIG lays it round the stick */const e=V.sub(J['gc'+s],J['wr'+s]),l=[V.dot(e,h.slice(0,3)),V.dot(e,h.slice(4,7)),V.dot(e,h.slice(8,11))];
+  return{x:V.mad(V.mad(V.mad(g,a,-l[0]),b,-l[1]),c,-l[2]),a,b};};
+ const row=(p,m,x,a,b,c)=>{[a,b]=ortho(a,b);return{p,m,x,r:M.basis(a,b,V.cross(a,b),[0,0,0]),c};};
+ // right hand: stick, handle of the bag, edge of the lid, into the bag, the letter out, up before her, over to him; back to the lid, the handle, the stick
+ const FR=[[5583,'stick'],[5590,'ease'],[5596,'lay'],[5612,'lay'],[5617,'ease'],[5630,'ease'],[5637,'open'],[5643,'loose'],[5645,'loose'],[5648,'pinch'],[5699,'pinch'],[5703,'loose'],[5707,'open'],[5711,'ease'],[5716,'lay'],[5722,'lay'],[5727,'ease'],[5737,'ease'],[5742,'stick']];
+ const rightHand=(p,S)=>{const{T,M:B,lid:t,C}=S,g=gripOf('R',sit(p).gripR),hand=(q,m,f,c)=>{const h=handOf(f);return{p:q,m,x:h.x,r:h.r,c};};
+  // the palm on the outer side of the bag, to lead it round; the edge of the lid on the side of the first finger (k: along the hand, out of the palm, to the thumb)
+  const side=[[-.062,.380,.288],[.87,-.32,.36],[.30,-.12,-.93]],side0=[[-.025,.462,.286],[.48,-.83,.28],[.16,-.22,-.96]],E=M.pt(M.mul(B,lidM(t)),[.012,.394,.262]),at=(q,a,b,k,c)=>{[a,b]=ortho(a,b);const w=V.cross(a,b);return{p:q,m:M.tr(...E),x:V.mad(V.mad(V.mul(a,-k[0]),b,-k[1]),w,-k[2]),r:M.basis(a,b,w,[0,0,0]),c};};
+  const show=sheet([-.10,-.12,.98],[.50,.80,.34],[.225,.385,-.010]),out=sheet([.02,.58,.80],[-.75,.45,-.35],[.262,.345,.080]),up=(q,d)=>hand(q,B,M.mul(M.tr(...V.mul(INBAG.slice(0,3),d)),INBAG));
+  return flow([row(5560,I4,g.x,g.a,g.b,'s'),row(5585,I4,g.x,g.a,g.b,'s'),row(5592,I4,[.31,.21,.06],[-.05,-.42,-.90],[-.92,-.35,.10]),row(5600,B,...side0,'h'),row(5612,B,...side,'h'),at(5620,[.12,-.20,-.97],[-.97,-.10,-.10],[.102,.020,.037],'l'),at(5629.5,[-.12,-.24,-.96],[-.84,-.50,.22],[.102,.020,.037],'l'),
+   row(5636.5,B,[-.105,.560,.245],[.62,-.78,-.02],[-.78,-.62,.08]),hand(5643.5,B,INBAG,'e'),hand(5648,B,INBAG,'e'),up(5652,.095),hand(5656,I4,out),hand(5663,I4,show),hand(5669,I4,sheet([-.35,-.13,.93],[.36,.86,.36],[.280,.375,-.040])),hand(GIVE-2,C,M.mul(meet(p),HERS),'m'),hand(LET,C,M.mul(meet(p),HERS),'m'),
+   row(5704,I4,[.335,.290,.00],[.30,-.05,-.95],[-.70,-.45,-.45]),at(5708,[-.22,-.18,-.95],[-.30,-.93,.20],[.128,.040,.0],'d'),at(5713,[-.02,-.38,-.92],[-.70,-.68,.25],[.115,.034,.0],'d'),row(5717,B,...side,'h'),row(5722.5,B,...side0,'h'),row(5730.5,I4,[.27,.21,.06],[-.10,-.50,-.86],[-.90,-.40,.15]),row(5743,I4,g.x,g.a,g.b,'s'),row(5790,I4,g.x,g.a,g.b,'s')],p);};
+ // her right elbow: where the hand goes on from the lower arm with the least bend at the wrist, not lifted above the shoulder, not inside her or the bag; worked out once for all pictures, and smooth from one to the next
+ let bows=null;const elbow=p=>{bows||=(()=>{const a=5586,n=157,K=48,J=RIGDATA,l1=V.len(V.sub(J.elR,J.shR)),l2=V.len(V.sub(J.wrR,J.elR)),D=[],C=[];
+   for(let i=0;i<n;i++){const s=stage(a+i,1),h=s.R,R=unquat(h.q,[0,0,0]),sh=M.pt(RIG.pose({...s.P,handR:hold(h)})[5],J.shR),d=V.sub(h.x,sh),l=min(V.len(d),(l1+l2)*.99),u=n_(d),A_=(l1*l1-l2*l2+l*l)/(2*l),q=sqrt(max(0,l1*l1-A_*A_)),I=M.invRigid(s.T),IB=M.invRigid(s.M),through=(...q)=>q.reduce((m,v)=>{const t=M.pt(IB,v),d=min(.150-abs(t[0]),.180-abs(t[1]-.345),.112-abs(t[2]-.180));return m+(d>0?(d/.03)**2+d/.02:0);},0),x=n_(V.cross(u,V.norm([.2,.1,-1]))),y=V.cross(x,u);D.push([]);C.push([]);
+    for(let k=0;k<K;k++){const w=k/K*TAU,o=V.add(V.mul(x,cos(w)),V.mul(y,sin(w))),e=V.mad(V.mad(sh,u,A_),o,q),t=M.pt(I,e),b=Math.acos(clamp(V.dot(n_(V.sub(h.x,e)),R.slice(0,3)),-1,1))/DEG;D[i].push(o);C[i].push((b/40)**2+(max(0,.17-t[0])/.05)**2+(max(0,e[1]-sh[1]-.02)/.095)**2+.25*(1+o[1])+.3*(1-o[0])+through(e,V.mix(sh,e,.6),V.mix(h.x,e,.5),V.mix(h.x,e,.75)));}}
+   for(let i=1;i<n;i++){C[i].from=[];const o=C[i].slice();for(let k=0;k<K;k++){let b=1e9,f=0;for(let g=-4;g<=4;g++){const z=(k+g+K)%K,c=C[i-1][z]+.35*g*g*.25;if(c<b){b=c;f=z;}}C[i][k]=o[k]+b;C[i].from[k]=f;}}
+   let k=C[n-1].indexOf(min(...C[n-1]));const P=[];for(let i=n-1;i>=0;i--){P[i]=D[i][k];if(i)k=C[i].from[k];}
+   return P.map((_,i)=>{let v=[0,0,0];for(let g=-8;g<=8;g++)v=V.mad(v,P[clamp(i+g,0,n-1)],exp(-g*g/14));return n_(v);});})();const u=clamp(p-5586,0,155.999),i=floor(u);return n_(V.mix(bows[i],bows[i+1],u-i));};
+ // left hand: off the stick, elbow back, down and out of the strap, back to the stick; later through it again
+ const FL=[[5554,'stick'],[5560,'ease'],[5568,'ease'],[5574,'open'],[5580,'ease'],[5588,'stick'],[5742,'stick'],[5747,'ease'],[5752,'open'],[5758,'ease'],[5766,'stick']];
+ const leftHand=p=>{const g=gripOf('L',sit(p).gripL),S=(q,c)=>row(q,I4,g.x,g.a,g.b,c),b=[.95,.05,.25];return flow([S(5540,'s'),S(5555,'s'),row(5562,I4,[-.235,.20,.13],[-.05,-.70,-.70],b),row(5569,I4,[-.290,.215,.335],[-.10,-.90,.10],b),row(5575,I4,[-.245,.105,.400],[.05,-.98,.15],b),row(5582,I4,[-.200,.12,.14],[.10,-.70,-.70],b),S(5590,'s'),S(5743,'s'),row(5749,I4,[-.235,.13,.30],[-.05,-.90,-.2],b),row(5754,I4,[-.285,.22,.33],[-.10,-.85,-.2],b),row(5760,I4,[-.225,.18,.12],[.05,-.70,-.7],b),S(5768,'s'),S(5790,'s')],p);};
+ const pinch=p=>hump(5645,5648,LET,LET+2.5,p),freeR=p=>p>5585&&p<5743,freeL=p=>p>5555&&p<5590||p>5743&&p<5768;
+
+ // ================= everything of her at picture p, in her space =================
+ let memo=[];const stage=(p,raw)=>{for(const m of memo)if(m.p===p)return m;const P={...RIG.DEF,...sit(p)};if(!raw&&freeR(p)){const w=hump(5585,5592,5737,5743,p);P.poleR=n_(V.mix(n_(P.poleR),elbow(p),w));}const S_=stage1(p,P);if(!raw){memo.unshift(S_);memo.length=min(memo.length,8);}return S_;},stage1=(p,P)=>{const T=RIG.pose({...P,ankL:[-.065,-.045,.411],ankR:[.065,-.025,.415]})[1],S={p,P,T,C:M.invRigid(herAt(I4,p))};S.M=bagAt(p,T);S.lid=lid(p);if(freeR(p))S.R=rightHand(p,S);if(freeL(p))S.L=leftHand(p);return S;};
+ // the straps
+ let falls=null;const SLIP=[[5558,0],[5563,.25],[5568,1.0],[5573,1.9],[5577,3.0]],SLIN=[[5748,3],[5751,2.3],[5755,1.2],[5760,.35],[5765,0]];
+ const worn=p=>g5(5556,5562,p)*(1-g5(5762,5772,p)),straps=p=>falls||=SATCHEL.swing(5554,5774,q=>{const s=stage(q),J=RIGDATA,arm=(k,h)=>{const O=RIG.pose({...s.P,['hand'+k]:h&&hold(h)}),i=k==='L'?0:1,w=M.pt(O[10+i],J['wr'+k]);return[M.pt(O[4+i],J['sh'+k]),M.pt(O[6+i],J['el'+k]),w,V.mad(w,M.dir(O[10+i],J['ha'+k].slice(0,3)),.13)];};return{T:s.T,M:s.M,arm:{L:arm('L',s.L),R:arm('R',s.R)},slip:q<5650?q<=5558?0:key(SLIP,min(q,5577))[0]:q<5748?3:key(SLIN,min(q,5765))[0],w:q<5650?1-g5(5576,5578,q):g5(5746,5750,q)};});
+ const hold=(h,fx)=>({p:h.x,a:M.dir(unquat(h.q,[0,0,0]),[1,0,0]),b:M.dir(unquat(h.q,[0,0,0]),[0,1,0]),w:1,...(fx?{fx}:{})});
+ const mixN=(a,b,w)=>typeof a==='number'?mix(a,b,w):a.map((v,i)=>mix(v,b[i],w));
+ const act=(it,P,p)=>{const w=sitW(p);if(w<=0)return P;const S=stage(p),o={...P};for(const k in S.P)if(k in sit.k||k==='seat')o[k]=mixN(k==='hpitch'?P.hpitch??P.lean*.62:P[k]??RIG.DEF[k]??S.P[k],S.P[k],w);
+  if(S.R){const k=fingers(FR,p),g=pinch(p);o.handR=hold(S.R,{k,flat:{n:[0,0,1],d:INH[2]*1e3,w:g}});}if(S.L)o.handL=hold(S.L,{k:fingers(FL,p)});
+  if(p>5545&&p<5782){const T=RIG.pose({...o,handL:null,handR:null})[1],X={M:M.mul(T,M.mul(M.invRigid(S.T),S.M)),lid:S.lid,belt:hump(5572,5588,5734,5746,p)},s=worn(p);if(s>0){const R=SATCHEL.rest(),f=straps()(p);for(const[k,i]of[['L',0],['R',1]]){const a=f[k];if(s<1)for(let e=0;e<a.length;e++)a[e]=mix(R[i][e],a[e],s);X[k]=a;}}o.bagX=X;}
+  return o;};
+ sit.k={side:1,lean:1,twist:1,hyaw:1,hpitch:1,hroll:1,shrug:1,gripL:1,gripR:1,poleR:1,poleL:1};
 
  // ================= the driver =================
- const S_=[-.172,.660,-2.475],L1=.292,L2=.270;
- // wrist, fingers point, palm looks (car): on the wheel, up through the ring of the halo, ready beside the letter; with it back before the halo, thumb up, down to the wheel
- const WRIST=[[5684,-.128,.605,-2.835,.10,.34,-.94,.92,-.30,.10],[5689,-.150,.735,-2.76,.05,.75,-.62,.75,-.10,.2],[5694,-.205,.930,-2.670,-.10,1,-.25,.62,.05,.55],[5699,-.285,1.060,-2.665,-.40,.90,-.14,.55,.20,.78]];
- const BACK=[[5711,0],[5718,-.300,1.030,-2.665,-.26,.96,-.04,.58,.25,.76],[5723,-.268,.975,-2.665,-.13,.98,.04,.60,.26,.75],[5738,-.268,.980,-2.660,-.13,.98,.02,.62,.26,.73],[5743,-.305,1.105,-2.640,-.60,.22,-.77,.76,.10,.42],[5752,-.305,1.110,-2.640,-.60,.20,-.77,.76,.10,.42],[5757,-.215,.940,-2.67,-.1,.8,-.5,.8,.1,.1],[5762,-.155,.745,-2.76,.05,.62,-.7,.9,-.2,.1],[5768,-.128,.605,-2.835,.10,.34,-.94,.92,-.30,.10]];
- const hold=p=>{const F_=meet(p),y=F_.slice(4,7),n=F_.slice(8,11),x=F_.slice(0,3),c=F_.slice(12,15);return{q:V.mad(V.mad(V.mad(c,y,-INHIS[0]),n,-INHIS[1]),x,-INHIS[2]),a:y,b:n,x};};
- // the wrist: until the letter is his it goes to the place at the letter's right edge, coming from the right; then it takes the letter along
- const wrist=(p,Q)=>{const pre=p<LET+1,h=hold(p),w=pre?g5(5694,5703,p):1-g5(LET+.5,5718,p),pt=v=>Q?M.pt(Q,v):v,dr=v=>Q?M.dir(Q,v):v,k=key(pre?WRIST:BACK.slice(1),pre?p:max(p,5718));let q=k.slice(0,3),a=k.slice(3,6),b=k.slice(6,9);
-  if(w>0){const g=.085*(1-g5(5698,GIVE,p)),X=V.mad(h.q,h.x,g);q=V.mix(q,pt(X),w);a=V.mix(n_(a),dr(h.a),w);b=V.mix(n_(b),dr(h.b),w);}
-  [a,b]=ortho(a,b);const sh=.009*sin((p-5744)*.95)*hump(5742,5746,5750,5754,p),jolt=.006*blow(p-SEAL+1,2);return{p:[q[0],q[1]+sh-jolt,q[2]],a,b};};
- // before the thumb goes up he lets the letter slide down through his fist, so that it hangs below it
- const slide=p=>g5(5733,5742,p);
+ // his wrist: picture, space (c car, m the letter where they meet, e the letter in his hand), place, fingers point, palm looks
+ // the letter lies on his fingers; to break the seal he moves it a little deeper into the hand, until his thumb is under the point of the flap, and pushes that up
+ const GRIPK=[[5692,30,.0150,.012,-.016,.006,-.037,24],[5702,30,.0150,.012,-.016,.006,-.037,24],[5713,36,.0150,.013,-.014,.001,-.0175,4],[5716,36,.0150,.011,-.014,.001,-.0190,3],[5721,36,.0150,.019,-.014,.001,-.0110,2],[5727,34,.0150,.013,-.018,.010,-.0300,4],[5760,34,.0150,.013,-.018,.010,-.0300,4]];
+ const grasp=p=>{const k=key(GRIPK,p);return DRIVER.hold(k[0],k[1],k[2],k[3],[9,6],k[4],k[5],k[6]);};
+ const fromSheet=(X,g,off=[0,0,0])=>{const h=M.mul(X,M.invRigid(g.m));return{x:V.add(h.slice(12,15),M.dir(h,off)),r:turn3(h)};};
+ const wrist=(p,Q)=>{const f=M.mul(Q||I4,meet(p)),at=(q,off,c)=>({p:q,m:I4,...fromSheet(f,grasp(5692),off),c}),w=(q,x,a,b,c)=>row(q,I4,x,a,b,c),wheel=[[-.128,.605,-2.835],[.10,.34,-.94],[.92,-.30,.10]],rd=(q,x,n,c,y)=>({p:q,m:I4,...fromSheet((()=>{const X=sheet(V.cross(y,n),n,x);return X;})(),grasp(q)),c}),READ=[[-.150,1.115,-2.830],[.22,.22,.95],'c',[.12,.97,-.22]];
+  return flow([w(5640,...wheel,'w'),w(5663,...wheel,'w'),w(5670,[-.150,.800,-2.730],[-.30,.50,-.80],[.85,.35,-.05]),w(5677,[-.255,1.015,-2.640],[-.80,.36,-.46],[.42,.88,-.10]),w(5685,[-.415,1.080,-2.605],[-.93,.12,-.34],[.16,.95,.18]),at(5691,[-.016,-.010,0]),at(GIVE,[0,0,0],'m'),at(LET-1,[0,0,0],'m'),
+   rd(5706,[-.370,1.170,-2.770],[.32,.62,.70],0,[-.42,.78,-.42]),rd(5714,...READ),rd(5732,...READ),rd(5741,[-.215,1.165,-2.800],[.25,.30,.92],0,[-.02,.95,-.28]),rd(5747,[-.205,1.150,-2.800],[.25,.28,.92],0,[.0,.95,-.27]),w(5754,[-.165,.800,-2.77],[.05,.70,-.68],[.80,.15,.35]),w(5762,...wheel,'w'),w(5790,...wheel,'w')],p);};
+ // index finger, middle, ring, little finger: three joints each; spread. on the wheel | reaching | open under the letter | on the paper | holding it against the palm
+ const GL={wheel:[74,86,50,78,92,56,82,94,58,84,92,58,0],reach:[34,36,20,38,42,23,43,48,26,48,52,28,.25],open:[24,17,10,28,23,13,32,29,16,36,34,19,.3]};
+ const GLK=[[5664,'wheel'],[5673,'reach'],[5684,'open'],[5760,'open']];
+ const THUMB=[[5664,.72,.62,-.30,40],[5673,.70,.45,-.52,14],[5684,.70,.58,-.42,2],[5760,.70,.58,-.42,2]];
+ const POLE=[[5663,-.25,-1,.25],[5673,-.40,-.20,.60],[5684,.05,.90,.35],[5698,.0,.85,.35],[5706,-.60,.40,.30],[5714,-.65,-.60,-.50],[5748,-.65,-.60,-.50],[5762,-.25,-1,.25]];
+ // the helmet: he hears her, looks up at her; down at the hand, at the letter; up again with a nod
+ const HEAD=[[5646,0,0,0],[5650,-2,-2,0],[5661,42,15,5],[5676,43,15,5],[5686,40,7,5],[5698,39,8,4],[5708,36,8,4],[5714,17,-14,5],[5727,15,-14,5],[5737,40,13,5],[5746,41,15,5],[5757,8,2,1],[5764,0,0,0]];
+ const driver=(p,Q)=>{const w=wrist(p,Q),R=unquat(w.q,[0,0,0]);let i=0;while(i<GLK.length-2&&GLK[i+1][0]<=p)i++;const u=clamp((p-GLK[i][0])/(GLK[i+1][0]-GLK[i][0])),f=GL[GLK[i][1]].map((v,k)=>{const t=clamp(u*1.2-.066*floor(k/3));return mix(v,GL[GLK[i+1][1]][k],t*t*(3-2*t));}),H=grasp(p),hw=g5(5686,GIVE,p)*(1-g5(5748,5757,p)),wh=g5(5750,5761,p),h=key(HEAD,p),kick=.6*(p>SEAL?(p-SEAL)/3*exp(1-(p-SEAL)/3):0),t=key(THUMB,p),Z=(a,b,w)=>a.map((v,k)=>mix(v,b[k],w));
+  return{p:w.x,a:R.slice(0,3),b:R.slice(4,7),pole:key(POLE,p),up:g5(5672,5686,p)*(1-g5(5700,5712,p))+.25*hump(5700,5712,5748,5758,p),f:Z(Z(f,H.f,hw),GL.wheel,wh).slice(0,12),s:f[12]*(1-.75*hw)*(1-wh),t:Z(Z(t,H.t,hw),THUMB[0].slice(1),wh),h:[h[0],h[1]+13*(-bell(5704.5,2.0,p)+.25*bell(5708,1.8,p))+6*(-bell(5742,2.6,p)+.3*bell(5746,2.4,p))+1.5*kick,h[2]],j:.004*sin(p*1.7)+.003*sin(p*2.9)};};
  // the letter in his hand (car)
- const inHis=(p,Q)=>{const w=wrist(p,Q),e=V.cross(w.a,w.b);return M.basis(e,w.a,w.b,V.mad(V.mad(V.mad(w.p,w.a,INHIS[0]),w.b,INHIS[1]),e,INHIS[2]+.128*slide(p)));};
- // fingers: 0 straight and a little apart .. 1 closed; round the edge of the letter they close as far as the paper lets them
- const grip=p=>p<5699?1-.86*g5(5688,5697,p):.14+.66*g5(5701,GIVE,p)-.10*hump(5732,5736,5739,5743,p)+.08*g5(5740,5745,p)+.12*g5(5760,5768,p),spread=p=>1-grip(p);
- // the thumb, shares: laid over the closed fingers (on the wheel) | beside the open hand | on the paper | at the seal | held up
- const THUMB=[[5688,1,0,0,0,0],[5697,0,1,0,0,0],[5701,0,1,0,0,0],[5706,0,0,1,0,0],[5717,0,0,1,0,0],[5722,0,0,0,1,0],[5725,0,0,0,1.25,-.1],[5728,0,0,.45,.35,.2],[5732,0,0,.8,0,.2],[5737,0,.2,.2,0,.6],[5742,0,0,0,0,1],[5755,0,0,0,0,1],[5763,1,0,0,0,0]],TDIR=[[.72,.62,-.30],[.62,.10,-.78],[.86,.46,-.22],[.66,.47,-.58],[.10,.16,-1]];
- // the helmet: turned to the left (degrees), up; a nod with the clap and one with the thumb
- const HEAD=[[5670,0,0],[5676,2,-1],[5686,34,10],[5698,40,13],[5706,38,9],[5712,34,4],[5719,24,2],[5735,22,2],[5743,38,14],[5751,40,18],[5760,20,8],[5768,0,0]];
- const bones=(p,Q)=>{const O=[],h=key(HEAD,p),w=wrist(p,Q),r=.5*blow(p-SEAL,3),jt=.004*sin(p*1.7)+.003*sin(p*2.9),S=[S_[0]-.026*g5(5688,5698,p)*(1-g5(5756,5768,p))+.006*r,S_[1]+.030*g5(5688,5698,p)*(1-g5(5756,5768,p))-.004*r,S_[2]];
-  // 0 trunk, 1 helmet, 2 upper arm, 3 lower arm, 4 hand, 5.. fingers (three each, from the index finger on), 17, 18 thumb
-  O[0]=M.tr(0,jt*.3,0);O[1]=M.mul(M.tr(0,.690+jt,-2.475),M.mul(M.ry(h[0]*DEG),M.mul(M.rx((h[1]+3*bell(5748,3,p)-3*r)*DEG),M.rz(h[0]*.10*DEG))));
-  const d=V.sub(w.p,S),l=min(V.len(d),(L1+L2)*.992),u=n_(d),a=(L1*L1-L2*L2+l*l)/(2*l),k=sqrt(max(0,L1*L1-a*a)),pole=V.mix([-.25,-1,.25],[-.62,-.55,.45],g5(5688,5697,p)*(1-g5(5756,5765,p))),e=n_(V.mad(pole,u,-V.dot(pole,u))),E=V.mad(V.mad(S,u,a),e,k),W=V.mad(S,u,l),nn=n_(V.cross(u,e)),fr=(y,o)=>{y=n_(y);const z=n_(V.mad(nn,y,-V.dot(nn,y)));return M.basis(V.cross(y,z),y,z,o);};
-  O[2]=fr(V.sub(E,S),S);O[3]=fr(V.sub(W,E),E);const H=O[4]=M.basis(w.a,w.b,V.cross(w.a,w.b),W),c=grip(p),s=spread(p),tk=key(THUMB,p);
-  FING.forEach((f,i)=>{let m=M.mul(H,M.mul(M.tr(f.o[0],0,f.o[1]),M.mul(M.ry(-f.s*(.35+.65*s)*DEG),M.rz((c*78+4+r*-5)*DEG))));O[5+3*i]=m;m=M.mul(m,M.mul(M.tr(f.l[0],0,0),M.rz((c*92+7)*DEG)));O[6+3*i]=m;O[7+3*i]=M.mul(m,M.mul(M.tr(f.l[1],0,0),M.rz((c*58+5)*DEG)));});
-  let dir=[0,0,0];TDIR.forEach((d,i)=>dir=V.mad(dir,n_(d),tk[i]));dir=n_(dir);const z=n_(V.mad([0,1,0],dir,-V.dot([0,1,0],dir)));let m=M.mul(H,M.basis(dir,z,V.cross(dir,z),[.022,.004,-.030]));O[17]=m;O[18]=M.mul(m,M.mul(M.tr(.042,0,0),M.rz((tk[0]*48-tk[4]*12-tk[2]*14-tk[3]*10+4)*DEG)));
-  return O;};
- // fingers from the index finger to the little one: root (along the hand, across), length of the joints, spread, thickness
- const FING=[{o:[.092,-.0335],l:[.036,.024,.020],s:-9,r:.0122},{o:[.097,-.0112],l:[.040,.027,.021],s:-2.5,r:.0126},{o:[.094,.0112],l:[.037,.026,.020],s:4,r:.0122},{o:[.086,.0325],l:[.029,.020,.018],s:11,r:.0110}];
- // ---- the body: distances, each part with its bones. A point: place, normal, (material, shade, bone a, bone b), share of b
- // 0 suit, 1 dark front of the suit, 3 glove, 5 helmet, 6 wheel, 7 left arm with the cuff of the glove
- let mesh=null;const build=()=>{const v=[],ix=[],E=(q,r)=>p=>ell(p,q,r),Bx=(q,b,r)=>p=>rbox(p,q,b,r),C=(a,b,r,s)=>p=>cap(p,a,b,r,s);
-  const part=(list,lo,hi,res,k,bone)=>{const f=p=>{let d=1e9;for(const[,s,kk]of list)d=smin(d,s(p),kk??k);return d;},m=surfaceNets(f,lo,hi,res),o=v.length/11;for(let i=0;i<m.pos.length;i+=3){const p=[m.pos[i],m.pos[i+1],m.pos[i+2]],n=[m.nrm[i],m.nrm[i+1],m.nrm[i+2]];let b=1e9,mt=0;for(const[c,s]of list){const d=s(p);if(d<b){b=d;mt=typeof c==='function'?c(p):c;}}let ao=0;for(const e of[.008,.02,.045])ao+=max(0,e-f(V.mad(p,n,e)))/e;v.push(...p,...n,mt,clamp(1-ao*.26,.25,1),...bone(p));}for(const t of m.idx)ix.push(t+o);};
-  // trunk, right arm and hand on the wheel, the wheel
-  part([[0,C([-.165,.625,-2.465],[.165,.625,-2.465],.072)],[1,E([0,.50,-2.52],[.20,.17,.125])],[0,C([0,.64,-2.47],[0,.71,-2.475],.062)],[0,C([.172,.645,-2.475],[.215,.500,-2.66],.055,.048),.02],[0,C([.215,.500,-2.66],[.140,.590,-2.83],.046,.038),.01],[3,C([.150,.575,-2.81],[.128,.612,-2.88],.036,.034),.008],[3,C([.120,.632,-2.915],[.138,.590,-2.935],.026),.01],
-   [6,C([-.075,.655,-2.905],[.075,.655,-2.905],.015),.004],[6,C([-.128,.560,-2.935],[-.128,.640,-2.905],.016),.004],[6,C([.128,.560,-2.935],[.128,.640,-2.905],.016),.004],[6,Bx([0,.600,-2.93],[.095,.050,.020],.012),.02]],[-.27,.42,-2.98],[.29,.76,-2.33],84,.03,()=>[0,0,0]);
-  // helmet; origin where it turns
-  part([[5,E([0,.075,.000],[.122,.132,.142])],[5,E([0,.018,-.062],[.098,.068,.098])],[5,E([0,.060,.045],[.112,.105,.105])],[5,C([0,.150,.075],[0,.128,.150],.022,.010),.05]],[-.15,-.07,-.19],[.15,.23,.19],70,.035,()=>[1,1,0]);
-  // arm: along y, the elbow at L1
-  {const el=p=>[2,3,sstep(L1-.055,L1+.055,p[1])],wv=(p,a)=>.0022*sin(p[1]*95+2.2*sin(Math.atan2(p[0],p[2])*2.+a))*bell(L1,.085,p[1])+.0014*sin(p[1]*70+3*p[0]/.05)*bell(.09,.07,p[1]);
-   part([[7,p=>cap(p,[0,.0,0],[0,L1,0],.060,.047)+wv(p,0)],[7,p=>cap(p,[0,L1,0],[0,L1+L2-.060,0],.047,.037)+wv(p,1)],[7,p=>cap(p,[0,L1+L2-.078,0],[0,L1+L2-.022,0],.0385,.0375),.006]],[-.08,-.08,-.08],[.08,L1+L2+.05,.08],100,.02,el);}
-  // hand with its cuff: a along it, b out of the palm, e towards the little finger
-  {const L=[[3,Bx([.050,-.001,0],[.049,.0165,.0435],.015)],[3,E([.034,.011,-.022],[.030,.012,.017]),.010],[3,E([.034,.010,.026],[.034,.010,.014]),.010],[3,C([-.010,0,0],[.016,0,0],.0315,.029),.016]],T=[];
-   FING.forEach((f,i)=>{const s=f.s*DEG,d=[cos(s),0,sin(s)],o=[f.o[0],0,f.o[1]],J=[o,V.mad(o,d,f.l[0]),V.mad(o,d,f.l[0]+f.l[1]),V.mad(o,d,f.l[0]+f.l[1]+f.l[2]-f.r*.8)];T.push({o,d,l:f.l,i});L.push([3,C(V.mad(o,d,-.012),J[1],f.r*1.06,f.r*1.02),.006],[3,C(J[1],J[2],f.r*1.02,f.r*.97),.003],[3,C(J[2],J[3],f.r*.97,f.r*.86),.003]);});
-   const td=n_([.62,.10,-.78]),to=[.022,.004,-.030],t1=V.mad(to,td,.042);L.push([3,C(to,t1,.0165,.0148),.012],[3,C(t1,V.mad(to,td,.074),.0148,.0125),.004]);
-   part(L,[-.055,-.05,-.118],[.20,.05,.078],160,.006,p=>{let best=null,bd=.002;const dt=cap(p,V.mad(to,td,.012),V.mad(to,td,.074),.015,.013);
-    for(const t of T){const q=V.sub(p,t.o),x=V.dot(q,t.d),e=abs(-q[0]*t.d[2]+q[2]*t.d[0]);if(x<-.012)continue;const m=e-.0118;if(!best||m<best.m)best={t,x,m};}
-    if(dt<.0035&&!(best&&best.x>.0&&best.m<0)){const x=V.dot(V.sub(p,to),td);return x>.026?[17,18,sstep(.034,.050,x)]:[4,17,sstep(.0,.020,x)*sstep(.0035,-.003,dt)];}
-    if(!best)return[4,4,0];const{t,x}=best,b=5+3*t.i,l0=t.l[0],l1=t.l[1];return x<l0*.5?[4,b,sstep(-.011,.011,x)]:x<l0+l1*.5?[b,b+1,sstep(l0-.009,l0+.009,x)]:[b+1,b+2,sstep(l0+l1-.008,l0+l1+.008,x)];});}
-  return mesh=new Mesh(new Float32Array(v),[3,3,4,1],ix);};
- const VS_FIVE=`#version 300 es
-layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aA;layout(location=3)in float aW;uniform mat4 uVPo,uM,uPM,uPVPo,uB[19],uBp[19];out vec3 vP,vR,vRN,vW;flat out int vM;out vec3 vA;out vec4 vT,vC,vPC;
-void main(){int a=int(aA.z+.5),b=int(aA.w+.5);// bones of the arm: the lower one is laid from the elbow on
- vec4 p=vec4(aP,1.);mat4 A=uB[a],Q=uB[b],A0=uBp[a],Q0=uBp[b];vec4 pa=vec4(aP-uO(a),1.),pb=vec4(aP-uO(b),1.);
- mat3 ra=uI(a),rb=uI(b);vec3 qa=ra*pa.xyz,qb=rb*pb.xyz;vec3 r=mix((A*vec4(qa,1.)).xyz,(Q*vec4(qb,1.)).xyz,aW),r0=mix((A0*vec4(qa,1.)).xyz,(Q0*vec4(qb,1.)).xyz,aW);vRN=normalize(mix(mat3(A)*(ra*aN),mat3(Q)*(rb*aN),aW));
- vR=r;vM=int(aA.x+.5);vA=vec3(aA.y,0.,0.);vT=vec4(aP,0.);vec4 w=uM*vec4(r,1.);vP=w.xyz;vC=uVPo*w;vPC=uPVPo*(uPM*vec4(r0,1.));gl_Position=vC;}`;
- // rest places of the bones: where each part was modelled
- const restGLSL=()=>{const o=Array.from({length:19},()=>[0,0,0]),d=Array.from({length:19},()=>null);o[3]=[0,L1,0];FING.forEach((f,i)=>{const s=f.s*DEG,q=[cos(s),0,sin(s)];let c=[f.o[0],0,f.o[1]];for(let j=0;j<3;j++){o[5+3*i+j]=c;d[5+3*i+j]=[q,[0,1,0]];c=V.mad(c,q,f.l[j]);}});
-  const td=n_([.62,.10,-.78]),tz=n_(V.mad([0,1,0],td,-V.dot([0,1,0],td))),to=[.022,.004,-.030];o[17]=to;o[18]=V.mad(to,td,.042);d[17]=d[18]=[td,tz];const F=x=>x.toFixed(5),I=q=>{if(!q)return'mat3(1.)';const[x,y]=q,z=V.cross(x,y);/* transposed: rest space -> bone */return'mat3('+[x[0],y[0],z[0],x[1],y[1],z[1],x[2],y[2],z[2]].map(F).join(',')+')';};
-  return'const vec3 RO[19]=vec3[19]('+o.map(p=>'vec3('+p.map(F).join(',')+')').join(',')+');const mat3 RI[19]=mat3[19]('+d.map(I).join(',')+');\n#define uO(i) RO[i]\n#define uI(i) RI[i]\n';};
- const FS_FIVE=()=>FS_RCAR.slice(0,FS_RCAR.indexOf('void main(){int m=vM;'))+`uniform vec4 uGo;
-void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl_FrontFacing)n=-n;float nv=max(dot(n,v),.03),ao=vA.x,fw=length(dFdx(q))+length(dFdy(q));gp=gm=vec3(1.);
- vec3 red=uTeam[0],al;float ro=.8,f0=.02,coat=0.,cloth=1.;const float ARMEND=${(L1+L2).toFixed(4)};
- if(m==0)al=red*.62;else if(m==1)al=vec3(.020,.021,.027);else if(m==7){// dark stripe down the outside, light band, then the cuff
-  float w=max(fw,.0008),b=q.y-(ARMEND);al=mix(red*.62,vec3(.020,.021,.027),smoothstep(w,-w,abs(atan(q.z,q.x)*.045-.0)-.017));al=mix(al,vec3(.50,.49,.46),smoothstep(w,-w,abs(b+.094)-.0085));al=mix(al,vec3(.43,.425,.42),smoothstep(-w,w,b+.076));al=mix(al,vec3(.020,.021,.027),smoothstep(w,-w,abs(b+.072)-.0035));}
- else if(m==3){al=vec3(.43,.425,.42);ro=.6;float w=max(fw,.0008);/* padded back of the glove in the colour of the car, seams between the palm and it */if(q.x>-.5){float k=smoothstep(w,-w,q.y+.0068)*smoothstep(-w,w,q.x-.018)*smoothstep(w,-w,q.x-.128);al=mix(al,red*.72,k);al*=1.-.45*smoothstep(w+.0012,.0,abs(q.y+.0055))*step(.018,q.x);}}else if(m==6){al=vec3(.012);ro=.5;f0=.04;cloth=0.;}
- else{// helmet: paint of the car, a white band round it, black below; the visor is dark glass with a rim
-  cloth=0.;al=red*.9;ro=.3;f0=.04;coat=1.;float w=max(fw,.0015),a=atan(q.x,-q.z),y=q.y;
-  al=mix(al,vec3(.60,.58,.55),smoothstep(-w,w,.0085-abs(y-.150-.012*cos(a)))*smoothstep(-w*8.,w*8.,abs(a)-.0));al=mix(al,vec3(.014,.014,.018),smoothstep(-w,w,.018-abs(q.x))*step(.10,y));al=mix(al,vec3(.014,.014,.018),smoothstep(w,-w,y-.012+.03*cos(a)));
-  float d=max(abs(y-.080)-.036+.010*smoothstep(.9,1.7,abs(a)),(abs(a)-1.52)*.12);al=mix(al,vec3(.012),smoothstep(w,-w,d-.006));float gl=smoothstep(w,-w,d);al=mix(al,vec3(.004,.005,.009),gl);ro=mix(ro,.10,gl);f0=mix(f0,.06,gl);}
- // cloth: weave and seams
- if(cloth>.5){float g=n3(q*vec3(210.,60.,210.))-.5;al*=1.+.22*g*smoothstep(.02,.004,fw)+.25*(n3(q*31.)-.5);}
- // down in the cockpit it is dark
- float deep=smoothstep(.50,.84,vR.y+.10*step(4.5,float(m))*step(float(m),5.5));ao*=mix(.10,1.,deep);
- vec3 u=n*n*step(0.,n),k=n*n*step(0.,-n),col=al*ao*(uEp[0]*u.x+uEp[1]*u.y+uEp[2]*u.z+uEm[0]*k.x+uEm[1]*k.y+uEm[2]*k.z)*.5;
- float nk=min(.30,.35*(dot(dFdx(n),dFdx(n))+dot(dFdy(n),dFdy(n)))),a=sqrt(ro*ro*ro*ro+nk),ac=sqrt(.0004+nk),sh=mix(.35,1.,ao);vec3 sp=vec3(0.),R=reflect(-v,n);
- for(int i=0;i<2;i++){vec3 p=vec3(uRow[i].xy-vR.xy,0.);float dd=dot(p,p),c=dot(p,R);vec3 d=p/sqrt(dd);col+=al*uLw*uRow[i].z*max(dot(n,d)*.9+.1*cloth,0.)*sh;
-  if(coat>0.){float tz=c>0.?clamp(dd*R.z/c,-90.,90.):sign(R.z)*90.;vec3 L=normalize(p+vec3(0.,0.,tz));float nl=dot(n,L);if(nl>0.){vec3 h=normalize(L+v);float fr=pow(1.-max(dot(v,h),0.),5.);sp+=uLw*uRow[i].w*sqrt(dd/(dd+tz*tz))*nl*coat*(.04+.96*fr)*ggx(dot(n,h),sqrt(.004+nk))*.05*sh;}}}
- for(int i=0;i<uLn;i++){vec3 L=uLm[i].xyz-vR;float e=dot(L,L);L/=sqrt(e);float nl=dot(n,L)*(1.-.12*cloth)+.12*cloth;if(nl<=0.)continue;float I=uLm[i].w*400./e*sh;col+=al*uLw*I*nl;vec3 h=normalize(L+v);float nh=max(dot(n,h),0.);sp+=uLw*I*nl*smoothstep(.03,.25,nv)*(f0*min(lobe(nh,a),4.)*.25+coat*.04*ggx(nh,max(ac,.05))*.12);}
- float fr=pow(1.-nv,5.);vec3 Rw=mat3(uM)*R,pw=vec3(vP.x+uRd.x,vP.y,-vP.z);Rw.z=-Rw.z;if(coat>0.)sp+=world(pw,Rw,ro*.35+sqrt(nk)*.5)*(.05+.75*fr)*sh;
- // the edge of the cloth against the lit road
- col+=al*cloth*ao*(uHzn+uStd)*.16*pow(1.-max(nv,.2),2.);
- /* the golden light out of the letter */{vec3 L=uGo.xyz-vR;float q=dot(L,L);L/=sqrt(q);float nl=dot(n,L);col+=vec3(1.,.50,.13)*uGo.w/(q+.10)*(al*.318*max(nl*.85+.15,0.)+(.02+.10*coat)*pow(max(dot(n,normalize(L+v)),0.),24.)*max(nl,0.));}
- col=min(col+sp,vec3(16.));vec2 vel=(vC.xy/vC.w-vPC.xy/vPC.w)*.5;oC=vec4(max(col,0.),1.);oV=vec4(vel,length(uEyeO-vP),0.);}`;
- let prog=null;const driver=(it,cam,pcam,L,t,lane)=>{const p=F.p,C=CAR,inv=M.invRigid(it.m),lm=[],n=min(NLM,L.lm.length);for(let i=0;i<n;i++)lm.push(...M.pt(inv,L.lm[i]),L.lm[i][3]);while(lm.length<NLM*4)lm.push(0,1,0,0);
-  prog||=new Prog('five',FS_FIVE(),VS_FIVE.replace('void main(){',restGLSL()+'void main(){'));const m=mesh||build(),f=a=>Float32Array.from(a.flat());
-  prog.use({uVPo:cam.vp,uPVPo:pcam.vp,uM:it.m,uPM:it.pm||it.m,uEyeO:cam.pos,uEyeC:M.pt(inv,cam.pos),uLm:lm,uLn:n,uT:t,...L.u,...RLIV.uni(0),uRd:[lane,0,0],uNb:it.near||[0,0,0,0,0,0,0,0],uNc:it.nearC||[0,0,0,0,0,0],uB:f(bones(p,inCar(cam))),uBp:f(bones(p-.5,inCar(pcam))),uGo:gold(p)});m.draw();};
- // the light of the sparks on the red car: place (car) and strength
- const gold=p=>[...LSPARK.at(p),1.15*LSPARK.light(p)];
+ const inHis=(p,Q)=>{const w=driver(p,Q),[a,b]=ortho(w.a,w.b);return M.mul(M.basis(a,b,V.cross(a,b),w.p),grasp(p).m);};
+ const inCar=c=>c&&c.five?M.mul(M.invRigid(c.five.car),c.five.L):null;
 
- // ================= how she moves =================
- // her right hand on the way to the bag and back, in the space of her body (rest pose: x right, y up, z behind her): picture, wrist, fingers point, palm looks
- const REACH=[[5652,.3,.3,-.12,.1,-.6,-.75,-.5,-.6,.3],[5657,.33,.42,.06,-.25,-.1,.7,-.9,.1,-.35],[5662,.255,.485,.215,-.8,-.1,.42,-.35,-.15,-.9],[5666,.172,.452,.262,-.86,-.48,.02,-.05,.25,-.95],[5669,.165,.5,.272,-.86,-.42,-.1,-.02,.1,-1],[5672,.108,.564,.258,-.8,-.58,-.12,0,0,-1],[5676,.016,.5325,.2035,-.5,-.866,0,0,0,-1],[5678,.0225,.550,.218,-.5,-.866,0,0,0,-1],[5680,.058,.602,.247,-.48,-.876,.015,.01,0,-1],[5682,.108,.652,.262,-.46,-.885,.03,.02,0,-1],[5686,.232,.662,.215,-.22,-.96,.1,.1,-.05,-1],[5690,.335,.585,.06,.1,-.97,-.1,.05,-.1,-1],[5695,.35,.52,-.1,.45,-.85,-.25,-.2,-.1,-1]];
- // how far the lid is turned
- const LID=[[5665,0],[5668,.55],[5672,1.95],[5676,2.18],[5681,2.20],[5684,1.95],[5688,.50],[5690,.0],[5691.5,.10],[5693,0]];
- const lid=p=>p<=5665||p>=5693?0:max(0,spline(LID,p)[0]);
- // how far her fingers are bent (27y), and the thumb laid against the paper
- const FINGERS=[[5650,2.7],[5656,.6],[5662,.35],[5666,.9],[5671,1.0],[5674,.12],[5677,.30],[5709,.30],[5712,-.15],[5720,.4],[5732,2.7]],pinch=p=>hump(5673,5677,5709.5,5713,p);
- const off=p=>g5(5650,5657,p)*(1-g5(5719,5733,p)),after=p=>g5(LET+.6,5719,p);
- const act=(it,P,m,L,p)=>{const w=hump(5640,5668,5720,5756,p);if(w<=0)return P;const o={...P},J=RIGDATA,bag=hump(5652,5665,5682,5693,p),lk=hump(5684,5695,5732,5748,p),ln=hump(5690,5704,5711,5724,p),op=bell(5719,6,p);
-  o.side=mix(P.side,.05-.05*bag+.27*ln-.12*op,w);o.twist=mix(P.twist,-.16*bag+.08*ln,w);o.lean=mix(P.lean,.52-.06*bag+.06*ln,w);o.hpitch=mix(P.hpitch??P.lean*.62,.46-.02*bag-.10*lk,w);
-  o.hyaw=mix(P.hyaw,.10+.42*bag+.80*lk,w);o.hroll=mix(P.hroll,.10*lk+.08*bag,w);o.shrug=(P.shrug||0)+.02*ln+.012*bag;o.bag=lid(p);
-  const h=off(p);if(h>.001){const i=M.invRigid(m),O=RIG.pose({...o,handR:null}),q=O[BONE.haR],ha=J.haR,T=O[1],p0=M.pt(q,J.wrR),a0=M.dir(q,ha.slice(0,3)),b0=M.dir(q,ha.slice(4,7)),k=key(REACH,p);
-   let W=M.pt(T,k.slice(0,3)),a=M.dir(T,n_(k.slice(3,6))),b=M.dir(T,n_(k.slice(6,9)));
-   // at the driver's hand (metres of the car -> her own): where the letter has to be
-   const g=g5(5688,5703,p);if(g>0){const Q=M.mul(i,L),F_=meet(p),x=F_.slice(0,3),y=F_.slice(4,7),n=F_.slice(8,11),ah=V.mad(V.mul(y,-TILT[0]),n,TILT[1]),bh=V.mad(V.mul(y,-TILT[1]),n,-TILT[0]),c=V.mad(V.mad(V.mad(F_.slice(12,15),ah,-INHER[0]),bh,-INHER[1]),x,-INHER[2]);W=V.mix(W,M.pt(Q,c),g);a=V.mix(a,M.dir(Q,ah),g);b=V.mix(b,M.dir(Q,bh),g);}
-   // after it: the open hand draws back, up and out beside her
-   const u=after(p);if(u>0){W=V.mix(W,V.add(M.pt(T,J.shR),[.27,-.19+.03*op,-.02]),u);a=V.mix(a,[.62,.06,-.78],u);b=V.mix(b,[.20,-.92,-.30],u);}
-   if(h<1){const e=sin(PI*h);W=V.mix(p0,W,h);W=[W[0]+.05*e,W[1]+.02*e,W[2]];a=V.mix(a0,a,h);b=V.mix(b0,b,h);}[a,b]=ortho(a,b);
-   let s=key(FINGERS,p)[0];o.handR={p:W,a,b,w:h,soft:abs(s)<.02?.02:s,pinch:pinch(p)};o.liftR=1;o.poleR=V.mix(V.mix(P.poleR||[.75,-.10,.55],[.95,.55,.10],g5(5650,5660,p)),[.45,-.75,.45],g5(5686,5700,p));}
-  return o;};
- // the letter in a hand of hers: wrist W, fingers a, palm b. It lies a little slanted between the straight fingers and the thumb
- const held=(W,a,b)=>{const c=V.cross(a,b),[u,v]=TILT;return M.basis(c,V.mad(V.mul(a,-u),b,-v),V.mad(V.mul(b,-u),a,v),V.mad(V.mad(V.mad(W,a,INHER[0]),b,INHER[1]),c,INHER[2]));};
- // the letter in her hand (in the world)
- const inHer=(P,m)=>{const O=RIG.pose(P),q=O[BONE.haR],ha=RIGDATA.haR,W=M.pt(q,RIGDATA.wrR),a=M.dir(q,ha.slice(0,3)),b=M.dir(q,ha.slice(4,7));return M.mul(m,held(W,a,b));};
- // in the bag, before she has it: standing a little slanted, in the space of her body
- const INBAG=(()=>{const k=[.016,.5325,.2035,-.5,-.866,0,0,0,-1],[a,b]=ortho(k.slice(3,6),k.slice(6,9));return held(k.slice(0,3),a,b);})();
- // place of the letter in the world at p. five: {L, car} of the camera of that moment
- const letterAt=(P,m,q,p)=>{if(p<5676)return M.mul(m,M.mul(RIG.pose(P)[1],INBAG));const g=g5(GIVE-2,GIVE+2,p);let X=null;if(g>0)X=M.mul(q.car,inHis(p,M.mul(M.invRigid(q.car),q.L)));if(g>=1)return X;const Y=inHer(P,m);return g>0?unquat(slerp(quat(Y),quat(X),g),[0,1,2].map(i=>mix(Y[12+i],X[12+i],g))):Y;};
- const paper=(P,m,q,p)=>({m:letterAt(P,m,q,p),p,top:p<5676?1:1-g5(GIVE,LET+1,p),side:g5(GIVE-2,GIVE+1,p),open:p<SEAL?0:.86*g5(SEAL,SEAL+7,p)+.14*sin(p*.9)*g5(SEAL+2,SEAL+8,p)*.4,crack:p<SEAL?0:g5(SEAL,SEAL+1.5,p),glow:.55*g5(5666,5676,p)+.35*g5(5714,SEAL,p)+.5*hump(SEAL,SEAL+4,5744,5760,p)});
- const shown=p=>p>5665&&p<5769;
-
+ // ================= the letter between them =================
+ const inHer=(P,m)=>{const O=RIG.pose(P),q=O[BONE.haR],h=RIGDATA.haR;return M.mul(m,M.mul(heldBy(M.pt(q,RIGDATA.wrR),M.dir(q,h.slice(0,3)),M.dir(q,h.slice(4,7))),HERS));};
+ // place of the letter in the world at p. q: {L, car} of the camera of that moment
+ const letterAt=(P,m,q,p)=>{if(p<5648)return M.mul(m,M.mul(P.bagX.M,M.mul(INBAG,HERS)));const g=g5(GIVE,LET,p);let X=null;if(g>0)X=M.mul(q.car,inHis(p,M.mul(M.invRigid(q.car),q.L)));if(g>=1)return X;const Y=inHer(P,m);return g>0?unquat(slerp(quat(Y),quat(X),g),[0,1,2].map(i=>mix(Y[12+i],X[12+i],g))):Y;};
+ const paper=(P,m,q,p)=>({m:letterAt(P,m,q,p),p,side:g5(5645,5648,p)*(1-g5(LET-1,LET+1.5,p)),low:g5(GIVE-1,GIVE+1,p),wind:g5(5650,5656,p)*(1-.75*g5(5704,5713,p)),open:p<SEAL?.045*g5(SEAL-3,SEAL,p):.045+.93*g5(SEAL,SEAL+8,p)+.05*sin(p*.9)*g5(SEAL+3,SEAL+9,p),crack:p<SEAL?0:g5(SEAL,SEAL+1.5,p),lift:hump(SEAL-3,SEAL,SEAL+1,SEAL+4,p),glow:.42*g5(5632,5650,p)+.38*g5(5704,SEAL,p)+1.0*hump(SEAL,SEAL+6,5744,5762,p)});
+ const shown=p=>p>5619&&p<5772;
+ const gold=p=>{const s=LSPARK.light(p);return s>0?[...LSPARK.at(p),1.15*s]:[-.20,1.10,-2.70,0];};
  // where an arm is lifted high the edge of the sleeve would fray: single points of it hang on the body, their neighbours on the arm. Each point goes to the middle of those round it, and back a little, so that the sleeve keeps its width
  const SLEEVE={at(D){if(D.sleeve)return D.sleeve;const W=D.WF,I=D.S.idx,nb=new Map(),arm=i=>W[6*i+2]+W[6*i+3]+W[6*i+4]+W[6*i+5];for(let i=0;i<I.length;i+=3)for(let k=0;k<3;k++){const a=I[i+k];if(arm(a)<.30)continue;let s=nb.get(a);if(!s)nb.set(a,s=new Set());s.add(I[i+(k+1)%3]);s.add(I[i+(k+2)%3]);}
    for(const t of D.T)if(t.k!=='hem'&&t.k!=='neck')t.L.forEach((v,i)=>{if(nb.has(v))nb.set(v,new Set([t.L[(i+1)%t.L.length],t.L[(i+t.L.length-1)%t.L.length]]));});
@@ -169,10 +139,13 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
    for(let c=0;c<3;c++){const o=new Float64Array(n);for(let h=0;h<4;h++){let u=0,v=0;for(let i=0;i<n;i++){const x=A[3*i+c],t=h*i/n*TAU;u+=x*Math.cos(t);v+=x*Math.sin(t);}u*=(h?2:1)/n;v*=2/n;for(let i=0;i<n;i++){const t=h*i/n*TAU;o[i]+=u*Math.cos(t)+(h?v*Math.sin(t):0);}}for(let i=0;i<n;i++)B[3*i+c]=mix(A[3*i+c],o[i],.9);}[A,B]=[B,A];
    for(let i=0;i<n;i++)for(let c=0;c<3;c++)B[3*i+c]=A[3*i+c]-X[3*L[i]+c];
    for(const[v,q,e]of near)for(let c=0;c<3;c++){let m=0,g=0;for(let z=-4;z<=4;z++){const h=e>.98?+(z===0):1;m+=h*B[3*((q+z+n)%n)+c];g+=h;}X[3*v+c]+=w*e*m/g;}}}};
- {const own=Dress.prototype.pose;Dress.prototype.pose=function(f,O,out){own.call(this,f,O,out);const w=F.on?hump(5642,5656,5736,5764,F.p):0;if(w>0){SLEEVE.run(this,out,w);CUFFS.run(this,out,w);}};}
+ // the bag on her lap presses the skirt down and the sleeve aside: no cloth inside it
+ const LAP_={run(D,X,O,w){const B=O[BONE.bag],I=M.invRigid(B),n=D.nf,h=[.123,.150,.082],c=[0,.345,.180];for(let i=0;i<n;i++){const j=3*i,x=X[j],y=X[j+1],z=X[j+2],a=I[0]*x+I[4]*y+I[8]*z+I[12]-c[0],b=I[1]*x+I[5]*y+I[9]*z+I[13]-c[1],d=I[2]*x+I[6]*y+I[10]*z+I[14]-c[2],e=[h[0]-abs(a),h[1]-abs(b),h[2]-abs(d)];if(e[0]<=0||e[1]<=0||e[2]<=0)continue;
+   let k=e[2]<e[0]?2:0;if(b<0&&e[1]<e[k])k=1;const v=[a,b,d],s=v[k]<0?-1:1,m=e[k]*w*s;X[j]+=B[4*k]*m;X[j+1]+=B[4*k+1]*m;X[j+2]+=B[4*k+2]*m;}}};
+ {const own=Dress.prototype.pose;Dress.prototype.pose=function(f,O,out){own.call(this,f,O,out);const w=F.on?hump(5544,5558,5754,5774,F.p):0;if(w>0){SLEEVE.run(this,out,w);CUFFS.run(this,out,w);const b=hump(5574,5584,5728,5738,F.p);if(b>0)LAP_.run(this,out,O,b);}};}
 
  // ================= into the race =================
- const F={GIVE,LET,SEAL,A,B,inCar,on:false,p:0,EYE,HER,HEAD,REACH,LID,key,bones,wrist,inHis,meet,off,level,open:p=>g5(5658,5678,p)*(1-g5(5759,5774,p))};
+ Object.assign(F,{inCar,EYE,HER,SIT,BAG,HEAD,key,stage,driver,wrist,inHis,meet,level,herAt,straps,elbow,gripOf,H_,open:p=>g5(5640,5658,p)*(1-g5(5757,5772,p))});
  const clock=f=>LAP.now?5400+LAP.jOf(f):f+4753,SF=SCENES.F,rig0=SF.rig,frame0=SF.frame,item0=riderItem,feel0=RIDEFEEL.apply,draw0=RCAR.draw,her0=drawRider,soft0=SOFTHAND.mesh;
  SF.frame=function(f,t){F.p=0;F.on=false;if(JOURNEY||JX){F.want=1;}try{return frame0.call(this,f,t);}finally{F.want=0;F.on=false;F.p=0;}};
  SF.rig=function(f){const r=rig0.call(this,f);if(!F.want)return r;const p=clock(f);if(p<A||p>B)return r;if(!F.on||F.f===f){}const L=level(r.car),w=eyeW(p),c=r.cc,old=c.w,old0=c.w0||c.w;if(w>0){const T=eyeAt(L,p),n=toward(old,old0,T,w),n0=toward(old0,old0,T,w),view=M.invRigid(n);r.cc={...c,w:n,w0:n0,pos:[n[12],n[13],n[14]],view,vp:M.mul(M.mul(c.vp,c.w),view)};if(c.w.jx!==undefined)r.cc.w.jx=c.w.jx;}
@@ -182,9 +155,9 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
    for(const[x,z,w,k]of[[-1.15,-.1,1.9,.50],[.1,.5,2.6,.34],[-.7,-1.5,1.5,.26]]){const q=M.pt(level(r.car),[at[0]+x,.02,at[2]+z]),m=c.vp,h=m[3]*q[0]+m[7]*q[1]+m[11]*q[2]+m[15];if(h<.4)continue;const s=w*c.F/h;o.sp.push((m[0]*q[0]+m[4]*q[1]+m[8]*q[2]+m[12])/h,(m[1]*q[0]+m[5]*q[1]+m[9]*q[2]+m[13])/h,s,s*.42,0,9,0,0,k*e,k*.50*e,k*.13*e,0);}}return o;};}
  const mine=(m,c)=>{const q=c.five;if(!q)return m;const rel=M.mul(M.invRigid(c.w),m);return toward(M.mul(q.old,rel),M.mul(q.old0,rel),herAt(q.L,q.p),herW(q.p));};
  riderItem=function(f,cam,pcam,t,extra){const it=item0(f,cam,pcam,t,extra);if(cam&&cam.five){it.m=mine(it.m,cam);it.pm=mine(it.pm,pcam);it.five=1;}return it;};
- RIDEFEEL.apply=function(it,...a){const m=it.m,pm=it.pm,q=it.five&&it.cam.five;if(!q||it.fived)return feel0.call(this,it,...a);it.fived=1;feel0.call(this,it,...a);const q0=(it.pcam&&it.pcam.five)||q,w=hump(5638,5672,5730,5764,q.p);
-  if(w>0){it.m=toward(it.m,it.m,m,w);it.pm=toward(it.pm,it.pm,pm,w);}it.P=act(it,it.P,it.m,q.L,q.p);it.P0=act(it,it.P0||it.P,it.pm,q0.L,q0.p);if(it.P.handR&&!it.P0.handR)it.P0.handR=it.P.handR;};
- RCAR.draw=function(mesh_,it,cam,pcam,L,t,lane,bg){if(!F.on||it.no||mesh_!==CAR)return draw0.call(this,mesh_,it,cam,pcam,L,t,lane,bg);const o=F.open(F.p),lit=gold(F.p),own=RCAR.prog;if(lit[3]>0){RCAR.prog=F.prog||=new Prog('rcargold',FS_RCARG,VS_RCAR);F.prog.use({uGo:lit});}draw0.call(this,mesh_,{...it,open:o},cam,pcam,L,t,lane,bg);if(lit[3]>0)RCAR.prog=own;if(o>0)driver(it,cam,pcam,L,t,lane);};
+ RIDEFEEL.apply=function(it,...a){const m=it.m,pm=it.pm,q=it.five&&it.cam.five;if(!q||it.fived)return feel0.call(this,it,...a);it.fived=1;feel0.call(this,it,...a);const q0=(it.pcam&&it.pcam.five)||q,w=hump(5534,5562,5730,5764,q.p);
+  if(w>0){it.m=toward(it.m,it.m,m,w);it.pm=toward(it.pm,it.pm,pm,w);}it.P=act(it,it.P,q.p);it.P0=act(it,it.P0||it.P,q0===q?q.p-.5:q0.p);for(const k of['handR','handL','bagX'])if(it.P[k]&&!it.P0[k])it.P0[k]=it.P[k];};
+ RCAR.draw=function(mesh_,it,cam,pcam,L,t,lane,bg){if(!F.on||it.no||mesh_!==CAR)return draw0.call(this,mesh_,it,cam,pcam,L,t,lane,bg);const o=F.open(F.p),lit=gold(F.p),own=RCAR.prog;if(lit[3]>0){RCAR.prog=F.prog||=new Prog('rcargold',FS_RCARG,VS_RCAR);F.prog.use({uGo:lit});}draw0.call(this,mesh_,{...it,open:o},cam,pcam,L,t,lane,bg);if(lit[3]>0)RCAR.prog=own;if(o>0)DRIVER.draw(it,cam,pcam,L,t,lane,driver(F.p,inCar(cam)),driver(F.p-.5,inCar(pcam)),lit);};
  // the track keeps for its ground the way along the road, not the depth: seen from close above, the road would cover the cars beside her (39d_race_harbour.js, under). While the eye is down here the ground gets its true depth
  const under0=HARB.under;HARB.under=function(cc){const w=F.on?eyeW(F.p):0;if(!(w>0))return under0.call(this,cc);const m=M.persp(cc.F,ASP,.2,4000);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.ALWAYS);gl.depthMask(true);gl.colorMask(false,false,false,false);
   fsq(F.pz||=new Prog('letterz',FS_LETZ),{uV:POST.env.tex[1],uP:[m[10],m[14]],uW:cc.w,uF:cc.F,uAsp:ASP,uK:sstep(0,.06,w)});gl.colorMask(true,true,true,true);};
@@ -193,18 +166,9 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
   if(g>0&&L.uPt){const c=M.pt(q.L,LSPARK.at(p));L={...L,uPt:[...L.uPt.slice(0,4),...c,.05,0,0,0,0],uPtC:[...L.uPtC.slice(0,3),2.6*g,1.35*g,.36*g,0,0,0]};}
   her0.call(this,it,cam,pcam,L,t,velK);
   if(shown(p))ENVELOPE.draw(cam,pcam,L,paper(it.P,it.m,q,p),paper(it.P0,it.pm||it.m,q0,pp));
-  if(p>LSPARK.T0){const Q=M.mul(M.invRigid(q.L),q.car)/* the car rolls in the level frame */;LSPARK.draw(p,{L:q.L,L0:q0.L,m:it.m,m0:it.pm||it.m,cam,pcam,from:(x,u)=>M.pt(Q,M.pt(inHis(x),[u,.050,.003])),dir:x=>{const X=inHis(x);return M.dir(Q,n_(V.add(X.slice(4,7),V.mul(X.slice(8,11),.5))));}});}};
- // her fingers and thumb on the paper: the fingers nearly straight before it, the thumb turned over behind it. No point of them may come through the paper: what would, lies flat on it
- const FLAT=[[-46,-24,-10],[-24,-19,-15],[-11,-10,-8],[-3,-3,-3]],OPP=[.75,.40];
- SOFTHAND.mesh=function(k){const g=F.on?pinch(F.p):0;if(!(g>0))return soft0.call(this,k);const S=this.S||=this.init(),kt=max(k,-.40),h=RIGDATA.haR,W=RIGDATA.wrR,r=rad(1),pl=a=>16+.15*(a-80);S.k=-99;
-  for(const v of S.L){let[a,b,c]=v.p,[x,y,z]=v.n;
-   if(v.t>0){const e=v.t*sstep(20,44,v.p[0]);let t=-(27*r*mix(kt,0,g)+OPP[0]*g)*e,o=Math.cos(t),s=Math.sin(t),da=a-22,dc=c-36;a=22+da*o-dc*s;c=36+da*s+dc*o;[x,z]=[x*o-z*s,x*s+z*o];t=-OPP[1]*g*e;o=Math.cos(t);s=Math.sin(t);da=a-22;const db=b-30;a=22+da*o-db*s;b=30+da*s+db*o;[x,y]=[x*o-y*s,x*s+y*o];}
-   for(let j=2;j>=0;j--){let t=0,A=0,B=0,n=0;for(let q=0;q<4;q++){const w=v.w[q],f=this.F[q];n+=w;t+=w*mix(f[2][j]*k,FLAT[q][j],g)*sstep(f[3][j]-8,f[3][j]+8,v.p[0]);A+=w*f[3][j];B+=w*this.b[q][j];}if(n<=0||!t)continue;const m=1-v.t;A/=m;B/=m;t*=r;const o=Math.cos(t),s=Math.sin(t),da=a-A,db=b-B;a=A+da*o-db*s;b=B+da*s+db*o;[x,y]=[x*o-y*s,x*s+y*o];}
-   if(a>58&&g>.5){const e=(g-.5)*2*sstep(58,66,a),q=pl(a),d=v.t>.5?max(b,q+.35):min(b,q-.35);b=mix(b,d,e);}
-   const i=15*v.i,D=S.D;a/=1e3;b/=1e3;c/=1e3;for(let e=0;e<3;e++){D[i+e]=W[e]+h[e]*a+h[4+e]*b+h[8+e]*c;D[i+3+e]=h[e]*x+h[4+e]*y+h[8+e]*z;}}
-  gl.bindBuffer(gl.ARRAY_BUFFER,S.mesh.sk);gl.bufferSubData(gl.ARRAY_BUFFER,0,S.D);gl.bindBuffer(gl.ARRAY_BUFFER,null);return S.mesh;};
- // the cat watches the letter all the way from the bag to the driver and looks ahead again
- CATX.five=(o,f,k)=>{if(!F.on)return;const u=hump(5664,5672,5722,5736,F.p);if(u<=0)return;o.hy=mix(o.hy,mix(2.2,1.05,g5(5684,5698,F.p)),u);o.hp=mix(o.hp,.02,u);o.ex=mix(o.ex||0,.3,u);o.eR=mix(o.eR||0,-.05,u);o.eL=mix(o.eL||0,-.05,u);};
+  if(p>LSPARK.T0){const Q=M.mul(M.invRigid(q.L),q.car)/* the car rolls in the level frame */;LSPARK.draw(p,{L:q.L,L0:q0.L,m:it.m,m0:it.pm||it.m,cam,pcam,from:(x,u)=>M.pt(Q,M.pt(inHis(x),[u,-.012,.006])),dir:x=>{const X=inHis(x);return M.dir(Q,n_(V.add(X.slice(4,7),V.mul(X.slice(8,11),.5))));}});}};
+ // the cat sees the bag come, moves over and looks into it; then it watches the letter all the way to the driver, and looks ahead again
+ CATX.five=(o,f,k)=>{if(!F.on)return;const p=F.p,u=hump(5588,5602,5728,5744,p);if(u<=0)return;o.hy=mix(o.hy,key([[5588,1.9],[5604,2.25],[5644,2.35],[5656,2.1],[5672,1.5],[5694,1.05],[5730,1.2]],p)[0],u);o.hp=mix(o.hp,key([[5588,-.05],[5606,-.32],[5642,-.42],[5656,.0],[5694,.0],[5730,.0]],p)[0],u);o.lz-=.045*hump(5594,5606,5728,5746,p);o.ex=mix(o.ex||0,.35,u);o.eR=mix(o.eR||0,-.05,u);o.eL=mix(o.eL||0,-.05,u);};
  return F;})();
 
 // the red car while the golden light lies on it
