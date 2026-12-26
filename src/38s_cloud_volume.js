@@ -39,7 +39,7 @@ float plain(vec3 p){K=mp(p.xz+uOrg);K0=K.x-K.y;K.xy+=vec2(.07-.09*uLow,-.32)*uFl
 float body(vec3 p,float fp,bool fine){float d=plain(p);if(d<-.40)return d+.20;vec3 q=RT1*vec3(p.x+uOrg.x+gD.x,p.y-uUp-uLife*.010,p.z+uOrg.y+gD.y);
  vec3 a=(textureLod(uBil,q*.176+.13,0.).rgb-BM)*vec3(oct(1.42,fp),oct(.71,fp),oct(.355,fp));
  // close under her over the closed floor only the large forms, and those softly: she passes them within a picture or two
- float cl=uFlo*(1.-smoothstep(1.5,6.5,length(p)));a*=1.-cl*vec3(.45,.88,1.);
+ float cl=uFlo*(1.-smoothstep(2.5,10.,length(p)));a*=1.-cl*vec3(.45,.88,1.);
  // the maps know only upright walls: the place looked up wanders with the heads, so walls bulge and draw in as well
  // (outwards only a little, so that the cloud keeps its old outline)
  float k0=K0+.10;d=min(d+.16,plain(p+vec3(a.r-a.g*.7,0.,a.g+a.b-a.r*.5)*vec3(.55,0.,.55)));K0=min(K0,k0);
@@ -66,7 +66,7 @@ float thick(float t){return mix(smoothstep(.02,.34,K0),1.,uFlo*(1.-smoothstep(9.
    float s1=body(p+uSun*e,fp,true),s2=body(p+uSun*e*2.8,fp*1.6,false),s3=body(p+uSun*e*7.5,fp*3.,false),s4=plain(p+uSun*max(e*18.,1.3)),s5=plain(p+uSun*max(e*42.,3.2)),su=body(p+vec3(0.,e*4.,0.),fp*1.7,false);
    float od=(clamp(s1/sf,0.,1.)*1.6+clamp(s2/sf,0.,1.)*3.2)*e*4.6+clamp(s3/.4,0.,1.)*e*22.+clamp(s4/.4,0.,1.)*3.0+clamp(s5/.5,0.,1.)*3.2;
    float lean=clamp((s-s1)/e*.5+(s-s2)/(e*2.8)*.5,-1.,1.),up=clamp(1.-(tp-p.y)*.62,0.,1.)*.62+.38*clamp((s-su)/(e*4.)*.5+.5,0.,1.);
-   vec3 c=glow(od+max(0.,.35-lean)*.8,f0,up,castAt(p),mu,a);c=mix(c,glow(1.0,.66,.62,1.,mu,a),uFlo*(1.-smoothstep(1.2,6.,t))*.45);C+=T*al*c*mix(vec3(1.),vec3(.40,.44,.62),min(1.,dkP*1.7));dd+=T*al*t;T*=1.-al;}
+   vec3 c=glow(od+max(0.,.35-lean)*.8,f0,up,castAt(p),mu,a);c=mix(c,glow(1.0,.66,.62,1.,mu,a),uFlo*(1.-smoothstep(2.,10.,t))*.55);C+=T*al*c*mix(vec3(1.),vec3(.40,.44,.62),min(1.,dkP*1.7));dd+=T*al*t;T*=1.-al;}
   t+=h;}
  float a=1.-T;if(a<.004)return;dd/=a;C/=a;a=min(1.,a*1.02);vec3 k=enc(C);
  float hz=.90*(1.-exp(-max(0.,dd-5.)*.040));k=mix(k,mix(uHzA,uHzB,exp(-pow(ga/40.,1.6)))/255.,hz);a*=smoothstep(46.,30.,dd);
@@ -114,11 +114,11 @@ vec3 rampc(float l)`);
   r('vec4 h=texture(t,u);if(h.a<.003)return;vec3 k=rampc(h.r);','vec4 h=texture(t,u);if(h.a<.003)return;if(op>.99){vec2 z=vec2(textureSize(t,0));if(abs(z.x/z.y-6.667)>.1)carve(h,u*z/z.y*18.,vec2(-.6,.8),18./z.y*max(.6,fwidth(u.y)*z.y),textureLod(t,u,3.6).a,w*.6,.62);}vec3 k=rampc(h.r);');
   r('if(h.a<.003)return;h.r=mix(h.r,.40','if(h.a<.003)return;carve(h,q,toSun(q0,uSd.xyz),114.6/(uF*uRes.y)/k.z,textureLod(t,u,4.).a,w,.40);h.r=mix(h.r,.40');return s;},
  // ---- small torn clouds and the wisps right on her way: their old shapes, eaten into and lit as the others
- frag(){let s=FS_SKYFRAG;const r=(a,b)=>{if(!s.includes(a))throw new Error('cloud volume, rags: '+a.slice(0,40));s=s.replace(a,b);};
+ frag(){let s=HIGH.txt.hifrag;/* the text with her height in it: without it they hung half as deep under her, twice the size */const r=(a,b)=>{if(!s.includes(a))throw new Error('cloud volume, rags: '+a.slice(0,40));s=s.replace(a,b);};
 
   r('float dn(',CLOUDV.G+G_DEC+'float dn(');
-  r('+uSeed*3.7','');r('i<8','i<12');r(')/8.,y=',')/12.,y=');
-  r('if(m<0.)continue;','{float fp=max(length(p)*uPix,length(uMot-d*dot(uMot,d))*.06);vec3 e=(textureLod(uBil,RT1*q*.70,0.).rgb-BM)*vec3(oct(.36,fp),oct(.18,fp),oct(.09,fp));m+=(dot(e,vec3(.115,.075,.05))-.017*oct(.36,fp))*smoothstep(-.10,.04,m);fold=clamp(.62+dot(e,vec3(.7,.8,.8)),0.,1.15);}if(m<0.)continue;');
+  r('+uSeed*3.7','');r('i<8','i<12');r('-m*(13.','-m*.667*(13.');r(')/8.,y=',')/12.,y=');
+  r('if(m<0.)continue;','if(m<0.)continue;/* only within its old outline: heads added outside it made a cloud where there was none */{float fp=max(length(p)*uPix,length(uMot-d*dot(uMot,d))*.06);vec3 e=(textureLod(uBil,RT1*q*.70,0.).rgb-BM)*vec3(oct(.36,fp),oct(.18,fp),oct(.09,fp));m+=(dot(e,vec3(.115,.075,.05))-.017*oct(.36,fp))*smoothstep(0.,.05,m);fold=clamp(.62+dot(e,vec3(.7,.8,.8)),0.,1.15);}if(m<0.)continue;');
   r('vec3 C=vec3(0.);','vec3 C=vec3(0.);float fold=.6;');
   r('C+=T*al*texture(uRamp,vec2(clamp(l,0.,1.)*.984+.008,.5)).rgb;','C+=T*al*glow(max(g,0.)*14.+max(g2,0.)*9.+(1.-Y)*.5,fold,.45+.5*Y,castAt(p),mu,min(1.,m*8.));');
   r('C=mix(D(118.,108.,178.)*a,C,smoothstep(.0,.55,a));C=mix(C,C*vec3(1.05,1.,.94)+vec3(.03,.012,0.)*a,w);','C=enc(C/a)*a*mix(.74,1.,smoothstep(.0,.55,a));');return s;},
