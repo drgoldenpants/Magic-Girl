@@ -1,4 +1,4 @@
-// ---------- the long dusk: from the sunset at the rocket to the night over the city the light goes down slowly and evenly (the one flight only) ----------
+// ---------- the long dusk: from the sunset behind the airliner to the night over the city the light goes down slowly and evenly (the one flight only) ----------
 // The sea of clouds, the cloud she dips into and the city were lit for three different hours: from 4180 to 4260 the light changed within a second, twice.
 // Here the finished light of every picture is taken down along one curve, a function of the film picture alone, laid over sky, cloud, sea, girl and city alike, so both sides of the change into the city carry the same light.
 // Bright cloud goes down more than the dark sky (it has lost the sun), fire keeps its glow. Behind 4292 nothing is laid over any more: the city has its own night.
