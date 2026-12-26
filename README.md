@@ -84,7 +84,7 @@ The flower bed between wood and cliff is in `src/33a_flower_bed.js` (what blooms
 The slalom low over the water towards the liner (left, right, left; pictures 1937 to 2206 of the film) is in `src/69e_slalom.js`: her lean, her swing across the picture, the calmer eye, the side the spray goes to, and how cat, hair, bow and hem answer.
 The way down from the evening clouds to the city (pictures 3405 to 3469 of the film) is in `src/63f_cloud_down.js`: one body of cloud that stands still over the town, billows beside her way, rose light from above, the glow of the town from below, and veils instead of a hole where it opens. `CDOWN.off=1` gives the old way.
 
-The end (pictures 5352 to 5537 of the film) is in `src/69f_end_letters.js`: the world sinks into black, only the cat stays lit, and it writes the title by jumping from letter to letter. `ENDLET.T` holds the pictures of the landings (`tools/sound/part_end.py` rings to them), `ENDLET.LETS` the letters, drawn as strokes.
+The end (pictures 5352 to 5537 of the film) is in `src/69k_end_letters.js`: the world sinks into black, only the cat stays lit, and it writes the title by jumping from letter to letter. `ENDLET.T` holds the pictures of the landings (`tools/sound/part_end.py` rings to them), `ENDLET.LETS` the letters, drawn as strokes.
 
 `src/62_journey.js` puts the worlds in a row, `src/63_*.js` to `src/68_*.js` draw what she flies through in between. `tools/JOURNEY.md` explains how such a passage is built. `src/69_tempo.js` says how fast it all runs: `own:1` is the flight at its own length (picture 5401 to 5700 of the film are the long race, `filmOrder()` in `src/62_journey.js`), `own:0` a short film that flies the same way in 2700 pictures, 1 minute 30 seconds.
 

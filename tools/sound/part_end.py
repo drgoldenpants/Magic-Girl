@@ -1,7 +1,7 @@
 """part_end.py - the ending: the last fireworks fade over the bay, the spell, the hole, the dark, the night over the farm, the fast way down, the hard landing, goodbye; and in the dark behind it the cat that writes the title.
 
 Every picture below is read out of the film code (city pictures + 704, pictures of the landing leg - 3119; what she and the cat DO runs on NIGHTFALL.act):
-  signs of the circle SPELL.lit() (68e_spell.js) | SPELLT, HOLE (39g_city_up.js, 39h_hole.js) | HOLEX (39hb_hole_out.js) | DIVE, HIT (27z_land_act.js, 38zb_night_dust.js) | NIGHTCAT.STEPS | WAVE (27zz_wave.js) | ENDLET (69f_end_letters.js)
+  signs of the circle SPELL.lit() (68e_spell.js) | SPELLT, HOLE (39g_city_up.js, 39h_hole.js) | HOLEX (39hb_hole_out.js) | DIVE, HIT (27z_land_act.js, 38zb_night_dust.js) | NIGHTCAT.STEPS | WAVE (27zz_wave.js) | ENDLET (69k_end_letters.js)
 Sides: where the thing stands in the picture (-1 left .. 1 right). The first signs light up before 5700, so the stretch begins a little earlier; its beds come in at 5700."""
 import numpy as np
 from kit import SR,FPS,when,Track as Plain,band,noise,wander,sweep,tone,env,room,wind,place,rms,db

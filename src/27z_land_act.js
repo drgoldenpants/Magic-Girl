@@ -229,4 +229,4 @@ const NIGHTCAT=(()=>{const{make,into,filmPose,put}=TAKECAT,N=NIGHTFALL,{g5,K,LEA
    const s=arm_(f,it.m);if(s){(cat.fa||=new CatArm()).update(s,arm_(g,it.pm)||s);cat.fl=cat.fa.sh;}return true;};}
  // riding with her it looks ahead over the farm, then down to the path it is going to jump on
  CATACT.push((mv,g,it)=>{if(!it||it.land==null)return mv;const f=it.land,o={...mv},t=f/FPS,d=g5(9130,9160,f);Object.assign(o,{lx:.04*sin(t*1.7),lz:.02*sin(t*1.1),sq:.015*sin(t*2.3),cr:.3+.2*d,hy:(.40*sin(t*.9)+.1)*(1-d)+.35*d,hp:.05*sin(t*.83)-.28*d,ex:.3*sin(t*.9)*(1-d),ey:-.2*d,eR:0,eL:0,bl:max(0,sin(t*1.9))**40,pR:0,pL:0,sw:0,tx:.45*sin(t*1.3),tz:.3*sin(t*.9+1)});o.paw=null;o.arm=o.aL=o.aR=undefined;return o;});
- return{world,ON,LEN,sit:P2,way,on,STEPS,MOVE,sitting/* mod: what the end of the film adds to its movement (69f) */};})();
+ return{world,ON,LEN,sit:P2,way,on,STEPS,MOVE,sitting/* mod: what the end of the film adds to its movement (69k) */};})();

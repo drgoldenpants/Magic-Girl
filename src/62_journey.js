@@ -22,7 +22,7 @@ const ENDING=LINKDEF[LEGS.at(-1).id+'>']||null;
 // nothing comes out of nowhere: a link is there from the moment one can see the world it stands in (inn 999: as long as she is in that world)
 LINKS.forEach((l,j)=>{l.j=j;l.inn=min(l.inn,LEGS[j].b-LEGS[j].a+l.hold/2+(j?LINKS[j-1].hold:4));});
 const JT=(()=>{let T=null;return()=>{if(T)return T;let n=0;T={leg:[],cut:[],n:0};LEGS.forEach((l,i)=>{const p={from:n,to:n+l.b-l.a};T.leg.push(p);n=p.to;if(i<LEGS.length-1){const h=LINKS[i].hold;T.cut.push(n+h/2);n+=h;}});T.n=n+JEND;return T;};})();
-let FILMEND=0;const journeyLength=()=>FILMEND||JT().n;   // FILMEND: the picture after the last one, where the film goes on behind the last world (69f_end_letters.js)
+let FILMEND=0;const journeyLength=()=>FILMEND||JT().n;   // FILMEND: the picture after the last one, where the film goes on behind the last world (69k_end_letters.js)
 // The film as it is shown: p counts its pictures from 0. Between picture LAP.X and the next lie the 300 pictures 7000-7299 (34z_race_lap.js); all others keep the number they have in the flight
 // FILMSKIP: pictures that are left out so that the film is shorter, [first, first one shown again], counted as if nothing were left out (0 .. 6752). Only allowed where the world and she stand in both as in two neighbouring pictures: no cut may be seen.
 const FILMSKIP=[],filmFull=p=>{for(const[a,b]of FILMSKIP.slice().sort((u,v)=>u[0]-v[0]))if(p>=a)p+=b-a;return p;};
