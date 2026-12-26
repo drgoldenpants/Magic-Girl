@@ -19,7 +19,6 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  way(n){const H=HIGH,w=H.way(this.k(n),this.dp);w[2]=this.z0+H.atF(n)[2];return w;},
  // the shutter: the way is three times as long, the smear of it only half as much longer again
  shut:n=>1+.35*glide5(3225,3300,n)*(1-glide5(4120,4180,n))-.55*sstep(3400,3416,n)*(1-sstep(3473,3497,n)),
- light:(U,n)=>U,
  init(H){this.course(H);this.clouds(H);this.tiles(H);},
  course(H){const v=SKYV,K1=this.K1=Math.ceil(this.k(this.END))+170,O=H.dp,i0=this.CUT-H.K0,D=O.slice(0,i0+1).map(q=>q.slice()),yaw=k=>{const q=H.dp[clamp(Math.round(k-H.K0),0,H.dp.length-1)];return Math.atan2(q[2],-q[3]);};
   // the bends of the course come at the same pictures as before: the eye turns with them
@@ -39,30 +38,46 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
    if(R()<.34){const h=R(),s=1.9+2.4*R();put(k,-(9+22*R()),-.66+.42*R(),s,s*(.55+.4*R()),pick(h,.4,'cu1',.8,'cu2',1,'bank'));}
    for(const sd of[-1,1])if(R()<(sd<0?.42:.28)){const la=5.2+R()*R()*22,h=R(),s=1.1+1.7*R()*R();if(floor_&&la<11)continue;put(k,sd*la,-1+.12*R(),s,s*(.6+.35*R()),pick(h,.34,'bank',.62,'strat',.82,'cu1',.92,'cu2',1,'frac'));}
    if(end)continue;
-   // towers beside her: they come up out of the haze, stand higher than she flies and shoot past
-   if(R()<.034*(.35+1.3*cl)){const s=2.3+3.4*R()*R()+.6*R(),top=1.15+R()*(.9+.34*s),sd=R()<.5?-1:1,la=lane(sd*(s*1.12+1.0+6.5*R()*R()),s,top),t=pick(R(),.45,'cu2',.85,'cu1',1,'bank'),b=-1.35-.2*R();if(!(floor_&&la>0))put(k,la,top,s,min((top-b)/T[t],s*1.5),t,{d:1.4,g:.02+.1*(R()-.5)});}
-   // heaps close to her line, their tops a little under her or beside her
-   if(R()<.055*(.4+cl)&&!floor_){const s=.55+.75*R(),top=.35+.75*R(),sd=R()<.5?-1:1,la=lane(sd*(s*.7+.35+2.4*R()*R()),s,top),t=pick(R(),.4,'cu1',.7,'cu2',.9,'bank',1,'frac');put(k,la,top,s,s*(.7+.35*R()),t,{d:1.6,g:.05*(R()-.5)});}
    // torn clouds over her
    if(R()<.020*(.5+cl)){const s=.9+1.6*R(),la=(R()<.5?-1:1)*(1.3+8*R()*R()+s*.5);put(k,la,1.95+1.9*R()+.12*Math.abs(la),s,s*(.45+.25*R()),R()<.6?'frac':'strat',{d:.8,a:.85});}}
+  // towers beside her: they come up out of the haze, stand higher than she flies and shoot past. On each side one after the other with open sky between, so that the light does not flutter
+  for(const sd of[-1,1])for(let k=-205+(sd>0?38:0);k<E-150;k+=62+78*R()){const s=3.0+3.4*R(),top=1.25+R()*(.8+.42*s),la=lane(sd*(s*1.12+1.6+7*R()*R()),s,top),t=pick(R(),.5,'cu2',.88,'cu1',1,'bank'),b=-1.35-.2*R();if(k>KR-40&&sd>0)continue;
+   put(k,la,top,s,min((top-b)/T[t],s*1.25),t,{d:1.4,g:.02+.1*(R()-.5)});if(R()<.55){const q=s*(.45+.25*R()),w=.6+R()*.9;put(k+(R()-.5)*s*2,la+sd*s*(.7+.4*R()),w,q,q*(.8+.3*R()),pick(R(),.5,'cu1',.8,'cu2',1,'bank'),{d:1.6});}}
+  // heaps close to her line, their crowns under her or just beside her
+  for(let k=-190;k<KR-50;k+=30+52*R()){const s=.55+.8*R(),top=.28+.62*R()*R(),sd=R()<.5?-1:1,la=lane(sd*(s*.6+.3+2.6*R()*R()),s,top),t=pick(R(),.4,'cu1',.7,'cu2',.9,'bank',1,'frac');put(k,la,top,s,s*(.7+.35*R()),t,{d:1.6,g:.05*(R()-.5)});}
   // what lies in the way of the moments is taken out: nothing passes between the eye and the gull, the airliner or the rocket
   const L=this.cl_=N.filter(c=>this.free(c));
   // the end: under the dive the heaps lie beneath the sheet she goes down into
   for(const c of L)c.lo=c.k>E-175?1:0;
-  for(const w of this.WISP){const k=this.k(w[0]);L.push(put(k,w[1],1+w[2]+T.frac*w[3]*.30,w[3],w[3]*.62,w[4]||'frac',{d:.34,a:.62,wisp:1}));}
+  // torn wisps right beside her line, thin as smoke, long in the wind; some lie on it: those she tears through (WISP)
+  const at=(k,la)=>{const q=this.dp[clamp(floor(k-H.K0),0,this.dp.length-1)],f=(k-floor(k))*SKYV;return[q[0]-q[3]*la+q[2]*f,q[1]+q[2]*la+q[3]*f,q[2],q[3]];};
+  this.wi=[];for(let k=-200;k<E-150;k+=24+34*R()){const n=this.n(k);if(this.WISP.some(w=>Math.abs(w[0]-n)<9))continue;const h=R(),la=(R()<.5?-1:1)*(1.15+2.6*R()*R()),y=h<.62?-.75+.6*R():.45+1.1*R();this.wi.push({p:at(k,la),y,w:.55+.75*R(),h:.22+.20*R(),l:1.5+2.2*R(),a:.75+.5*R(),r:R()*50,k});}
+  for(const w of this.WISP)this.wi.push({p:at(this.k(w[0]),w[1]),y:w[2],w:w[3],h:w[3]*.42,l:w[3]*2.1,a:w[4],r:w[0]*.37,k:this.k(w[0])});
   this.cl=[...H.cl.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c.x-q[0])*q[2]+(c.z-q[1])*q[3]<0;}).map(c=>({...c,lo:1})),...L].map(c=>({...c,q:c.k??-1e3}));this.pat=[...H.pat.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c[0]-q[0])*q[2]+(c[1]-q[1])*q[3]<0;}),...P];
   // the great sheets, as in 38q: [from, to, left, right, top there and here, foot, light there and here, rim, ...]
   const F=this.F=H.F.filter(b=>b[0]<-100).map(b=>b.slice()),Q=rng(33);let k=F.at(-1)[1]+90,sd=1;
   while(k<KR-90){const l=130+90*Q(),r=.35+1.1*Q()*Q(),e=min(k+l,KR-40);F.push(sd>0?[k,e,r,15.5,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,-11,15,1]:[k,e,-15.5,-r,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,11,15,1]);k+=l*(.72+.5*Q())+34;sd=Q()<.72?-sd:sd;}
-  F.push([KR,E-24,-9.8,9.7,-.54,-.46,-1.08,.52,.84,1.7,7,-18,34,1]);
+  F.push([KR,E+30,-9.8,9.7,-.54,-.46,-1.08,.52,.84,1.7,7,-18,34,1]);
   this.B=[H.B.find(b=>b[0]===-376),[E-70,E+146,-17,17,-.46,-.34,-1.35,.62,.84,2.4,7,-35,76]];},
- // [picture at which she is in it, to the right, up, size]
- WISP:[[3318,.25,.10,1.3],[3382,-.3,.05,1.5],[3531,.2,-.1,1.4],[3722,-.2,.1,1.5],[3792,.3,0,1.6],[3842,-.1,-.1,1.3]],
+ // [picture at which she is in it, to the right, up, size, how thick]
+ WISP:[[3322,.25,.02,1.5,.8],[3384,-.3,-.05,1.6,.9],[3532,.3,-.1,1.6,.8],[3716,-.35,.0,1.7,.9],[3778,.3,-.05,1.8,1],[3842,-.2,-.05,1.5,.8]],
+ // the wisps, marched one by one: smoke that stands still in the world, bright where the sun gets through. Before the heaps, behind her
+ smoke(n,o,up,U,CU,A){const k=this.k(n),R=62,l=this.wi.filter(e=>e.k>k-9&&e.k<k+R*1.7).map(e=>({e,d:Math.hypot(e.p[0]-o[0],e.p[1]-o[1])})).filter(q=>q.d<R).sort((a,b)=>b.d-a.d).slice(-6);if(!l.length)return;const a=[],b=[],c=[];
+  for(let i=0;i<6;i++){const q=l[i];if(!q){a.push(0,0,0,0);b.push(1,1,1,0);c.push(0,1);continue;}const e=q.e;a.push(e.p[0]-o[0],e.y+up+1,e.p[1]-o[1],e.a*(1-sstep(R*.6,R,q.d)));b.push(e.w,e.h,e.l,e.r);c.push(e.p[2],e.p[3]);}
+  blendPre();fsq(this.ps||=new Prog('hismoke',FS_HISMOKE),{...U,...CU,uA:a,uB:b,uC:c,uNoise:NOISE3,uOrg:o.slice(0,2),uUp:up,uSeed:floor(n)%64});},
  free(c){const n=this.n(c.k),A=(a,b)=>n>a&&n<b;
   if(A(3575,3690)&&c.la<0&&c.la>-3.2&&c.y>-1.6&&c.s>.5)return false;   // the gull at her left hand
   if(A(3880,4040)&&c.la<0&&c.la>-12&&(c.y+c.sy*.9)>.35)return false;    // the airliner
   if(A(4060,4215)&&c.la>0&&c.la<14&&(c.y+c.sy*.9)>.3)return false;      // the rocket
   return true;},
+ // how much of the great speed there is, 0 .. 1
+ rush:n=>n==null||n<=3215||n>=4245?0:glide5(3218,3312,n)*(1-glide5(4150,4244,n)),
+ // the way she is ahead of the old one: what flies in the air by her comes faster by that much
+ more(n){return n>this.A?this.k(min(n,this.END))-HIGH.k(min(n,this.END)):0;},
+ // the shutter for sea and land
+ sea:n=>1-.5*glide5(3222,3300,n)*(1-glide5(4120,4200,n)),
+ // the wisp she is in lies before her as well, for a few pictures and thin
+ veil(n){let m=0;for(const w of this.WISP)m+=.24*w[4]*Math.exp(-(((n-w[0]+.4)/2.1)**2));return min(m,.30);},
  // how far one sees the heaps: they come out of the haze farther away, the faster she is
  sight:n=>46+58*glide5(3216,3296,n)*(1-.35*glide5(4110,4190,n)),
  near(n,o,up,L,L2){const R=this.sight(n),w=HIGH.way(this.k(n),this.dp),k=this.k(n);for(const e of this.cl){if(e.q>-900&&(e.q<k-40||e.q>k+R*2.4))continue;const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d>=R||x*w[0]+z*w[1]<-1.5*e.s-1)continue;(e.lo?L:L2).push({...e,p:[x,e.y+up,z],a:(e.a??1)*(1-sstep(R*.66,R,d))});}},
@@ -70,3 +85,15 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  tiles(H){const cut=(D,l,pre,post,flo)=>{const t=[];for(let a=this.A_K??=H.k(this.A);a<this.k(this.END);a+=l)t.push({a,b:a+l,m:null,make:()=>H.map(flo?this.F:this.B,flo,{D,k0:Math.floor(a-pre),k1:Math.ceil(a+l+post),X0:H.grid[flo],KR:this.KR-8,tile:1,pat:this.pat})});return t;};
   this.tm=cut(this.dp,520,40,80,0);this.tf=cut(this.dpF,620,60,215,1);for(const t of[...this.tm,...this.tf])t.m=t.make();},
  maps(n){this.now=n;const k=this.k(n),p=T=>(T.find(t=>k<t.b)||T.at(-1)).m,a=p(this.tm),b=p(this.tf);return{dp:this.dp,tMap:a.t,mapR:a.R,tFlo:b.t,mapF:b.R};}};
+
+// ---- end of HSPD
+const FS_HISMOKE=G_NOISE+G_DL+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform mat4 uVPc,uPVPc;uniform vec3 uShift,uSun;uniform vec4 uA[6],uB[6];uniform vec2 uC[6],uOrg;uniform float uUp,uSeed;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+float sm(vec3 p,float r){vec3 q=p*vec3(.33,.50,.33)+r;float a=textureLod(uNoise,q*.55,0.).b,b=textureLod(uNoise,q*1.5+a*.35,0.).b,c=textureLod(uNoise,q*4.1+b*.25,0.).b;return a*.42+b*.36+c*.22;}
+void main(){vec3 d=camRay(uv);vec4 S=vec4(0.);vec2 V=vec2(0.);float Z=0.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy+mod(uSeed,8.)*5.588,vec2(.06711056,.00583715)))),mu=max(dot(d,uSun),0.);vec3 lit=mix(D(222.,204.,226.),D(255.,240.,228.),pow(mu,6.)),dark=mix(D(132.,126.,190.),D(196.,170.,196.),pow(mu,4.));
+ for(int i=0;i<6;i++){vec4 A=uA[i];if(A.w<=0.)continue;vec3 b=uB[i].xyz;vec2 h=uC[i];
+  // the ray in the axes of the wisp: across, up, along
+  vec3 o=-A.xyz,O=vec3(dot(o.xz,vec2(-h.y,h.x)),o.y,dot(o.xz,h))/b,E=vec3(dot(d.xz,vec2(-h.y,h.x)),d.y,dot(d.xz,h))/b;float e=dot(E,E),f=dot(O,E),g=dot(O,O)-1.,q=f*f-e*g;if(q<=0.)continue;q=sqrt(q);float t0=max((-f-q)/e,.05),t1=(-f+q)/e;if(t1<=t0)continue;
+  float st=(t1-t0)/9.,t=t0+st*j,T=1.,dd=0.;vec3 C=vec3(0.);
+  for(int k=0;k<9;k++){vec3 p=d*t,w=vec3(p.x+uOrg.x,p.y-uUp,p.z+uOrg.y),u=O+E*t;float r=dot(u,u),n=sm(w,uB[i].w),m=n-.40-.26*r;if(m>0.){float al=1.-exp(-m*7.5*st*A.w*smoothstep(1.,.55,r)*smoothstep(.0,.9,t));float n2=sm(w+uSun*.30,uB[i].w);C+=T*al*mix(dark,lit,clamp(.55+(n-n2)*5.+.25*u.y,0.,1.));dd+=T*al*t;T*=1.-al;}t+=st;}
+  float a=(1.-T);if(a<.003)continue;dd/=a;a*=.86;C*=.86;S=S*(1.-a)+vec4(C,a);vec3 wp=d*dd;vec4 x=uVPc*vec4(wp,1.),y=uPVPc*vec4(wp+uShift,1.);vec2 ve=y.w<.02?vec2(0.):clamp((x.xy/x.w-y.xy/y.w)*.5,-1.,1.);V=V*(1.-a)+ve*a;Z=Z*(1.-a)+dd*a;}
+ if(S.a<.003)discard;oC=S;oV=vec4(V,Z,S.a);}`;

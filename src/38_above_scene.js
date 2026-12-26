@@ -170,7 +170,7 @@ SCENES.S={
   gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);
   this.half.bind([0,0,0,1]);if(TORN.hides())this.rt.bind([0,0,0,1]);/* 63d: nothing of it is seen any more */else HIGH.draw(this.rt,cam,pc,JNOW??f,t);
   gl.depthFunc(gl.LEQUAL);
-  if(typeof PLANE!=='undefined'&&!over){PLANE.draw(f,U,ABOVE.plane(f).m);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}
+  const pf=over?5070+(JNOW??0)-3845:f;/* it is there before this world begins */if(typeof PLANE!=='undefined'&&(!over||pf>4850)&&pf<5262){const u=over?{...U,uFr:pf}:U;PLANE.draw(pf,u,ABOVE.plane(pf).m);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}
   const rk=ABOVE.rocket(f);if(typeof ROCKET!=='undefined'){if(rk){ROCKET.draw(f,U,rk.m,rk.burn);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}
    if(ROCKET.smoke){gl.depthMask(false);ROCKET.smoke(f,cam,pc,U);gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);}}
   gl.bindVertexArray(null);this.rt.resolve();
