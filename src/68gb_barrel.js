@@ -38,11 +38,11 @@ vec4 bSec(float u,float k){return textureLod(uSe,vec2((clamp(u,0.,19.)/19.*255.+
 float n1(float x){float i=floor(x),f=x-i;vec2 h=fract(sin(vec2(i,i+1.)*12.9898)*43758.5453);return mix(h.x,h.y,f*f*(3.-2.*f));}
 // how high it stands at a place, how far the lip has come over, how far it is pressed shut
 vec3 bStage(float g){float h=(.16+.84*smoothstep(2742.,2769.,g))*smoothstep(2722.,2752.,g)*smoothstep(2874.,2846.,g)*uGr.x,j=(n1(g*.21)-.5)*5.+(n1(g*.77+9.)-.5)*2.;return vec3(h,smoothstep(2752.,2772.,g+j*.6+(uGr.y-1.)*20.)*uGr.y*smoothstep(2852.,2836.,g+j*.5),0.);}
-vec3 bAt(float g,float u,float t){vec3 k=bStage(g);vec2 p=bSec(u,k.y).xy;p.y-=5.*smoothstep(1.6,0.,u)+4.5*smoothstep(18.1,19.,u);
+vec3 bAt(float g,float u,float t){vec3 k=bStage(g);vec4 q4=bSec(u,k.y);vec2 p=q4.xy;float fw=clamp((q4.w-.3)*.45,0.,1.);/* ripples never larger than the sheet is thick, or its two skins would cross */p.y-=5.*smoothstep(1.6,0.,u)+4.5*smoothstep(18.1,19.,u);
  float lp=smoothstep(5.,8.,u)*smoothstep(11.,8.6,u)*k.y,m=g*2.3;   // the lip: tongues, some ahead, some hanging back
  p.y+=lp*((n1(m*.31+t*.6)-.5)*2.6+(n1(m*1.1-t)-.5)*1.1)*(1.-k.y*.55);p.x+=lp*((n1(m*.23+4.)-.5)*2.2+(n1(m*.9+t*1.3)-.5)*.8);
  float in_=smoothstep(8.5,10.,u)*smoothstep(17.5,15.5,u),ou=smoothstep(1.,2.5,u)*smoothstep(7.,5.,u);
- p+=in_*vec2(.42*sin(m*.21+u*.9+t*1.1)+.20*sin(m*.63-u*1.7+t*2.),.36*sin(m*.17-u*1.1-t*1.3)+.16*sin(m*.71+u*2.1));p.y+=ou*(.55*sin(m*.11+u*1.3+t)+.35*sin(m*.29-u*2.3+t*1.4));
+ p+=in_*fw*vec2(.42*sin(m*.21+u*.9+t*1.1)+.20*sin(m*.63-u*1.7+t*2.),.36*sin(m*.17-u*1.1-t*1.3)+.16*sin(m*.71+u*2.1));p.y+=ou*fw*(.55*sin(m*.11+u*1.3+t)+.35*sin(m*.29-u*2.3+t*1.4));
  p.y+=smoothstep(15.,17.,u)*(.22*sin(m*.33+u*3.1+t*2.)+.14*sin(m*.9-u*4.+t*3.1));
  p.y=mix(min(p.y,-.3)-2.4,p.y,k.x);
  p*=1.+(.22*smoothstep(2806.,2766.,g)+.12*smoothstep(2822.,2840.,g))*vec2(1.,1.)*step(.0,p.y)*smoothstep(-.5,5.,p.y);   // at its mouth it stands highest, further in it draws close about her
