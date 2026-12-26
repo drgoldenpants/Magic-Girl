@@ -2013,7 +2013,7 @@ const RIG=(()=>{
  const frame=(u,n)=>{u=N(u);n=N(V.mad(n,u,-D(u,n)));return M.basis(u,n,X(u,n));},T3=m=>[m[0],m[4],m[8],0,m[1],m[5],m[9],0,m[2],m[6],m[10],0,0,0,0,1],rot=m=>{const o=m.slice();o[12]=o[13]=o[14]=0;return o;};
  const axis=(a,k)=>{const c=cos(k),s=sin(k),t=1-c,[x,y,z]=a;return[t*x*x+c,t*x*y+s*z,t*x*z-s*y,0,t*x*y-s*z,t*y*y+c,t*y*z+s*x,0,t*x*z+s*y,t*y*z-s*x,t*z*z+c,0,0,0,0,1];};
  const ik=(S,T,l1,l2,pole,st)=>{const d=V.sub(T,S),L=V.len(d),m=(l1+l2)*.985;let k=1;if(L>m)k=min(L/m,st);l1*=k;l2*=k;const Lr=min(L,(l1+l2)*.985),u=N(d),a=(l1*l1-l2*l2+Lr*Lr)/(2*Lr),h=sqrt(max(0,l1*l1-a*a)),e=N(V.mad(pole,u,-D(pole,u)));return[V.mad(V.mad(S,u,a),e,h),V.mad(S,u,Lr),X(u,e)];};
- const DEF={seat:[0,0,.15],side:0,proll:0,lean:.45,twist:0,hyaw:0,hpitch:null,hroll:0,headS:1,neckY:-.044,shrug:0,gripL:[0,-.010,-.200],gripR:[0,-.010,-.285],handL:null,handR:null,ankL:[-.074,-.165,.205],ankR:[.074,-.165,.205],kneeOut:.30,toe:1.05,poleL:null,poleR:null};
+ const DEF={seat:[0,0,.15],side:0,proll:0,lean:.45,twist:0,hyaw:0,hpitch:null,hroll:0,headS:1,neckY:-.044,shrug:0,gripL:[0,-.010,-.200],gripR:[0,-.010,-.285],handL:null,handR:null,ankL:[-.074,-.165,.205],ankR:[.074,-.165,.205],kneeOut:.30,toe:1.05,poleL:null,poleR:null,packUp:0,packS:1/* height and size of the backpack: they stand here so that a link glides to them; missing on one side they stayed till its end and the bag fell 5 cm in one picture (V 1342) */};
  function pose(P={}){
   const J=RIGDATA,p={...DEF,...P},O=Array.from({length:NBONE},()=>M.id()),lean=p.lean,B0=[0,.10,0],T=about(M.mul(M.rz(-p.side),M.mul(M.rx(-lean),M.ry(p.twist))),B0,V.add(B0,p.seat));const Q=M.rz(-p.proll);O[0]=M.mul(Q,M.tr(...p.seat));T[12]+=M.dir(Q,V.add(B0,p.seat))[0];T[13]+=M.dir(Q,V.add(B0,p.seat))[1]-B0[1]-p.seat[1];O[1]=T;
   const hp=p.hpitch==null?lean*.62:p.hpitch,Rh=M.mul(M.mul(M.ry(-p.hyaw),M.rx(hp)),M.rz(-p.hroll)),Rn=M.mul(M.mul(M.ry(-p.hyaw*.35),M.rx(hp*.45)),M.rz(-p.hroll*.4));
@@ -2049,9 +2049,11 @@ function riderPose(f){const[k,K]=keysOf(f);
  const q=spline(TRACKS.rider[k],f);return{k,p:q.slice(0,3),ypr:q.slice(3,6),lean:q[6],tl:q[7]||1,broom:[q[8]||0,q[9]||0]};}
 // the fits follow the clip's small head; she is drawn with the larger head of the figure (constant factor on the fitted size)
 const HEADK=1.08;
+// the backpack: each shot of the short film has a height and a size of its own for it, fitted to its camera (packUp, packS). In the one flight it is one bag on one back: it neither slides nor grows
+const oneBag=P=>{if(JX||JOURNEY){P.packUp=0;P.packS=1;}return P;};
 function riderParams(f,q){q=q||riderPose(f);const l=q.lean,e=RPOSE_X[q.k]?RPOSE_X[q.k](f,q):{};
- if(q.K){const r=q.r,K=q.K,P={...RIG.DEF,...K.P,headS:(K.headS||1)*HEADK,lean:l,twist:r[7],side:r[8],hyaw:r[9],hpitch:l*K.headUp+r[10],hroll:r[11],proll:r[12],...e};if(K.hands)freeHands(P,K,f);return P;}
- const s=clamp((l-.45)/.75);return{...RIG.DEF,lean:l,hpitch:l*.62,gripL:[0,-.010,mix(-.200,-.40,s)],gripR:[0,-.010,mix(-.285,-.48,s)],...e};}
+ if(q.K){const r=q.r,K=q.K,P={...RIG.DEF,...K.P,headS:(K.headS||1)*HEADK,lean:l,twist:r[7],side:r[8],hyaw:r[9],hpitch:l*K.headUp+r[10],hroll:r[11],proll:r[12],...e};if(K.hands)freeHands(P,K,f);return oneBag(P);}
+ const s=clamp((l-.45)/.75);return oneBag({...RIG.DEF,lean:l,hpitch:l*.62,gripL:[0,-.010,mix(-.200,-.40,s)],gripR:[0,-.010,mix(-.285,-.48,s)],...e});}
 // hands off the stick: solved wrist, pointing and palm direction (K.hands), share 0..1 over time (K.off)
 function freeHands(P,K,f){let O=null;const J=RIGDATA;for(const s in K.hands){let w=sstep(0,1,spline(K.off[s],f)[0]);
   // the one flight: in the rain (J) both hands hold on; over the evening sea (M) the right one lets go only when she has quite arrived there, and takes hold again before the climb
@@ -4810,7 +4812,7 @@ const catAct=(mv,f,it)=>{for(const a of CATACT)mv=a(mv,f,it);return mv;};
 const VS_RCAT=VS_RMESH.replace('uniform mat4 uM,','uniform float uSh,uHT;uniform vec2 uPuf;uniform vec3 uFlow;out float vSh;uniform mat4 uM,')
  // shells: the skin moved outwards; the hairs lie down along the air stream towards their tips
  .replace('void main(){vec4 w=uM*vec4(aP,1.);','void main(){vec3 fl=uFlow-aN*dot(uFlow,aN),of=(aN*uSh+fl*uSh*uSh*.95*uPuf.y)*aC.y*.0056*uPuf.x*(1.+.30*sin(aP.z*95.-uHT*24.+aP.x*50.+2.*sin(aP.y*60.)));vSh=uSh;vec4 w=uM*vec4(aP+of,1.);').replace('vec4(aQ,1.)','vec4(aQ+of,1.)');
-const FS_RCAT=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uFlow,uEyeL,uGz;uniform float uCell,uBlink,uPup,uDimL;uniform vec2 uJx;uniform vec4 uEdge;in float vSh;uniform mat4 uM;
+const FS_RCAT=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uFlow,uEyeL,uGz;uniform float uCell,uBlink,uPup,uDimL,uPxS;uniform vec2 uJx;uniform vec4 uEdge;in float vSh;uniform mat4 uM;
 float h31(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5);}
 void main(){float part=floor(vC.x*10.+.5),fur=vC.y,ao=vC.w;vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 r=vR;float fw=length(fwidth(r));vec3 E=vE;
  if(part==3.){if(vSh>0.)discard;   // eye: white, a round black pupil that turns with the glance, a light spot
@@ -4819,7 +4821,8 @@ void main(){float part=floor(vC.x*10.+.5),fur=vC.y,ao=vC.w;vec3 V=normalize(uEye
   float hl=smoothstep(.13+px,.13-min(px,.12),length(g-vec2(-.18,.26)))*smoothstep(.40,.10,px);c2*=mix(1.,.22,p*(1.-lid));c2+=hl*(1.-lid)*(E*.7+uSunC*.10)*(uJx.x>0.?1.7:1.);outp(c2,0.);return;}
  if(part==4.){if(vSh>0.)discard;outp(surf(vec3(.80,.76,.74),N,V,.40,.04,.0,.0,.3,0.,ao,E,vB),0.);return;}
  if(part==5.){if(vSh>0.)discard;float th=sin(atan(r.x,-r.z)*150.)*.5+.5;outp(surf(vec3(.42,.022,.020)*(.86+.2*th),N,V,.55,.04,.3,.0,0.,0.,ao,E,vB),0.);return;}
- if(part==8.){if(vSh>0.)discard;vec3 L=E*.9+uSunC*.15;outp(vec3(.30)*L,0.);return;}
+ // the whiskers. In the one flight they go once a pixel is wider than they are: broken into white dots, others in each picture, they flickered beside cheek and backpack
+ if(part==8.){if(vSh>0.||uJx.x>0.&&h31(floor(r*1500.))<smoothstep(.0009,.0018,uPxS*length(uEyeO-vP)))discard;vec3 L=E*.9+uSunC*.15;outp(vec3(.30)*L,0.);return;}
  // fur: each small cell of the skin carries one hair that gets thinner towards its tip. Seen from far the cells grow, so that a hair is never much finer than a pixel
  if(part>0.&&vC.z>.5&&vSh>0.)discard;float J=uJx.x>0.?1.:0.;float cs=max(uCell,fw*mix(1.05,.72,J)),bs=mix(.0011,.0007,J),lv=exp2(ceil(log2(cs/bs)))*bs;
  float fine=1.;if(uJx.y<0.){lv=exp2(ceil(log2(max(uCell,fw*.55)/bs)))*bs;fine=smoothstep(.45,1.9,lv/fw)*.55;}   // the one flight: never coarser than about a pixel, as the coat looks in the short film; the finer, the calmer
@@ -15899,8 +15902,8 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
  const gr={};L_.ground=k=>{if(k in gr)return gr[k];const a=IDS.filter(d=>key(d)===k).flatMap(d=>{const j=IDS.indexOf(d);return[[j-1,1],[j,0]];}).filter(([j])=>j>=0&&j<IDS.length-1).map(([j,side])=>{const S=LINKDEF[IDS[j]+'>'+IDS[j+1]].lay,g=S.ground&&S.ground[k];return g?g(L_,j):null;}).filter(Boolean);return gr[k]=a.length?(x,z,h)=>a.reduce((v,g)=>g(x,z,v),h):null;};
  // ---- her on the bridges: from the last picture of the one scene to the first of the next, with the speed she has there; hair and cloth run on over calm stretches of both ----
  const states={},ride=(j,i)=>{const N=L_.bridge(j).N,s=states[j]||=(()=>{const a=leg(IDS[j]).b-.01,b=leg(IDS[j+1]).a;const o=[her(IDS[j],a),her(IDS[j],a-1),her(IDS[j+1],b),her(IDS[j+1],b+1)];
-   // into the dive: her backpack has a height and a size of its own in the hills and none in the dive; it glides there over the whole bridge instead of dropping at its end
-   if(IDS[j+1]==='D0')for(const h of o)h.P={packUp:0,packS:1,...h.P};return o;})(),q=qBetween(...s,i,N),w=bend(j,i);
+   // the backpack keeps one height and one size through all of it (oneBag, 25_rider_pose.js), whatever the shots of the short film give it
+   for(const h of o)h.P={...h.P,packUp:0,packS:1};return o;})(),q=qBetween(...s,i,N),w=bend(j,i);
   // she does not stop turning at once: what is left of her roll dies away, and that of the next scene begins as softly
   const sp=(a,b,k)=>{const t=7*(1-exp(-k/7)),o=a.map((v,m)=>v+(v-b[m])*t),l=Math.hypot(...o);return o.map(v=>v/l);},fl=(a,b)=>a.reduce((v,x,m)=>v+x*b[m],0)<0?b.map(x=>-x):b;q.r=slerp(sp(s[0].r,fl(s[0].r,s[1].r),i),sp(s[2].r,fl(s[2].r,s[3].r),N-i),glide5(0,1,i/N));
   let m=unquat(q.r,q.p);const c=[0,.12,.2];m=M.mul(m,M.mul(M.tr(...c),M.mul(M.rz(rad(w.roll)),M.tr(-c[0],-c[1],-c[2]))));q.p=[m[12]+w.x,m[13],m[14]];q.r=quat(m);
@@ -24082,7 +24085,7 @@ const catLook=(P,t,k=1)=>{const c=[0,.30,catZ({...RIG.DEF,...P})],d=V.norm(V.sub
 const MOMENT={
  // the bunch comes up out of the street, she stretches out for it, the strings run into her open hand and she closes it (picture c); it tears her arm back, then hangs in the wind beside her; she lifts it up and lets it go (picture r), and it rises away over the roofs.
  // s: hand; base(f): her pose without what happens on the way. The arm is worked out first, without the balloons; the strings are then tied to the middle of the closed hand as it really is, so they can never run past it
- balloons({way,base,c,r,s='R',f0=c-75,f1=r+150,rise=.9,wind=()=>[.2,0,0],free}){const g=s==='L'?-1:1,G=([x,y,z])=>[g*x,y,z],J=RIGDATA,LEN=(V.len(V.sub(J['el'+s],J['sh'+s]))+V.len(V.sub(J['wr'+s],J['el'+s])))*.985;
+ balloons({way,base,c,r,s='R',f0=c-75,f1=r+150,rise=.9,wind=()=>[.2,0,0],free,eye}){const g=s==='L'?-1:1,G=([x,y,z])=>[g*x,y,z],J=RIGDATA,LEN=(V.len(V.sub(J['el'+s],J['sh'+s]))+V.len(V.sub(J['wr'+s],J['el'+s])))*.985;
   const U=(x,y,z,l)=>V.mul(V.norm([x,y,z]),l*LEN),REACH=U(.50,.34,-.80,.985),TORN=U(.66,.74,.10,.99),HELD=U(.60,.70,-.38,.88),HIGH=U(.36,.92,-.16,.985);
   const arm=(f,P)=>{const x=f-c,y=f-r,w=glide5(-27,-8,x)*(1-glide5(14,44,y));if(w<=0)return null;
    const lead=glide5(-27,-5,x)*(1-glide5(1,15,x)),torn=glide5(0,10,x)*(1-glide5(12,28,x)),up=glide5(-10,3,y)*(1-glide5(14,40,y)),still_=glide5(16,30,x)*(1-glide5(-8,0,y)),o={};
@@ -24098,11 +24101,16 @@ const MOMENT={
   const tied=f=>{const P={...RIG.DEF,...base(f)},m=RIG.pose({...P,...arm(f,P)})[BONE['ha'+s]];return M.pt(way(f),M.pt(m,J['gc'+s]));},hold=f=>f<c||f>r?null:tied(f),K0=tied(c);
   // the bunch starts where it has to start to be at her hand in time
   let p0=V.sub(K0,[0,rise*(c-f0)/FPS,0]),T;for(let i=0;i<4;i++){T=BUNCH.solve({f0,f1:c,p0,rise,hold:()=>null,air:wind});p0=V.add(p0,V.sub(K0,T.at(-1).k));}T=BUNCH.solve({f0,f1,p0,rise,hold,air:wind,free});
-  const mid=(f,m)=>{const A=BUNCH.at(T,f0,f),q=A.p.reduce((a,b)=>V.add(a,b),[0,0,0]).map(v=>v/BUNCH.N);return[M.pt(m,A.k),M.pt(m,q)];};
-  return{f0,f1,at:f=>BUNCH.at(T,f0,f),
+  // as it tears at her hand the bunch swung half a metre towards the eye and back: beside her it grew to one and a half times its size. The same swing goes sideways, away from her, and up and down:
+  // the whole bunch is turned round her hand, so the strings stay as long and as taut as they are and no balloon comes nearer to another
+  let T1=null;const tab=()=>{if(!eye||!(JX||JOURNEY))return T;if(T1)return T1;T1=T.map(q=>({...q}));for(let f=c;f<=f1;f++){const q=T1[f-f0],m=q.p.reduce((a,b)=>V.add(a,b),[0,0,0]).map(v=>v/BUNCH.N),w=eye(f).w,E=[0,1,2].map(i=>[w[i*4],w[i*4+1],w[i*4+2]]),d=V.sub(m,q.k),l=V.len(d),[x,y,z]=E.map(e=>V.dot(d,e)/l);if(z<=0)continue;
+   const e=.08*Math.tanh(z/.08),a=Math.atan2(x,y)+g*(.45*(Math.asin(z)-Math.asin(e))+.10*sin((f-c)*.5)*glide5(c+4,c+12,f)*(1-glide5(r-10,r,f))),h=sqrt(1-e*e),n=V.add(V.add(V.mul(E[0],sin(a)*h),V.mul(E[1],cos(a)*h)),V.mul(E[2],e)),u=V.mul(d,1/l),o=V.cross(u,n),k=1/(1+V.dot(u,n));
+   q.p=q.p.map(p=>{const v=V.sub(p,q.k),b=V.cross(o,v);return V.add(q.k,V.add(V.add(v,b),V.mul(V.cross(o,b),k)));});}return T1;};
+  const mid=(f,m)=>{const A=BUNCH.at(tab(),f0,f),q=A.p.reduce((a,b)=>V.add(a,b),[0,0,0]).map(v=>v/BUNCH.N);return[M.pt(m,A.k),M.pt(m,q)];};
+  return{f0,f1,at:f=>BUNCH.at(tab(),f0,f),
    pose(f,P){const x=f-c,y=f-r,inv=M.invRigid(way(f)),[k,q]=mid(f,inv),near=glide5(c-52,c-30,f)*(1-glide5(r+26,r+50,f)),a=arm(f,{...RIG.DEF,...P}),o=a?{...a}:{};if(f>f0&&near>0)Object.assign(o,lookAt({...P,...o},x<-4?k:V.mix(k,q,glide5(1,16,x)),near*(x>20&&y<-8?.82:.95)));return o;},
    cat(f,P){const x=f-c,o={hy:0,hp:0,ex:0,ey:0};let W=0;for(let j=-5;j<=5;j++){const g=clamp(f+j,f0+1,f1-1),w=cos(j/6*PI/2)**2,[k,q]=mid(g,M.invRigid(way(g))),l=catLook(P,V.mix(k,q,glide5(c-4,c+8,g)),glide5(c-40,c-25,g)*(1-glide5(r+20,r+40,g))*.9);W+=w;for(const h in o)o[h]+=w*l[h];}for(const h in o)o[h]/=W;/* the middle over some pictures: a calm turn also when the bunch jerks */o.hy=.95*Math.tanh(o.hy/.80);o.hp=.05*Math.tanh(o.hp/.05);/* the balloons end up straight above it: the head turns only so far that both ears stay clear of her sleeve, the eyes do the rest */const b=Math.exp(-(((x-4)/5)**2));o.cr=.35*b;o.eR=o.eL=.7*b;return o;},
-   things(f){if(f<f0||f>f1-1)return{a:[],l:[]};const q=BUNCH.parts(T,f0,f,{wind:wind([0,0,0],f)});return{a:q.things,l:q.strings};}};},
+   things(f){if(f<f0||f>f1-1)return{a:[],l:[]};const q=BUNCH.parts(tab(),f0,f,{wind:wind([0,0,0],f)});return{a:q.things,l:q.strings};}};},
  // a gull comes from behind to the side of the cat and hangs there in the wind. x = f-c: -58 the cat's ears go up, -44 it crouches, -25 its paw strikes and misses; the gull lifts a hand's breadth and settles again;
  // -14 her small flick, the gull bobs; -2 her big one: it throws up its wings, brakes, tips over, is carried off up and back, beats away in fright and glides out of the picture
  gull({way,c,s=1,f0=c-105,f1=c+88}){const K=[[-105,[5.6,2.3,3.0]],[-80,[3.9,1.60,.9]],[-60,[2.35,1.08,-.55]],[-43,[1.22,.73,-1.10]],[-32,[.78,.63,-1.22]],[-26,[.64,.60,-1.22]],[-22,[.78,.74,-1.23]],[-17,[.91,.82,-1.25]],[-12.5,[1.00,.88,-1.27]],[-7,[1.07,.92,-1.26]],[-1.5,[1.06,.92,-1.25]],[2.5,[1.09,.98,-1.20]],[7,[1.17,1.05,-1.14]],[13,[1.34,1.12,-1.16]],[20,[1.66,1.20,-1.40]],[29,[2.20,1.42,-1.90]],[42,[3.4,2.0,-2.85]],[58,[6.6,3.7,-4.4]],[75,[12.4,6.4,-6.6]],[88,[17.6,8.9,-8.4]]].map(([x,p])=>[c+x,p[0],p[1],p[2]]);
@@ -24188,7 +24196,7 @@ CITY.rider=(()=>{const D_=PI/180;let T=null;
    if(mats.size>6000)mats.clear();mats.set(k,m);return m;};
  // ---- what happens on the way (pictures counted by the clock)
  const moments=()=>T||=(()=>{const way=mat,c=4348,t0=4612,g=4494;const o={c,t0,g,r:c+32};
-   o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,34,-14,.6]});
+   o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,34,-14,.6],eye:f=>view(f)});
    o.glass={p:[-109,82,158],n:[1,0,0]};o.touch=MOMENT.touch({way,a:t0,b:t0+24,s:'L',plane:o.glass});
    o.gull=MOMENT.gull({way,c:g,s:1});{const L=o.gull,at=f=>M.pt(M.invRigid(way(f)),L.pos(clamp(f,L.f0,L.f1)));L.pose=(f,P)=>SHOO.pose(f,g,P,at);}   // how she shoos it away: 39ea_shoo.js
      // on her right, where the eye sees past her
@@ -26740,7 +26748,10 @@ function qEase(j,k){const a1=qRel(j.end),a0=qRel(j.end-1),b0=qRel(j.begin),b1=qR
  const p=b.p.map((v,i)=>{const va=a1.p[i]-a0.p[i],vb=b1.p[i]-b0.p[i];return v+qRest(a1.p[i]+va-b0.p[i],va-vb,k,j.L);}),
   r=slerp(b.r,a1.r,w);
  return{p,r,P:posesBetween(b.P,a1.P,w),broom:between(b.broom,a1.broom,w)};}
-function qRider(it){if(QOV&&QOV.lay||LAY.now&&LAY.now.id==='D0')return LAY.rider(it);const o=QOV&&QOV.rider;if(!o)return it;const m=unquat(o.now.r,o.now.p),pm=unquat(o.prev.r,o.prev.p);
+function qRider(it){
+ // one bag on one back in the scenes themselves too: the hills set her up like a shot of the short film (V 1199-1211 wore the bag 5 cm higher)
+ if(LAY.now)for(const P of[it.P,it.P0])if(P){P.packUp=0;P.packS=1;}
+ if(QOV&&QOV.lay||LAY.now&&LAY.now.id==='D0')return LAY.rider(it);const o=QOV&&QOV.rider;if(!o)return it;const m=unquat(o.now.r,o.now.p),pm=unquat(o.prev.r,o.prev.p);
  it.m=M.mul(it.cam.w,m);it.pm=M.mul(it.pcam.w,pm);it.P=o.now.P;it.P0=o.prev.P;it.broom=o.now.broom;if(o.now.look)it.look=o.now.look;return it;}
 // the camera of the deck scene: the same easing of its turn, horizon and roll
 function qSkyCam(j){const S=SCENES.A,own=S.cam.bind(S),a1=own(j.end),a0=own(j.end-1),b0=own(j.begin),b1=own(j.begin+1);
