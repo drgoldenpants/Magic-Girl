@@ -138,7 +138,7 @@ const flyCam=(T,p)=>{const k=spline(T,p),r=x=>x*Math.PI/180,t=T===FLY_D?-6*sstep
 // She drops away from the camera at the edge, and the camera catches up with her on the way down
 // out on the water she keeps her height against the horizon, although camera and lens have moved on: turned about the eye by the difference
 const flyLevel=(ft,f)=>{if(onCoast(ft))return null;const w=sstep(640,672,ft);if(w<=0)return null;const y0=-Math.tan(spline(FLY_D,f)[4]*Math.PI/180)*mix(1,1.428,sstep(636,748,f)),p=placeAt(ft),c=flyCam(FLY_D,p),y1=-Math.asin(clamp(-c.w[9],-1,1));return M.rx(w*(Math.atan(Math.tan(y1)*c.F/1.428)-Math.atan(y0/1.428)));};
-const flyGlide=ft=>{const g=flySeat(ft),l=flyLevel(ft,poseTime(ft));return l?M.mul(l,g):g;};
+const flyGlide=ft=>{const z=LAY.now&&SLALOM.her(ft);if(z)return z;/* the slalom begins in the last pictures of the dive (69e_slalom.js) */const g=flySeat(ft),l=flyLevel(ft,poseTime(ft));return l?M.mul(l,g):g;};
 // beyond the dive (6766 on) she has a place of her own (38n_boats.js)
 const flySeat=ft=>{if(onCoast(ft))return BOATS.her(ft);const f=poseTime(ft),far=(1+.75*sstep(524,556,ft)*sstep(640,580,ft)-.08*sstep(630,660,ft)*sstep(700,676,ft)),s=6*sstep(466,498,f)*sstep(562,526,f)+4.5*sstep(680,696,f)*sstep(722,706,f)+2.2*sstep(764,772,f)*sstep(784,780,f),o=[0,0,0,0,0,0];
  if(s<.1){const q=flyPose(f);return poseM({p:q.p.map(v=>v*far),ypr:q.ypr});}let n=0;for(let i=-12;i<=12;i++){const x=i/12*2.4,q=flyPose(clamp(f+x*s,409,783)),w=exp(-x*x/2);n+=w;for(let k=0;k<3;k++){o[k]+=w*q.p[k];o[k+3]+=w*q.ypr[k];}}return poseM({p:o.slice(0,3).map(v=>v/n*far),ypr:o.slice(3).map(v=>v/n)});};

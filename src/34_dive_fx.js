@@ -2,7 +2,7 @@
 // Everything hangs in the world and is a pure function of the picture, so the flight itself makes it rush past.
 const DIVEFX={
  // way the end of the broom has flown over the water up to picture f (keeps the pattern of the wake in its place)
- way(f){const J=onCoast(f)?1:0;if(J)f=COASTP.back(f);const T=(this.W||=[])[J]||=(()=>{const W=[0],S=SCENES.D,ft=J?this.foot:i=>S.foot(i);let a=ft(672);for(let i=673;i<=784+30*J;i++){const b=ft(i);W.push(W[W.length-1]+Math.hypot(b[0]-a[0],b[1]-a[1]));a=b;}if(J){const k=COASTP.d-672;let l=0;for(let i=673;i<=COASTP.d;i++){const p=S.foot(i-1),q=S.foot(i);l+=Math.hypot(q[0]-p[0],q[1]-p[1]);}l-=W[k];/* counted from the dive's own way, so that the pattern before the slalom stays where it was */return W.map(w=>w+l);}return W;})(),u=clamp(f-672,0,111.999+30*J),i=floor(u);return mix(T[i],T[i+1],u-i);},
+ way(f){const J=onCoast(f)?1:0;if(J)f=COASTP.back(f);const T=(this.W||=[])[J]||=(()=>{const W=[0],S=SCENES.D,ft=J?this.foot:i=>S.foot(i);let a=ft(672);for(let i=673;i<=784+30*J;i++){const b=ft(i);W.push(W[W.length-1]+Math.hypot(b[0]-a[0],b[1]-a[1]));a=b;}if(J){const k=COASTP.d-672;let l=0;SLALOM.off++;for(let i=673;i<=COASTP.d;i++){const p=S.foot(i-1),q=S.foot(i);l+=Math.hypot(q[0]-p[0],q[1]-p[1]);}SLALOM.off--;l-=W[k];/* counted from the dive's own way, so that the pattern before the slalom stays where it was */return W.map(w=>w+l);}return W;})(),u=clamp(f-672,0,111.999+30*J),i=floor(u);return mix(T[i],T[i+1],u-i);},
  // end of the broom on the one way over the water: that of the dive, then that to the ships
  foot:i=>REACH.foot(i+6000+COASTP.K0),
  init(){this.spray=this.make(0);},
@@ -22,4 +22,4 @@ const DIVEFX={
     {f0:A+4,f1:Z,n:9,s:f=>abs(side(f))**1.5*BOATS.wet(f+6000+COASTP.K0),k:1,at:at(.4),v:fan(.09,.20,.35),life:11,drag:.08,size:R=>.12+.20*R(),grow:.05,a:.07}]:[]),
    // the reach: the mist of the pull-out thins out behind her instead of ending with one picture
    ...(J&&A!==672?[{f0:A+18,f1:A+34,n:34,s:f=>.9*(1-sstep(A+18,A+33,f)),k:1,at:at(1.3),v:th(.09,.13,.4),life:12,drag:.07,size:R=>.20+.26*R(),grow:.06,a:.055}]:[])],37);},
- draw(f,cam,pc){if(REACH.on(f)&&onCoast(f))return REACH.spray(f,cam,pc);const J=onCoast(f);if(J)f=COASTP.back(f);if(f>(LAY.now?672:674)&&f<820)(J?this.sprayJ||=this.make(1):LAY.now?this.sprayL||=this.make(0,1):this.spray).draw(f,cam,pc,{born:J?SLALOM.born(f+6000+COASTP.K0):0,shut:.8,sun:SUN_D,amb:D(176,204,218),lit:[.8,.8,.76],shade:D(150,180,198)});}};
+ draw(f,cam,pc){if(REACH.on(f)&&onCoast(f))return REACH.spray(f,cam,pc);const J=onCoast(f);if(J)f=COASTP.back(f);if(f>(LAY.now?672:674)&&f<820)(J?this.sprayJ||=this.make(1):LAY.now?this.sprayL||=this.make(0,1,672,REACH.plunge):this.spray).draw(f,cam,pc,{born:J?SLALOM.born(f+6000+COASTP.K0):0,shut:.8,sun:SUN_D,amb:D(176,204,218),lit:[.8,.8,.76],shade:D(150,180,198)});}};

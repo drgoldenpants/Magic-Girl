@@ -48,6 +48,8 @@ const STRAWLIFE=(()=>{
   [3215,4262,(n,o)=>{const k=HSPD.off?0:HSPD.rush(n);o.S-=.11*k;o.L+=.03*k;o.q+=.0035*k;o.x+=k*.016*gust(n,23,6);o.y+=k*.018*gust(n,24,5);}],
   // she crosses the wind the airliner rides in, and the trail of its engines (38j_jet.js)
   [3840,3970,(n,o)=>{const f=n+1225,k=JET.in_(f);o.x-=k*(.045+.030*Math.sin(f*.33)+.016*gust(n,25,5));o.y+=k*(.022*Math.sin(f*.41+.5)+.026*gust(n,26,5));o.S+=k*.10*gust(n,27,8);o.q+=.006*k;}],
+  // the airliner draws ahead (68lb_plane_way.js): a push of pressed air from below as its wing goes by under her, then its wake
+  [3960,4262,(n,o)=>{const t=PWAY.u(n),x=t-PWAY.HIT,a=push(t-259,7),b=x<=0?0:g5(0,9,x)*Math.exp(-max(0,x-9)/22);if(a+b<.004)return;o.y+=.045*a+b*(.030*Math.sin(x*.29+.6)+.030*gust(n,53,5));o.x-=b*(.050*Math.sin(x*.27)+.026*gust(n,54,5));o.S+=.10*a+.14*b*gust(n,55,6);o.q+=.003*a+.0085*b;}],
   // between the houses: at every corner another gust
   [4265,5236,(n,o)=>{const k=env(4300,4380,5190,5236,n),g=gust(n,31,11);o.x+=k*.034*g*abs(g)*2;o.y+=k*.022*gust(n,32,10);o.q+=.0012*k;}],
   // the race: hot air behind the cars, from below, in thick puffs; wheels throw water
