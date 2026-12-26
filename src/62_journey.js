@@ -24,7 +24,9 @@ LINKS.forEach((l,j)=>{l.j=j;l.inn=min(l.inn,LEGS[j].b-LEGS[j].a+l.hold/2+(j?LINK
 const JT=(()=>{let T=null;return()=>{if(T)return T;let n=0;T={leg:[],cut:[],n:0};LEGS.forEach((l,i)=>{const p={from:n,to:n+l.b-l.a};T.leg.push(p);n=p.to;if(i<LEGS.length-1){const h=LINKS[i].hold;T.cut.push(n+h/2);n+=h;}});T.n=n+JEND;return T;};})();
 const journeyLength=()=>JT().n;
 // The film as it is shown: p counts its pictures from 0. Between picture LAP.X and the next lie the 300 pictures 7000-7299 (34z_race_lap.js); all others keep the number they have in the flight
-const filmLength=()=>journeyLength()+LAP.K-1,filmOrder=p=>p<=LAP.X?p:p<LAP.X+LAP.K?6999+p-LAP.X:p-LAP.K+1;
+// FILMSKIP: pictures that are left out so that the film is shorter, [first, first one shown again], counted as if nothing were left out (0 .. 6636). Only allowed where the world and she stand in both as in two neighbouring pictures: no cut may be seen.
+const FILMSKIP=[],filmFull=p=>{for(const[a,b]of FILMSKIP.slice().sort((u,v)=>u[0]-v[0]))if(p>=a)p+=b-a;return p;};
+const filmLength=()=>journeyLength()+LAP.K-1-FILMSKIP.reduce((s,[a,b])=>s+b-a,0),filmOrder=m=>{const p=filmFull(m);return p<=LAP.X?p:p<LAP.X+LAP.K?6999+p-LAP.X:p-LAP.K+1;};
 // where picture f of world k lay in the first order of the worlds: the clock of what she touches on the way is counted in it
 const firstN=(()=>{let T=null;return(k,f)=>{if(!T){T={};let n=0;FIRST.forEach((id,i)=>{const l=STRETCH[id];T[id]=n-l.a;n+=l.b-l.a+(i<FIRST.length-1?LINKDEF[id+'>'+FIRST[i+1]].hold:0);});}return T[k]+f;};})();
 // the end: the last JEND pictures' way takes twice as long, slower and slower, and fades out
