@@ -3758,7 +3758,7 @@ void main(){float a;vec3 V=normalize(vP-uEye);float th=clamp(.42+.52*dot(vN,uSun
  const KO=()=>({uCol:CLK().col,uGl:CLK().gl,uSun:SCENES.K.L,uSunC:[1.5,1.4,1.2],uSky:[.42,.52,.62],uGnd:[.16,.24,.10],uGr:40}),SO=()=>({uCw:[1.65,1.60,1.48],uCs:[.36,.47,.66],uSun:SCENES.K.L});
  // others of its kind along her way; the one she takes is the first
  let STAND=null;const standing=()=>STAND||=jr(()=>still(()=>{const c=contact(),F=SCENES.K.fd,R=rng(4711),L=[{p:c.p,u:[0,1,0],b:c.b,one:1}];for(let i=0;i<46;i++){const f=FC-16+i*1.35+R(),g=riderAt('K',f),s=i%4===0?-1:1,l=.62+1.5*R()*R(),x=V.norm([g[0],0,g[2]]),p=V.mad([g[12],0,g[14]],x,s*l);if(Math.hypot(p[0]-c.p[0],p[2]-c.p[2])<.30)continue;p[1]=F.at(p[0],p[2])+.38+.36*R();L.push({p,u:V.norm([(R()-.5)*.25,1,(R()-.5)*.25]),b:c.b,r:R()});}return L;}));
- const kOn=f=>on()&&!peek()&&f>2540&&f<2705;
+ const kOn=f=>on()&&!peek()&&f>2540&&f<2705&&!(LAY.on()&&LAY.leg('K').b<2705);
  const meadowClocks=(f,c,p,rt)=>{if(!kOn(f))return;const A=CLK(),L=[],o={...KO(),uFz:1,uVP:c.vp,uPVP:p.vp,uEye:c.pos,uHz:[...D(176,206,196),.0055]};if(f>FL&&f<FL+20){const a=still(()=>plucked(f)),q=o;put(A.st,a.m,a.m,{...q,uBend:a.be,uBendP:a.be});put(A.core,a.h,a.h,q);}for(const s of standing()){if(s.one&&f>=FC)continue;const dx=s.p[0]-c.pos[0],dz=s.p[2]-c.pos[2],z=-(dx*c.w[8]+dz*c.w[10]);if(z<2.2||z>60)continue;const w=stalk(s.p,s.u,s.b,[.12,.5+.3*sin(f*.21+(s.r||0)*9),0,-.6]);put(A.long,w.m,w.m,{...o,uBend:w.be,uBendP:w.be});put(A.core,w.h,w.h,o);clock(L,w.h,f,1);}seeds(L,c.vp,c.pos,rt,SO());};
  const heldClock=(f,cam,pc,rt)=>{if(!kOn(f)||f<FC)return;jr(()=>still(()=>{const A=CLK(),a=plucked(f),b=plucked(max(FC,f-.5)),o={...KO(),uVP:cam.vp,uPVP:pc.vp,uEye:cam.pos},L=[];if(f<=FL){put(A.st,a.m,b.m,{...o,uBend:a.be,uBendP:b.be});put(A.core,a.h,b.h,o);clock(L,a.h,f);}flying(L,f,cam,pc);seeds(L,cam.vp,cam.pos,rt,SO());}));};
  pose.K=(P,f,q)=>{const w=hump(2600,2616,FL,2697,f);if(w<=0)return;const up=glide(FC+2,FC+20,f),g=M.invRigid(riderAt('K',f)),U=V.norm(M.dir(g,[0,1,0])),l=hump(2594,2606,2684,2700,f);
@@ -5417,10 +5417,10 @@ void main(){vec3 d=normalize(mat3(uW)*vec3((uv*2.-1.)*uK,-1.));o=vec4(0.);if(d.y
  // SHO: where they fall. Found by trying: along her way it stays sunny (her own light knows no clouds), and to the left and right of it sun and shadow take turns
  const SHD=4.6,SHO={A:[.604,.573],K:[.557,.005],C:[.807,.786],D:[.651,.958]};L_.SHO=SHO;
  const w0=i=>SIZE*floor(L_.t0*WIND[i]/SIZE),none=()=>({uLvD:POST.black,uLvW:[0,0,0,0],uLvR:[1,0,0,1]});
- L_.shade=(id,n,k=1,mt=null)=>{if(!(JOURNEY||LAY.now)||n==null||k<=0||Object.prototype.hasOwnProperty.call(gl,'drawArrays'))return none();const l=LOOK[id],T=n/FPS+L_.t0,s=dir(l.sun[0]+l.y,l.sun[1]),pl=id!=='A'&&LAY.on()?LAY.place(id==='D'?'D0':id):null,m=mt||M.mul(M.tr(...(pl?pl.o:[0,0,0])),M.ry(-rad(l.y))),q=.001*SHD/SIZE,h=SHO[id],tx=gl.getParameter(gl.ACTIVE_TEXTURE);volume(n,id,s);gl.activeTexture(tx);
+ L_.shade=(id,n,k=1,mt=null)=>{if(!(JOURNEY||LAY.now)||n==null||k<=0||Object.prototype.hasOwnProperty.call(gl,'drawArrays'))return none();const l=LOOK[id],T=n/FPS+L_.t0,s=dir(l.sun[0]+l.y,l.sun[1]),pl=id!=='A'&&LAY.on()?LAY.place(id==='D'?'D0':id):null,m=mt||M.mul(M.tr(...(pl?HILLSKIP.shadeAt(id,pl.o):[0,0,0])),M.ry(-rad(l.y))),q=.001*SHD/SIZE,h=SHO[id],tx=gl.getParameter(gl.ACTIVE_TEXTURE);volume(n,id,s);gl.activeTexture(tx);
   return{uLvD:L_.st[id],uLvW:[h[0]+m[12]*q+(s[0]/s[1]*BASE-T*WIND[0]+w0(0))/SIZE,h[1]+m[14]*q+(s[2]/s[1]*BASE-T*WIND[1]+w0(1))/SIZE,q,k],uLvR:[m[0],m[8],m[2],m[10]]};};
  // the picture of the flight that is being drawn
- L_.n=()=>LAY.now?LAY.now.n:JNOW;
+ L_.n=()=>LAY.now?LAY.now.at:JNOW;
  return L_;})();
 let JNOW=null;
 
@@ -6908,6 +6908,40 @@ SCENES.C={
 };
 const ceilI=Math.ceil;
 
+// ---------- the flower bed of the one flight: one plan of flowers for the pasture (33b_j_field.js) and the flower hill (33b_k_slope.js) ----------
+// Everything goes by place. Out of the wood single daisies and buttercups stand in the grass; along her way they draw together to patches, then to drifts, and close to a sea of cosmos, daisies and buttercups; before the edge above the cliff they thin out into short grass.
+// The drifts follow the lie of the land (the height is one of the directions of the noise, so they lie along the slopes), each has one flower that leads, one that goes with it and strays of all the others.
+const BED=(()=>{const B_={},I_=M.id(),nz=(X,y,Z,s,o)=>noise3(X*s+o,y+o*.37+.3,Z*s+o)*.65+noise3(X*s*2.3+o+9,y*1.6+3.1,Z*s*2.3)*.35,one=(X,y,Z,s,o)=>noise3(X*s+o,y+o*.71,Z*s-o);
+ // the flowers: [kinds near by, strip far off, colour from afar, how much of the land it wants, more of it in the pasture]
+ const SP=B_.SP=[
+  [['cosmos0','cosmos5','cosmos0','cosmos1','cosmos6'],['far9'],[238,136,190],.075,0],
+  [['cosmos1','cosmos2','cosmos5','cosmos2'],['far8','far9'],[248,214,230],.030,0],
+  [['cosmos3','cosmos6','cosmos3','cosmos0'],['far9','far9','far8'],[214,66,142],.020,-.05],
+  [['daisy0','daisy1','daisy2','daisy0','daisy2','mix0'],['far4'],[246,246,238],.010,.16],
+  [['butter1','butter0','butter1','mix0'],['far5'],[244,214,62],.010,.14],
+  [['cosmos4','cosmos4','knap','redclover','cosmos1'],['far8','far6'],[186,128,212],-.055,-.02]],
+  STRAY=['daisy1','butter0','corn0','corn1','poppy','cosmos1','cosmos0','redclover','knap','cosmos2'],STRAYP=['daisy0','butter0','butter1','daisy1','mix0','clover0','redclover','corn1'];
+ // place (x, z) of scene id with the ground at height h: how much of the bed there is (g), share of plants that bloom (am), the flowers that lead there (a, b), light and dark grass, single ones between (si)
+ B_.at=(id,x,z,h)=>{const p=LAY.toLand(id,I_,[x,h,z]).p,X=p[0],Z=p[2],y=p[1]*.085,s=MELD.s(id,x,z)+(nz(X,y,Z,.030,83)-.5)*76,o=id==='C'&&LAY.over?LAY.over(x,z)+(nz(X,y,Z,.05,31)-.5)*46:-99;
+  const end=sstep(-13,-74,o),g=sstep(4,104,s)*end,v=nz(X,y,Z,.030,3)*.50+nz(X,y,Z,.085,11)*.32+one(X,y,Z,.23,29)*.18,t=mix(.67,.20,Math.pow(g,.75)),am=sstep(t,t+mix(.10,.16,g),v)*mix(.55,.96,g);
+  let a=0,b=1,m=-9,n=-9;SP.forEach((q,i)=>{const e=one(X,y*1.3,Z,.036,40+i*17)*.7+one(X,y,Z,.10,47+i*13)*.3+q[3]+q[4]*(1-sstep(.15,.8,g));if(e>m){n=m;b=a;m=e;a=i;}else if(e>n){n=e;b=i;}});
+  return{g,am,a,b,k:sstep(0,.12,m-n),si:mix(.15,.22,sstep(-70,30,s))*(o>-60?end*.9+.0:1),sh:clamp(.5+2.2*(nz(X,y,Z,.09,120)-.5)),tall:sstep(.52,.68,nz(X,y,Z,.045,140))*(1-g)};};
+ // which plant: null: grass
+ B_.kind=(q,R,far)=>{const I=FLORA.ID,pick=a=>I[a[R()*a.length|0]],r=R();if(r<q.am){const u=R(),i=u<mix(.50,.74,q.k)?q.a:u<.90?q.b:-1;return i<0?far?I.far6:pick(STRAY):pick(SP[i][far?1:0]);}
+  if(r<q.am+q.si*(1-q.am))return far?R()<.5?I.far3:I.far4:pick(STRAYP);return null;};
+ // the same from afar as a picture of the ground: colour of the blossoms, how many there are. F: the ground, one point a metre
+ B_.cover=(id,F,x0,z0,x1,z1,skip)=>{const w=Math.ceil(x1-x0),h=Math.ceil(z1-z0),d=new Uint8Array(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+i+.5,z=z0+j+.5,o=(j*w+i)*4;if(skip&&skip(x,z))continue;const q=B_.at(id,x,z,F.at(x,z)),A=SP[q.a][2],B=SP[q.b][2],k=mix(.58,.80,q.k);for(let c=0;c<3;c++)d[o+c]=mix(B[c],A[c],k);d[o+3]=clamp(q.am+q.si*.4)*255;}
+  const t=tex2D(w,h,gl.RGBA8,{mips:true});gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.generateMipmap(gl.TEXTURE_2D);return{uBedT:t,uBedR:[x0,z0,1/w,1/h]};};
+ return B_;})();
+// the ground of both lands under the flowers. bed(): over the grass (c) the blossoms one does not see singly any more: tufts of them on green, closer the flatter one looks over them. gr: grain of the turf, up: how steeply one looks onto it
+const G_BED=`uniform sampler2D uBedT;uniform vec4 uBedR;
+float bspk(vec2 g,float d,float l){float o=log2(max(d,4.)/4.),i=floor(o),f=o-i,s=.21*exp2(-i);l+=log2(s);vec2 r=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y);return mix(textureLod(uNz,r*s,l).a+textureLod(uNz,g*s*.37+.3,l-1.43).g,textureLod(uNz,r*s*.5,l-1.).a+textureLod(uNz,g*s*.185+.3,l-2.43).g,f)-1.;}
+vec3 bed(vec3 c,vec2 g,float d,float gr,float up,float l0,vec3 li){vec4 cv=texture(uBedT,(g-uBedR.xy)*uBedR.zw);vec2 e=abs((g-uBedR.xy)*uBedR.zw-.5);float am=cv.a*smoothstep(.5,.49,max(e.x,e.y)),st=smoothstep(.16,.50,up)*smoothstep(8.,15.,d),nr=max(smoothstep(9.,34.,d),st);l0-=.9*st;if(am<.02||nr<=0.)return c;
+ float fd=bspk(g*2.3+7.,d*.8,l0+1.2)+.5,dn=bspk(g*1.7+31.,d*1.25,l0+.77)+.5,t=mix(1.04-.86*am,1.10-.66*am,smoothstep(.10,.6,up)),w=mix(.10,.20,smoothstep(60.,200.,d)),k=smoothstep(t-w,t+w,fd*.60+dn*.40+.10)*smoothstep(.02,.20,am);
+ vec3 P=pow(cv.rgb,vec3(2.2));float hue=bspk(g*.9+3.,d*.6,l0+.2);P=mix(P,mix(P*vec3(.92,.62,.80),vec3(.86,.80,.82),step(0.,hue)),clamp(abs(hue)*1.1,0.,.38));
+ return mix(c*mix(vec3(1.),vec3(.86,.90,.80),am),li*P*(.86+.62*clamp(gr+.35,0.,1.)),k*max(mix(.50,.94,smoothstep(18.,90.,d)),.92*st)*nr);}
+`;
+
 // ---------- Shot K: fast flight over green flowering hills (frames 2513-2820) ----------
 // Two worlds move past each other as in the clip: a nearly fixed distance (sky, ranges, pastures, trees: baked by tools/bake_hills.py)
 // and the near meadow, a real height field that streams by at about a metre per frame (12_tracks_k.js, assets/k_ter.bin.gz).
@@ -7323,7 +7357,7 @@ void main(){vec4 t=texture(uAt,vT,uAl.y);float a=t.a*vF.x+uAl.x;if(a<mix(.12,.42
  if(vF.y>0.){vec4 q=textureLod(uAt,vT,4.6);float m=.30/max(dot(q.rgb,Y)*2./max(q.a,.02),.05);c*=mix(1.,m,gk*vF.y*.8);}   // afar, and on a steep bank that is seen from the front, the tufts lose their dark feet and merge into one stand
  c*=mix(vec3(1.),vC,gk);c=mix(c,dot(c,Y)*uGr,gk*vF.z)*vL*mix(vec3(1.),vE,gk);oC=vec4(mix(c,uHz,vF.w),min(a,1.));oV=velo(vA,vB);}`;
  // the ground: turf from above between the plants; further off the same field as a picture of itself: grain, drifts of single blossoms, waves of the wind
- const FS_G=G_D+G_F+LANDV+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uCov;uniform vec3 uHz;uniform vec4 uHzK,uCr;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+ const FS_G=G_D+G_F+LANDV+G_BED+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uCov;uniform vec3 uHz;uniform vec4 uHzK,uCr;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 float grain(vec2 g,float d){float o=log2(max(d,4.)/4.),i=floor(o),f=o-i,s=.21*exp2(-i);vec2 r=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y);return mix(texture(uNz,r*s).a+texture(uNz,g*s*.37+.3).g,texture(uNz,r*s*.5).a+texture(uNz,g*s*.185+.3).g,f)-1.;}
 void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);vec2 g=vW.xz;if(uMw.z>0.&&meet(g)*(1.-uDp*smoothstep(60.,105.,d))>.35+.3*texture(uNz,g*.9).a)discard;
  vec3 av=max(textureLod(uTile,vec2(.5),9.).rgb,.02),t1=texture(uTile,g*.25).rgb/av,t2=texture(uTile,vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y)*.083+.37).rgb/av;
@@ -7333,7 +7367,8 @@ void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);vec2 g=vW.xz;if(uMw.z
  c*=mix(.36,1.,far)*(1.+far*(.85*gr+.55*m+.42*m2+.24*(w-.35)))*mix(vec3(.86,.94,1.02),vec3(1.12,1.04,.86),clamp(cv.b+m,0.,1.));
  // blossoms from afar: as many as the plan wants, never smaller than two points of the picture
  float b=textureLod(uNz,g*.11,0.).a,dn=grain(g*1.7+31.,d*1.25)+.5,wh=smoothstep(.10,.75,cv.r*1.1),ye=smoothstep(.06,.6,cv.g*1.2);{float s=dot(g-uWz.xy,uWz.zw)+40.*m2;s=1.-smoothstep(-44.,-4.,s);wh*=s;ye*=s;}c=mix(c,D(240.,243.,236.),wh*smoothstep(1.02-.95*wh,1.30-.72*wh,dn+.35)*.42*far);c=mix(c,D(226.,208.,48.),ye*smoothstep(1.02-.9*ye,1.30-.7*ye,1.35-dn)*.42*far);
- float s=lit(g),nl=max(0.,dot(n,uL));c*=shine(s)*(.34+.84*nl);c=mix(c,uHz,uHzK.x*(1.-exp(-d*uHzK.y)));oC=vec4(c,1.);oV=velo(vA,vB);}`;
+ {vec2 gx=dFdx(g),gy=dFdy(g);float sz=float(textureSize(uNz,0).x),l0=.5*log2(max(max(dot(gx,gx),dot(gy,gy))*.35*sz*sz,1e-9));float s=lit(g),nl=max(0.,dot(n,uL));c*=shine(s)*(.34+.84*nl);c=bed(c,g,d,gr,abs(dot(n,normalize(uEye-vW))),l0,shine(s)*(.80+.30*nl));}
+ c=mix(c,uHz,uHzK.x*(1.-exp(-d*uHzK.y)));oC=vec4(c,1.);oV=velo(vA,vB);}`;
  // ---- the plan of the plants ----
  // share of plants to leave out (all where the land drops steeply, few on a gentle round top) where a plant holds its head (h: height) before the far land or the sky while its foot is hidden behind an edge of the ground or in the grass before it, seen from her way (q: nearest place of it): thin stalks are lost there, and heads alone would hang in the air
  const crest=(F,way,q,x,y,z,h,B=[0,4,9,14,20,28],lo=-.16)=>{let k=0;for(const b of B){const p=way[max(q-b,0)],dx=x-p[0],dz=z-p[2],l=Math.hypot(dx,dz);if(l<2.5)continue;const e=p.e??F.at(p[0],p[2])+1.3,hd=(y+h-e)/l;let m=-9;for(const t of[.2,.35,.5,.65,.76,.86,1-.8/l])m=max(m,e+(F.at(p[0]+dx*t,p[2]+dz*t)-e)/t-y);if(m<lo||m>1.7)continue;let g=-9;for(const u of[1.5,3,6,12,25,50]){const t=1+u/l;g=max(g,(F.at(p[0]+dx*t,p[2]+dz*t)-e)/(l+u));}if(g<hd)k=max(k,mix(.88,1,sstep(.22,.42,(y-F.at(x+dx/l*9,z+dz/l*9))/9)));}return k;};
@@ -7345,27 +7380,28 @@ void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);vec2 g=vW.xz;if(uMw.z
   const grass=['grass0','grass1','grass2','grass3','soft0','soft1'],lush=['lush0','lush1','grass0','grass2'],hay=['hay0','hay1','hay2','hay3'],low=['mown0','mown1','clover0','clover1','soft1'],white=['daisy0','daisy1','daisy2','daisy0','daisy2','mix0','parsley0'],pink=['cosmos0','cosmos1','cosmos2','cosmos3','cosmos4','cosmos5','cosmos6','cosmos1'],yellow=['butter0','butter1','butter0','butter1','mix0'];
   // towards the flower hill the white and yellow flowers end, single pink ones begin (s: metres on the way over to it)
   const O=MELD.from(),F=F_.plan=(x,z)=>{const q=K.zone(x,mz(z)),s=(x-O[0])*O[2]+(z-O[1])*O[3]+(nz(x,z,.045,83)-.5)*50,go=1-sstep(-44,-4,s),a=nz(x,z,.020,3),b=nz(x,z,.055,11);return{w:q.w*go,y:q.y*go,pk:.55*Math.pow(sstep(-26,150,s),1.4),sh:q.sh,tall:clamp((a-.5)*4.2+(b-.5)*2.6+.42),pop:go*sstep(.60,.72,nz(x,z,.038,31))*sstep(.40,.58,nz(x,z,.21,37)),corn:go*sstep(.60,.72,nz(x,z,.034,47))*sstep(.42,.60,nz(x,z,.24,43)),clov:sstep(.52,.66,nz(x,z,.050,59)),um:go*sstep(.58,.70,nz(x,z,.030,67))};};
-  const one=(P,x,z,sc,far)=>{const o=at(x,z),q=F(x,z),r=R();let k,h=sc*(.80+.42*R());if((q.w>.02||q.pk>.02)&&DW[o]<14){const a=sstep(1.5,6.5,DW[o]+(nz(x,z,.31,151)-.5)*5);q.w*=mix(.24,1,sstep(2,11,DW[o]+(nz(x,z,.31,151)-.5)*5));q.pk*=mix(.3,1,a);}   // a white drift right beside her way would light up the picture for a moment
-   if(R()<q.pk)k=far?I.far8:pick(pink);else if(far)k=r<q.w*1.06?(q.um>.4&&R()<.5?I.far7:I.far4):r<q.w*1.06+q.y*.95?I.far5:R()<.10?I.far3:R()<.7*max(q.pop,q.corn,q.clov*.5)?I.far6:R()<q.tall?I.far1:R()<.5?I.far0:I.far2;else if(r<q.w*1.06)k=q.um>.4&&R()<.5?pick(['parsley0','parsley1']):pick(white);else if(r<q.w*1.06+q.y*.95)k=pick(yellow);
+  const one=(P,x,z,sc,far)=>{const o=at(x,z),q=F(x,z),r=R(),be=BED.at('K',x,z,X.at(x,z)),bk=BED.kind(be,R,far);let k,h=sc*(.80+.42*R());if((q.w>.02||q.pk>.02)&&DW[o]<14){const a=sstep(1.5,6.5,DW[o]+(nz(x,z,.31,151)-.5)*5);q.w*=mix(.24,1,sstep(2,11,DW[o]+(nz(x,z,.31,151)-.5)*5));q.pk*=mix(.3,1,a);}   // a white drift right beside her way would light up the picture for a moment
+   if(bk!=null)k=bk;else if(far)k=r<q.w*1.06?(q.um>.4&&R()<.5?I.far7:I.far4):r<q.w*1.06+q.y*.95?I.far5:R()<.10?I.far3:R()<.7*max(q.pop,q.corn,q.clov*.5)?I.far6:R()<q.tall?I.far1:R()<.5?I.far0:I.far2;else if(r<q.w*1.06)k=q.um>.4&&R()<.5?pick(['parsley0','parsley1']):pick(white);else if(r<q.w*1.06+q.y*.95)k=pick(yellow);
    else{const u=R();if(u<.16*q.pop)k=pick(['poppy','poppy','poppytall']);else if(u<.16*q.pop+.14*q.corn)k=pick(['corn0','corn1']);else if(u<.30+.02)k=R()<.10+.40*q.clov?pick(['clover0','clover1','redclover','redclover']):R()<.16?pick(['plantain','dock','clocks','fern','knap','butter0','daisy1','sorrel','plantain','fern','clover0']):pick(grass);
     else if(R()<q.tall*.45)k=q.um>.5&&R()<.10?pick(['parsley0','parsley1']):pick(hay);else k=R()<.55-.35*q.tall?pick(low):pick(R()<.4?lush:grass);if(R()<.0022)k=I.thistle;}
-   const g=K.fx.grad(x,z),c=GR[R()*5|0],v=(.80+.36*R())*mix(.80,1.14,q.sh),y=HW[o]+(R()+R()-1)*rad(62);if(TH.has(k)&&DW[o]<90){const e=crest(X,way,QW[o],x,X.at(x,z),z,h*.8);if(e>0&&WT.has(k)||abs(sin(x*12.9898+z*78.233)*43758.5)%1<e)k=far?I.far0:(o*7+k)%10<6?I[WT.has(k)?'clover0':'redclover']:I[grass[(o+k)%4]];if(e)h*=.68;}/* white heads before the sky look like foam in the air: none of them. Low clover stands there, seen only from above */P.add(x,X.at(x,z),z,h,k,-y+(R()<.5?PI:0),R(),c[0]*v,c[1]*v,c[2]*v,-g[0]*-1,-g[1]*-1,R()<.5);};
+   if(far&&be.am>.1&&bk!=null)h*=.62;const g=K.fx.grad(x,z),c=GR[R()*5|0],v=(.80+.36*R())*mix(.80,1.14,q.sh),y=HW[o]+(R()+R()-1)*rad(62);if(TH.has(k)&&DW[o]<90){const e=crest(X,way,QW[o],x,X.at(x,z),z,h*.8)*(1-.93*be.g);if(e>0&&be.g<.3&&WT.has(k)||abs(sin(x*12.9898+z*78.233)*43758.5)%1<e)k=far?I.far0:(o*7+k)%10<6?I[WT.has(k)?'clover0':'redclover']:I[grass[(o+k)%4]];if(e)h*=.68;}/* white heads before the sky look like foam in the air: none of them. Low clover stands there, seen only from above */P.add(x,X.at(x,z),z,h,k,-y+(R()<.5?PI:0),R(),c[0]*v,c[1]*v,c[2]*v,-g[0]*-1,-g[1]*-1,R()<.5);};
   // sow: plots of size s; n: plants on a square metre at distance d from the way (0: none)
   const sow=(s,sc,n,far)=>{const P=new Plot(s,far?2:s>6?3:4),i0=floor(gx/s),i1=Math.ceil((gx+gn*2)/s),j0=floor(gz/s),j1=Math.ceil((gz+gm*2)/s);for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){const d=max(0,DW[at((i+.5)*s,(j+.5)*s)]-s*.6);if(n(d)<=0)continue;P.open(i,j);const N=n(d)*s*s,m=Math.ceil(Math.sqrt(N)),ord=Array.from({length:m*m},(_,q)=>q);for(let q=m*m-1;q>0;q--){const w=R()*(q+1)|0,t=ord[q];ord[q]=ord[w];ord[w]=t;}for(const q of ord){const x=(i+(q%m+R())/m)*s,z=(j+((q/m|0)+R())/m)*s;one(P,x,z,sc,far);}P.close();}return P.seal();};
   F_.P=[sow(6,1.08,d=>d<13?11:0),sow(12,1.12,d=>d<52?4.6:0),sow(24,1.1,d=>d<100?1.15:d<150?.5:0,1)];
   // the same plan as a picture for the ground
   const cs=.5,cx=-150,cz=-500,cw=420,ch=1140,a=new Uint8Array(cw*ch*4);for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const x=cx+(i+.5)*cs,z=cz+(j+.5)*cs,o=(j*cw+i)*4;if(DW[at(x,z)]>62){a[o+2]=110;continue;}const q=K.zone(x,mz(z));a[o]=q.w*255;a[o+1]=q.y*255;a[o+2]=q.sh*255;}
+  F_.bed=BED.cover('K',X,-150,-250,90,70,(x,z)=>MELD.s('K',x,z)>150);
   F_.cov=tex2D(cw,ch,gl.RGBA8,{mips:true});gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,cw,ch,gl.RGBA,gl.UNSIGNED_BYTE,a);gl.generateMipmap(gl.TEXTURE_2D);F_.cr=[cx,cz,1/(cw*cs),1/(ch*cs)];};
- const init=k=>{K=k;K.fx=K.fd.wide(LAY.ground('K'));flightCoords(K.fx,K.path).attach();const n=K.path.length,A=LAY.wayIn('K'),e=K.path[0],m=A.filter(p=>p[2]>e[2]-6);ways=[...m,...K.path,...A.slice(m.length)];FLORA.init();F_.P||plant();
+ const init=k=>{K=k;K.fx=K.fd.wide(LAY.ground('K'));flightCoords(K.fx,K.path).attach();const n=K.path.length,A=LAY.wayIn('K'),e=K.path[0],m=A.filter(p=>p[2]>e[2]-6);{const l=LAY.leg('K'),n=K.path.length,k=K.path.filter(p=>V.len(V.sub(p,LAY.own('K',l.a).p))<V.len(V.sub(LAY.own('K',l.b).p,LAY.own('K',l.a).p)));ways=[...m,...k,...A.slice(m.length)];}FLORA.init();F_.P||plant();
   F_.pg=new Prog('fgnd',FS_G,VS_KGND);F_.pp=new Prog('fcard',FS,VS.replace('MEETS','r<m*(1.-uDp*smoothstep(60.,105.,d))'));F_.ok=true;};
  const keepF=(d0,e)=>d=>min(1,Math.pow(d0/max(d,.5),e));
  // picture f of the clip in the one flight
- F_.kit={Plot,GEO,G_F,VS,FS,keepF,crest};   // the flower hill is drawn with the same tools (33b_k_slope.js)
+ F_.way=()=>ways;F_.kit={Plot,GEO,G_F,VS,FS,keepF,crest};   // the flower hill is drawn with the same tools (33b_k_slope.js)
  F_.ready=K_=>{if(!F_.ok||K!==K_)init(K_);return F_;};
  // the land at one moment of the exposure (q: 33b_l_photo.js); from the near to the far, what is hidden need not be drawn
- F_.part=q=>{const{c,vis,U}=q;gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);const trees=()=>{K.trp.use({...U,uT:K.trt,uJl:0});gl.bindVertexArray(K.tva);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,KTREE.length);gl.bindVertexArray(null);};
+ F_.part=q=>{const{c,vis,U}=q;gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);const trees=()=>{if(LAY.leg('K').b<2700)return;/* the wood on the slope to the left stood where the flower hill lies now */K.trp.use({...U,uT:K.trt,uJl:0});gl.bindVertexArray(K.tva);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,KTREE.length);gl.bindVertexArray(null);};
   const V_=(P_,r,kp)=>{F_.pp.use({...U,uAt:FLORA.tex,uRc:FLORA.rect,uDm:FLORA.dim,uRng:r,uKp:kp,uAl:[q.al,-.6,1.9]});P_.draw(vis,c.pos,r[0],r[1],keepF(kp[0],kp[1]));};
-  V_(F_.P[0],[1.,17,1.4,5],[9,1.2,.5]);V_(F_.P[1],[10,52,5,18],[26,1.1,.5]);V_(F_.P[2],[30,175,16,60],[60,1.1,.35]);trees();gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);F_.pg.use({...U,uTile:K.tile,uCov:F_.cov,uCr:F_.cr});K.fx.draw(vis);};
+  V_(F_.P[0],[1.,17,1.4,5],[9,1.2,.5]);V_(F_.P[1],[10,52,5,18],[26,1.1,.5]);V_(F_.P[2],[30,175,16,60],[60,1.1,.35]);trees();FACES.part('K',q);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);F_.pg.use({...U,uTile:K.tile,uCov:F_.cov,uCr:F_.cr,...F_.bed});K.fx.draw(vis);};
  F_.draw=(K_,f,t)=>PHOTO.draw('K',K_,f,t);
  return F_;})();
 
@@ -7378,46 +7414,40 @@ const SLOPE=(()=>{const S_={};let C=null;
  const G_C=G_F.replace('uniform vec4 uWi;',G_CFAR+'uniform vec4 uWi;'),VS=FIELD.kit.VS.replace(G_F,()=>G_C).replace('in vec3 iP;','in vec3 iPo;').replace('void main(){','void main(){vec3 iP=iPo-vec3(0.,cdp(iPo.xz),0.);'),FS=FIELD.kit.FS,
   VSG=VS_KGND.replace('out vec2 vP',G_CFAR+'out vec2 vP').replace('uVP*vec4(aP,1.);vB=uPVP*vec4(aP,1.)','uVP*vec4(aP-vec3(0.,cdp(aP.xz),0.),1.);vB=uPVP*vec4(aP-vec3(0.,cdp(aP.xz),0.),1.)');
  // the ground: turf between the plants close by; further off the same meadow as a picture of itself. uCov: share of pink blossoms, of white ones, light and dark grass, tone of the pink
- const FS_G=G_D+G_F+LANDV+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uCov;uniform vec3 uHz;uniform vec4 uHzK,uCr;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+ const FS_G=G_D+G_F+LANDV+G_BED+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile;uniform vec3 uHz;uniform vec4 uHzK;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 float grain(vec2 g,float d){float o=log2(max(d,4.)/4.),i=floor(o),f=o-i,s=.21*exp2(-i);vec2 r=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y);return mix(texture(uNz,r*s).a+texture(uNz,g*s*.37+.3).g,texture(uNz,r*s*.5).a+texture(uNz,g*s*.185+.3).g,f)-1.;}
 // the same with the size of its grain given by hand (l: log2 of points of uNz to one of the picture for one metre), so that it may be asked for in places only
 float speck(vec2 g,float d,float l){float o=log2(max(d,4.)/4.),i=floor(o),f=o-i,s=.21*exp2(-i);l+=log2(s);vec2 r=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y);return mix(textureLod(uNz,r*s,l).a+textureLod(uNz,g*s*.37+.3,l-1.43).g,textureLod(uNz,r*s*.5,l-1.).a+textureLod(uNz,g*s*.185+.3,l-2.43).g,f)-1.;}
 void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);vec2 g=vW.xz;if(uMw.z>0.&&meet(g)<.02)discard;vec3 av=max(textureLod(uTile,vec2(.5),9.).rgb,.02),t1=texture(uTile,g*.25).rgb/av,t2=texture(uTile,vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y)*.083+.37).rgb/av;
- vec4 cv=texture(uCov,(g-uCr.xy)*uCr.zw);float gr=grain(g,d),m=textureLod(uNz,g*.011+.2,0.).r-.5,m2=textureLod(uNz,g*.037+.6,0.).r-.5,w=fwind(g),far=smoothstep(7.,46.,d);
+ float gr=grain(g,d),m=textureLod(uNz,g*.011+.2,0.).r-.5,m2=textureLod(uNz,g*.037+.6,0.).r-.5,w=fwind(g),far=smoothstep(7.,46.,d);
  vec3 c=.37*uGr*mix(vec3(1.10,1.,.80),vec3(1.),far);c*=mix(vec3(1.),t1*mix(vec3(1.),t2,.5),1.-smoothstep(9.,30.,d));
- c*=mix(.36,1.,far)*(1.+far*(.85*gr+.55*m+.42*m2+.24*(w-.35)))*mix(vec3(.86,.94,1.02),vec3(1.12,1.04,.86),clamp(cv.b+m,0.,1.));
- vec2 gx=dFdx(g),gy=dFdy(g);float pk=cv.r,wh=cv.g,sz=float(textureSize(uNz,0).x),l0=.5*log2(max(max(dot(gx,gx),dot(gy,gy))*.35*sz*sz,1e-9)),dn=far>0.&&(wh>.02||d>60.)?speck(g*1.7+31.,d*1.25,l0+.77)+.5:0.;vec3 P=mix(mix(D(226.,96.,176.),D(240.,158.,212.),smoothstep(0.,.5,cv.a)),D(251.,228.,240.),smoothstep(.45,1.,cv.a));
+ c*=mix(.36,1.,far)*(1.+far*(.85*gr+.55*m+.42*m2+.24*(w-.35)))*mix(vec3(.86,.94,1.02),vec3(1.12,1.04,.86),clamp(.5+m*1.8,0.,1.));
+ vec2 gx=dFdx(g),gy=dFdy(g);float sz=float(textureSize(uNz,0).x),l0=.5*log2(max(max(dot(gx,gx),dot(gy,gy))*.35*sz*sz,1e-9));
   float up=abs(dot(n,normalize(uEye-vW))),bk=smoothstep(.14,.38,up)*smoothstep(9.,24.,d)*(1.-smoothstep(110.,190.,d));if(bk>0.){float cl=speck(g+13.,d*.42,l0),cm=speck(g*1.1+5.,d*1.5,l0+.14);c*=mix(vec3(1.),vec3(1.24,1.20,.98)*clamp(1.04+.80*cl+.60*cm,.62,1.6),bk);}   // a bank seen from the front: tufts with dark gaps, not a smooth skin
-  if(d>60.&&pk>.02){float fd=speck(g*2.3+7.,d*.8,l0+1.2)+.5,t=mix(.98-.46*pk,1.05-.30*pk,smoothstep(.15,.6,up)),e=mix(.05,.14,smoothstep(60.,200.,d));   // single tufts of blossom on green, thinner where one looks straight at the slope; a thin even mixture of both would run to brown
-  float k=smoothstep(t-e,t+e,fd*.62+dn*.38+.16)*smoothstep(.02,.16,pk)*mix(.12+.70*smoothstep(-.30,.42,m2+.55*gr),1.,smoothstep(.05,.26,up));c*=mix(vec3(1.),vec3(.80,.90,.86),pk*smoothstep(60.,170.,d));c=mix(c,P*(.80+.6*clamp(gr+.3,0.,1.)),k*.92*smoothstep(60.,170.,d));}
- if(wh>.02)c=mix(c,D(240.,243.,236.),wh*smoothstep(1.02-.95*wh,1.30-.72*wh,1.35-dn)*.42*far);
- float s=lit(g),nl=max(0.,dot(n,uL));c*=shine(s)*mix(.34+.84*nl,max(.34+.84*nl,.68),bk)*pale(g)*mix(vec3(1.),vec3(.86,.94,.84),smoothstep(22.,80.,d));c=mix(c,uHz,uHzK.x*(1.-exp(-d*uHzK.y)));oC=vec4(c,1.);oV=velo(vA,vB);}`;
+ float s=lit(g),nl=max(0.,dot(n,uL));c*=shine(s)*mix(.34+.84*nl,max(.34+.84*nl,.68),bk)*pale(g)*mix(vec3(1.),vec3(.86,.94,.84),smoothstep(22.,80.,d));c=bed(c,g,d,gr,up,l0,shine(s)*(.80+.30*nl));c=mix(c,uHz,uHzK.x*(1.-exp(-d*uHzK.y)));oC=vec4(c,1.);oV=velo(vA,vB);}`;
  // ---- the plan ----
  const plant=()=>{const I=FLORA.ID,way=S_.way,R=rng(9143),F=C.fx,pick=a=>I[a[R()*a.length|0]],X0=F.x0+4,Z0=F.z0+4,X1=F.x0+(F.nx-1)*F.s-4,Z1=F.z0+(F.nz-1)*F.s-4,gn=Math.ceil((X1-X0)/2)+1,gm=Math.ceil((Z1-Z0)/2)+1,DW=new Float32Array(gn*gm),HW=new Float32Array(gn*gm),QW=new Uint16Array(gn*gm);
   const hd=way.map((p,i)=>{const a=way[max(i-3,0)],b=way[min(i+3,way.length-1)];return Math.atan2(b[0]-a[0],-(b[2]-a[2]));});for(let j=0;j<gm;j++)for(let i=0;i<gn;i++){const x=X0+i*2,z=Z0+j*2;let m=1e9,q=0;for(let k=0;k<way.length;k++){const p=way[k],d=(p[0]-x)**2+(p[2]-z)**2;if(d<m){m=d;q=k;}}DW[j*gn+i]=Math.sqrt(m);QW[j*gn+i]=q;const p=way[q],s=(x-p[0])*cos(hd[q])+(z-p[2])*sin(hd[q]);HW[j*gn+i]=hd[q]+rad(26)*Math.tanh(s/9);}
   const at=(x,z)=>clamp(Math.round((z-Z0)/2),0,gm-1)*gn+clamp(Math.round((x-X0)/2),0,gn-1),GR=[[1.02,1.02,.92],[.90,1.0,.86],[1.16,1.08,.84],[.94,1.06,1.0],[1.10,1.12,.90]],
    grass=['grass0','grass1','grass2','grass3','soft0','soft1','lush0','lush1'],hay=['hay0','hay1','hay2','hay3'],low=['mown0','mown1','clover0','clover1','soft1','fern'],extra=['daisy0','daisy1','butter0','butter1','corn0','corn1','mix0','redclover','knap','clocks','poppy','parsley1'];
   // pk: share of cosmos, tone 0 deep pink .. 1 nearly white, wh: daisies, sh: light and dark grass, tall: hay
-  const plan=S_.plan=(x,z)=>{const a=nz(x,z,.030,3),b=nz(x,z,.085,11),c=nz(x,z,.23,29),v=a*.50+b*.32+c*.18,t=nz(x,z,.034,53)*.62+nz(x,z,.11,71)*.38;return{pk:.06+.80*sstep(.45,.60,v),tone:clamp((t-.5)*3.2+.5),wh:.75*sstep(.56,.70,nz(x,z,.052,91)),sh:clamp(.5+2.2*(nz(x,z,.09,120)-.5)),tall:sstep(.52,.68,nz(x,z,.045,140))};};
-  const TN=[['cosmos3','cosmos0','cosmos1'],['cosmos0','cosmos5','cosmos0'],['cosmos1','cosmos5','cosmos6'],['cosmos5','cosmos2','cosmos2'],['cosmos2','cosmos2','cosmos1']];
-  const BL=new Set([...TN.flat(),'cosmos4','daisy0','daisy1','daisy2','mix0','parsley1','poppy','knap','redclover','corn0','corn1'].map(n=>I[n]).concat(I.far8,I.far9,I.far4,I.far6)),TH=new Set([...BL,...[...hay,'butter0','butter1','clocks'].map(n=>I[n])]);
-  const one=(P,x,z,sc,far)=>{const q=plan(x,z),g=F.grad(x,z),nr=far?1:sstep(4,20,DW[at(x,z)]+(nz(x,z,.31,151)-.5)*7-9*sstep(.3,.75,Math.hypot(g[0],g[1]))),nw=mix(.13,1,nr),r=R(),c=GR[R()*5|0],v=mix(.98,(.80+.36*R())*mix(.80,1.14,q.sh),far?1:mix(.35,1,nr));let k,h=sc*(.80+.42*R());
-   if(r<q.pk*nw){k=far?(R()<.6?I.far9:I.far8):R()<.06?I.cosmos4:pick(TN[clamp(floor(q.tone*5*mix(.45,1,nr)+(R()-.5)*1.6),0,4)]);h*=far?1:.86;}
-   else if(far)k=R()<q.wh*.8?I.far4:R()<.12?I.far3:R()<.10?I.far6:R()<q.tall?I.far1:R()<.5?I.far0:I.far2;
-   else if(R()<q.wh*.7*nw*nw)k=pick(['daisy0','daisy1','daisy2','mix0']);else if(R()<.13)k=pick(extra);else if(R()<q.tall*.5)k=pick(hay);else k=pick(R()<.38?low:grass);
+  // what blooms where: 33a_flower_bed.js
+  const plan=S_.plan=(x,z)=>BED.at('C',x,z,F.at(x,z));
+  const BL=new Set(['cosmos0','cosmos1','cosmos2','cosmos3','cosmos4','cosmos5','cosmos6','butter0','butter1','daisy0','daisy1','daisy2','mix0','parsley1','poppy','knap','redclover','corn0','corn1'].map(n=>I[n]).concat(I.far8,I.far9,I.far4,I.far6)),TH=new Set([...BL,...[...hay,'butter0','butter1','clocks'].map(n=>I[n])]);
+  const one=(P,x,z,sc,far)=>{const q=plan(x,z),g=F.grad(x,z),c=GR[R()*5|0],v=(.80+.36*R())*mix(.80,1.14,q.sh);let h=sc*(.80+.42*R()),k=BED.kind(q,R,far);
+   if(k!=null)h*=far?mix(1,.62,q.g):/^cosmos/.test(FLORA.TL[k].k)?.90:1.06;else if(far)k=R()<q.tall?I.far1:R()<.5?I.far0:I.far2;else if(R()<.05)k=pick(extra);else if(R()<q.tall*.5)k=pick(hay);else k=pick(R()<.38?low:grass);
    const y=HW[at(x,z)]+(R()+R()-1)*rad(62),o=LAY.over?LAY.over(x,z):-99,w=abs(sin(x*12.9898+z*78.233)*43758.5)%1;let j=k;
    // right beside her way a blossom would pass as a broad bar, and at the edge of the hill the heads would stand over rock and sea while grass and stems are hidden behind it: grass there, low towards the edge, and nothing beyond it
-   if(BL.has(k)&&w>=min(sstep(1.6,4.2,DW[at(x,z)]),sstep(-3,-11,o)))j=far?I.far0:I[grass[w*9973%grass.length|0]];if(!far&&TH.has(j)&&DW[at(x,z)]<60){const e=max(crest(F,way,QW[at(x,z)],x,F.at(x,z),z,h*.8),seen(x,z,h*.8));if(e>0&&/^(daisy|parsley|mix|clocks)/.test(FLORA.TL[j].k)||w*7.31%1<e)j=w*131%1<.6&&BL.has(j)?I.redclover:I[grass[w*9973%grass.length|0]];if(e)h*=.68;}
-   if(far&&BL.has(j)&&w*3.77%1<.8&&crest(F,way,QW[at(x,z)],x,F.at(x,z),z,h*.8,[0,9,20,32,45]))j=I.far0;   // from afar only a few blossoms stand before the sky, else they are a coloured fringe along the hill
+   if(BL.has(k)&&w>=min(sstep(.5,1.9,DW[at(x,z)]),sstep(-3,-11,o)))j=far?I.far0:I[grass[w*9973%grass.length|0]];if(!far&&TH.has(j)&&DW[at(x,z)]<60){const e=max(crest(F,way,QW[at(x,z)],x,F.at(x,z),z,h*.8),seen(x,z,h*.8));if(w*7.31%1<e*(1-.55*q.g))j=w*131%1<.6&&BL.has(j)?I.redclover:I[grass[w*9973%grass.length|0]];if(e)h*=mix(.68,.74,q.g);}
+   if(far&&BL.has(j)&&w*3.77%1<.8*(1-.75*q.g)&&crest(F,way,QW[at(x,z)],x,F.at(x,z),z,h*.8,[0,9,20,32,45]))j=I.far0;else if(far&&BL.has(j)&&crest(F,way,QW[at(x,z)],x,F.at(x,z),z,h*.8,[0,9,20,32,45]))h*=.6;   // from afar only a few blossoms stand before the sky, else they are a coloured fringe along the hill
    h*=mix(1,.55,sstep(-12,0,o));const a=[R(),R()<.5];if(o>1.5)return;P.add(x,F.at(x,z),z,h,j,-y+(a[1]?PI:0),a[0],c[0]*v,c[1]*v,c[2]*v,g[0],g[1],w<.5);};
   // the same asked from where the camera really is, every fourth picture
   const EY=LAY.now?Array.from({length:50},(_,i)=>{const p=[...LAY.toOwn('C',M.id(),LAY.eye(1640+i*4).p).p];p.e=p[1];return p;}):[],seen=(x,z,h)=>{let m=1e9,q=0;EY.forEach((p,i)=>{const d=(p[0]-x)**2+(p[2]-z)**2;if(d<m){m=d;q=i;}});return EY.length?crest(F,EY,q,x,F.at(x,z),z,h,[0,1,2,3,4,6,8,10,13,16],-.55):0;};
   const sow=(s,sc,n,far)=>{const P=new Plot(s,far?2:s>6?3:4);for(let j=floor(Z0/s);j<Z1/s;j++)for(let i=floor(X0/s);i<X1/s;i++){const cx=(i+.5)*s,cz=(j+.5)*s;if(cx<X0||cx>X1||cz<Z0||cz>Z1)continue;const d=max(0,DW[at(cx,cz)]-s*.6);if(n(d,cx,cz)<=0)continue;P.open(i,j);const N=n(d,cx,cz)*s*s,m=Math.ceil(Math.sqrt(N)),ord=Array.from({length:m*m},(_,q)=>q);for(let q=m*m-1;q>0;q--){const w=R()*(q+1)|0,t=ord[q];ord[q]=ord[w];ord[w]=t;}for(const q of ord)one(P,(i+(q%m+R())/m)*s,(j+((q/m|0)+R())/m)*s,sc,far);P.close();}return P.seal();};
   S_.P=[sow(6,1.08,d=>d<13?11:0),sow(12,1.14,d=>d<52?4:0),sow(24,1.25,d=>d<90?1.25:d<130?.8:d<200?.4:0,1)];
    // on a steep bank one looks straight at the slope and between the plants: there stand more of them (the bank ahead of her at 1725-1775)
-   const mb=LAY.now&&LAY.toOwn('C',M.id(),LAY.eye(1762).p).p;S_.P.push(sow(12,1.3,(d,x,z)=>{const g=F.grad(x,z);return mb&&d<64?6*sstep(.22,.42,Math.hypot(g[0],g[1]))*sstep(112,84,Math.hypot(x-mb[0],z-mb[2])):0;}));
-  const cs=.5,cw=Math.ceil((F.nx-1)*F.s/cs),ch=Math.ceil((F.nz-1)*F.s/cs),a=new Uint8Array(cw*ch*4);for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const q=plan(F.x0+(i+.5)*cs,F.z0+(j+.5)*cs),o=(j*cw+i)*4;a[o]=q.pk*255;a[o+1]=q.wh*(1-q.pk)*255;a[o+2]=q.sh*255;a[o+3]=q.tone*255;}
-  S_.cov=tex2D(cw,ch,gl.RGBA8,{mips:true});gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,cw,ch,gl.RGBA,gl.UNSIGNED_BYTE,a);gl.generateMipmap(gl.TEXTURE_2D);S_.cr=[F.x0,F.z0,1/(cw*cs),1/(ch*cs)];};
+   const mb=LAY.now&&LAY.toOwn('C',M.id(),LAY.eye(1762).p).p;S_.P.push(sow(12,1.3,(d,x,z)=>{const g=F.grad(x,z);return mb&&d<112?mix(6,3.4,sstep(50,72,d))*sstep(.22,.42,Math.hypot(g[0],g[1]))*sstep(132,104,Math.hypot(x-mb[0],z-mb[2])):0;}));
+  S_.bed=BED.cover('C',F,F.x0,F.z0,F.x0+(F.nx-1)*F.s,F.z0+(F.nz-1)*F.s);};
  // the measured hill is rough and full of little cones away from her way, where the clip never showed them; from some metres beside it on it is rounded, the more the further off
  S_.fair=c=>{if(S_.fr)return S_.fr;const F=c.fd,{nx,nz,s}=F,way=[...TRACK_C(),...LAY.wayIn('C')],q=4,gx=Math.ceil(nx/q)+1,gz=Math.ceil(nz/q)+1,D_=new Float32Array(gx*gz);for(let j=0;j<gz;j++)for(let i=0;i<gx;i++){const x=F.x0+i*q*s,z=F.z0+j*q*s;let m=1e9;for(const p of way){const d=(p[0]-x)**2+(p[2]-z)**2;if(d<m)m=d;}D_[j*gx+i]=Math.sqrt(m);}
   const soft=(h,w)=>{const n=Math.ceil(w*2.5/s),k=Array.from({length:n+1},(_,i)=>exp(-((i*s/w)**2)/2)),run=(a,N,M,at)=>{const o=new Float32Array(a.length);for(let j=0;j<M;j++)for(let i=0;i<N;i++){let v=0,g=0;for(let t=-n;t<=n;t++){const e=i+t;if(e<0||e>=N)continue;const y=k[abs(t)];v+=a[at(e,j)]*y;g+=y;}o[at(i,j)]=v/g;}return o;};return run(run(h,nx,nz,(i,j)=>j*nx+i),nz,nx,(j,i)=>j*nx+i);};
@@ -7430,8 +7460,8 @@ void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);vec2 g=vW.xz;if(uMw.z
  // the land at one moment of the exposure (q: 33b_l_photo.js)
  S_.part=q=>{const{c,vis,U}=q,K=SCENES.K;U.uEd=LAY.brow||[0,0,0,0];gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   const V_=(P_,r,kp)=>{S_.pp.use({...U,uAt:FLORA.tex,uRc:FLORA.rect,uDm:FLORA.dim,uRng:r,uKp:kp,uAl:[q.al,-.6,1.9]});P_.draw(vis,c.pos,r[0],r[1],keepF(kp[0],kp[1]));};
-  V_(S_.P[0],[1.,17,1.4,5],[9,1.2,.5]);V_(S_.P[1],[10,52,5,18],[26,1.1,.5]);V_(S_.P[2],[30,260,16,90],[60,1.1,.35]);V_(S_.P[3],[14,130,6,50],[46,1.1,.5]);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-  if(U.uMw[2]>0){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,2);}S_.pg.use({...U,uTile:K.tile,uCov:S_.cov,uCr:S_.cr});C.fx.draw(vis);gl.disable(gl.POLYGON_OFFSET_FILL);};
+  V_(S_.P[0],[1.,17,1.4,5],[9,1.2,.5]);V_(S_.P[1],[10,52,5,18],[26,1.1,.5]);V_(S_.P[2],[30,260,16,90],[60,1.1,.35]);V_(S_.P[3],[14,130,6,50],[46,1.1,.5]);FACES.part('C',q);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+  if(U.uMw[2]>0){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,2);}S_.pg.use({...U,uTile:K.tile,...S_.bed});C.fx.draw(vis);gl.disable(gl.POLYGON_OFFSET_FILL);};
  S_.draw=(C_,f,t)=>PHOTO.draw('C',C_,f,t);
  return S_;})();
 
@@ -7476,7 +7506,7 @@ void main(){vec4 a=textureLod(uV,uv,0.),A=textureLod(uA,uv,0.);vec3 c=textureLod
  // in the axes of scene k: do it as if that scene were being drawn
  const as=(k,fn)=>{const o=LAY.now;if(o.k===k)return fn(o.f);const l=LAY.leg(k),f=l.a+o.n-LAY.range()[LAY.IDS.indexOf(k)].from;LAY.now={...o,id:k,k,f,cut:[0,0,0,0]};try{return fn(f);}finally{LAY.now=o;}};
  const bank=i=>(i==='K'?[1490,1390,1298]:[1710,1710,1710]).flatMap((n,j)=>{const p=LAY.toOwn(i,M.id(),LAY.eye(n).p).p;return[p[0],p[2],34,LAY.only||i==='C'&&j?0:.26];});
- O_.draw=(k,S,f,t)=>{const o=k==='K'?'C':'K',me=MELD.both,no=LAY.only||JONLY,n=LAY.now.n,T=n/FPS,h=MELD.over(n),K=SCENES.K,N=LAY.only?1:J3.length,P=POST;land(k).ready(S);if(me)land(o).ready(SCENES[o]);
+ O_.draw=(k,S,f,t)=>{const o=k==='K'?'C':'K',me=MELD.both,no=LAY.only||JONLY,n=LAY.now.n,T=HILLSKIP.early(n)/FPS,h=MELD.over(n),K=SCENES.K,N=LAY.only?1:J3.length,P=POST;land(k).ready(S);if(me)land(o).ready(SCENES[o]);
   const cam=S.at(f),pc=S.at(f-(k==='K'?.5:.04),f-.5),her=c=>c.r||c,G={...lerp(GR.K,GR.C,h)},tone=lerp(toneAt(f,'K'),toneAt(f,'C'),h);
   const it=riderItem(f,her(cam),her(pc),t,{uFlare:.18,uMod:[1,.85,1,1],uHairK:.45,uHairD:.45,uDressT:lerp(DT.K,DT.C,h)}),q=it.q,z=cam.F/her(cam).F,im=k==='K'?(cam.r?LAY.wide(it,cam):it.m):QOV?LAY.wide(it,cam):M.mul(cam.w,poseM({...q,p:[q.p[0],q.p[1],q.p[2]*z]}));
   const lm=looks(it,k,h);
@@ -7496,7 +7526,7 @@ void main(){vec4 a=textureLod(uV,uv,0.),A=textureLod(uA,uv,0.);vec3 c=textureLod
    if(!LAY.only){land(k).part(own);if(me)as(o,g=>land(o).part(part(o,g)));}
    if(k==='K')TOUCH2.meadowClocks(f+a,own.c,own.p,Land.rt);const e=Land.rt.resolve();acc.bind();blendAdd();fsq(K.add,{uC:e.tex[0],uK:1/N});gl.disable(gl.BLEND);}
   const pn=pano(h),Lr={...(lm?lm.light:LR[k]),uPano:pn.tex,uPanoR:pn.range};if(lm)it.look=lm.look;Lr.uSunC=V.mul(Lr.uSunC,mix(.72,1,sunny));
-  Lr.uSM=renderShadow([it],M.pt(it.m,[0,.25,.25]),1.25,Lr);const g0=GLOWS[k];if(lm)GLOWS[k]=lm.glow;P.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);try{drawObjects([it],her(cam),her(pc),Lr,t);}finally{GLOWS[k]=g0;}if(k==='K')TOUCH2.heldClock(f,cam,pc,P.fg);
+  Lr.uSM=renderShadow([it],M.pt(it.m,[0,.25,.25]),1.25,Lr);const g0=GLOWS[k];if(lm)GLOWS[k]=lm.glow;P.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);try{drawObjects([it],her(cam),her(pc),Lr,t);}finally{GLOWS[k]=g0;}if(k==='K')TOUCH2.heldClock(f,cam,pc,P.fg);if(!no)PETALS.draw(k,S,n,her(cam),her(pc),P.fg,h);
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);const w4=Math.ceil(W/4),h4=Math.ceil(H/4),trl=O_.trl||=new RT(w4,h4,1,{nearest:true}),px=[1/W,1/H];if(trl.w!==w4||trl.h!==h4)trl.alloc(w4,h4);trl.bind();fsq(O_.pt||=new Prog('phtrail',FS_T),{uV:Land.rt.tex[1],uPx:px,uN:N,uR:H*.075});sft.bind();fsq(O_.pj||=new Prog('phjoin2',FS_J),{uC:acc.tex[0],uV:Land.rt.tex[1],uT:trl.tex[0],uPx:px});const w8=Math.ceil(W/8),h8=Math.ceil(H/8),avr=O_.avr||=new RT(w8,h8,1);if(avr.w!==w8||avr.h!==h8)avr.alloc(w8,h8);avr.bind();fsq(O_.pa||=new Prog('phflow',FS_A),{uV:Land.rt.tex[1],uPx:px});const strk=(a,b,uK,uI)=>{b.bind();fsq(O_.ps||=new Prog('phsmear',FS_S),{uC:a.tex[0],uV:Land.rt.tex[1],uA:avr.tex[0],uPx:px,uS:[mix(SMEAR[0],.85,h),SMEAR[1]].map(x=>x*2*N/SH),uK,uI,...shd});};strk(sft,acc,1,12);strk(acc,sft,1/25,3);
   // the glare of the sun before her, over the flower hill
   const post=()=>{if(k!=='C')return;for(const[az,el,g]of[[-38.5,13,.25*(1-sstep(286,312,f))],[53,20,sstep(288,326,f)]]){const v=M.dir(cam.view,azel(az,el));if(v[2]>=-.05||g<.004)continue;blendAdd();fsq(S.pgl,{uF:P.fg.tex[0],uSun:[.5+v[0]/-v[2]*cam.F/ASP*.5,.5+v[1]/-v[2]*cam.F*.5],uAsp:ASP,uRim:.3,uG:[.52*g,.085,.10*g,.20],uVe:az>0?.055*g*(1-sstep(366,384,f)):0});gl.disable(gl.BLEND);}};
@@ -7814,6 +7844,110 @@ COUNTRYLIFE={
     for(const e of[-1,1]){const m=[e*.55*cos(fl),.55*sin(fl)],t2=[m[0]+e*.62*cos(fl2),m[1]+.62*sin(fl2)];const a0=W(e*.05,0,.20),a1=W(e*.05,0,-.16),b1=W(m[0],m[1],.26),b2=W(m[0],m[1],-.10),t=W(t2[0],t2[1],-.10),t3=W(mix(m[0],t2[0],.7),mix(m[1],t2[1],.7),.10);T(a0,a1,b1,g);T(a1,b1,b2,w);T(b1,b2,t3,g);T(b2,t3,t,b0);}}});return{v,I};},
  draw(U,F,f,vis){const g=gl;this.p.use(U);g.disable(g.CULL_FACE);g.bindVertexArray(this.vao);for(const c of this.list){const d=Math.hypot(c.c[0]-U.uEye[0],c.c[1]-U.uEye[1],c.c[2]-U.uEye[2]);if(d-c.r>260||!vis(c.c,c.r))continue;g.drawElements(g.TRIANGLES,c.n,g.UNSIGNED_INT,c.st*4);}
   const b=this.birds(F,f);if(b.I.length){const D=this.dyn;g.bindVertexArray(D.vao);g.bindBuffer(g.ARRAY_BUFFER,D.v);g.bufferData(g.ARRAY_BUFFER,new Float32Array(b.v),g.DYNAMIC_DRAW);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(b.I),g.DYNAMIC_DRAW);g.drawElements(g.TRIANGLES,b.I.length,g.UNSIGNED_INT,0);}g.bindVertexArray(null);}};
+
+// ---------- the one flight: the green hills are left early, for the flower hill ----------
+// From the wood she flies over open pasture straight into the flower bed. n pictures of the long way over the hills are left out: the film goes from picture a - 1 to picture a + n (FILMSKIP, 62f_hills_skip.js).
+// Nothing is cut there: the scenes laid beside each other (38m_lay.js) are flown in ONE row of numbers m that has no gap. of(n): the number m of picture n. What lies before the gap moves up to it, from the flower hill on everything keeps its number.
+const HILLSKIP=(()=>{const a=1212,n=290,S={a,n};S.of=x=>x<a+n/2?x+n:x;
+ // the clocks of what lives by the picture: early is that of the pictures before the gap, late that of those behind it. Neither jumps in m
+ S.early=m=>m-n;
+ // the sky has to come to where it was over the cliff: its clouds drift on somewhat faster all the way over pasture and flowers, evenly, and slowly into it and out of it
+ const A=1140+n,B=1846,R=60,sp=x=>x<=0?0:x<R?x*x/(2*R):x-R/2,V=B-A-R;S.clock=m=>m-n+n*(sp(m-A)-sp(m-B+R))/V;
+ // what can be mixed goes over from the one clock to the other: share of the late one
+ S.late=m=>glide5(1512,1604,m);
+ // flower hill and cliff lie nearer to the wood than they did; the shadows of the clouds lie on them as before
+ S.shadeAt=(id,o)=>{if(id!=='C'&&id!=='D')return o;const c=LAY.place('C').o,w=[-83.45,-62,-392.44];return o.map((v,i)=>v-c[i]+w[i]);};return S;})();
+// the folds of her skirt wander at their own pace, whatever the number of the picture
+{const own=DRESSFOLD.height;DRESSFOLD.height=function(a,v,t,T){const L=LAY.now;if(!L)return own.call(this,a,v,t,T);const w=HILLSKIP.late(L.n),e=(L.n-L.at)/FPS,g=HILLSKIP.n/FPS;   // t is the clock of the sky here
+  return w<=0?own.call(this,a,v,t+e-g,T):w>=1?own.call(this,a,v,t+e,T):mix(own.call(this,a,v,t+e-g,T),own.call(this,a,v,t+e,T),w);};}
+// the cat: what it does by the clock of the flight goes over in the same way, channel by channel; how the bends draw at it comes from the way really flown
+{const at=(fn,q)=>{const L=LAY.now;if(!L||L.id==='D0')return fn(q);const m=L.n+(q-L.n),w=HILLSKIP.late(m);return w<=0?fn(HILLSKIP.early(m)):w>=1?fn(m):[fn(HILLSKIP.early(m)),fn(m),w];},
+  blend=r=>{if(!Array.isArray(r)||r.length!==3||typeof r[0]!=='object')return r;const[a,b,w]=r;if(Array.isArray(a))return a.map((v,i)=>mix(v,b[i],w));const o={...a};for(const k in b)o[k]=typeof b[k]==='number'?mix(a[k]??b[k],b[k],w):b[k];return o;};
+ const now=CATL.now,tail=CATL.tailAt;CATL.now=n=>blend(at(now,n));CATL.tailAt=n=>blend(at(tail,n));}
+{const own=RIDEFEEL.at,c=new Map();RIDEFEEL.at=n=>{const S=HILLSKIP;if(!LAY.on()||n<S.a-66||n>S.a+110)return own(n);
+  const k=glide5(S.a-66,S.a-40,n),q=c.get(n)||(()=>{const v=i=>V.sub(LAY.eye(n+S.n+i+1).p,LAY.eye(n+S.n+i-1).p),a=v(-6),b=v(6),h=q=>Math.atan2(q[0],-q[2])*180/PI,d=h(b)-h(a),l=q=>Math.hypot(...q);const o={turn:(d-360*Math.round(d/360))/12*FPS,gas:Math.log(l(b)/l(a))/12*FPS};c.set(n,o);return o;})(),o=own(n)||{turn:0,ahead:0,gas:0,lean:0,up:0,sh:[0,0]};
+  return{...o,turn:mix(o.turn,q.turn,k),gas:mix(o.gas,q.gas,k)};};}
+
+// ---------- the flower bed of the one flight: petals she whirls up, petals in the wind, butterflies ----------
+// The air she draws along behind her tears petals off the heads she brushes: they fly after her for a moment in two rolling eddies, left and right of her way, are left behind and pass the eye. Others drift by themselves over the flowers.
+// Everything has its place in the land and is a pure function of the picture number m of these legs (HILLSKIP): the way she flew is asked for the picture at which a petal came loose.
+const PETALS=(()=>{const P_={},I_=M.id(),hs=(i,s)=>{const q=sin(i*127.1+s*311.7+3.3)*43758.5453;return q-floor(q);};let prog=null,vao=null,buf=null;
+ // colours (as they look in full sun): cosmos deep, rose, pale, white; daisy, buttercup
+ const COL=[[232,104,170],[246,164,206],[251,214,232],[252,248,250],[226,72,148],[246,218,70]],WING=[[250,248,238],[250,226,96],[150,186,246],[248,150,60]];
+ // her place at whole pictures, the way there (unit vector, metres a picture) and the ground under her; how thick the flowers stand there
+ const T=new Map(),at=m=>{let q=T.get(m);if(q)return q;const a=LAY.herAt(m),b=LAY.herAt(m+1).p,v=V.sub(b,a.p),l=Math.hypot(...v)||1,d=V.mul(v,1/l),r=V.norm([-d[2],0,d[0]]);const w=MELD.s('K',a.p[0],a.p[2]),c=LAY.toOwn('C',I_,a.p).p,id=w<60?'K':'C',o=id==='K'?a.p:c,F=SCENES[id].fx,g=F.at(o[0],o[2])+LAY.place(id).o[1],bed=BED.at(id,o[0],o[2],F.at(o[0],o[2]));
+  q={p:a.p,d,r,u:V.cross(r,d),l,g,am:bed.am*sstep(.12,.6,bed.g),g_:bed.g,c:[bed.a,bed.b]};T.set(m,q);return q;};
+ const A0=1540,A1=1868,LIFE=46,PER=16;
+ const lin=(q,x,y,z)=>[0,1,2].map(i=>q.p[i]+q.r[i]*x+q.u[i]*y+q.d[i]*z);
+ // the k-th petal that came loose at picture m0, t pictures later: place; null: there is none
+ const loose=(m0,k,t)=>{const i=m0*PER+k,q=at(m0),h=s=>hs(i,s);if(h(1)>q.am*1.15)return null;const s=t/FPS,sd=h(2)<.5?-1:1,V0=q.l*FPS*mix(.55,1.02,h(3)),kd=mix(1.1,2.6,h(4)),z=V0*(1-exp(-kd*s))/kd-.55-.9*h(5),
+   ro=mix(.10,.62,h(6))*(1+1.5*(1-exp(-2.2*s))),an=TAU*h(7)+sd*mix(5,10,h(8))*(1-exp(-1.5*s))/1.5*1.5,cx=sd*(.42+.55*(1-exp(-1.8*s))),low=q.g+.45-q.p[1],cy=mix(low,.05,.35+.5*h(9))+.55*(1-exp(-1.6*s))-.35*s*s*mix(.3,1,h(10)),
+   p=lin(q,cx+cos(an)*ro+.10*sin(s*5+i),cy+sin(an)*ro*.8,z);p[1]=max(p[1],q.g+.12);return{p,i,q,s};};
+ // petals that drift over the flowers by themselves: three to every metre of the way, within some metres of it
+ const drift=(m0,k,m)=>{const i=m0*7+k+5e5,q=at(m0),h=s=>hs(i,s);if(h(1)>q.am*.8)return null;const s=(m-m0)/FPS,x=(h(2)-.5)*2;return{p:V.add(lin(q,Math.sign(x)*(1.1+6.5*abs(x)**1.3)+.35*sin(s*1.9+h(3)*9),0,h(4)),[.9*s,q.g-q.p[1]+.6+2.6*h(5)**1.6+.25*sin(s*2.7+h(6)*9)-.22*s,.35*s]),i,q,s:s+9};};
+ // butterflies: [picture at which she comes by, metres beside her way (right +), height over the ground, colour, size]
+ const FLIES=[[1556,2.3,1.15,0,.050],[1571,-2.8,1.35,1,.046],[1577,-2.2,1.6,1,.044],[1598,3.1,1.5,2,.040],[1612,-1.9,1.35,0,.052],[1616,-2.5,1.75,0,.046],[1634,2.4,1.6,3,.056],[1651,-3.0,1.5,1,.046],[1662,2.0,1.35,2,.040],[1667,2.7,1.7,2,.038],[1688,3.2,1.5,0,.050],[1706,2.4,1.45,3,.056],[1722,3.4,1.9,1,.046],[1741,-2.6,1.6,0,.050],[1746,2.7,1.5,0,.048],[1766,-2.3,1.5,2,.042],[1783,2.5,1.5,1,.048],[1801,-2.7,1.6,3,.056],[1819,2.6,1.5,0,.050],[1826,3.3,1.8,1,.044]];
+ const fly=(j,m)=>{const[c,x,y,k,z]=FLIES[j],q=at(c),s=(m-c)/FPS,w=j*1.7;const p=[lin(q,x+.55*sin(s*2.1+w)+.2*sin(s*5.3+w*2),0,.6*cos(s*1.7+w)),0];p[0][1]=q.g+y+.22*sin(s*4.3+w)+.10*sin(s*9.1+w*3);return{p:p[0],k,z,w,s};};
+ const VS=`#version 300 es
+precision highp float;layout(location=0)in vec4 iP;layout(location=1)in vec4 iQ;layout(location=2)in vec4 iA;layout(location=3)in vec4 iC;uniform mat4 uVP,uPVP;uniform vec3 uEye;uniform vec2 uRes;out vec2 q;out vec3 vN,vW;flat out vec4 vC;out float vF;
+// iP: place, size | iQ: place one shutter earlier, kind (0 petal, 1 and 2: left and right wing) | iA: turns, flap | iC: colour, share
+mat3 rot(vec3 a){vec3 s=sin(a),c=cos(a);return mat3(c.y,0.,-s.y,0.,1.,0.,s.y,0.,c.y)*mat3(1.,0.,0.,0.,c.x,s.x,0.,-s.x,c.x)*mat3(c.z,s.z,0.,-s.z,c.z,0.,0.,0.,1.);}
+void main(){int v=gl_VertexID%6,s=gl_VertexID/6;float a=float(v==1||v==2||v==4),b=float(v==2||v==4||v==5);q=vec2(a*2.-1.,(float(s)+b)/4.);float z=iP.w*(iQ.w<.5?smoothstep(.9,2.1,distance(iP.xyz,uEye)):smoothstep(.6,1.4,distance(iP.xyz,uEye)));vec3 p,n;
+ if(iQ.w<.5){float c=q.y-.5;p=vec3(q.x*.40*z,(.55*c*c+.22*q.x*q.x*.4)*z,c*z);n=normalize(vec3(-.35*q.x,1.,-1.1*c));}
+ else{float e=iQ.w<1.5?-1.:1.,f=iA.w;q.x=q.x*.5+.5;p=vec3(e*q.x*cos(f),q.x*sin(f),(q.y-.5)*1.25)*z;n=vec3(-e*sin(f),cos(f),0.);}
+ mat3 R=rot(iA.xyz);p=R*p;vN=R*n;vec3 w0=iP.xyz+p;vW=w0;vec4 A=uVP*vec4(w0,1.),B=uPVP*vec4(iQ.xyz+p,1.);
+ // drawn out along the way it moves in the picture while the shutter is open
+ vec4 c=uVP*vec4(iP.xyz,1.),d=uPVP*vec4(iQ.xyz,1.);vec2 m=(c.xy/max(c.w,.05)-d.xy/max(d.w,.05))*uRes;float l=length(m),sz=z*uRes.y*1.4/max(c.w,.05);vec2 o=(A.xy/max(A.w,.05)-c.xy/max(c.w,.05))*uRes;bool back=dot(o,m)<0.;if(c.w>.2&&d.w>.2&&back)A=B;
+ // seen from the edge a petal is thinner than a point of the picture and would fall into dots: it keeps a width of some points across the way it is drawn out
+ if(iQ.w<.5){vec4 X=uVP*vec4(iP.xyz+R*vec3(.4*z,0.,0.),1.),Z=uVP*vec4(iP.xyz+R*vec3(0.,0.,.5*z),1.);vec2 s0=c.xy/max(c.w,.05),ex=(X.xy/max(X.w,.05)-s0)*uRes,ez=(Z.xy/max(Z.w,.05)-s0)*uRes,ln=length(m)>length(ez)?m:ez,nm=normalize(vec2(-ln.y,ln.x)+1e-4);float e=dot(ex,nm),th=min(1.6*uRes.y/540.+.8,sz*.16);A.xy+=nm*(e<0.?-1.:1.)*q.x*max(0.,th-abs(e))/uRes*A.w;}
+ vF=max(.45,sz/(sz+l*.7));vC=iC;gl_Position=c.w<.2||d.w<.2?vec4(9.,9.,9.,1.):A;}`,
+ FS=`in vec2 q;in vec3 vN,vW;flat in vec4 vC;in float vF;uniform vec3 uL,uEye;uniform float uKd;layout(location=0)out vec4 o;
+void main(){float a;vec3 c=vC.rgb;if(uKd<.5){float w=pow(sin(3.1416*clamp(.10+q.y*.74,0.,1.)),.75),n=.035*sin(q.x*9.)*smoothstep(.6,1.,q.y);a=smoothstep(1.,.80,abs(q.x)/max(w,.05)+smoothstep(.93+n,1.02+n,q.y));c*=mix(vec3(.94,.74,.84),vec3(1.),smoothstep(.0,.45,q.y))*(1.-.10*pow(abs(sin(q.x*11.)),6.));}
+ else{vec2 p=vec2(q.x,q.y-.5);float u=length((p-vec2(.42,-.17))*vec2(1.75,2.7)),l=length((p-vec2(.32,.20))*vec2(2.35,2.9)),r=min(u,l);a=smoothstep(1.,.90,r);c*=mix(vec3(1.),vec3(.16,.13,.12),smoothstep(.80,.94,r)*.75+.7*smoothstep(.07,.03,p.x));}
+ if(a<.02)discard;vec3 n=normalize(vN),v=normalize(uEye-vW);if(dot(n,v)<0.)n=-n;float l=dot(n,uL),lt=.74+.46*max(l,0.)+.36*max(-l,0.);a*=vF*vC.a;o=vec4(c*lt,1.)*a;}`;
+ P_.list=(m,sh)=>{const L=[[],[]],put=(k,p,q,z,kd,a,c,al)=>L[k].push(...p,z,...q,kd,...a,...c,al);
+  for(let m0=max(A0,Math.ceil(m-LIFE));m0<=min(m,A1);m0++)for(let k=0;k<PER;k++){const t=m-m0,a=loose(m0,k,t);if(!a)continue;const b=loose(m0,k,max(0,t-sh)),h=s=>hs(a.i,s),w=mix(5,13,h(12)),c=COL[a.q.c[h(13)<.75?0:1]===3?3:a.q.c[h(13)<.75?0:1]===4?5:h(14)*3.6|0];put(0,a.p,b.p,mix(.030,.052,h(15))*sstep(0,3,t),0,[TAU*h(16)+a.s*w,TAU*h(17)+a.s*w*.7,a.s*w*.4,0],c.map(v=>Math.pow(v/255,2.2)),1-sstep(LIFE-12,LIFE,t));}
+  for(let m0=max(A0,Math.ceil(m-4));m0<=min(m+26,A1);m0++)for(let k=0;k<3;k++){const a=drift(m0,k,m);if(!a)continue;const b=drift(m0,k,m-sh),h=s=>hs(a.i,s),w=mix(2,6,h(12)),c=COL[h(14)*4.2|0];put(0,a.p,b.p,mix(.022,.038,h(15)),0,[TAU*h(16)+a.s*w,TAU*h(17)+a.s*w*.6,a.s*w*.5,0],c.map(v=>Math.pow(v/255,2.2)),1-sstep(18,26,m0-m));}
+  FLIES.forEach((q,j)=>{if(abs(q[0]-m-13)>19)return;const a=fly(j,m),b=fly(j,m-sh),f=.35+.95*sin(a.s*TAU*(5.1+.5*sin(a.w))+a.w),c=WING[a.k].map(v=>Math.pow(v/255,2.2));for(const e of[1,2])put(1,a.p,b.p,a.z*1.25,e,[.18*sin(a.s*3+a.w),a.w*2+.8*sin(a.s*1.3+a.w),.15*sin(a.s*4),f],c,1-sstep(27,32,q[0]-m));});return L;};
+ // k: scene that is being drawn, m: picture number of these legs, cam, pc: her lens, rt: the layer she is on, over: how far she has come into the flower hill
+ P_.draw=(k,S,m,cam,pc,rt,over)=>{if(m<A0-26||m>A1+LIFE||Object.prototype.hasOwnProperty.call(gl,'drawArrays'))return;const sh=.11,E=LAY.eye(m),E0=LAY.eye(m-sh),F=cam.F,vp=e=>M.mul(M.persp(F,ASP,.05,400),M.invRigid([...e.w.slice(0,12),...e.p,1])),L=P_.list(m,sh),g=gl;
+  prog||=new Prog('petals',FS,VS);if(!vao){vao=g.createVertexArray();buf=g.createBuffer();g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,buf);for(let i=0;i<4;i++){g.enableVertexAttribArray(i);g.vertexAttribPointer(i,4,g.FLOAT,false,64,i*16);g.vertexAttribDivisor(i,1);}g.bindVertexArray(null);}
+  const sun=M.dir(M.ry(-rad(LAY.place(over<.5?'K':'C').y)),over<.5?SCENES.K.L:azel(53,36));rt.bind();g.drawBuffers(rt.at.map((a,i)=>i?g.NONE:a));g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.depthMask(false);g.disable(g.CULL_FACE);g.enable(g.BLEND);g.blendEquation(g.FUNC_ADD);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
+  for(const i of[0,1])if(L[i].length){prog.use({uVP:vp(E),uPVP:vp(E0),uEye:E.p,uRes:[rt.w/2,rt.h/2],uL:sun,uKd:i});g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array(L[i]),g.DYNAMIC_DRAW);g.drawArraysInstanced(g.TRIANGLES,0,24,L[i].length/16);}
+  g.bindVertexArray(null);g.drawBuffers(rt.at);g.depthMask(true);g.disable(g.BLEND);};
+ return P_;})();
+
+// ---------- the flower bed of the one flight, close by: single open blossoms along her way ----------
+// The pictures of whole plants (33b_i_flora.js) stand upright: who looks down on them from her height sees grass between them and hardly a flower. Real blossoms turn their faces up to the light.
+// So within some metres of her way every flower has its open face here, tilted a little each in its own way: cosmos with eight notched petals, daisies, buttercups. What blooms where, how thick and in which colour: 33a_flower_bed.js, the same as for the plants.
+const FACES=(()=>{const A_={},P={};let prog=null;
+ const N=30,WIDE=9,CELL=4,
+ // [colour of the petals, kind (0 cosmos, 1 daisy, 2 buttercup), radius]
+ LOOK={cos:[[236,120,182],[246,166,208],[214,60,140],[250,214,232],[252,248,250]],day:[252,251,246],but:[250,214,40],vio:[190,140,220],red:[226,56,34],blu:[92,120,230]};
+ const VS=()=>FIELD.kit.VS.split('uniform vec4 uRc[56]')[0]+`uniform vec4 uHer;uniform vec4 uHzK;uniform float uT;out vec2 vT;flat out vec3 vC,vK;out vec3 vL;out vec4 vA,vB;out float vH;
+void main(){float d=distance(iP,uEye),k=(iC.z>.5?smoothstep(46.,30.,d+iB.a*9.):smoothstep(16.,8.,d+iB.a*5.))*smoothstep(.45,.9,d);if(uMw.z>0.){float m=meet(iP.xz),r=.02+.96*fract(iB.a*191.3+iP.x*7.7);if(MEETS)k=0.;}if(k<.02){gl_Position=vec4(9.,9.,9.,1.);return;}
+ float R=iA.w*.1*k,yw=iA.z*6.2831853,g=fwind(iP.xz),ph=iB.a*40.+dot(iP.xz,vec2(1.7,2.3));vec2 tl=(iC.xy-.5)*(iC.z>.5?4.2:1.5)+uWi.zw*((g-.2)*.35+.05*sin(uT*6.7+ph));
+ // nothing close to the lens stands up to the height of the eye
+ float h=iA.x*2.,lo=uEye.y-iP.y;h=mix(h,min(h,max(lo-.30,.10)),smoothstep(12.,6.,d)*smoothstep(-.05,.4,lo));vec2 r=iP.xz-uHer.xy;float rl=length(r),w=uHer.w*exp(-rl*rl*.55);tl+=r*w*.7;
+ vec3 n=normalize(vec3(tl.x,1.,tl.y)),x=normalize(cross(vec3(sin(yw),0.,cos(yw)),n)),z=cross(n,x);vec2 q=vec2(aP.x*2.,aP.y*2.-1.);vec3 p=iP+vec3((tl*(iC.z>.5?.12:.30)+r*w*.3)*h+uWi.zw*(g-.2)*.10,0.).xzy+vec3(0.,h,0.)+(x*q.x+z*q.y)*R;
+ vT=q;vC=iB.rgb*iB.rgb;vK=vec3(floor(iA.y*255.+.5),fract(iB.a*57.3),0.);vec3 v=normalize(uEye-p);float s=lit(iP.xz),l=dot(n,uL),f=dot(n,v)<0.?-1.:1.;vL=shine(s)*(.60+.52*max(l*f,0.)+.42*max(-l*f,0.));vH=uHzK.x*(1.-exp(-d*uHzK.y));vA=uVP*vec4(p,1.);vB=uPVP*vec4(p,1.);gl_Position=vA;}`,
+ FS=LANDV+`in vec2 vT;flat in vec3 vC,vK;in vec3 vL;in vec4 vA,vB;in float vH;uniform vec3 uHz;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+void main(){float r=length(vT),a=atan(vT.y,vT.x),n=vK.x<.5?8.:vK.x<1.5?17.:5.,u=a*n/6.2831853+vK.y,f=abs(fract(u)-.5)*2.,id=floor(u),e,px=fwidth(r)*1.2+.02;vec3 c=vC;
+ float w=fract(sin(mod(id,n)*41.3+vK.y*97.)*917.3);
+ if(vK.x<.5){e=.93+.07*w-.26*pow(f,3.5)-.035*cos(f*9.);c*=mix(vec3(.80,.60,.74),vec3(1.06),smoothstep(.12,.75,r))*(1.-.30*smoothstep(.72,1.,f))*(.86+.18*w)*(1.-.07*cos(f*22.));}
+ else if(vK.x<1.5){e=.90+.10*w-.42*pow(f,2.6);c*=(1.-.38*smoothstep(.5,1.,f))*(.90+.12*w);}
+ else{e=.96-.20*pow(f,4.);c*=mix(.72,1.12,smoothstep(.1,.9,r))*(1.-.22*smoothstep(.8,1.,f));}
+ float al=smoothstep(e+px,e-px,r),ct=vK.x<.5?.19:vK.x<1.5?.30:.22;c=mix(c,mix(vec3(.62,.27,.02),vec3(.93,.60,.05),smoothstep(ct,ct*.4,r)),smoothstep(ct+px,ct-px,r));if(al<.3)discard;oC=vec4(mix(c*vL,uHz,vH),al);oV=velo(vA,vB);}`;
+ const plant=id=>{const L=land(id),way=L.way,F=L.F,R=rng(id==='K'?4711:4712),Q=new FIELD.kit.Plot(CELL,2),own=new Map(),mb=id==='C'?LAY.toOwn('C',M.id(),LAY.eye(1762).p).p:null,/* the steep bank ahead of her at 1725-1775: one looks straight at it, there they stand up to the top */by=(a,f)=>a[f*a.length|0];
+  for(const p of way){const rc=mb&&Math.hypot(p[0]-mb[0],p[2]-mb[2])<34?8:3;for(let j=-rc;j<=rc;j++)for(let i=-rc;i<=rc;i++){const a=floor(p[0]/CELL)+i,b=floor(p[2]/CELL)+j;own.set(a+','+b,[a,b]);}}
+  for(const[a,b]of own.values()){Q.open(a,b);const n=N*CELL*CELL;for(let q=0;q<n;q++){const x=(a+R())*CELL,z=(b+R())*CELL,u=R(),v=R(),s=R(),t=R(),y=R();let m=1e9;for(const p of way)m=min(m,(p[0]-x)**2+(p[2]-z)**2);m=Math.sqrt(m);const sl=mb&&m<30?F.grad(x,z):null,bk=sl?sstep(.25,.6,Math.hypot(sl[0],sl[1]))*sstep(38,26,Math.hypot(x-mb[0],z-mb[2]))*sstep(30,24,m):0;if(u>max(m>WIDE?0:1-.6*sstep(4,WIDE,m),bk))continue;const up=bk>.05&&R()<.9,bs=up?.62/max(.8,Math.hypot(sl[0],sl[1])):0;/* seen from below: they look out from the slope, not up */const y0=F.at(x,z),e=BED.at(id,x,z,y0);
+    let c,k,r,h;const lead=v<e.am;if(!lead&&v>e.am+(1-e.am)*e.si*.42)continue;const i=lead?(s<mix(.50,.74,e.k)?e.a:s<.92?e.b:6):t<.62?3:4;
+    if(i<=2){c=i===0?by([0,0,1,0,2],t):i===1?by([3,1,3,4],t):by([2,2,0],t);c=LOOK.cos[c];k=0;r=mix(.040,.060,y);h=mix(.34,.78,R());}else if(i===3){c=LOOK.day;k=1;r=mix(.022,.034,y);h=mix(.16,.42,R());}else if(i===4){c=LOOK.but;k=2;r=mix(.017,.026,y);h=mix(.18,.46,R());}else if(i===5){c=LOOK.vio;k=0;r=mix(.034,.050,y);h=mix(.30,.66,R());}else{c=t<.4?LOOK.red:t<.7?LOOK.blu:LOOK.cos[4];k=t<.4?2:t<.7?1:0;r=mix(.028,.042,y);h=mix(.3,.6,R());}
+    const o=LAY.over&&id==='C'?LAY.over(x,z):-99;if(o>-10)continue;const g=.93+.14*R();Q.add(x,y0,z,h,k,R()*TAU,r*(up?14:10),...c.map(w=>Math.pow(w/255,1.1)*g*2*.98),(R()-.5)*(up?.5:.9)-(up?sl[0]*bs:0),(R()-.5)*(up?.5:.9)-(up?sl[1]*bs:0),up);}Q.close();}
+  return Q.seal();},
+ land=id=>id==='K'?{way:FIELD.way(),F:SCENES.K.fx}:{way:SLOPE.way,F:SCENES.C.fx};
+ A_.part=(id,q)=>{if(LAY.now&&(LAY.now.n<1410||LAY.now.n>1920))return;const L=P[id]||=plant(id);prog||={};const g=prog[id]||=new Prog('faces'+id,FS,VS().replace('MEETS',id==='K'?'r<m':'r>=m'));g.use({...q.U});L.draw(q.vis,q.c.pos,.3,46,()=>1);};
+ return A_;})();
 
 // ---------- the one flight, the dive: the rock faces and what holds them together (never in the first film) ----------
 // One material for the big cliff, the flanks of the spur and the saddle between them: beds that run level through all of
@@ -15440,7 +15574,7 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
  const near=(a,b)=>a+360*Math.round((b-a)/360),ypr=w=>[Math.atan2(-w[8],w[10])*D,Math.asin(clamp(-w[9],-1,1))*D,Math.atan2(w[1],w[5])*D],rot=(y,p,r)=>M.mul(M.ry(-rad(y)),M.mul(M.rx(rad(p)),M.rz(rad(r))));
  // from p0 (slope m0) to p1 (slope m1) while u goes from 0 to 1, no change of slope at either end
  const go=(p0,m0,p1,m1,u)=>{const v=u*u,w=v*u,x=w*u,y=x*u;return p0+(p1-p0)*(10*w-15*x+6*y)+m0*(u-6*w+8*x-3*y)+m1*(-4*w+7*x-3*y);};
- const li=id=>LEGS.findIndex(l=>l.id===id),leg=id=>LEGS[li(id)],key=id=>leg(id).k,on=()=>L_.is??=IDS.every((d,i)=>li(d)>=0&&(!i||li(d)===li(IDS[i-1])+1));
+ const li=id=>LEGS.findIndex(l=>l.id===id),leg=id=>id==='K'?(L_.kl||=(l=>({...l,b:l.b-HILLSKIP.n}))(LEGS[li(id)])):LEGS[li(id)],key=id=>leg(id).k,on=()=>L_.is??=IDS.every((d,i)=>li(d)>=0&&(!i||li(d)===li(IDS[i-1])+1));
  L_.on=on;L_.IDS=IDS;L_.go=go;L_.ypr=ypr;L_.rot=rot;L_.leg=leg;L_.key=key;
  const quiet=(fn,J=0)=>{const k=[JX,CAMX,CAMO,SWING,JOURNEY,L_.now];JX=CAMX=CAMO=SWING=L_.now=null;JOURNEY=J;try{return fn();}finally{[JX,CAMX,CAMO,SWING,JOURNEY,L_.now]=k;}};L_.quiet=quiet;
  // the camera of a scene as the short film has it: turn, place, lens, metres per unit
@@ -15466,10 +15600,10 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
   const turn=(y,v)=>M.dir(M.ry(-rad(y)),v);
   if(i>1){const A=place(IDS[i-1]),q=bridge(i-1),y0=q.a.h+A.y,pe=V.add(V.add(A.o,V.mul(turn(A.y,q.a.p),A.s)),turn(y0,q.X.at(-1))),y=y0+q.hd(1)-q.b.h,s=q.b.s;q.y0=y0;q.p0=V.add(A.o,V.mul(turn(A.y,q.a.p),A.s));return P[id]={y,s,o:V.sub(pe,V.mul(turn(y,q.b.p),s))};}
   const q=bridge(0),y0=q.b.h-q.hd(1),p0=V.sub(q.b.p,turn(y0,q.X.at(-1)));q.y0=y0;q.p0=p0;const y=y0-q.a.h,s=q.a.s;return P[id]={y,s,o:V.sub(p0,V.mul(turn(y,q.a.p),s))};};L_.place=place;L_.bridge=j=>{place(IDS[j]);place(IDS[j+1]);return bridge(j);};
- L_.reset=()=>{for(const k in P)delete P[k];for(const k in B)delete B[k];L_.x_=null;for(const k in lows)delete lows[k];for(const k in E)delete E[k];for(const k in gr)delete gr[k];for(const k in states)delete states[k];};
+ L_.reset=()=>{L_.kl=null;for(const k in P)delete P[k];for(const k in B)delete B[k];L_.x_=null;for(const k in lows)delete lows[k];for(const k in E)delete E[k];for(const k in gr)delete gr[k];for(const k in states)delete states[k];};
  const toLand=(id,w,p)=>{const T=place(id),R=M.ry(-rad(T.y));return{w:M.mul(R,[...w.slice(0,12),0,0,0,1]),p:V.add(T.o,V.mul(M.dir(R,p),T.s))};},toOwn=(id,w,p)=>{const T=place(id),R=M.ry(rad(T.y));return{w:M.mul(R,[...w.slice(0,12),0,0,0,1]),p:V.mul(M.dir(R,V.sub(p,T.o)),1/T.s)};};L_.toLand=toLand;L_.toOwn=toOwn;L_.dirOwn=(id,d)=>M.dir(M.ry(rad(place(id).y)),d);
  // which stretch picture n lies in: {id,f} on the way of a scene, {j,i} in the bridge after IDS[j]
- const range=()=>L_.x_||=IDS.map(d=>JT().leg[li(d)]);
+ const range=()=>L_.x_||=IDS.map((d,j)=>{const l=JT().leg[li(d)],n=HILLSKIP.n;return j>1?l:{from:l.from+n,to:l.to+(j?0:n)};});   // the numbers of these legs run on through what is left out (33g_short_hills.js)
  const at=n=>{const R=range();for(let j=0;j<IDS.length;j++){if(n<R[j].to||j===IDS.length-1)return{id:IDS[j],j,f:leg(IDS[j]).a+n-R[j].from};if(n<R[j+1].from)return{j,i:n-R[j].to};}};L_.at=at;L_.range=range;
  const table=(T,x)=>{const k=clamp(floor(x),0,T.length-2),u=x-k,b=T[k],c=T[k+1],a=T[k-1]||b.map((v,i)=>2*v-c[i]),d=T[k+2]||c.map((v,i)=>2*v-b[i]);return b.map((v,i)=>v+.5*u*(c[i]-a[i]+u*(2*a[i]-5*v+4*c[i]-d[i]+u*(3*(v-c[i])+d[i]-a[i]))));};
  // the eye in the land at picture n
@@ -15504,21 +15638,23 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
   const sp=(a,b,k)=>{const t=7*(1-exp(-k/7)),o=a.map((v,m)=>v+(v-b[m])*t),l=Math.hypot(...o);return o.map(v=>v/l);},fl=(a,b)=>a.reduce((v,x,m)=>v+x*b[m],0)<0?b.map(x=>-x):b;q.r=slerp(sp(s[0].r,fl(s[0].r,s[1].r),i),sp(s[2].r,fl(s[2].r,s[3].r),N-i),glide5(0,1,i/N));
   let m=unquat(q.r,q.p);const c=[0,.12,.2];m=M.mul(m,M.mul(M.tr(...c),M.mul(M.rz(rad(w.roll)),M.tr(-c[0],-c[1],-c[2]))));q.p=[m[12]+w.x,m[13],m[14]];q.r=quat(m);
   const P=q.P;P.lean+=w.lean;P.hyaw=(P.hyaw||0)+w.look;P.side=(P.side||0)+w.side;P.hroll=(P.hroll||0)-w.side;return q;};
+ // where she is in the land at picture n, and the axes of the eye there
+ L_.herAt=n=>{const s=at(n),e=eye(n),p=s.id?her(s.id,clamp(s.f,leg(s.id).a,leg(s.id).b-.01)).p:ride(s.j,s.i).p;return{p:V.add(e.p,M.dir(e.w,V.add(p,[0,.05,.10]))),eye:e};};
  // what the bend and the change of pace do with her: she looks into the bend, lies into it a little more than the eye, bows forward as she gathers speed
  const bend=(j,i)=>{const q=L_.bridge(j),N=q.N,e=glide5(0,22,i)*glide5(0,22,N-i),h=x=>q.hd(clamp(x/N,0,1)),r=(h(i+4)-h(i-4))/8,a=(h(i+18)-h(i+6))/12,s=x=>q.sp(clamp(x/N,0,1)),g=Math.log(s(i+6)/s(i-6))/12*30;return{roll:-7*Math.tanh(r*.8)*e,x:.10*Math.tanh(r*.8)*e,look:.30*Math.tanh(a*.7)*e,side:.07*Math.tanh(r*.8)*e,lean:(.10*Math.tanh(g*1.5)+.012*sin(i*.11))*e};};
  // the cat: from its place in the one scene to that in the next, tail and ears by the clock meanwhile
- const catAt=(j,i)=>{const N=L_.bridge(j).N,x=clamp(i,0,N),a=leg(IDS[j]),b=leg(IDS[j+1]),A=catMove({k:a.k},a.b-1),B=catMove({k:b.k},b.a),w=glide5(0,N,x),e=glide5(0,20,x)*glide5(0,20,N-x),t=(range()[j].to+i)/FPS,o={};for(const c in A)o[c]=mix(A[c],B[c],w);
+ const catAt=(j,i)=>{const N=L_.bridge(j).N,x=clamp(i,0,N),a=leg(IDS[j]),b=leg(IDS[j+1]),A=catMove({k:a.k},a.b-1),B=catMove({k:b.k},b.a),w=glide5(0,N,x),e=glide5(0,20,x)*glide5(0,20,N-x),t=HILLSKIP.clock(range()[j].to+i)/FPS,o={};for(const c in A)o[c]=mix(A[c],B[c],w);
   const p={lx:.05*sin(t*1.7),lz:.02*sin(t*1.1),hy:.30*sin(t*.55),hp:.06*sin(t*.83),ex:.3*sin(t*.55+.5),tx:.40*sin(t*1.3),tz:.28*sin(t*.9+1),bl:max(0,sin(t*1.9))**40};for(const c in p)o[c]+=p[c]*e;return o;},
   catLook=(j,i)=>{const N=L_.bridge(j).N,a=leg(IDS[j]),b=leg(IDS[j+1]),A=RCAT.shots[a.k],B=RCAT.shots[b.k],w=glide5(0,N,i);return{yaw:A.yaw,tilt:mix(A.tilt||0,B.tilt||0,w),look:[[0,...spline(A.look,a.b).map((v,m)=>mix(v,spline(B.look,b.a)[m],w))]]};};
  // which pictures of cloth and hair: {f, mix}
- const cloth=(j,i)=>{const N=L_.bridge(j).N,a=leg(IDS[j]).b-1,b=leg(IDS[j+1]).a+1,h=14,m=N/2,w=min(12,m-h-1),A=a-N/2-h-w-4+i,B_=b+6+(i-m+w);   // A, B: running on in the last pictures of the one scene and in the first of the next
-  if(i<h)return{f:a-(Math.hypot(i,3)-3)*.4,mix:{b:A,t:sstep(0,h,i)}};if(i<m-w)return{f:A};if(i<m+w)return i<m?{f:A,mix:{b:B_,t:sstep(m-w,m+w,i)}}:{f:B_,mix:{b:A,t:1-sstep(m-w,m+w,i)}};if(i<N-h||IDS[j+1]==='D0')return{f:B_};return{f:b+(Math.hypot(N-i,3)-3)*.4,mix:{b:B_,t:1-sstep(N-h,N,i)}};};L_.cloth=cloth;
+ const cloth=(j,i)=>{const N=L_.bridge(j).N,a=leg(IDS[j]).b-1,b=leg(IDS[j+1]).a+1,h=14,m=N/2,w=min(12,m-h-1),on=IDS[j]==='K',A=on?a+1+i:a-N/2-h-w-4+i,B_=b+6+(i-m+w);   // A, B: running on in the last pictures of the one scene and in the first of the next
+  if(i<h&&!on)return{f:a-(Math.hypot(i,3)-3)*.4,mix:{b:A,t:sstep(0,h,i)}};if(i<m-w)return{f:A};if(i<m+w)return i<m?{f:A,mix:{b:B_,t:sstep(m-w,m+w,i)}}:{f:B_,mix:{b:A,t:1-sstep(m-w,m+w,i)}};if(i<N-h||IDS[j+1]==='D0')return{f:B_};return{f:b+(Math.hypot(N-i,3)-3)*.4,mix:{b:B_,t:1-sstep(N-h,N,i)}};};L_.cloth=cloth;
  // called by qRider (62d_joined.js) for the rider item of every scene
  L_.rider=it=>{const W_=L_.now;
   // out of that bridge her dress and hair run on forward and go over into the dive's own in its first pictures: they never stand or step back
   if(W_&&W_.j==null&&W_.id==='D0'){const k=W_.f-leg('D0').a,j=IDS.indexOf('D0')-1;if(k<30){const b=cloth(j,L_.bridge(j).N).f+k;it.mix={b,t:1-glide5(0,30,k)};}return it;}
   if(!W_||W_.j==null)return it;const now=ride(W_.j,W_.i),pre=ride(W_.j,max(0,W_.i-.5)),c=cloth(W_.j,W_.i),k=W_.k,id=W_.id,l=leg(id),f=W_.side?l.a:l.b-.01;
-  it.m=M.mul(it.cam.w,unquat(now.r,now.p));it.pm=M.mul(it.pcam.w,unquat(pre.r,pre.p));it.P=now.P;it.P0=pre.P;it.broom=now.broom;it.f=c.f;it.f0=c.f-.5;if(c.mix)it.mix=c.mix;it.air=f;it.t=W_.n/FPS;it.feel=1;it.q={...quiet(()=>flyPose(f),k==='L'?1:0),catAt:g=>catAt(W_.j,W_.i+g-it.f)};it.look=quiet(()=>{const q=flyPose(f);return{...(RLOOK[q.k]?RLOOK[q.k](f,q):{}),cat:catLook(W_.j,W_.i)};},k==='L'?1:0);return it;};
+  it.m=M.mul(it.cam.w,unquat(now.r,now.p));it.pm=M.mul(it.pcam.w,unquat(pre.r,pre.p));it.P=now.P;it.P0=pre.P;it.broom=now.broom;it.f=c.f;it.f0=c.f-.5;if(c.mix)it.mix=c.mix;it.air=f;it.t=W_.at/FPS;it.feel=1;it.q={...quiet(()=>flyPose(f),k==='L'?1:0),catAt:g=>catAt(W_.j,W_.i+g-it.f)};it.look=quiet(()=>{const q=flyPose(f);return{...(RLOOK[q.k]?RLOOK[q.k](f,q):{}),cat:catLook(W_.j,W_.i)};},k==='L'?1:0);return it;};
  // ---- the door of the wood: what stands beyond it, seen through the mist that lies before it. The mist grows thin over the last metres ----
  const doorOf=(j,n)=>{const e=edge(j),T=place(IDS[j]),S=LINKDEF[IDS[j]+'>'+IDS[j+1]].lay,q=eye(n),w=S.clear||14,D=e.d-V.dot(e.n,q.p),m=L_.dirOwn(IDS[j],e.n);return{D:D/T.s,n:m,mist:{uRm:[-m[0],0,-m[2],.94/w],uRs:D-w}};};
  L_.door=(S,src,i,cam)=>{const d=L_.now.door,ar=S.airs&&S.airs[i]||S.room(i),rt=src||Land.rt.resolve(),o=S.keep(2),g={...L_.grade.L(),tone:toneAt(L_.now.f,'L')},N=M.dir(cam.view,d.n);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);o.bind();
@@ -15531,7 +15667,7 @@ void main(){vec3 r=vec3((uv*2.-1.)*uK,-1.);float a=dot(uN,r),z=a>1e-5?uD/a:1e9;v
  // the picture of scene id that stands in the flight at n. o: back: finished picture in place of its sky, only: nothing but that and her, bare: the picture without her is kept as well (rt 'bare'), sky: nothing but its sky,
  // cut: plane beyond which its land is not drawn, clean: without glow, dark corners and grain, target
  const world=(id,n,o={})=>{const j=IDS.indexOf(id),l=leg(id),R=range()[j],k=l.k,f=l.a+n-R.from,s=at(n),keep=[JX,CAMX,CAMO,SWING,JOURNEY,AIR,JLIGHT.k,JLIGHT.F,JONLY,NORIDER,L_.now,L_.back,L_.only,L_.bare,QOV],S=SCENES[k];
-  JX=CAMX=CAMO=SWING=AIR=null;JOURNEY=k==='L'?1:0;JONLY=NORIDER=o.girl===false?1:0;JLIGHT.k=k==='L'?'L':null;L_.now={id,k,n,f,door:o.door!=null?doorOf(o.door,n):null,cut:o.cut||[0,0,0,0],sky:o.sky,sink:o.sink||[0,0,0,0],...(s.id?{}:{j:s.j,i:s.i,side:id===IDS[s.j]?0:1})};L_.back=o.back||null;L_.only=o.only||null;L_.bare=o.bare?1:null;QOV=s.id?null:{lay:1};
+  JX=CAMX=CAMO=SWING=AIR=null;JOURNEY=k==='L'?1:0;JONLY=NORIDER=o.girl===false?1:0;JLIGHT.k=k==='L'?'L':null;L_.now={id,k,n,at:HILLSKIP.clock(n),f,door:o.door!=null?doorOf(o.door,n):null,cut:o.cut||[0,0,0,0],sky:o.sky,sink:o.sink||[0,0,0,0],...(s.id?{}:{j:s.j,i:s.i,side:id===IDS[s.j]?0:1})};L_.back=o.back||null;L_.only=o.only||null;L_.bare=o.bare?1:null;QOV=s.id?null:{lay:1};
   try{const t=k==='L'?lifeT(clamp(f,l.a,l.b),'L'):f/FPS,out=o.sky?{rt:S.laySky(f,t),grade:S.layGrade?S.layGrade(f):L_.grade[k](f)}:k==='K'?S.draw(f,t):S.frame(f,t,k),g={...out.grade,tone:out.tone||(k==='D'?TONE.D||TONE1:toneAt(f,k))};
    if(o.bare){finishFrame(L_.bareRT,{...g,...plain},0,RTT('bare').fb);}
    finishFrame(out.rt,o.clean?{...g,...plain}:g,o.clean?0:o.seed??0,o.target===undefined?RTT(o.name||'w').fb:o.target);return g;}
@@ -15550,15 +15686,15 @@ void main(){vec3 r=vec3((uv*2.-1.)*uK,-1.);float a=dot(uN,r),z=a>1e-5?uD/a:1e9;v
  const seen=n=>{const e=eye(n);let a=1e9,b=-1e9;const m=ypr(e.w)[0];for(const x of[-1,0,1])for(const y of[-1,0,1]){const d=M.dir(e.w,V.norm([x*ASP/e.F,y/e.F,-1])),z=near(Math.atan2(d[0],-d[2])*D,m);a=min(a,z);b=max(b,z);}return[a,b];};L_.seen=seen;
  // ---- the flight ----
  // pictures drawn here: from the moment the first door can be seen to the end of the last scene
- L_.takes=n=>on()&&n>=range()[0].to-(LINKDEF[IDS[0]+'>'+IDS[1]].lay.lead??100)&&n<range().at(-1).to;
- L_.draw=(n,opt={})=>{for(const d of IDS)journeyScene(key(d));const target=opt.target||null,seed=(opt.seed??floor(n*7))%997;let c=0;while(c<IDS.length-1&&n>=edge(c).m)c++;   // c: the world the eye is in
+ L_.takes=n=>on()&&HILLSKIP.of(n)>=range()[0].to-(LINKDEF[IDS[0]+'>'+IDS[1]].lay.lead??100)&&n<range().at(-1).to;
+ L_.draw=(n,opt={})=>{for(const d of IDS)journeyScene(key(d));const target=opt.target||null,seed=(opt.seed??floor(n*7))%997;n=HILLSKIP.of(n);JNOW=HILLSKIP.clock(n);let c=0;while(c<IDS.length-1&&n>=edge(c).m)c++;   // c: the world the eye is in
   const id=IDS[c],S=c<IDS.length-1?LINKDEF[id+'>'+IDS[c+1]].lay:null,nx=c<IDS.length-1?IDS[c+1]:null;let back=null;
   // two open lands beside each other: the one goes over into the other by itself (38m_meld.js)
   if((melds(c)||melds(c-1))&&MELD.draw(n,target,seed))return;if(melds(c)){world(id,n,{target,seed});return;}
   // the sky: that of this world, unless one sees into the part of it that belongs to a neighbour
   const dm=j=>{const q=LINKDEF[IDS[j]+'>'+IDS[j+1]]?.lay;if(!q||!q.sky||melds(j))return null;if(q.sky.open)return MELD.opens(j,n);if(n<range()[j].to+(q.sky.on??0)||n>range()[j].to+(q.sky.off??1e9))return null;const az=q.sky.az,[a,b]=seen(n),m=(az[0]+az[1])/2,x=near(a,m),y=x+b-a;return j===c?(y>az[0]-14?dome(j,n,az):null):(x<az[1]+14?dome(j,n,az):null);};
   const sky=(c<IDS.length-1?dm(c):null)||(c>0?dm(c-1):null),plainSky=()=>{if(!S.sky)return null;world(id,n,{sky:1,clean:1,name:'skA',girl:false});return RTT('skA').tex[0];};
-  if(nx&&n>edge(c).m-(S.lead??1e9)){world(nx,n,{back:sky||plainSky(),girl:false,clean:1,cut:S.free?null:L_.cut(nx,c,-1).map((v,i)=>i===2?v+(S.under||0):v),name:'next'});back=RTT('next').tex[0];}
+  if(nx&&n>edge(c).m-(S.lead??1e9)){MELD.both=melds(c+1)&&MELD.two(n);try{world(nx,n,{back:sky||plainSky(),girl:false,clean:1,cut:S.free?null:L_.cut(nx,c,-1).map((v,i)=>i===2?v+(S.under||0):v),name:'next'});}finally{MELD.both=false;}back=RTT('next').tex[0];}
   const u=nx?sstep(edge(c).m-(S.lit??40),edge(c).m-1,n):0,base={back:back||sky,cut:back&&id!=='L'?L_.cut(id,c,1):null,door:id==='L'&&back?c:null,seed};
   if(u<=0){world(id,n,{...base,target});return;}
   world(id,n,{...base,bare:1,name:'p1'});world(nx,n,{only:RTT('bare').tex[0],name:'p2',seed});
@@ -15593,7 +15729,7 @@ const MELD=(()=>{const M_={},I_=M.id();let g=null;
  // the shadow of the cloud: where it begins, is full, thins and ends (parts of the way); how strong her own shadow is
  const CL=[.10,.36,.66,.92];M_.sunny=(n=LAY.now.n)=>{if(J()<0)return 1;geo();const s=g_s(LAY.eye(n).p)/g.L;return 1-sstep(CL[0],CL[1],s)*sstep(CL[3],CL[2],s);};
  // the far flanks of the flower hill at picture n: how deep they still lie (m) beyond the stretch where the two lands mix; seen from the green hills they would stand there as a bare slab
- M_.deep=n=>{if(J()<0)return 0;geo();const i=n-g.n0;return i>=40?0:170*(1-glide5(-58,40,i));};
+ M_.deep=n=>0;   // now she comes over the hills straight towards them: they lie there from the first moment, their flowers seen from afar
  M_.far=n=>{const h=M_.deep(n);if(J()<0)return{uFz:[0,0,1,0],uFy:[0,0,1],uGf:0};const a=LAY.toOwn('C',I_,[g.a[0],0,g.a[2]]).p,b=LAY.toOwn('C',I_,[g.a[0]+g.d[0],0,g.a[2]+g.d[1]]).p;return{uFz:[a[0],a[2],b[0]-a[0],b[2]-a[2]],uFy:[h,112,230],uGf:1};};
  // where the way from the green hills begins and its direction, in the axes of scene id: [x, z, dx, dz]; over how many metres the flowers take over, whether both lands are drawn, how long the way is; over: how far she has come into the second (0..1)
  M_.from=(id='K')=>{if(J()<0)return[0,1e9,0,1];geo();const a=LAY.toOwn(id,I_,[g.a[0],0,g.a[2]]).p,b=LAY.toOwn(id,I_,[g.a[0]+g.d[0],0,g.a[2]+g.d[1]]).p;return[a[0],a[2],b[0]-a[0],b[2]-a[2]];};
@@ -15610,6 +15746,7 @@ void main(){vec3 d=mat3(uM)*normalize(vec3((uv*2.-1.)*uK,-1.));float el=degrees(
  vec3 g=vec3(2.2);o=vec4(pow(mix(pow(max(texture(uA,uv).rgb,0.),g),pow(max(texture(uB,uv).rgb,0.),g),w),1./g),1.);}`),{uA:LAY.RTT('skA').tex[0],uB:LAY.RTT('skB').tex[0],uL:LAY.RTT('raw',W,H_()).tex[0],uLa:q.la,uM:e.w,uK:[ASP/e.F,1/e.F],uEl:q.el});return r.tex[0];},H_=()=>POST.env.h/* the height of the ground: at fg 2 her layer is twice as high, and "raw" was made anew while it was read (black sky) */;
  M_.opens=(j,n)=>{const q=skyAt(j,n);return q.first||q.last?null:dome(j,n,q);};
  // picture n; false: only one of the two is to be seen, it is drawn as always. Else both lands are drawn into one picture (33b_l_photo.js) before one sky
+ M_.two=n=>{geo();return seen(n)[1]>0;};
  M_.draw=(n,target,seed)=>{geo();const i=n-g.n0,q=skyAt(J(),n),[lo,hi]=seen(n);if(q.first&&hi<=0||q.last&&lo>=1)return false;
   let back;if(q.first||q.last){LAY.world(q.first?g.A:g.B,n,{sky:1,clean:1,name:'skA',girl:false});back=LAY.RTT('skA').tex[0];}else back=dome(J(),n,q);
   M_.both=true;try{LAY.world(i<g.N?g.A:g.B,n,{back,target,seed});}finally{M_.both=false;}return true;};
@@ -24882,7 +25019,7 @@ LINKDEF['L>K']=none(60,{under:13,turn:20,at:24,lead:100,lit:24,clear:16,lens:[.2
  ground:{K:(L,j)=>{const R=L.range()[j],N=L.range()[j+1].from-R.to,F=SCENES.K.fd,P=[];for(let i=8;i<=N+16;i+=2){const e=L.eye(R.to+i),p=L.toOwn('K',e.w,e.p).p,own=F.at(p[0],p[2]);P.push([p[0],i<N?p[1]-mix(2.4,1.63,sstep(20,N,i)):own,p[2],1-sstep(N,N+16,i)]);}return L.bed(P,16,70);}}});
 // over the green hilltop straight on into the flowers: one open land, one ground (38m_meld.js)
 // w: from where to where along her way the flowers take over (m), drift: how far their broad and their narrow tongues reach (m), n: both together at the most; sky: from picture to picture of the bridge the sky of the flower hill comes up from the horizon, the pastures sink behind the near ground (by how many degrees)
-LINKDEF['K>C']=none(130,{turn:-6,at:65,soft:12,calm:1,lean:14,up:u=>18*glide5(0,1,u),meld:{w:[-14,134],drift:[34,20],n:34,sky:{open:[-20,136],low:[6,126,26]}},ground:{K:()=>MELD.own('K'),C:()=>MELD.own('C')}});
+LINKDEF['K>C']=none(130,{turn:-43.162034861,at:65,soft:12,calm:1,lean:14,up:u=>18*glide5(0,1,u),meld:{w:[-14,134],drift:[34,20],n:34,sky:{open:[-20,136],low:[6,126,26]}},ground:{K:()=>MELD.own('K'),C:()=>MELD.own('C')}});
 // the flower hill runs out to the coast: level out of her last bend, over its rounded edge, and the headland of the cliff scene lies below her with the sea
 LINKDEF['C>D0']=none(130,{turn:-24,soft:12,calm:1,lean:16,up:u=>5*glide5(.05,.6,u),brow:62,at:72,lead:112,lit:40,sky:{open:[-30,128]},
  ground:{C:(L,j)=>{const R=L.range()[j],S=LINKDEF['C>D0'].lay,F=SCENES.C.fd,P=[],T=L.place('C'),own=i=>{const e=L.eye(R.to+i);return L.toOwn('C',e.w,e.p).p;};for(let i=-16;i<=S.at+16;i+=2){const p=own(i),h=F.at(p[0],p[2]);P.push([p[0],i<0?h:p[1]-mix(1.23,2.3,sstep(0,44,i)),p[2],sstep(-16,0,i)]);}
@@ -25206,6 +25343,9 @@ const STORMWAY=(()=>{const A=2407,N0=2770,// [middle of the bend (picture of the
  const at=f=>{const c=own(f),t=table(),n=N0+f-A,x=clamp((f-A)*4,0,t.P.length-1.001),i=floor(x),p=V.mix([...t.P[i],0],[...t.P[i+1],0],x-i),[v,r]=spline(TRACKS.cam.J,f);
   return mkCam(camRot(c.F,v,r+4*rate(n+3),t.y0+rad(turned(n+5))),[p[0],SCENES.J.H0,p[1]],c.F);};
  return{turned,rate,table};})();
+
+// the pictures of the green hills that the film leaves out (33g_short_hills.js)
+FILMSKIP.push([HILLSKIP.a,HILLSKIP.a+HILLSKIP.n]);
 
 // ---------- link of the journey: a bank of cloud she flies into and out of ----------
 // Units: about a metre and a half. The bank lies across the flight; its front is a bay (the arms at the sides pass first, the middle closes last), and it opens again in the middle.
