@@ -99,7 +99,7 @@ const ENDLET=(()=>{
   const g=base().cam,to=V.sub(g.p,V.add(o,[0,.05,0])),r=V.dot(to,X),f=V.dot(to,fw),yw=Math.atan2(r,f),pt=Math.atan2(to[1],Math.hypot(r,f)),tl=x=>[.55+.16*sin(x*.055)+.06*sin(x*.13),.22+.10*sin(x*.047+1)];
   return CATR.figure(o,X,[0,1,0],V.mul(fw,-1),[0,1,0],fw,{hy:mix(.6,yw,e)+.02*sin(t*.06)-.30*hump(SD[1]+4,SD[1]+9,SD[1]+17,SD[1]+23,n),hp:pt*.7+.02*sin(t*.09+1)-.06*hump(SD[1]+4,SD[1]+9,SD[1]+17,SD[1]+23,n),hr:.11*g5(SD[1]+3,SD[1]+10,n)-.05*g5(SD[1]+24,SD[1]+34,n),cr:.05*(1-e),sq:.016*sin(t*.19),lx:0,lz:.010*sin(t*.09),ex:-.35*hump(SD[1]+3,SD[1]+6,SD[1]+17,SD[1]+20,n),ey:.1*pt,bl:bell(SD[1]+27,1.7,n),eR:.5*flick(SD[1]+20,2.5,6),eL:.45*flick(SD[1]+1,2.5,6)+.25*flick(SD[1]+34,3,7)},[0,1,2,3].map(i=>tl(t-3.5*i)),t/FPS);};
  // the last light: first the letters go, then the coat, its eyes and its bow last
- const LAST_=n=>[1-soft3(END-25,END-6,n),1-soft3(END-21,END-4,n),1-soft3(END-13,END-1,n)];
+ const LAST_=n=>[(1-soft3(END-28,END-4,n))**2.7,(1-soft3(END-24,END-3,n))**2.2,(1-soft3(END-12,END-1,n))**1.8];
  // from one posture into the other
  const blend=(a,b,t)=>{const P=(x,y)=>V.mix(x,y,t),Q=(x,y)=>V.norm(V.mix(x,y,t)),X=Q(a.h.X,b.h.X),Z0=Q(a.h.Z,b.h.Z),Z=V.norm(V.mad(Z0,X,-V.dot(X,Z0))),m=k=>mix(a[k]||0,b[k]||0,t),kn=p=>p.knee??.5;return{H:P(a.H,b.H),S:P(a.S,b.S),u:Q(a.u,b.u),f:Q(a.f,b.f),r:Q(a.r,b.r),arch:m('arch'),h:{o:P(a.h.o,b.h.o),X,Y:V.cross(Z,X),Z},paws:a.paws.map((v,i)=>P(v,b.paws[i])),hocks:a.hocks.map((v,i)=>P(v,b.hocks[i])),tail:a.tail.map((v,i)=>P(v,b.tail[i])),eR:m('eR'),eL:m('eL'),bk:m('bk'),gz:[0,1].map(i=>mix(a.gz[i],b.gz[i],t)),puff:mix(a.puff||1,b.puff||1,t),claw:0,slim:m('slim'),knee:mix(kn(a),kn(b),t)};};
  // the posture in the world at picture n; cl: how far the body is that of the sitting figure
@@ -192,7 +192,7 @@ void main(){float a0,a1;vec3 w1=way(uN,a1),w0=way(uN-.45,a0);vec4 p1=uVPo*vec4(w
  if(vSh>0.){if(fur<.06||lf<.05)discard;float w=length(cf-(vec3(h31(ci+3.),h31(ci+5.),h31(ci+9.))-.5)*.35),th=.80*(1.-pow(vSh/ln,1.6));if(vSh>ln||w>th)discard;}
  float nv=sat(dot(N,V)),aoK=vF.z*mix(1.,ao,.6),hair=mix(1.,.72+.56*rn,.55*(1.-ear)),sd=mix(.72,1.12,vSh);
  float key=sat(dot(N,uSun)*.62+.38);key*=key;float up=.5+.5*N.y,moon=smoothstep(-.35,.85,dot(N,uL2));
- vec3 c=vec3(.0028,.0031,.0046)+(vec3(.0150,.0148,.0160)*key+vec3(.0050,.0078,.0165)*up*up)*hair*sd;c*=mix(.10,1.12,aoK*aoK);
+ vec3 c=vec3(.0028,.0031,.0046)+(vec3(.0150,.0148,.0160)*key+vec3(.0050,.0078,.0165)*up*up)*hair*sd;c*=mix(.10,1.12,aoK*aoK)*uCo;
  c+=vec3(.15,.19,.30)*pow(1.-nv,2.9)*moon*mix(.25,1.,aoK)*(1.-.8*pk);
  vec3 pc=vec3(.300,.128,.165)*(.42+.75*key)*mix(.45,1.,smoothstep(uEar.x,uEar.y+.03,r.y))*mix(.6,1.,ao);c=mix(c,pc,pk);
  for(int i=0;i<3;i++)if(uPt[i].w>0.){vec3 d=uPt[i].xyz-vP;float k=dot(d,d);c+=uPtC[i]/(k+uPt[i].w)*.012*sat(dot(N,d/sqrt(k))*.7+.3)*aoK;}
@@ -208,8 +208,8 @@ void main(){float a0,a1;vec3 w1=way(uN,a1),w0=way(uN-.45,a0);vec4 p1=uVPo*vec4(w
   POST.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.CULL_FACE);const inv=M.invRigid(m),eyeR=M.pt(inv,c.pos),al=new Float32Array(96);R.dir.forEach((d,i)=>al.set(skyRad(L,V.norm(d)),i*3));
   const pt=[],pc_=[];for(const k of T.map((t,k)=>k).filter(k=>n>T[k]&&n<T[k]+16).slice(-3)){const w=topAt(k,n),x=n-T[k];pt.push(w[0]+base().Z[0]*.05,w[1]-.05,w[2]+base().Z[2]*.05,.004);const e=.030*g5(0,2.5,x)*exp(-x/4.5);pc_.push(1.*e,.70*e,.34*e);}while(pt.length<12){pt.push(0,0,0,0);pc_.push(0,0,0);}
   const U={...L,...R.amb,uAl:al,uF2:L.uL2,uF3:L.uL3,uVPo:c.vp,uPVPo:pc.vp,uM:m,uPM:pm,uEyeO:c.pos,uShadow:SHADOW.tex,uShOn:0,uShW:0,uVelK:1,uMaxC:1e3,uEyeR:eyeR,uPxS:2/(c.F*H*FGK),uSunR:L.uSun,uHT:n/FPS,uDimL:0,uPt:pt,uPtC:pc_,uPano:SCENES.Z.pano&&SCENES.Z.pano.tex,uPanoR:SCENES.Z.pano&&SCENES.Z.pano.range};
-  gl.vertexAttrib1f(6,0);KP||=new Prog('endcat',FS_K().replace('uniform float uCell','uniform vec2 uEar,uLast;uniform float uCell'),RAIR.vs(VS_RCAT));const s=cat.s,px=U.uPxS*V.len(V.sub(s.hp,eyeR)),ns=px>.004?6:10;RAIR.run(VS_RCAT,BS,U);
-  KP.use({...U,uJx:[0,-1],uEar:[.100,.140],uLast:LAST_(n).slice(1),uCell:max(.0011,px*.85),uFlow:V.norm([.10*sin(s.t*2.9),-.5,1]),uGz:[...s.gz,0],uBlink:s.bk,uPup:0,uPuf:[s.puff,1/s.puff],uSh:0});gl.bindVertexArray(BS.vd);for(let i=0;i<=ns;i++){KP.set('uSh',i/ns*.98);gl.drawElements(gl.TRIANGLES,BS.ni,gl.UNSIGNED_INT,0);}
+  gl.vertexAttrib1f(6,0);KP||=new Prog('endcat',FS_K().replace('uniform float uCell','uniform vec2 uEar,uLast;uniform float uCo,uCell'),RAIR.vs(VS_RCAT));const s=cat.s,px=U.uPxS*V.len(V.sub(s.hp,eyeR)),ns=px>.004?6:10;RAIR.run(VS_RCAT,BS,U);
+  KP.use({...U,uJx:[0,-1],uEar:[.100,.140],uCo:mix(.34,.66,g5(N0+34,T[1],n)),uLast:LAST_(n).slice(1),uCell:max(.0011,px*.85),uFlow:V.norm([.10*sin(s.t*2.9),-.5,1]),uGz:[...s.gz,0],uBlink:s.bk,uPup:0,uPuf:[s.puff,1/s.puff],uSh:0});gl.bindVertexArray(BS.vd);for(let i=0;i<=ns;i++){KP.set('uSh',i/ns*.98);gl.drawElements(gl.TRIANGLES,BS.ni,gl.UNSIGNED_INT,0);}
   // the letters it sits on stand before what hangs down behind them
   if(n>T[12]){const Q=init();for(const k of[11,12])letter(Q.l2,k,n,c);}gl.bindVertexArray(null);}finally{JOURNEY=keep;}};
  // the same eye, the picture moved by parts of a pixel.
