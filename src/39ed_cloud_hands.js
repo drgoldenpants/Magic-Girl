@@ -1,5 +1,5 @@
 // ---------- the one flight above the clouds: she skims her hand through the closed floor of cloud (film pictures 3336-3390, the airliner has just gone ahead, the evening comes) ----------
-// No cloud is added or moved. She came down to this floor here already, some twenty pictures later: now she and the eye come down a little sooner in one smooth curve (3297-3347), and she sinks before the eye until her right hand reaches the tops.
+// No cloud is added; the top of the floor is only evened out right beside her fingers, so that they do not lose it. She came down to this floor here already, some twenty pictures later: now she and the eye come down a little sooner in one smooth curve (3297-3347), and she sinks before the eye until her right hand reaches the tops.
 // It runs in them for a second and three quarters. The furrow is cut into the cloud itself, in the program of the sheets (38s_cloud_volume.js), so that it has the cloud's own light; a few torn threads run back from the fingertips. Then she is where she always was.
 // t: pictures of the film from the roll on, HSHORT.at(clock); film picture = t + 2716. Everything here is a pure function of t.
 const SKIM=(()=>{
