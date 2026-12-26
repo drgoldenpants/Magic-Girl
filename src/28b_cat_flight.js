@@ -23,7 +23,7 @@ const catStory=(o,k,f,t)=>{const G=(a,b,c,d)=>sstep(a,b,f)*(1-sstep(c,d,f)),put=
  // the evening sun above the clouds: a long stretch, chin up, eyes shut
  if(k==='H'){const a=G(2062,2082,2104,2120),b=G(2102,2118,2140,2162);put(a,{cr:.7,sq:.16,lz:-.24,hp:.05,eR:.2,eL:.2});put(b,{cr:0,sq:.15,lz:.06,hp:.7,hy:0,bl:1,eR:.55,eL:.55,ex:0,ey:0,tx:.2,tz:1.1});}
  // the balloons: it rears its head after them, tail up (the city adds its paw)
- if(k==='E'&&f<4812){const u=G(4108,4140,4182,4214);add(u,{hy:.45,hp:.32,lz:.04});put(u,{eR:-.14,eL:-.14,pup:.1,tz:1});}
+ if(k==='E'&&f<4812){const w=CSHORT.late(f),u=sstep(4310,4342,w)*(1-sstep(4384,4416,w));/* 39dz_short_city.js */add(u,{hy:.45,hp:.32,lz:.04});put(u,{eR:-.14,eL:-.14,pup:.1,tz:1});}
  // low over the bay: ears back in the spray, whiskers down towards it
  if(k==='D'){const u=G(6686,6700,6776,6798);put(u,{lx:-.05,lz:0,sq:.05,cr:.25,eR:.75,eL:.75,puff:1.15});add(u,{hp:-.16});add(G(6738,6750,6766,6778),{hy:.45,hp:-.14,lx:.07,ex:.3,ey:-.35});}
  // the last flight over city and bay: it sits calm, leans against her and watches the fireworks and the moon

@@ -348,13 +348,13 @@ CITY.part.street={S,
    for(let d=0;d<r.len;d+=19){const p=at_(d);if(vis(p,4))H.add(p[0],p[1],p[2],1.6,.75,.42,.15);}
    for(let k=0,n=r.len/120|0;k<n;k++){const dir=k&1?1:-1,d=(((k*52+dir*t*11+(k*17%29))%r.len)+r.len)%r.len,p=at_(d),e=sstep(0,30,min(d,r.len-d));if(!vis(p,4))continue;H.add(p[0],p[1]-.8,p[2],2.2,4.2*e,(dir<0?3.8:.18)*e,(dir<0?3.2:.1)*e);}}
   // ---- beside her way through the street: a cat on a ledge watches her cat, pigeons burst up from the paving
-  if(f>4040&&f<4260&&!mirror){const gr=CITY.H(...CITY.EX),eyeF=CITY.at(f),her=[eyeF[0]-.7,eyeF[1]-.45,eyeF[2]-4.2];
+  {const f=X.w-210;/* the street's own count: 39dz_short_city.js */if(f>4040&&f<4260&&!mirror){const gr=CITY.H(...CITY.EX),eyeF=X.cam.pos,her=[eyeF[0]-.7,eyeF[1]-.45,eyeF[2]-4.2];
    {const x=69.75,y=gr+15.4,z=972.5;T.ledge.add(x,y,z,0,1,1,1,0);const yaw=Math.atan2(her[0]-x,her[2]-z),base=-PI/2,turn=base+clamp(Math.atan2(sin(yaw-base),cos(yaw-base)),-2.2,2.2)*sstep(4070,4092,f);
     K.sit.add(x-.08,y,z+.1,base+.25, 1.22,0,clamp(turn-base-.25,-1.5,1.5),.05, x-.08,y,z+.1,.50, t*1.3,tp*1.3,0,0);}
    CCAT.onRails(K,f,t,tp,her,vis);
    // the pigeons burst up from the paving and bend round over the street (39b_b_birds.js)
    const t0=(f-4092)/30;for(let i=0;i<CBIRD.N;i++){const q=CBIRD.fly_(i,t0,gr),o=CBIRD.fly_(i,t0-.36/30,gr);if(!vis(q.p,1))continue;if(q.u<=0){B.sit.add(q.p[0],CITY.H(q.p[0],q.p[2])+.10,q.p[2],i*2.4, 0,0,0,0, q.p[0],CITY.H(q.p[0],q.p[2])+.10,q.p[2],.84+.14*((i*.53)%1), i*.137%1,0,0,sin(t*1.3+i)*.8);continue;}
-     B.fly.add(q.p[0],q.p[1],q.p[2],q.yaw, q.pitch,q.roll,q.ph,q.amp, o.p[0],o.p[1],o.p[2],.84+.14*((i*.53)%1), i*.137%1,o.ph,q.spread,0);}}
+     B.fly.add(q.p[0],q.p[1],q.p[2],q.yaw, q.pitch,q.roll,q.ph,q.amp, o.p[0],o.p[1],o.p[2],.84+.14*((i*.53)%1), i*.137%1,o.ph,q.spread,0);}}}
   // palms near by wear lights in their crowns and round their trunks
   for(const q of S.trees){if(q.t!=='palm')continue;const d=d2(q.x,q.y+8,q.z);if(d>520||!vis([q.x,q.y+6,q.z],5))continue;const k=q.s*(1-sstep(420,520,d));H.add(q.x+.4,q.y+7.6*q.s,q.z,4.2,.11*k,.075*k,.025*k,1);if(d<230){const n=(1-sstep(180,230,d))*k;for(let j=0;j<12;j++){const a=j*2.4;H.add(q.x+cos(a)*.3+.4*j/12,q.y+(1+j*.52)*q.s,q.z+sin(a)*.3,.11,2.8*n,1.9*n,.8*n);}}}
   // the big wheel turns once in forty seconds; its cabins hang level
