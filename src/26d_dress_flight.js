@@ -32,11 +32,11 @@ void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot
  {vec2 th=q*1150.;alb*=1.+(.16*sin(th.x*6.2832)*sin(th.y*6.2832)-.04)*fine;}
  float tw=1.-smoothstep(.0010,.0023,fw),rb=sin((q.x+q.y*.8)*1396.+n3(r*70.)*2.),yn=n3(r*vec3(420.,70.,420.))-.5,yc=n3(r*vec3(60.,520.,60.))-.5;alb*=1.+.14*rb*tw+(.26*yn+.22*yc)*(1.-smoothstep(.0016,.0045,fw));
  // ---- seams: beside the middle of the back with small puckers, light stitches above the hem, the step where the turned edge ends, the very edge a little rubbed
- vec3 ed=vC.xyz*60.;vec2 d=r.xz/max(length(r.xz),.03);float px=max(fw*1000.,.3),pw=max(fw*.75,.0006),st=0.,e=min(ed.x,min(ed.y,ed.z));
- if(!sv&&r.y<.262){float g=abs(abs(d.x)-.60)*length(r.xz),l=smoothstep(.0011+pw,.0002,g)*min(1.,.0016/pw);alb*=1.-.36*l;alb*=1.+.10*smoothstep(.007,.002,g)*(1.-l)*mid;st=smoothstep(.0007+pw,.0002,abs(g-.0055))*step(.42,fract(r.y*155.));}
- if(!sv&&ed.x<40.){float u=(abs(d.x)>.7?atan(d.y,d.x):atan(d.x,d.y))*30.;st=max(st,smoothstep(.0008+pw,.0002,abs(ed.x-10.)*.001)*step(.40,fract(u)));}
+ vec3 ed=vC.xyz*60.;vec2 d=r.xz/max(length(r.xz),.03);float px=max(fw*1000.,.3),da=smoothstep(.0009,.0024,fw)/* stitches smaller than some pixels run together to one even line: single ones would crawl */,pw=max(fw*.75,.0006),st=0.,e=min(ed.x,min(ed.y,ed.z));
+ if(!sv&&r.y<.262){float g=abs(abs(d.x)-.60)*length(r.xz),l=smoothstep(.0011+pw,.0002,g)*min(1.,.0016/pw);alb*=1.-.36*l;alb*=1.+.10*smoothstep(.007,.002,g)*(1.-l)*mid;st=smoothstep(.0007+pw,.0002,abs(g-.0055))*mix(step(.42,fract(r.y*155.)),.45,da);}
+ if(!sv&&ed.x<40.){float u=(abs(d.x)>.7?atan(d.y,d.x):atan(d.x,d.y))*30.;st=max(st,smoothstep(.0008+pw,.0002,abs(ed.x-10.)*.001)*mix(step(.40,fract(u)),.45,da));}
  alb=mix(alb,alb*1.6+vec3(.004,.005,.009),st*min(1.,.0013/pw)*.55*mid);alb*=1.-.30*smoothstep(.9+px,.1,abs(e-13.3))*min(1.,1./px);
- {float we=smoothstep(1.9+px,.3,e)*(.35+.65*smoothstep(.30,.72,n3(r*140.)))*min(1.,1.5/px);alb=mix(alb,alb*1.45+vec3(.007,.0075,.009),.45*we);}
+ {float we=smoothstep(1.9+px,.3,e)*(.35+.65*smoothstep(.30,.72,n3(r*140.)))*min(1.,1.5/px)*(1.-.75*smoothstep(1.2,3.5,px));alb=mix(alb,alb*1.45+vec3(.007,.0075,.009),.45*we);}
  vec2 fl=vF.xy;if(uStand>0.)fl=mix(fl,fillAt(transpose(mat3(uM))*(vP-uM[3].xyz)+normalize(transpose(mat3(uM))*Ng)*.012-uAc),uStand);
  // ---- how much of the sky a place sees: less in the folds, under straps and pack, under the arms and where she sits
  float lo=smoothstep(.0100,.0040,h/(r.y>.27?.75:1.))*far,ao=(1.-.52*smoothstep(-.02,.32,cv))*(1.-.60*vC.w)*(1.-.34*lo);vec3 E0=bf?vB:vE,Bk=bf?vE:vB;float open=dot(E0,vec3(.3,.5,.2))/uJx.x;ao*=mix(.55,1.,smoothstep(.12,.72,open));if(bf)ao*=.42;
