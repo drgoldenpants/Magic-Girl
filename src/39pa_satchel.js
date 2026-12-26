@@ -6,6 +6,7 @@ const SATCHEL=(()=>{
  const CUT=.405,HY=.474,HZ=.150,S={k:null,CUT,HY,HZ};
  const bend=z=>sstep(.144,.176,z);
  const rot=(y,z,t)=>{const c=cos(t),s=sin(t),a=y-HY,b=z-HZ;return[HY+a*c+b*s,HZ+b*c-a*s];};
+ const turn=(y,z,t,Y,Z)=>{const c=cos(t),s=sin(t),a=y-Y,b=z-Z;return[Y+a*c+b*s,Z+b*c-a*s];};
  S.lip=(t,x=0,d=0)=>{const[y,z]=rot(CUT+d,.238,t);return[x,y,z];};
  const init=()=>{const m=parseMesh('rider_body.bm'),A=m.attr,n=m.n,P=A.pos,I=m.idx,pt=i=>[P[3*i],P[3*i+1],P[3*i+2]];
   // the pieces the backpack is sewn together from
@@ -13,16 +14,17 @@ const SATCHEL=(()=>{
   const G=new Map();for(let i=0;i<n;i++){if(Math.round(A.abi[4*i]*255)!==1||P[3*i+2]<.075||P[3*i+1]<.14||P[3*i+1]>.62)continue;const r=root(i);let g=G.get(r);if(!g)G.set(r,g={r,v:[],lo:[9,9,9],hi:[-9,-9,-9]});g.v.push(i);for(let k=0;k<3;k++){const x=P[3*i+k];g.lo[k]=min(g.lo[k],x);g.hi[k]=max(g.hi[k],x);}}
   // of each piece: 0 stays, 1 belongs to the lid, 2 is cut through; the cloth of the lid (3) and of the bag under it (4)
   const big=[],small=[];for(const g of G.values()){const c=[0,1,2].map(k=>(g.lo[k]+g.hi[k])/2),{lo,hi}=g;g.c=c;if(g.v.length<41){small.push(g);continue;}big.push(g);
-   g.k=g.v.length>5000?(lo[1]>.30?3:4):lo[1]<.345&&hi[1]>.44&&lo[1]>.31&&abs(c[0])>.09&&hi[2]<.23&&lo[2]>.115?2:abs(c[0])<.02&&hi[1]>.44&&hi[1]<.46&&hi[0]-lo[0]<.008?2:c[1]>CUT&&abs(c[0])<.1&&c[2]>.15?1:lo[0]>-.053&&hi[0]<.002&&lo[1]>.35&&hi[1]<.4055&&lo[2]>.2395?1:0;}
+   g.k=lo[1]>.48&&lo[2]>.125&&hi[2]<.15&&abs(c[0])<.035?5:g.v.length>5000?(lo[1]>.30?3:4):lo[1]<.345&&hi[1]>.44&&lo[1]>.31&&abs(c[0])>.09&&hi[2]<.23&&lo[2]>.115?2:abs(c[0])<.02&&hi[1]>.44&&hi[1]<.46&&hi[0]-lo[0]<.008?2:c[1]>CUT&&abs(c[0])<.1&&c[2]>.15?1:lo[0]>-.053&&hi[0]<.002&&lo[1]>.35&&hi[1]<.4055&&lo[2]>.2395?1:0;}
   const H=new Map(),C=.006,ky=(a,b,c)=>(a+500)*1e6+(b+500)*1e3+c+500,cell=x=>floor(x/C);for(const g of big)if(g.hi[1]>.34)for(const i of g.v){const k=ky(cell(P[3*i]),cell(P[3*i+1]),cell(P[3*i+2]));let l=H.get(k);if(!l)H.set(k,l=[]);l.push(i,g.k);}
   for(const g of small){g.k=0;if(g.hi[1]<.34)continue;let d=1e9;const q=pt(g.v[0]),a=cell(q[0]),b=cell(q[1]),c=cell(q[2]);for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){const l=H.get(ky(a+x,b+y,c+z));if(l)for(let i=0;i<l.length;i+=2){const e=Math.hypot(P[3*l[i]]-q[0],P[3*l[i]+1]-q[1],P[3*l[i]+2]-q[2]);if(e<d){d=e;g.k=l[i+1];}}}g.k=g.k===1?1:g.k===2||g.k===3?(q[1]>CUT?1:0):0;}
   const kind=new Uint8Array(n);for(const g of G.values())for(const i of g.v)kind[i]=g.k;
   // the new mesh. A point: place, normal, colour + shade, material, does it turn with the lid
   const V=[],X=[],keep=[],col=i=>[0,1,2,3].map(k=>A.col[4*i+k]),mat=i=>[0,1,2,3].map(k=>A.amat[4*i+k]),old=i=>({p:pt(i),n:[A.nrm[3*i],A.nrm[3*i+1],A.nrm[3*i+2]],c:col(i),m:mat(i)});
-  const add=(v,l)=>{V.push({...v,l});return V.length-1;},mem=[new Map(),new Map()],put=(i,l)=>{let q=mem[l].get(i);if(q===undefined)mem[l].set(i,q=add(old(i),l));return q;},mixV=(a,b,t)=>{const f=(x,y)=>x.map((v,k)=>v+(y[k]-v)*t);return{p:f(a.p,b.p),n:V_.norm(f(a.n,b.n)),c:f(a.c,b.c),m:f(a.m,b.m)};};
+  const add=(v,l)=>{V.push({...v,l});return V.length-1;},mem=[new Map(),new Map(),new Map()],put=(i,l)=>{let q=mem[l].get(i);if(q===undefined)mem[l].set(i,q=add(old(i),l));return q;},mixV=(a,b,t)=>{const f=(x,y)=>x.map((v,k)=>v+(y[k]-v)*t);return{p:f(a.p,b.p),n:V_.norm(f(a.n,b.n)),c:f(a.c,b.c),m:f(a.m,b.m)};};
   const lin_=[.80,.66,.47,1],LM=[.85,0,.70,0],EDGE=[.40,.22,.13,1],EM=[.62,0,.14,0],under=[],CVL=[.60,.36,.20,1];
   for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]],k=kind[t[0]];if(!k){keep.push(...t);continue;}
-   if(k===1){X.push(...t.map(v=>put(v,1)));continue;}
+   /* .f: the strap of the clasp, longer than the lid: it folds back over the outside */
+   if(k===1||k===5){X.push(...t.map(v=>put(v,k===5?2:1)));continue;}
    if(k===4){const x=(P[3*t[0]]+P[3*t[1]]+P[3*t[2]])/3,y=(P[3*t[0]+1]+P[3*t[1]+1]+P[3*t[2]+1])/3,z=(P[3*t[0]+2]+P[3*t[1]+2]+P[3*t[2]+2])/3;if(!(abs(x)<.099&&z>.152&&y>.40))keep.push(...t);continue;}
    const up=t.map(v=>P[3*v+1]>=CUT),c=up.filter(Boolean).length;if(!c){keep.push(...t);continue;}
    if(c===3){const q=t.map(v=>put(v,1));X.push(...q);if(k===3)under.push(q);continue;}
@@ -37,7 +39,7 @@ const SATCHEL=(()=>{
   const mid=add({p:[0,.408,.186],n:[0,1,0],c:DK,m:CM},0),r=R[R.length-1];for(let i=0;i<N;i++)X.push(mid,r+(i+1)%N,r+i);
   // closed, the lid is pulled round the corners of the bag; open, its sides lie as flat as the rest of it. Seen from the side the lid is a line of its own (radius over the angle round YC, ZC)
   const YC=.400,ZC=.150,NF=48,ref=new Float32Array(NF+1),fi=v=>clamp(Math.atan2(v.p[1]-YC,v.p[2]-ZC)/(PI*.62))*NF,ra=v=>Math.hypot(v.p[1]-YC,v.p[2]-ZC);for(const v of V)if(v.l&&abs(v.p[0])>.060&&abs(v.p[0])<.086){const i=Math.round(fi(v));ref[i]=max(ref[i],ra(v));}for(let i=1;i<=NF;i++)if(!ref[i])ref[i]=ref[i-1];for(let i=NF-1;i>=0;i--)if(!ref[i])ref[i]=ref[i+1];
-  for(const v of V){v.x=v.p[0];v.y=v.p[1];v.z=v.p[2];if(!v.l)continue;const x=abs(v.p[0]),w=sstep(.080,.092,x)*bend(max(v.p[2],.150+.3*max(0,x-.09)));if(w<=0)continue;const u=fi(v),i=min(NF-1,floor(u)),r=mix(ref[i],ref[i+1],u-i),d=max(0,r-ra(v))*w,k=(ra(v)+d)/max(ra(v),1e-4);v.y=YC+(v.p[1]-YC)*k;v.z=ZC+(v.p[2]-ZC)*k;v.x=Math.sign(v.p[0])*(x+.35*d);}
+  for(const v of V){v.x=v.p[0];v.y=v.p[1];v.z=v.p[2];if(!v.l)continue;v.f=v.l===1&&v.p[1]<CUT-.0015;const x=abs(v.p[0]),w=sstep(.080,.092,x)*bend(max(v.p[2],.150+.3*max(0,x-.09)));if(w<=0)continue;const u=fi(v),i=min(NF-1,floor(u)),r=mix(ref[i],ref[i+1],u-i),d=max(0,r-ra(v))*w,k=(ra(v)+d)/max(ra(v),1e-4);v.y=YC+(v.p[1]-YC)*k;v.z=ZC+(v.p[2]-ZC)*k;v.x=Math.sign(v.p[0])*(x+.35*d);}
   // under it a whole sheet of leather, lined, with a piped edge along the three free sides: it carries the cut-out cloth and gives the open lid a clean line. Closed it is drawn in, inside the bag
   const NA=30,NX=22,wd=new Float32Array(NA+1),rr=new Float32Array((NA+1)*(NX+1)).fill(9),au=v=>Math.atan2(v.y-YC,v.z-ZC)/(PI*.50),inn=new Set(under.flat());let a0=9;
   for(const i of inn){const v=V[i],u=au(v);if(u<0||u>1)continue;a0=min(a0,u);const k=Math.round(u*NA);wd[k]=max(wd[k],abs(v.x));}
@@ -64,6 +66,7 @@ const SATCHEL=(()=>{
   const again=(v,ib)=>{const g=gl,q=[];g.bindVertexArray(v);for(let i=0;i<10;i++)if(g.getVertexAttrib(i,g.VERTEX_ATTRIB_ARRAY_ENABLED)){const k=x=>g.getVertexAttrib(i,x);q.push([i,k(g.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING),k(g.VERTEX_ATTRIB_ARRAY_SIZE),k(g.VERTEX_ATTRIB_ARRAY_TYPE),k(g.VERTEX_ATTRIB_ARRAY_NORMALIZED),k(g.VERTEX_ATTRIB_ARRAY_STRIDE),g.getVertexAttribOffset(i,g.VERTEX_ATTRIB_ARRAY_POINTER)]);}const o=g.createVertexArray();g.bindVertexArray(o);for(const[i,b_,c,t,n_,s,f]of q){g.bindBuffer(g.ARRAY_BUFFER,b_);g.enableVertexAttribArray(i);g.vertexAttribPointer(i,c,t,n_,s,f);}g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib);g.bindVertexArray(null);return o;};
   S.body.vd=again(b.vd,S.body.ib);};
  const V_=V;
- S.parts=(list,T)=>{if(!S.k)init();const D=S.D,L=S.V,F_=sstep(.05,1.1,T);for(let i=0;i<L.length;i++){const v=L[i];if(!v.l)continue;const t=T*bend(v.p[2]);const[y,z]=rot(mix(v.p[1],v.y,F_),mix(v.p[2],v.z,F_),t),c=cos(t),s=sin(t),o=15*i;D[o]=mix(v.p[0],v.x,F_);D[o+1]=y;D[o+2]=z;D[o+4]=v.n[1]*c+v.n[2]*s;D[o+5]=v.n[2]*c-v.n[1]*s;}
+ S.parts=(list,T)=>{if(!S.k)init();const D=S.D,L=S.V,F_=sstep(.05,1.1,T),fold=sstep(.5,1.8,T);for(let i=0;i<L.length;i++){const v=L[i];if(!v.l)continue;const w=v.l===2?1:bend(v.p[2]);let t=v.l===2?1.35*sstep(.2,1.4,T)/* the grip is pressed down behind the lid */:(T+.30*F_*sstep(0,.10,v.p[0]))*w,y=mix(v.p[1],v.y,F_),z=mix(v.p[2],v.z,F_);
+   if(v.l===2)[y,z]=turn(y,z,t,.480,.1375);else{if(v.f)[y,z]=turn(y,z,2.75*fold,CUT,.247);[y,z]=rot(y,z,t);z-=.020*F_*w;if(v.f)t+=2.75*fold;}const c=cos(t),s=sin(t),o=15*i;D[o]=mix(v.p[0],v.x,F_);D[o+1]=y;D[o+2]=z;D[o+4]=v.n[1]*c+v.n[2]*s;D[o+5]=v.n[2]*c-v.n[1]*s;}
   gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,S.sk);gl.bufferSubData(gl.ARRAY_BUFFER,0,D);gl.bindBuffer(gl.ARRAY_BUFFER,null);return[...list.map(p=>p===RID.body?S.body:p),S.mesh];};
  return S;})();

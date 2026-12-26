@@ -4,7 +4,7 @@ const VS_RCAR=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aA;layout(location=4)in vec4 aT;uniform mat4 uVPo,uM,uPM,uPVPo;uniform float uDrop,uSquat,uSteer,uOpen;out vec3 vP,vR,vRN,vW;flat out int vM;out vec3 vA;out vec4 vT,vC,vPC;
 void main(){vR=aP;vec3 q=aP;vM=int(aA.x+.5)-50;vRN=aN;q.y-=uDrop*step(.12,q.z)*smoothstep(.62,.80,q.y);bool wh=abs(q.x)>.655&&(length(vec2(q.y-.36,q.z))<.375||length(vec2(q.y-.36,q.z+4.2))<.375);
  /* no driver: the helmet's points make a dark closed canopy */if(vM==23){q=vec3(q.x*2.15,.595+(q.y-.608)*.86,-2.62+(q.z+2.507)*3.0);vRN=normalize(aN/vec3(2.15,.86,3.0));
-  /* it slides forward and down under the nose (uOpen, 39p_high_five.js) */if(uOpen>0.){vec3 c=vec3(0.,.70,-2.62);q=c+(q-c)*mix(1.,.62,uOpen);q.z-=1.05*uOpen;q.y-=.15*smoothstep(0.,.75,uOpen);}}else if(vM==11)q.y=min(q.y,.60);
+  /* it slides forward and down under the nose (uOpen, 39p_letter.js) */if(uOpen>0.){vec3 c=vec3(0.,.70,-2.62);q=c+(q-c)*mix(1.,.62,uOpen);q.z-=1.05*uOpen;q.y-=.15*smoothstep(0.,.75,uOpen);}}else if(vM==11)q.y=min(q.y,.60);
  if(wh&&q.z<-3.){float s=sign(q.x),c=cos(uSteer),e=sin(uSteer);vec2 d=q.xz-vec2(s*.90,-4.2);q.xz=vec2(s*.90,-4.2)+vec2(c*d.x+e*d.y,-e*d.x+c*d.y);vRN.xz=vec2(c*vRN.x+e*vRN.z,-e*vRN.x+c*vRN.z);}
  if(!wh)q.y-=uSquat*.012*(q.z+1.9)*smoothstep(.0,.4,q.y);vA=aA.yzw;vT=aT;vec4 w=uM*vec4(q,1.);vP=w.xyz;vC=uVPo*w;vPC=uPVPo*(uPM*vec4(q,1.));gl_Position=vC;}`;
 const FS_RCAR=G_NOISE+G_D+`
