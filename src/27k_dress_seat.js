@@ -128,7 +128,8 @@ void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);vHem=vec2(9.,0.);if(uSeatC
  if(k<.0028&&aS.y>.85&&od.y>-.2){float g=(.25+.75*hs(id,52.))*uSeatC.w,e=max(0.,d+.012);p.xy+=od*g*.42*e*exp(-e*4.5);t=normalize(t+vec3(od*g*.32*step(0.,d),0.));}
  vHem=vec2(d,uSeatC.w*smoothstep(.55,.95,aS.y+.35*step(d,0.)));}}`),
  seatFS=s=>s.replace('in float vG;','in float vG;in vec2 vHem;').replace(' oC=vec4(clamp(c,0.,uMaxC),1.);',' {float d=vHem.x;c*=mix(vec3(1.),vec3(.12,.09,.09)+vec3(.88,.91,.91)*(d<0.?0.:.50*(1.-exp(-d*45.))+.50*smoothstep(.0,.13,d)),clamp(vHem.y,0.,1.));}\n oC=vec4(clamp(c,0.,uMaxC),1.);');
-const seatUse=p=>{const use=p.use;p.use=function(U){const S=DRESSSEAT;return use.call(this,{...U,uSeatH:S.H||new Float32Array(32),uSeatC:S.live>0?[S.C[0],S.C[1],0,S.live]:[0,0,0,0],uSeatA:S.A_||[0,0,1,1],uSeatB:S.B_||[0,0,1,1]});};return p;};
+// (Prog.prototype.use is looked up anew each time: the singularity puts its bent twins in there, 68g and 68h)
+const seatUse=p=>{p.use=function(U){const S=DRESSSEAT;return Prog.prototype.use.call(this,{...U,uSeatH:S.H||new Float32Array(32),uSeatC:S.live>0?[S.C[0],S.C[1],0,S.live]:[0,0,0,0],uSeatA:S.A_||[0,0,1,1],uSeatB:S.B_||[0,0,1,1]});};return p;};
 // the straw program of the flight, made when it is first asked for: out of the living straw's shaders (27m) if they are there, else out of the old ones
 const seatProg=(vs,fs)=>{const v=seatVS(vs),f=seatFS(fs);if(!v.includes('vHem=vec2(d')||!f.includes('in vec2 vHem')||!f.includes('float d=vHem.x')){console.log('seat: the straw shader has changed, no shade under the hem');return new Prog('gstraw',fs,vs);}
  return seatUse(new Prog('gstraw',f,v));};
