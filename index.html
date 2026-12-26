@@ -13136,7 +13136,7 @@ void main(){vec3 n=normalize(vN),vw=normalize(uEye-vW),v=vw*mat3(uM);if(dot(n,v)
  if(m==0.||m==3.){vec3 A=normalize(uM[2].xyz);float hz=dot(H,A);vec3 Np=normalize(N-A*dot(N,A)),Hp=normalize(H-A*hz);float g=exp(-hz*hz/.045),q=max(dot(Np,Hp),0.);c+=uSunC*g*(pow(q,700.)*3.2+pow(q,60.)*.055)*(1.-glass)*smoothstep(-.05,.10,dot(N,uSun))*ao*sun;}
  // the bright sheet below lights the belly and the undersides: its blue does not melt into the sea
  if(m==0.||m==3.||m==10.||m==1.||m==8.){float dn=smoothstep(.25,-.65,N.y);c+=uGnd*ROSE*dn*ao*(al*.70+.035+.20*pow(1.-nv,2.2))*(1.-glass)*(m==1.||m==8.?.55:1.);}
- c+=em;c=mix(c,uHor*.92,1.-exp(-D*.00036));
+ c+=em;c=mix(c,uHor*.92,airH(D));
  // a rim seen edge-on or far off may not be brighter than white: smoothed against the dark sky it would stand as a row of dots or as teeth
  float cp=mix(.74,m==1.||m==8.?5.:12.,smoothstep(.10,.45,nv)*smoothstep(.10,.03,px)*cv),mx=max(c.r,max(c.g,c.b));c*=min(1.,cp/max(mx,1e-3));float fv=fgV(D);oC=vec4(c,1.)*fv;oV=vec4(velOf(vW,vS),D,1.)*fv;}`;
  return{EX,EY,HG,wy,wl,wc,skin,TOP,BOT,WID,MID,curve,build,G_BEND,VS,FS};})();
@@ -13167,6 +13167,8 @@ float glyph(int c,vec2 p){p-=vec2(.04,.04);const float W_=.36,H_=.38,M_=.19;
 `;
  // what the heaps of 38q_high_sky.js that are nearer than the airliner leave of it (uFg: how near they are and how thick)
  const G_FG=`uniform sampler2D uFg;uniform float uFgk;float fgV(float D){if(uFgk<=0.)return 1.;vec2 q=textureLod(uFg,gl_FragCoord.xy/uRes,0.).xy;return 1.-uFgk*q.y*smoothstep(.97,1.10,D*q.x);}
+// how much of the haze lies before it: as much as before the clouds at the same distance (38s_cloud_volume.js; 13 units here are one there)
+float airH(float D){return max(1.-exp(-D*.00036),.90*(1.-exp(-max(0.,D/13.-5.)*.040)));}
 `;
  // the trails of the engines: water vapour that turns to ice a few lengths behind them, winds itself up, grows and catches the sun
  const VST=`#version 300 es
@@ -13174,12 +13176,12 @@ layout(location=0)in vec2 aQ;uniform mat4 uVP,uM;uniform vec3 uEye;uniform float
 void main(){float s=aQ.y*aQ.y*620.+1.5,R=.20+.010*s+.10*sqrt(s);vec3 b=vec3(uSide*(4.75+.35*sin(s*.045)*smoothstep(10.,90.,s)-.004*s),-1.72-.0035*s,-1.4+s);vec3 c=(uM*vec4(b,1.)).xyz,ax=normalize(mat3(uM)*vec3(0.,0.,1.)),x=normalize(cross(ax,uEye-c));vS=s;vR=R;vQ=aQ;vW=c+x*aQ.x*R*1.5;gl_Position=uVP*vec4(vW,1.);}`;
  // a round body of puffs, not a flat ribbon: the ray goes through it in five steps. The puffs stand still in the air while the airliner flies on; the wider the trail has grown, the larger they are. None is finer than the picture
  const FST=G_CAM+G_FG+`uniform sampler3D uBil;uniform sampler2D uCv;uniform mat4 uM;uniform vec3 uSun,uSunC,uSky,uHor,uGnd;uniform float uSide,uFr;uniform vec2 uGo;in vec2 vQ;in vec3 vW;in float vS,vR;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
-const mat3 RT=mat3(.80,.36,-.48,-.48,.877,.0,.421,.19,.877);float fp;
+const mat3 RT=mat3(.80,.36,-.48,-.48,.877,.0,.421,.19,.877);float fp,glan=1.;
 vec3 mid(float s){return vec3(uSide*(4.75+.35*sin(s*.045)*smoothstep(10.,90.,s)-.004*s),-1.72-.0035*s,-1.4+s);}
 float wide(float s){return .20+.010*s+.10*sqrt(s);}
 vec3 dm(vec3 p,float f){vec3 w=smoothstep(vec3(1.4),vec3(3.4),vec3(.25,.125,.0625)/(f*fp));return(textureLod(uBil,p*f,0.).rgb-.62)*w;}
-float dens(vec3 p){vec3 l=transpose(mat3(uM))*(p-uM[3].xyz);float s=max(l.z+1.4,.1),R=wide(s),k=log2(R)-.4,i=floor(k),u=smoothstep(0.,1.,k-i),f=.17*exp2(-i);vec3 q=RT*p,n=mix(dm(q,f),dm(q+7.3,f*.5),u);return 1.-length(l.xy-mid(s).xy)/R+dot(n,vec3(2.1,1.45,.80))*mix(.30,1.,smoothstep(4.,90.,s))*mix(.35,1.,smoothstep(18.,110.,distance(p,uEye)));}   // close to the eye soft: hard puffs would flicker as they rush by
-void main(){vec3 d=normalize(vW-uEye),ax=normalize(uM[2].xyz),c=(uM*vec4(mid(vS),1.)).xyz,o=c-uEye;float b=dot(d,ax),g=max(1.-b*b,mix(.0006,.02,uGo.y)/* far ahead one looks almost along it: with a greater least value the ray goes past it and its young thin end is missing */),t0=(dot(o,d)-b*dot(o,ax))/g,D=length(vW-uEye),hc=min(vR*1.35/sqrt(g),vR*6.);fp=max(D,1.)*2./(uF*uRes.y)/clamp(g*.55,.012,1.);   // seen along its length the puffs crowd together: they fade the sooner, or they stand there like a comb
+float dens(vec3 p){vec3 l=transpose(mat3(uM))*(p-uM[3].xyz);float s=max(l.z+1.4,.1),R=wide(s),k=log2(R)-.4,i=floor(k),u=smoothstep(0.,1.,k-i),f=.17*exp2(-i);vec3 q=RT*p,n=mix(dm(q,f),dm(q+7.3,f*.5),u);return 1.-length(l.xy-mid(s).xy)/R+dot(n,vec3(2.1,1.45,.80))*mix(.30,1.,smoothstep(4.,90.,s))*mix(.35,1.,smoothstep(18.,110.,distance(p,uEye)))*glan;}   // close to the eye soft: hard puffs would flicker as they rush by
+void main(){vec3 d=normalize(vW-uEye),ax=normalize(uM[2].xyz),c=(uM*vec4(mid(vS),1.)).xyz,o=c-uEye;float b=dot(d,ax),g=max(1.-b*b,mix(.0006,.02,uGo.y)/* far ahead one looks almost along it: with a greater least value the ray goes past it and its young thin end is missing */),t0=(dot(o,d)-b*dot(o,ax))/g,D=length(vW-uEye),hc=min(vR*1.35/sqrt(g),vR*6.);fp=max(D,1.)*2./(uF*uRes.y)/clamp(g*.55,.012,1.);glan=mix(.12,1.,smoothstep(.05,.95,g));   // seen along its length the puffs crowd together: they fade the sooner, or they stand there like a comb
  float age=mix(1.,.14,smoothstep(30.,330.,vS))*smoothstep(1.6,6.5,vS)*smoothstep(620.,380.,vS)*smoothstep(1.5,1.1,abs(vQ.x*1.5))*smoothstep(3.,26.,D)*mix(.55,1.,smoothstep(16.,80.,D))/* a fresh trail is thin: close to the eye one sees the clouds through it */,mu=max(dot(d,uSun),0.),T=1.,st=hc*.4,sg=1.7/vR*age;// near the engines it comes in swells, thick and thin by turns, not as one even ribbon
  {float pf=textureLod(uBil,vec3(vS*.021-uFr*.012,.3+vQ.x*.05,uSide*.21),0.).r+.6*textureLod(uBil,vec3(vS*.06-uFr*.03,.7+vQ.x*.12,.4),0.).r;age*=mix(1.,(.30+.95*smoothstep(.45,1.35,pf)),smoothstep(130.,50.,vS));}
  float go=uGo.x*smoothstep(620.,170.,vS)*fgV(D);/* its old end is so thin that it is not seen to come past the eye */if(go<=0.)discard;/* works on the finished picture of the trail, not on how thick it is: along the line of sight even a breath of it is seen. Also close to the eye, where the band turns over and would show its folds */
@@ -13189,7 +13191,7 @@ void main(){vec3 d=normalize(vW-uEye),ax=normalize(uM[2].xyz),c=(uM*vec4(mid(vS)
   float s=max(dens(p+uSun*vR*.55),0.),li=exp(-s*2.6)*.78+.22*exp(-s*.7);C+=T*al*(am*(.55+.50*exp(-e*1.3))+uSunC*li*(.30+.62*pow(mu,5.)*(1.-.5*al)));T*=1.-al;}
  // seen close beside the sun the young droplets of ice have a breath of colour, the trail stays white
  {float an=acos(clamp(mu,-1.,1.)),ir=smoothstep(.03,.09,an)*smoothstep(.85,.35,an)*smoothstep(420.,120.,vS)*smoothstep(2.,14.,vS);vec3 q=.5+.5*cos(6.28318*(an*5.5+vQ.x*.35+vS*.004-vec3(0.,.33,.67)));C=mix(C,dot(C,vec3(.33))*(.30+1.40*q),ir*.05);}
- float a=(1.-T)*go;C*=go;if(a<.0002)discard;C=mix(C,uHor*.95*a,1.-exp(-D*.00036));oC=vec4(C,a);oV=vec4(velOf(vW,vec3(0.)),D,1.)*a;}`;
+ float a=(1.-T)*go;C*=go;if(a<.0002)discard;C=mix(C,uHor*.95*a,airH(D));oC=vec4(C,a);oV=vec4(velOf(vW,vec3(0.)),D,1.)*a;}`;
  // condensation: a torn sheet of mist over the top of each wing, and a thin twisting thread from each tip
  const VSC=`#version 300 es
 layout(location=0)in vec4 aQ;uniform mat4 uVP,uM;uniform float uSide;uniform vec3 uEye;out vec4 vQ;out vec3 vW;
@@ -13209,7 +13211,7 @@ ${GT}
 void main(){vec3 n=vec3(0.),q=abs(aP.x)>10.?bend(aP.xyz,min(abs(aP.x),15.),uPose.x+sign(aP.x)*uLR.x,n):aP.xyz;vec4 w=uM*vec4(q,1.);float D=distance(w.xyz,uEye),r=max(aP.w,3.*D/(uF*uRes.y*.5));vec3 f=normalize(uEye-w.xyz);float on=1.;if(aC.a>.5&&aC.a<1.5){float t=fract(uFr/30.+.25);on=smoothstep(0.,.12,t)*smoothstep(.46,.16,t);}   // the beacon: one soft swell a second
  if(aC.a>1.5){float t=mod(uFr+7.,40.);on=smoothstep(0.,1.,t)*smoothstep(4.,1.5,t);}   // the white flash at the tips: small, once in 40 pictures
  vC=vec4(aC.rgb*on*min(1.,aP.w/r*1.4),1.);vQ=aQ;vW=w.xyz;vS=(uMq*vec4(q,1.)).xyz-w.xyz;vec3 p=w.xyz+f*.12+(uCamM[0].xyz*aQ.x+uCamM[1].xyz*aQ.y)*r;gl_Position=uVP*vec4(p,1.);}`;
- const FSL=G_CAM+G_FG+`in vec2 vQ;in vec4 vC;in vec3 vW,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){float r=length(vQ);if(r>1.)discard;float k=exp(-r*r*40.)*3.2+pow(1.-r,3.)*.30;oC=vec4(vC.rgb*k*fgV(distance(vW,uEye)),0.);oV=vec4(0.);}`;
+ const FSL=G_CAM+G_FG+`in vec2 vQ;in vec4 vC;in vec3 vW,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){float r=length(vQ);if(r>1.)discard;float k=exp(-r*r*40.)*3.2+pow(1.-r,3.)*.30;oC=vec4(vC.rgb*k*fgV(distance(vW,uEye))*(1.-airH(distance(vW,uEye))),0.);oV=vec4(0.);}`;
  return{GLY,EX,EY,
   init(){if(this.pb)return;this.pb=new Prog('plbody',PLANEBODY.FS(GLY,G_FG),PLANEBODY.VS);this.pt=new Prog('pltrail',FST,VST);this.pl=new Prog('pllamp',FSL,VSL);this.pc=new Prog('plmist',FSC,VSC);
    {const q=[],qi=[],add=(nx,ny,z,w)=>{const o=q.length/4;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)q.push(i/nx,j/ny,z,w);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const b=o+j*(nx+1)+i;qi.push(b,b+1,b+nx+2,b,b+nx+2,b+nx+1);}};for(const z of[0,1,2])add(40,16,z,0);add(1,60,0,1);this.mist=new Mesh(q,[4],qi);}
@@ -13217,11 +13219,11 @@ void main(){vec3 n=vec3(0.),q=abs(aP.x)>10.?bend(aP.xyz,min(abs(aP.x),15.),uPose
    const tq=[],ti=[];for(let j=0;j<=220;j++)for(let i=0;i<=6;i++)tq.push(i/3-1,j/220);for(let j=0;j<220;j++)for(let i=0;i<6;i++){const o=j*7+i;ti.push(o,o+1,o+8,o,o+8,o+7);}this.trail=new Mesh(tq,[2],ti);
    // lamps [place, size, colour, kind: 0 steady, 1 red beacon, 2 white flash]: red and green in the bend of the wing tips, a white one at the tail. No landing lights
    const ty=PLANEBODY.wy(15)+.12,tz=PLANEBODY.wl(15)+.30;this.lamps=new Mesh([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1],[2],null,[15.45,ty,tz,.42,.05,1.9,.50,0,-15.45,ty,tz,.42,2.1,.07,.04,0,15.55,ty+.05,tz+.75,.40,2.2,2.3,2.5,2,-15.55,ty+.05,tz+.75,.40,2.2,2.3,2.5,2,0,1.13,15.14,.17,.6,.6,.68,0,0,1.90,-2.2,.75,2.3,.09,.045,1,0,-1.86,-.2,.75,2.3,.09,.045,1],[4,4]);},
-  // f: picture (its clock), U: eye, light and air, m: its place; o: {q: its place .36 of a picture before; flex, flq: how far the tips stand up now and then, both and right against left; fan, ail: each with the value of then; wet; thr thrust, vap vapour, go trails, cam eye, fg: what clouds nearer than it leave of it}
+  // f: picture (its clock), U: eye, light and air, m: its place; o: {q: its place .36 of a picture before; tm: the same place turned along its way, for the trails; flex, flq: how far the tips stand up now and then, both and right against left; fan, ail: each with the value of then; wet; thr thrust, vap vapour, go trails, cam eye, fg: what clouds nearer than it leave of it}
   draw(f,U,m,o){this.init();const u={...U,uM:m,uMVP:M.mul(U.uVP,m),uMq:o.q,uFr:f,uPose:[o.flex[0],o.flq[0],...o.fan],uLR:[o.flex[1],o.flq[1]],uAil:o.ail,uWet:o.wet,uThr:o.thr,uVap:o.vap,uGo:o.go,uRes:[W,H],uFgk:1,uFg:o.fg};
    gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);this.pb.use(u);this.body.draw();
-   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);this.pt.use({...u,uBil:ABCLOUD.bil,uCv:SCENES.S.half.tex[1]});for(const s of[-1,1]){this.pt.set('uSide',s);this.trail.draw();}
+   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);this.pt.use({...u,uM:o.tm||m,uBil:ABCLOUD.bil,uCv:SCENES.S.half.tex[1]});for(const s of[-1,1]){this.pt.set('uSide',s);this.trail.draw();}
    // the hot air behind the two engines
    if(typeof HAZE!=='undefined'){for(const s of[-1,1])HAZE.draw(o.cam,M.pt(m,[s*EX,EY,-1.]),M.pt(m,[s*EX,EY-.13,15.+13.*o.thr]),.6,2.6+1.2*o.thr,.011+.012*o.thr,f+s*7);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);}
    this.pc.use(u);for(const s of[-1,1]){this.pc.set('uSide',s);this.mist.draw();}
@@ -30305,21 +30307,21 @@ for(const k of['D','J','M']){const own=AIRJ[k];AIRJ[k]=f=>{const r=own(f),w=JX?B
 
 // ---------- the one flight, above the clouds: the great airliner comes up out of the cloud beside her (film pictures 3030-3400) ----------
 // One meeting without a cut, over the open sea and among the clouds that stand there anyway. It flies unseen in the long bank of cloud at her right (it comes into the picture behind it), pushes its nose out of the side of the bank (3104), the last tower of the bank sweeps over it once more (3111), then it is out over the sea, thin threads of cloud trailing off its wings and tail. It is solid in every picture; only clouds that are really nearer hide it.
-// She flies on over its wing, along its windows to its nose. Then it opens up and draws ahead; she drops in behind its wing beside the engine, it leans into a wide turn, vapour on wing tips and flaps, and is gone in the evening light;
+// She flies on over its wing, along its windows to its nose. Then it opens up and draws ahead; she drops in behind its wing beside the engine, it leans into a wide turn, vapour on wing tips and flaps, grows small in the evening haze and is hidden at last by the cloud she dives into;
 // behind it its wake winds the closed cloud into two rolls and shakes her. The eye is that of the flight, turned a little towards it for a while.
 // All of it is a function of the film picture. u: pictures since film picture 3030. Lengths of the airliner in units of 2 m, of her in metres. It is heavy: every curve here goes through its points without a corner
 // in speed or in acceleration, the roll builds up and dies out slowly, the nose turns first and the path follows, the wings bend under the load and swing after.
 const PWAY=(()=>{
- const N0=3629,END=374,SC=13;   // SC: units of the airliner in one unit of the sky in 38q_high_sky.js
+ const N0=3629,END=400,SC=13;   // SC: units of the airliner in one unit of the sky in 38q_high_sky.js
  // a curve through points [u, value...] whose acceleration has no jumps (natural cubic spline), value j
  const cub=(k,j=1)=>{const n=k.length,x=k.map(q=>q[0]),y=k.map(q=>q[j]),a=[],m=new Array(n).fill(0),c=[0],d=[0];for(let i=1;i<n-1;i++){const h=x[i]-x[i-1],g=x[i+1]-x[i],r=6*((y[i+1]-y[i])/g-(y[i]-y[i-1])/h),b=2*(h+g)-h*c[i-1];c[i]=g/b;d[i]=(r-h*d[i-1])/b;}
   for(let i=n-2;i>0;i--)m[i]=d[i]-c[i]*m[i+1];
   return t=>{t=clamp(t,x[0],x[n-1]);let i=0;while(i<n-2&&t>x[i+1])i++;const h=x[i+1]-x[i],p=(x[i+1]-t)/h,q=1-p;return p*y[i]+q*y[i+1]+((p*p*p-p)*m[i]+(q*q*q-q)*m[i+1])*h*h/6;};};
  const cubs=k=>{const f=k[0].slice(1).map((_,j)=>cub(k,j+1));return t=>f.map(g=>g(t));};
  let c0=null;const u=n=>{c0??=HSHORT.at(HSHORT.now(N0));return HSHORT.at(n)-c0;};
- const on=n=>JOURNEY&&n>3700&&n<4215;
+ const on=n=>JOURNEY&&n>3700&&n<4224;
  // ---- where it is, seen from her: to the right, up, ahead (its middle)
- const REL=cubs([[20,440,-54,135],[44,221,-43.6,106],[56,116,-37.7,91],[68,66,-31.9,73.5],[80,38.6,-26.6,58],[92,26,-21.3,45.4],[104,20.4,-16.6,37],[115,17.8,-13,32],[140,12.2,-7.2,21],[165,9,-3.9,12.6],[190,7.2,-2.4,5],[212,6.9,-2,-.5],[235,7,-1.9,-3.2],[255,7.4,-1.9,-1.5],[270,8,-2.15,3.2],[282,8.6,-1.5,7.4],[296,9.1,.1,13.5],[312,9.8,1.8,26],[340,12,5,64],[374,16,14,128]]);
+ const REL=cubs([[20,440,-54,135],[44,221,-43.6,106],[56,116,-37.7,91],[68,66,-31.9,73.5],[80,38.6,-26.6,58],[92,26,-21.3,45.4],[104,20.4,-16.6,37],[115,17.8,-13,32],[140,12.2,-7.2,21],[165,9,-3.9,12.6],[190,7.2,-2.4,5],[212,6.9,-2,-.5],[235,7,-1.9,-3.2],[255,7.4,-1.9,-1.5],[270,8,-2.15,3.2],[282,8.6,-1.5,7.4],[296,9.1,.1,13.5],[312,9.8,1.8,26],[340,12,5,64],[358,13.5,7.6,102],[374,15.5,9.6,158],[390,18,11,240],[410,22,12.5,380],[430,27,14,560]]);
  const PIT=cub([[-40,3],[0,5],[60,6.4],[100,6.2],[140,3.6],[180,1.6],[240,1.2],[270,2.0],[310,4.2],[340,5.6],[374,5.4]]);
  // the roll: degrees a picture, builds up and dies out; the heading follows it, the path follows the heading
  const RR=t=>.21*glide5(256,306,t)*(1-glide5(312,368,t));
@@ -30351,8 +30353,10 @@ const PWAY=(()=>{
  const slip=t=>Math.atan((REL(t+3)[0]-REL(t-3)[0])/27)*.85*(1-glide5(165,205,t)),lean=t=>7*glide5(44,96,t)*(1-glide5(112,186,t))+6*glide5(52,86,t)*(1-glide5(92,142,t));
  const at=n=>{const t=u(n),q=REL(t),z=sim(t),y=yaw0(n),E=her(n),r=M.dir(M.ry(-y),[q[0]+z[2],q[1],-q[2]]);
   return M.mul(M.tr(...V.add(E,r)),M.mul(M.ry(-y-rad(z[1])-slip(t)),M.mul(M.rx(rad(PIT(t))),M.rz(-rad(z[0]+lean(t))))));};
+ // the trails lie where it flew, not where its nose points: the same place and lean, but turned along its way through the air
+ const along=n=>{const t=u(n),a=REL(t+1),b=REL(t-1),z=sim(t),m=at(n),vx=(a[0]-b[0]+sim(t+1)[2]-sim(t-1)[2])/2,vz=(a[2]-b[2])/2,r=M.mul(M.ry(-yaw0(n)-Math.atan(vx/(27+vz))),M.mul(M.rx(rad(PIT(t))),M.rz(-rad(z[0]+lean(t)))));return M.mul(M.tr(m[12],m[13],m[14]),r);};
  // how much cloud still pours off it, steam where it comes through, thrust, vapour, rolls of the wake
- const pour=t=>glide5(68,78,t)*(1-glide5(86,128,t)),flap=t=>.8*glide5(268,302,t)*(1-glide5(330,362,t)),thr=t=>glide5(250,276,t)*(1-.45*glide5(300,350,t)),vap=t=>1.25*glide5(262,292,t),roll=t=>glide5(262,312,t),gone=t=>glide5(352,372,t);
+ const pour=t=>glide5(68,78,t)*(1-glide5(86,128,t)),flap=t=>.8*glide5(268,302,t)*(1-glide5(330,362,t)),thr=t=>glide5(250,276,t)*(1-.45*glide5(300,350,t)),vap=t=>1.25*glide5(262,292,t),roll=t=>glide5(262,312,t);
  // the eye of the sky turned over to the one of this meeting
  const turn=(c,n)=>{const k=wt(u(n));if(k<=0)return c;const e=EYE(u(n));return plain(M.mul(M.ry(-rad(k*e[0])),M.mul(R3(c.w),M.mul(M.rx(rad(k*e[1])),M.rz(-rad(k*e[2]))))),c.F);};
  return{u,at,put,turn,sim,flex,on,REL,HIT,
@@ -30362,14 +30366,14 @@ const PWAY=(()=>{
   // for the closed sheet of cloud (furrow() and hull() in 38q): its shadow lies behind it, for the sun stands low ahead
   sheet(n){const z={uPl:[0,0,0,1],uPw:[0,1,0,0],uPy:-1.5};if(!on(n))return z;const t=u(n);if(t<=200||t>=END+6)return z;const m=at(n),l=Math.hypot(m[0],m[2]),bk=11;
    return{uPl:[(m[12]+bk*m[8])/SC,(m[14]+bk*m[10])/SC,m[2]/l,m[0]/l],uPw:[.5*glide5(215,255,t)*(1-glide5(300,350,t)),8,0,.62*roll(t)*(1-glide5(340,374,t))],uPy:-1.5};},
-  draw(n,cam,pc,L,t_){if(!on(n))return;const t=u(n);if(t<46||t>=372)return;const S=SCENES.S,H_=HIGH,c=plain(H_.cam(cam,n).w,H_.cam(cam,n).F,.12,60000),p=plain(H_.cam(pc,n-.36).w,H_.cam(pc,n-.36).F,.12,60000),m=at(n),q=at(n-.36),ev=H_.evening(n),
+  draw(n,cam,pc,L,t_){if(!on(n))return;const t=u(n);if(t<46)return;const S=SCENES.S,H_=HIGH,c=plain(H_.cam(cam,n).w,H_.cam(cam,n).F,.12,60000),p=plain(H_.cam(pc,n-.36).w,H_.cam(pc,n-.36).F,.12,60000),m=at(n),q=at(n-.36),ev=H_.evening(n),
     U={...camU(c,p,t_),...L,uSun:azel(0,mix(16.2,8,ev))},g=gl;
    const fg=this.fg||=new RT(W>>1,H>>1,1,{});if(fg.w!==W>>1||fg.h!==H>>1)fg.alloc(W>>1,H>>1);g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fg.bind([0,0,0,0]);
-   fsq(this.pf||=new Prog('pwnear',FS_PWNEAR),{uL:H_.rD.tex[0],uZ:H_.rC.tex[1],uSc:SC,uGone:gone(t)});S.rt.bind();
-   PLANE.draw(n,U,m,{q,flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
+   fsq(this.pf||=new Prog('pwnear',FS_PWNEAR),{uL:H_.rD.tex[0],uZ:H_.rC.tex[1],uSc:SC});S.rt.bind();
+   PLANE.draw(n,U,m,{q,tm:along(n),flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
    this.cloud(n,t,U,m,q,flex(t),fg);g.disable(g.BLEND);g.enable(g.DEPTH_TEST);g.depthMask(true);},
   // the cloud that pours off it, the steam at the place where it comes through, the rolls of its wake: marched at half size, laid over it
-  cloud(n,t,U,m,q,fl,fg){const A=pour(t),D=flap(t),B=0,C=roll(t)*(1-gone(t));if(A+B+C+D<=.002)return;const S=SCENES.S,g=gl,r=this.rt||=new RT(W>>1,H>>1,2,{});if(r.w!==W>>1||r.h!==H>>1)r.alloc(W>>1,H>>1);const s=S.rt.resolve();
+  cloud(n,t,U,m,q,fl,fg){const A=pour(t),D=flap(t),B=0,C=roll(t)*(1-glide5(338,362,t));/* the turn is over, the wings carry less: the air in the rolls is no longer wrung out */if(A+B+C+D<=.002)return;const S=SCENES.S,g=gl,r=this.rt||=new RT(W>>1,H>>1,2,{});if(r.w!==W>>1||r.h!==H>>1)r.alloc(W>>1,H>>1);const s=S.rt.resolve();
    g.disable(g.BLEND);g.disable(g.DEPTH_TEST);r.bind([0,0,0,0]);const pr=[...V.sub([q[12],q[13],q[14]],[m[12],m[13],m[14]])];
    fsq(this.pc||=new Prog('pwcloud',FS_PWCLOUD),{...U,uNoise:NOISE3,uV:s.tex[1],uI:M.invRigid(m),uM:m,uK:[A,B,C,t],uW:D,uYs:-1.5*SC,uFl:fl,uFg:fg.tex[0],uMv:pr,uSeed:floor(n)%64});
    S.rt.bind();blendPre();fsq(this.pu||=new Prog('pwput',FS_PWPUT),{uC:r.tex[0],uV:r.tex[1]});},
@@ -30378,8 +30382,8 @@ const PWAY=(()=>{
   // what she and the cat look at: the windows beside her, the engine, then all of it as it goes away
   look:t=>glide5(68,98,t)*(1-glide5(338,366,t)),
   aim(n,cam,m){const t=u(n),P=at(n),z=M.pt(M.invRigid(P),her(n))[2],k=glide5(150,185,t)*(1-glide5(238,268,t)),a=M.pt(P,[-1.4*k,.3*k,mix(-2,clamp(z-4,-13,9),k)]);return M.pt(M.invRigid(m),M.pt(cam.w,V.mul(M.dir(M.invRigid(HIGH.cam(cam,n).w),a),2)));}};})();
-const FS_PWNEAR=`in vec2 uv;uniform sampler2D uL,uZ;uniform float uSc,uGone;layout(location=0)out vec4 o;void main(){float n=0.,w=1e-4;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec4 c=textureLod(uZ,uv+vec2(i,j)*vec2(.0016,.0028),0.);if(c.a>.01){n+=c.a*c.a/max(c.z,.02);w+=c.a;}}
- vec4 q=vec4(n/w/uSc,clamp(texture(uL,uv).a,0.,1.),0.,1.);o=uGone>0.?vec4(mix(q.x,1.,step(.5,uGone)*0.+smoothstep(0.,.02,uGone)*step(q.y,uGone)),max(q.y,uGone),0.,1.):q;}`;
+const FS_PWNEAR=`in vec2 uv;uniform sampler2D uL,uZ;uniform float uSc;layout(location=0)out vec4 o;void main(){float n=0.,w=1e-4;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec4 c=textureLod(uZ,uv+vec2(i,j)*vec2(.0016,.0028),0.);if(c.a>.01){n+=c.a*c.a/max(c.z,.02);w+=c.a;}}
+ o=vec4(n/w/uSc,clamp(texture(uL,uv).a,0.,1.),0.,1.);}`;
 const FS_PWPUT=`in vec2 uv;uniform sampler2D uC,uV;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){vec2 p=1.1/vec2(textureSize(uC,0));vec4 c=vec4(0.),v=vec4(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float g=(i==0?.5:.25)*(j==0?.5:.25);vec2 o=vec2(i,j)*p;c+=g*textureLod(uC,uv+o,0.);v+=g*textureLod(uV,uv+o,0.);}if(c.a<.002)discard;oC=c;oV=v;}`;
 const FS_PWCLOUD=G_NOISE+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform sampler2D uV,uFg;uniform mat4 uI,uM;uniform vec4 uK;uniform vec2 uFl;uniform vec3 uMv,uSun,uSunC,uSky,uHor,uGnd;uniform float uYs,uSeed,uW;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 ${'${PLAN}'}
