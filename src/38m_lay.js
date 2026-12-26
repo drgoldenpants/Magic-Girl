@@ -97,6 +97,8 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
   if(i<h&&!on)return{f:a-(Math.hypot(i,3)-3)*.4,mix:{b:A,t:sstep(0,h,i)}};if(i<m-w)return{f:A};if(i<m+w)return i<m?{f:A,mix:{b:B_,t:sstep(m-w,m+w,i)}}:{f:B_,mix:{b:A,t:1-sstep(m-w,m+w,i)}};if(i<N-h||IDS[j+1]==='D0')return{f:B_};return{f:b+(Math.hypot(N-i,3)-3)*.4,mix:{b:B_,t:1-sstep(N-h,N,i)}};};L_.cloth=cloth;
  // called by qRider (62d_joined.js) for the rider item of every scene
  L_.rider=it=>{const W_=L_.now;
+  // one bag on one back in the scenes themselves too (V 1199-1211 the hills wore it 5 cm higher)
+  if(W_)for(const P of[it.P,it.P0])if(P){P.packUp=0;P.packS=1;}
   // out of that bridge her dress and hair run on forward and go over into the dive's own in its first pictures: they never stand or step back
   if(W_&&W_.j==null&&W_.id==='D0'){const k=W_.f-leg('D0').a,j=IDS.indexOf('D0')-1;if(k<30){const b=cloth(j,L_.bridge(j).N).f+k;it.mix={b,t:1-glide5(0,30,k)};}return it;}
   if(!W_||W_.j==null)return it;const now=ride(W_.j,W_.i),pre=ride(W_.j,max(0,W_.i-.5)),c=cloth(W_.j,W_.i),k=W_.k,id=W_.id,l=leg(id),f=W_.side?l.a:l.b-.01;
