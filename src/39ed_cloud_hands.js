@@ -10,10 +10,17 @@ const SKIM=(()=>{
  // and lower than ever before while she skims
  const LOW=[.30],sink=n=>n<4092||n>4190?0:sstep(4094,4142,n)-sstep(4128,4168,n)+LOW[0]*sstep(4100,4146,n)*(1-sstep(4162,4189,n));
  // ---- axes at her: R right of her course, up, F the way she flies. sky: from her axes to those of the sky (as CLOUDV.toSky)
- const z0=w=>w.map((v,i)=>i>11?+(i>14):v),sky=(cam,n)=>M.mul(z0(HIGH.cam(cam,n).w),M.invRigid(z0(cam.w))),
+ const z0=w=>w.map((v,i)=>i>11?+(i>14):v),sky=(cam,n)=>M.mul(z0((SKIM.cam0||HIGH.cam).call(HIGH,cam,n).w),M.invRigid(z0(cam.w))),
   frame=(cam,n)=>{const w=HSPD.way(n),i=M.invRigid(sky(cam,n)),F=V.norm(M.dir(i,[w[0],0,w[1]])),U=V.norm(M.dir(i,[0,1,0]));return{F,U,R:V.cross(F,U)};},to=(f,cam,p)=>{const q=V.sub(p,cam.pos);return[V.dot(q,f.R),V.dot(q,f.U),V.dot(q,f.F)];},from=(f,cam,v)=>[0,1,2].map(i=>cam.pos[i]+f.R[i]*v[0]+f.U[i]*v[1]+f.F[i]*v[2]);
  // the camera of the old film swings up here and down again (3325-3360): the eye keeps its look on the floor before her instead. Only the sky, the clouds and the airliner turn; she is placed by them
  const look=(w,n)=>{const t=at(n),k=hump(580,616,656,692,t);if(k<=0)return w;const p=Math.asin(clamp(-w[9],-1,1));return M.mul(w,M.rx((rad(-6.5)-p)*k));};
+
+ // ---- the eye glides up to her for the touch and back again: metres to the right, up and ahead of its old place, degrees it turns to the right and down, how much longer the lens is.
+ // Only the eye does: she, her way and the place of her hand in the cloud stay what they are, so everything of hers is reckoned from the old eye, and the new one comes in when the sky and she are drawn
+ const EY={to:[.28,.32,.24],turn:[1,8],lens:1,even:.10,T:[602,626,666,687]},near_=t=>hump(...EY.T,t),off=t=>V.mul(EY.to,near_(t)),
+  eye=(c,n)=>{const t=at(n),k=near_(t);if(k<=0||!in_(n))return c;const f=frame(c,n),p=V.sub(from(f,c,off(t)),[0,0,0]),keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;const q=mkCam(M.mul(M.ry(-rad(EY.turn[0])*k),M.mul([...c.w.slice(0,12),0,0,0,1],M.rx(-rad(EY.turn[1])*k))),p,c.F*mix(1,EY.lens,k),.05,2e5);[CAMX,CAMO,SWING]=keep;return Object.assign({},c,q);},
+  // the place of the eye over the sheets [x, z]
+  aside=(n,o,dt)=>{if(!in_(n))return o;const d=V.mul(off(at(n)+dt),LU);if(!d[0]&&!d[2])return o;const w=HSPD.way(n),q=[...o];q[0]+=-w[1]*d[0]+w[0]*d[2];q[1]+=w[0]*d[0]+w[1]*d[2];return q;};
 
  // ================= her body =================
  // after the roll the old film lets her come close within twenty pictures (2896-2916), here she takes her time: factor on her distance from the eye
@@ -58,7 +65,7 @@ const SKIM=(()=>{
  // ================= hand and cloud =================
  // where the fingers are, in the axes and units of the sky (the clouds are drawn before she is: so it is taken from the wrist's own way); how deep they plough
  const ELB=[.10,-.04,-.10],PLG=[.42,.93,.08,.30],/* the top beside her fingers: over them, how evenly; the furrow: half its width, its depth */tipAt=t=>V.add(wrist(t),[.045,-.075,-.01]),deep=t=>hump(RH[1]-8,RH[1]+6,RH[2]-4,RH[2]+10,t),
-  uni=(cam,n)=>{const no={uHnd:[0,0,0,0],uHnt:0,uPlg:PLG};if(!cam||!in_(n))return no;const t=at(n),k=deep(t);if(k<=0)return no;const p=M.dir(sky(cam,n),V.sub(from(frame(cam,n),cam,tipAt(t)),cam.pos)),w=HSPD.way(n);return{uHnd:[-w[1]*p[0]+w[0]*p[2],w[0]*p[0]+w[1]*p[2],p[1],k].map((v,i)=>i<3?v*LU:v),uHnt:t,uPlg:PLG};};
+  uni=(cam,n)=>{const no={uHnd:[0,0,0,0],uHnt:0,uPlg:PLG,uEvn:1};if(!cam||!in_(n))return no;const t=at(n),k=deep(t);if(k<=0)return no;const p=V.sub(tipAt(t),off(t));return{uEvn:EY.even,uHnd:[...V.mul([p[0],p[2],p[1]],LU),k],uHnt:t,uPlg:PLG};};
  // uCl: the layer of clouds as the sky drew it (speed, distance in units, cover). What of it lies between the eye and her hand hides the hand by as much as it is deep there; nothing else of her is touched
  const G_=G_CAM+`in vec2 uv;uniform sampler2D uCl,uCo,uD;uniform sampler3D uNoise;uniform vec2 uZN,uHu;uniform vec3 uR,uU_,uF_,uTip;uniform vec4 uH;uniform float uLU,uTi,uGo,uIn;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 // distance of the cloud (metres of hers) and its cover, smoothed
@@ -85,17 +92,18 @@ precision highp float;out vec2 uv;void main(){vec2 p=vec2(gl_VertexID&1,gl_Verte
   const v=cam.vp,ax=[cam.w[8],cam.w[9],cam.w[10]],z=d=>{const p=V.mad(cam.pos,ax,-d);return(v[2]*p[0]+v[6]*p[1]+v[10]*p[2]+v[14])/(v[3]*p[0]+v[7]*p[1]+v[11]*p[2]+v[15]);},zB=(z(1)-z(5))/(1-.2),zA=z(1)-zB,w=T1.tip(it,'R',.085),h=to(f,cam,w),e=[0,1,2,3].map(i=>v[i]*w[0]+v[4+i]*w[1]+v[8+i]*w[2]+v[12+i]),
    U={...camU(cam,cam,0),uCl:HIGH.rC.tex[1],uCo:HIGH.rC.tex[0],uD:dt,uNoise:NOISE3,uZN:[zA,zB],uR:f.R,uU_:f.U,uF_:f.F,uLU:LU,uTi:t,uH:[...h,V.len(h)],uHu:[e[0]/e[3]*.5+.5,e[1]/e[3]*.5+.5],uGo:k,uIn:deep(t),uTip:to(f,cam,T1.tip(it,'R',.135))};
   g.disable(g.CULL_FACE);g.enable(g.DEPTH_TEST);g.depthMask(false);g.enable(g.BLEND);g.blendFunc(g.ZERO,g.ONE_MINUS_SRC_ALPHA);g.depthFunc(g.GREATER);fsq(SKIM.pm||=new Prog('skimm',FSM,VSF),U);blendPre();g.depthFunc(g.EQUAL);fsq(SKIM.pf||=new Prog('skimf',FSF,VSF),U);g.depthFunc(g.LESS);g.depthMask(true);g.disable(g.BLEND);g.bindVertexArray(null);};
- return{at,on:in_,look,ELB,PLG,LOW,wR,sink,bow,pose:both,hand,draw,RH,uni,tipAt,sleeve:n=>[0,in_(n)?wR(at(n)):0]};})();
+ return{at,on:in_,look,EY,eye,aside,up:n=>in_(n)?off(at(n))[1]*LU:0,ELB,PLG,LOW,wR,sink,bow,pose:both,hand,draw,RH,uni,tipAt,sleeve:n=>[0,in_(n)?wR(at(n)):0]};})();
 {const own=HIGH.cam;HIGH.cam=function(c,n){const r=own.call(this,c,n);if(!SKIM.on(n))return r;const keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;const q=mkCam(SKIM.look(r.w,n),[0,0,0],r.F,.02,400);[CAMX,CAMO,SWING]=keep;return Object.assign({},r,q);};}
-{const own=HIGH.sink;HIGH.sink=function(n,...r){return own.call(this,n,...r)+SKIM.sink(n);};}
+{const own=HIGH.sink;HIGH.sink=function(n,...r){return own.call(this,n,...r)+SKIM.sink(n)-SKIM.up(n);};}
+HIGH.aside=(n,o,dt)=>SKIM.aside(n,o,dt);
 {const own=RIDEFEEL.apply;RIDEFEEL.apply=function(it,...r){const f=it.feel;own.call(this,it,...r);if(!f&&it.feel)SKIM.bow(it,JNOW);};}
 // here the world S makes her (38_above.js): after its own hands come ours
 {const own=riderUpdate;riderUpdate=function(it){if(it.kind==='rider2'&&SKIM.on(JNOW)&&!it.land&&!it.takeoff&&!it.skimp){it.skimp=1;SKIM.pose(it,JNOW);}return own(it);};}
 {const own=drawRider;drawRider=function(it,cam,pcam,L,t,velK){own(it,cam,pcam,L,t,velK);if(SKIM.on(JNOW)&&it.kind==='rider2'&&!it.land&&!it.takeoff&&!cam.armIn&&!(typeof NORIDER!=='undefined'&&NORIDER))SKIM.draw(it,cam);};}
 // the furrow in the sheet of 38s_cloud_volume.js. uHnd: the fingers [right of her way, along it, height, how deep]: behind them the top is pressed in, its two rims stand up a little, further back it closes again
-{const own=CLOUDV.sheet;CLOUDV.sheet=function(...a){const s=own.apply(this,a),x='if(uPw.w>0.)furrow(w,k);return k;}',y='vec4 mp(vec2 w){';if(!s.includes(x)||!s.includes(y))throw new Error('cloud hands: the sheet has changed');return s.replace(y,`uniform vec4 uHnd,uPlg;uniform float uHnt;
+{const own=CLOUDV.sheet;CLOUDV.sheet=function(...a){const s=own.apply(this,a),x='if(uPw.w>0.)furrow(w,k);return k;}',y='vec4 mp(vec2 w){';if(!s.includes(x)||!s.includes(y))throw new Error('cloud hands: the sheet has changed');return s.replace(y,`uniform vec4 uHnd,uPlg;uniform float uHnt,uEvn;
 void plough(vec2 w,inout vec4 k){vec2 a=w-uOrg;float b=uHnd.y-dot(a,uWay.xy),l=dot(a,vec2(-uWay.y,uWay.x))-uHnd.x;if(b<-1.4||b>2.4||abs(l)>1.6)return;
- k.x=mix(k.x,uHnd.z+uPlg.x,uPlg.y*uHnd.w*exp(-l*l/.30)*smoothstep(-1.2,-.1,b)*smoothstep(1.7,.6,b));
+ k.x=mix(k.x,uHnd.z+uPlg.x,uPlg.y*uHnd.w*exp(-(l*l+b*b*(b>0.?.45:1.))/uEvn));
  float n=sin(b*7.+uHnt*.9)*.6+sin(b*15.+uHnt*2.1+1.)*.4,x=(l-.018*n*min(b*3.,1.))/(uPlg.z+.075*max(b,0.)),g=uHnd.w*smoothstep(-.10,.08,b)*smoothstep(1.7,.25,b);if(abs(x)<4.)k.x+=g*uPlg.w*(-exp(-x*x)+.40*exp(-pow((abs(x)-1.75)/.6,2.)));}
 `+y).replace(x,'if(uPw.w>0.)furrow(w,k);if(uHnd.w>0.)plough(w,k);return k;}');};
  const u=CLOUDV.uni;CLOUDV.uni=function(){return{...u.call(this),...SKIM.uni(this.shs.cam,this.shs.n)};};
