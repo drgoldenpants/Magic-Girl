@@ -64,7 +64,8 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   // heaps close to her line, their crowns under her or just beside her
   for(let k=-190;k<KR-50;k+=30+44*R()){const s=.55+.8*R(),top=.28+.62*R()*R(),sd=R()<.5?-1:1,la=lane(sd*(s*.6+.3+2.6*R()*R()),s,top),t=pick(R(),.4,'cu1',.7,'cu2',.9,'bank',1,'frac');put(k,la,top,s,s*(.7+.35*R()),t,{d:1.6,pr:1,g:.05*(R()-.5)});}
   // what lies in the way of the moments is taken out: nothing passes between the eye and her left hand or the airliner
-  const L=this.cl_=this.calm(N.filter(c=>this.free(c)),T);for(const c of L)if(c.pp)P.push([c.x,c.z,c.pp]);
+  const L=this.cl_=this.calm(N.filter(c=>this.free(c)),T);for(const c of L)for(const[a,b,to,dn]of this.ASIDE)if(c.k>this.k(a)&&c.k<this.k(b)&&c.la>0&&c.la<2.4&&c.y<0){const q=this.dp[clamp(floor(c.k-H.K0),0,this.dp.length-1)];c.x-=q[3]*to;c.z+=q[2]*to;c.la+=to;c.y-=dn;}
+  for(const c of L)if(c.pp)P.push([c.x,c.z,c.pp]);
   // the end: under the dive the heaps lie beneath the sheet she goes down into
   for(const c of L)c.lo=c.k>E-175?1:0;
   // torn wisps right beside her line, thin as smoke, long in the wind; some lie on it: those she tears through (WISP)
@@ -77,6 +78,8 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   while(k<KR-90){const l=130+90*Q(),r=1.5+1.7*Q(),e=min(k+l,KR-40);F.push(sd>0?[k,e,r,15.5,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,-11,15,1]:[k,e,-15.5,-r,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,11,15,1]);k+=l*(.72+.5*Q())+34;sd=Q()<.72?-sd:sd;}
   F.push([KR,E+30,-9.8,9.7,-.54,-.46,-1.08,.52,.84,1.7,7,-18,34,1]);
   this.B=[H.B.find(b=>b[0]===-376),[E-165,E+146,-17,17,-.46,-.34,-1.35,.62,.84,2.4,7,-35,76]];},
+ // small clouds that lay so close beside her line that they swished past under her in three pictures: [passed between these pictures, so much farther to the right, so much lower]
+ ASIDE:[[3602,3605,4.2,.25],[3652,3656,3.8,.35],[3670,3678,4.2,.25]],
  // [picture at which she is in it, to the right, up, size, how thick]
  WISP:[[3322,.25,.02,1.5,.8],[3384,-.3,-.05,1.6,.9],[3532,.3,-.1,1.6,.8],[3716,-.35,.0,1.7,.9],[3778,.3,-.05,1.8,1],[3842,-.2,-.05,1.5,.8]],
  // the wisps, marched one by one: smoke that stands still in the world, bright where the sun gets through. Before the heaps, behind her
