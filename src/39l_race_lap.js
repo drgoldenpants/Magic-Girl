@@ -30,7 +30,7 @@ Object.assign(LAP,{
  lean:s=>clamp(LAP.kap(s)*LAP.now.am*4.5,-.026,.026)*LAP.ends(LAP.now.j,40),
  squat:s=>.4-LAP.ends(LAP.now.j,40)*(2.3*sstep(560,612,s)*(1-sstep(655,715,s))+1.1*sstep(735,765,s)*(1-sstep(790,825,s))),
  // the floor of a car strikes the road: [first, last picture since X, car (0: the red one)]; a car lifts off and what is left of the fuel burns in its pipe: [picture, car]
- HITS:[[16,22,0],[32,38,6],[47,53,10],[60,65,8],[128,133,6],[143,149,8],[160,166,10],[176,181,6],[183,189,0],[201,206,8],[214,220,10],[226,232,6],[238,245,0],[252,257,8],[270,275,0]],
+ HITS:[[16,22,0],[32,38,6],[47,53,10],[60,65,8]],/* none from picture 128 of the lap on: there she hands over the letter (39p_letter.js) */
  LIFT:[[66,3],[72,5],[77,1],[82,8],[88,10],[93,6],[99,0],[113,8],[121,10],[127,6],[136,1],[148,10],[157,6],[209,6],[223,10]],
  // place of a car at picture g of the scene, in the room of the picture that is being drawn
  car(no,g){if(!no)return SCENES.F.rig(g).car;const L=[...PACKROWS,...RUNROWS],i=L.findIndex(q=>q[0]===no),q=L[i],n=g+4453,m=PACK.mat(q,n,LAP.now.lane,i);return M.mul(LAP.T(-m[14]),m);},

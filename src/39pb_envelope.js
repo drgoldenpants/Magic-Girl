@@ -1,4 +1,4 @@
-// ---------- the sealed letter (39p_letter.js): cream-white envelope, a seal of red wax with a bow pressed into it, a warm light in it ----------
+// ---------- the sealed letter (39p_letter.js): cream-white envelope, a seal of red wax with a bow pressed into it ----------
 // Its own space: x along the long side, y up to the edge the flap hangs from, z out of the side with the seal; metres, 0 in the middle. Everything is worked out anew for each picture, now and half a picture before (motion blur).
 //  ENVELOPE.draw(cam, pcam, L, now, before)   now, before: {m place in the world, p picture, side, low: how firmly a hand holds the end -x and the lower edge, wind: how much it flutters, open: flap 0..1, crack: seal broken 0..1, glow}
 const ENVELOPE=(()=>{
