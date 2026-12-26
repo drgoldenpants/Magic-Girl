@@ -2,6 +2,15 @@
 // Shot G (1079-1371) and shot A (0-102) are one course over one deck of clouds: they lie here at the pictures 3543-3835 and 3835-3937 of the film, with the very same clouds, sea, land, towers, sun, light and speed.
 // Before and behind them the course goes on by code: new banks, heaps and torn clouds of the same kinds, never one of the old ones again. Nothing of the short film is changed, its programs and lists are only read.
 // k: pictures along the course, 0 = picture 1079 of the short film = picture 3543 of the flight. Everything is a pure function of the picture of the film.
+const PLDECK=()=>`uniform vec4 uPl,uPw;uniform float uPy;
+// what the airliner does to the closed sheet (68lb_plane_way.js): its shadow, and behind it the two rolls its wake winds the cloud into.
+// uPl: its place seen from the eye (across, along, in units of this sky), heading (sin, cos); uPw: how dark, how soft the edge (its own units), -, height of the rolls
+${PWAY.PLAN}
+// how dark its shadow makes the cloud in this direction: laid on the middle height of the sheet (uPy), not on the billows that rush past, or it would change its shape in every picture
+float hull(vec3 d){if(uPw.x<=0.||d.y>-.03)return 0.;vec2 a=d.xz*uPy/d.y-uPl.xy,p=vec2(dot(a,uPl.wz),dot(a,vec2(-uPl.z,uPl.w)))*13.;if(abs(p.x)>40.||abs(p.y)>40.)return 0.;return uPw.x*smoothstep(uPw.y,-1.5,sdPl(p)+7.*(textureLod(uNoise,vec3(p*vec2(.040,.020)+uOrg*.018,.37),1.).b-.5)+3.*(textureLod(uNoise,vec3(p*vec2(.11,.05)+uOrg*.035,.61),1.).b-.5));}
+void furrow(vec2 w,inout vec4 k){vec2 a=w-uOrg-uPl.xy,p=vec2(dot(a,uPl.wz),dot(a,vec2(-uPl.z,uPl.w)))*13.;if(abs(p.x)>60.||p.y<-60.)return;float n=textureLod(uNoise,vec3(w*.42,.37),1.).b-.5,n2=textureLod(uNoise,vec3(w*1.3,.61),1.).b-.5;
+ if(uPw.w>0.){float l=p.y-4.,x=abs(p.x),c=14.+.05*l,r=4.6+.022*l,q=(x-c)/r,g=uPw.w*smoothstep(0.,45.,l)*exp(-max(l,0.)/420.),o=exp(-q*q);
+  k.x+=g*(.50*o*(1.+1.5*n+1.*n2)-.34*exp(-pow(x/(c*.62),2.)));k.z+=g*(.34*o*clamp(q*1.6+n*2.,-1.,1.)*sign(-p.x)-.30*exp(-pow((x-c+r*1.5)/(r*.55),2.)));}}`;
 const HIGH={N0:3543,K0:-420,K1:800,TURN:3.9,FAR:4,
  // her way along the course; when she turns down into the sheet the way forward runs out (4182-4210), else the cloud close under her would flash by
  k:n=>{const x=n-4182,L=28,u=clamp(x/L,0,1);
@@ -25,15 +34,8 @@ float sunPath(vec3 r,vec3 s,vec2 g){float a=degrees(atan(r.x,-r.z)-atan(s.x,-s.z
  // the swell breaks it: bright flecks close by, an even shine far out where they would be finer than a point; ragged at its sides
  float l=length(g),n=fbm2(g*26.+2.,3),m=fbm2(g*3.1+8.,3),q=mix(.34,.10+1.15*smoothstep(.38,.72,n),smoothstep(3.6,1.4,l))*(.55+.9*m);a*=1.+.9*(m-.5);
  return .50*q*exp(-pow(a/(3.0+.14*max(e,0.)),2.)-pow(e/(e>0.?19.:10.),2.));}`]);
-  this.bank=own('hibank',FS_SKYBANK,['uniform vec2 uThin;',`uniform vec2 uThin;uniform float uUp;uniform vec4 uWay;uniform vec4 uPl,uPw;uniform float uPy;uniform sampler2D tFlo;uniform vec3 uDri;uniform vec4 uMapF;vec2 gD=vec2(0.);
-// what the airliner does to the closed sheet (68lb_plane_way.js): its shadow, and behind it the two rolls its wake winds the cloud into.
-// uPl: its place seen from the eye (across, along, in units of this sky), heading (sin, cos); uPw: how dark, how soft the edge (its own units), -, height of the rolls
-${PWAY.PLAN}
-// how dark its shadow makes the cloud in this direction: laid on the middle height of the sheet (uPy), not on the billows that rush past, or it would change its shape in every picture
-float hull(vec3 d){if(uPw.x<=0.||d.y>-.03)return 0.;vec2 a=d.xz*uPy/d.y-uPl.xy,p=vec2(dot(a,uPl.wz),dot(a,vec2(-uPl.z,uPl.w)))*13.;if(abs(p.x)>40.||abs(p.y)>40.)return 0.;return uPw.x*smoothstep(uPw.y,-1.5,sdPl(p)+7.*(textureLod(uNoise,vec3(p*vec2(.040,.020)+uOrg*.018,.37),1.).b-.5)+3.*(textureLod(uNoise,vec3(p*vec2(.11,.05)+uOrg*.035,.61),1.).b-.5));}
-void furrow(vec2 w,inout vec4 k){vec2 a=w-uOrg-uPl.xy,p=vec2(dot(a,uPl.wz),dot(a,vec2(-uPl.z,uPl.w)))*13.;if(abs(p.x)>60.||p.y<-60.)return;float n=textureLod(uNoise,vec3(w*.42,.37),1.).b-.5,n2=textureLod(uNoise,vec3(w*1.3,.61),1.).b-.5;
- if(uPw.w>0.){float l=p.y-4.,x=abs(p.x),c=14.+.05*l,r=4.6+.022*l,q=(x-c)/r,g=uPw.w*smoothstep(0.,45.,l)*exp(-max(l,0.)/420.),o=exp(-q*q);
-  k.x+=g*(.50*o*(1.+1.5*n+1.*n2)-.34*exp(-pow(x/(c*.62),2.)));k.z+=g*(.34*o*clamp(q*1.6+n*2.,-1.,1.)*sign(-p.x)-.30*exp(-pow((x-c+r*1.5)/(r*.55),2.)));}}`],['return textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);','vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uPw.w>0.)furrow(w,k);return k;'],['vec3 q=vec3(w.x,p.y,w.y);','vec3 q=vec3(w.x+gD.x,p.y,w.y+gD.y);'],
+  this.bank=own('hibank',FS_SKYBANK,['uniform vec2 uThin;',`uniform vec2 uThin;uniform float uUp;uniform vec4 uWay;uniform sampler2D tFlo;uniform vec3 uDri;uniform vec4 uMapF;vec2 gD=vec2(0.);
+${PLDECK()}`],['return textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);','vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uPw.w>0.)furrow(w,k);return k;'],['vec3 q=vec3(w.x,p.y,w.y);','vec3 q=vec3(w.x+gD.x,p.y,w.y+gD.y);'],
    // close under her the swells rush past in a picture or two: there the relief is calm, else the sheet flickers
    // close above the end sheet, where her way forward has run out, its finer billows are seen as well
    ['max(0.,ld+7.2)).b*.22;}',`max(0.,ld+7.2)).b*.22+(uUp>.12?.42*smoothstep(.12,.40,uUp)*(textureLod(uNoise,q*vec3(4.1,4.9,4.1)+.23,max(0.,ld+8.6)).b-.5):0.);}

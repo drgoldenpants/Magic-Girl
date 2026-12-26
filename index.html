@@ -16595,6 +16595,15 @@ const CLIMBUP=(()=>{
 // Shot G (1079-1371) and shot A (0-102) are one course over one deck of clouds: they lie here at the pictures 3543-3835 and 3835-3937 of the film, with the very same clouds, sea, land, towers, sun, light and speed.
 // Before and behind them the course goes on by code: new banks, heaps and torn clouds of the same kinds, never one of the old ones again. Nothing of the short film is changed, its programs and lists are only read.
 // k: pictures along the course, 0 = picture 1079 of the short film = picture 3543 of the flight. Everything is a pure function of the picture of the film.
+const PLDECK=()=>`uniform vec4 uPl,uPw;uniform float uPy;
+// what the airliner does to the closed sheet (68lb_plane_way.js): its shadow, and behind it the two rolls its wake winds the cloud into.
+// uPl: its place seen from the eye (across, along, in units of this sky), heading (sin, cos); uPw: how dark, how soft the edge (its own units), -, height of the rolls
+${PWAY.PLAN}
+// how dark its shadow makes the cloud in this direction: laid on the middle height of the sheet (uPy), not on the billows that rush past, or it would change its shape in every picture
+float hull(vec3 d){if(uPw.x<=0.||d.y>-.03)return 0.;vec2 a=d.xz*uPy/d.y-uPl.xy,p=vec2(dot(a,uPl.wz),dot(a,vec2(-uPl.z,uPl.w)))*13.;if(abs(p.x)>40.||abs(p.y)>40.)return 0.;return uPw.x*smoothstep(uPw.y,-1.5,sdPl(p)+7.*(textureLod(uNoise,vec3(p*vec2(.040,.020)+uOrg*.018,.37),1.).b-.5)+3.*(textureLod(uNoise,vec3(p*vec2(.11,.05)+uOrg*.035,.61),1.).b-.5));}
+void furrow(vec2 w,inout vec4 k){vec2 a=w-uOrg-uPl.xy,p=vec2(dot(a,uPl.wz),dot(a,vec2(-uPl.z,uPl.w)))*13.;if(abs(p.x)>60.||p.y<-60.)return;float n=textureLod(uNoise,vec3(w*.42,.37),1.).b-.5,n2=textureLod(uNoise,vec3(w*1.3,.61),1.).b-.5;
+ if(uPw.w>0.){float l=p.y-4.,x=abs(p.x),c=14.+.05*l,r=4.6+.022*l,q=(x-c)/r,g=uPw.w*smoothstep(0.,45.,l)*exp(-max(l,0.)/420.),o=exp(-q*q);
+  k.x+=g*(.50*o*(1.+1.5*n+1.*n2)-.34*exp(-pow(x/(c*.62),2.)));k.z+=g*(.34*o*clamp(q*1.6+n*2.,-1.,1.)*sign(-p.x)-.30*exp(-pow((x-c+r*1.5)/(r*.55),2.)));}}`;
 const HIGH={N0:3543,K0:-420,K1:800,TURN:3.9,FAR:4,
  // her way along the course; when she turns down into the sheet the way forward runs out (4182-4210), else the cloud close under her would flash by
  k:n=>{const x=n-4182,L=28,u=clamp(x/L,0,1);
@@ -16618,15 +16627,8 @@ float sunPath(vec3 r,vec3 s,vec2 g){float a=degrees(atan(r.x,-r.z)-atan(s.x,-s.z
  // the swell breaks it: bright flecks close by, an even shine far out where they would be finer than a point; ragged at its sides
  float l=length(g),n=fbm2(g*26.+2.,3),m=fbm2(g*3.1+8.,3),q=mix(.34,.10+1.15*smoothstep(.38,.72,n),smoothstep(3.6,1.4,l))*(.55+.9*m);a*=1.+.9*(m-.5);
  return .50*q*exp(-pow(a/(3.0+.14*max(e,0.)),2.)-pow(e/(e>0.?19.:10.),2.));}`]);
-  this.bank=own('hibank',FS_SKYBANK,['uniform vec2 uThin;',`uniform vec2 uThin;uniform float uUp;uniform vec4 uWay;uniform vec4 uPl,uPw;uniform float uPy;uniform sampler2D tFlo;uniform vec3 uDri;uniform vec4 uMapF;vec2 gD=vec2(0.);
-// what the airliner does to the closed sheet (68lb_plane_way.js): its shadow, and behind it the two rolls its wake winds the cloud into.
-// uPl: its place seen from the eye (across, along, in units of this sky), heading (sin, cos); uPw: how dark, how soft the edge (its own units), -, height of the rolls
-${PWAY.PLAN}
-// how dark its shadow makes the cloud in this direction: laid on the middle height of the sheet (uPy), not on the billows that rush past, or it would change its shape in every picture
-float hull(vec3 d){if(uPw.x<=0.||d.y>-.03)return 0.;vec2 a=d.xz*uPy/d.y-uPl.xy,p=vec2(dot(a,uPl.wz),dot(a,vec2(-uPl.z,uPl.w)))*13.;if(abs(p.x)>40.||abs(p.y)>40.)return 0.;return uPw.x*smoothstep(uPw.y,-1.5,sdPl(p)+7.*(textureLod(uNoise,vec3(p*vec2(.040,.020)+uOrg*.018,.37),1.).b-.5)+3.*(textureLod(uNoise,vec3(p*vec2(.11,.05)+uOrg*.035,.61),1.).b-.5));}
-void furrow(vec2 w,inout vec4 k){vec2 a=w-uOrg-uPl.xy,p=vec2(dot(a,uPl.wz),dot(a,vec2(-uPl.z,uPl.w)))*13.;if(abs(p.x)>60.||p.y<-60.)return;float n=textureLod(uNoise,vec3(w*.42,.37),1.).b-.5,n2=textureLod(uNoise,vec3(w*1.3,.61),1.).b-.5;
- if(uPw.w>0.){float l=p.y-4.,x=abs(p.x),c=14.+.05*l,r=4.6+.022*l,q=(x-c)/r,g=uPw.w*smoothstep(0.,45.,l)*exp(-max(l,0.)/420.),o=exp(-q*q);
-  k.x+=g*(.50*o*(1.+1.5*n+1.*n2)-.34*exp(-pow(x/(c*.62),2.)));k.z+=g*(.34*o*clamp(q*1.6+n*2.,-1.,1.)*sign(-p.x)-.30*exp(-pow((x-c+r*1.5)/(r*.55),2.)));}}`],['return textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);','vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uPw.w>0.)furrow(w,k);return k;'],['vec3 q=vec3(w.x,p.y,w.y);','vec3 q=vec3(w.x+gD.x,p.y,w.y+gD.y);'],
+  this.bank=own('hibank',FS_SKYBANK,['uniform vec2 uThin;',`uniform vec2 uThin;uniform float uUp;uniform vec4 uWay;uniform sampler2D tFlo;uniform vec3 uDri;uniform vec4 uMapF;vec2 gD=vec2(0.);
+${PLDECK()}`],['return textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);','vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uPw.w>0.)furrow(w,k);return k;'],['vec3 q=vec3(w.x,p.y,w.y);','vec3 q=vec3(w.x+gD.x,p.y,w.y+gD.y);'],
    // close under her the swells rush past in a picture or two: there the relief is calm, else the sheet flickers
    // close above the end sheet, where her way forward has run out, its finer billows are seen as well
    ['max(0.,ld+7.2)).b*.22;}',`max(0.,ld+7.2)).b*.22+(uUp>.12?.42*smoothstep(.12,.40,uUp)*(textureLod(uNoise,q*vec3(4.1,4.9,4.1)+.23,max(0.,ld+8.6)).b-.5):0.);}
@@ -16878,7 +16880,8 @@ const CLOUDV={off:0,
  floor:n=>sstep(4005,4045,n),   // 1 over the closed floor of cloud: no gaps in it near her
  low:n=>sstep(4085,4135,n),
  // the longest smear of a cloud, as a share of the way it goes in a picture (it was up to 1.7)
- shut:[.5,.30],
+ shut:[.5,.30],shutF:[.9,.70],   // the second over the closed floor, which rushes by close under her
+ calm:.20,
  // shared light and noise
  G:`uniform sampler3D uBil;uniform sampler2D uCast;uniform vec4 uCastR;uniform vec3 uSunL,uSkyL,uLowL,uMot,uRose;uniform float uPix,uLife;
 const mat3 RT1=mat3(.80,.36,-.48,-.48,.877,.0,.421,.19,.877);const vec3 BM=vec3(.62,.62,.62);
@@ -16894,13 +16897,12 @@ vec3 glow(float od,float fold,float up,float v,float mu,float a){float f=pow(max
  c+=uSunL*v*(exp(-od*2.2)*(.55*f+2.2*g)*(1.-.55*a)+exp(-od*.45)*f*.22);
  return c+uRose*pow(max(mu,0.),6.)*(.30+.70*fold)*(.35+.65*up);}
 `,
- // what the airliner does to the closed sheet, its shadow and the rolls of its wake: taken word for word from the sheet of 38q_high_sky.js
- wake(){const t=HIGH.txt.hibank,a=t.indexOf('float sdPl('),b=t.indexOf('layout(',a);if(a<0||b<0)throw new Error('cloud volume: wake');return t.slice(a,b);},
  // ---- the sheets: ray through the two maps, as FS_SKYBANK reads them (top, foot, light)
- sheet(probe){return G_NOISE+G_DL+G_DEC+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform sampler2D tMap,tFlo;uniform vec4 uMap,uMapF,uBv,uWay,uPl,uPw;uniform float uPy;uniform vec3 uDri;uniform mat4 uVPc,uPVPc;uniform vec3 uShift,uSun,uHzA,uHzB;uniform vec2 uOrg;uniform float uSeed,uUp;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+ sheet(probe){return G_NOISE+G_DL+G_DEC+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform sampler2D tMap,tFlo;uniform vec4 uMap,uMapF,uBv,uWay;uniform vec3 uDri;uniform mat4 uVPc,uPVPc;uniform vec3 uShift,uSun,uHzA,uHzB;uniform vec2 uOrg;uniform float uSeed,uUp;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 `+this.G+`vec2 gD=vec2(0.);
-`+this.wake()+`
+`+PLDECK()+`
 vec4 mp(vec2 w){vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uPw.w>0.)furrow(w,k);return k;}
+uniform float uCalm;   // what is smaller than this share of the way she makes in a picture is left out close to her over the closed floor: it would only flash by
 uniform float uLow,uFlo;   // 1 where she skims the sheet: no crown stands higher than the old outline, else she would fly in white
 vec4 K;float fold=.6;
 // how deep the place lies in the plain shape (below 0: outside)
@@ -16909,6 +16911,8 @@ float plain(vec3 p){K=mp(p.xz+uOrg);K0=K.x-K.y;K.xy+=vec2(.07-.09*uLow,-.32)*uFl
 // with the heads on it. fp: how wide a point is there; fine: the small ones as well. The crowns reach the old outline, the folds are cut into it
 float body(vec3 p,float fp,bool fine){float d=plain(p);if(d<-.40)return d+.20;vec3 q=RT1*vec3(p.x+uOrg.x+gD.x,p.y-uUp-uLife*.010,p.z+uOrg.y+gD.y);
  vec3 a=(textureLod(uBil,q*.176+.13,0.).rgb-BM)*vec3(oct(1.42,fp),oct(.71,fp),oct(.355,fp));
+ // close under her over the closed floor only the large forms, and those softly: she passes them within a picture or two
+ float cl=uFlo*(1.-smoothstep(1.5,6.5,length(p)));a*=1.-cl*vec3(.45,.88,1.);
  // the maps know only upright walls: the place looked up wanders with the heads, so walls bulge and draw in as well
  // (outwards only a little, so that the cloud keeps its old outline)
  float k0=K0+.10;d=min(d+.16,plain(p+vec3(a.r-a.g*.7,0.,a.g+a.b-a.r*.5)*vec3(.55,0.,.55)));K0=min(K0,k0);
@@ -16917,7 +16921,7 @@ float body(vec3 p,float fp,bool fine){float d=plain(p);if(d<-.40)return d+.20;ve
   // torn where it is thin
   d-=(e.a-.38)*.26*(1.-th)*oct(.3,fp);}
  // right under her, where round heads would be gone from one picture to the next, they are drawn out along her way as the wind does it: these stay in sight
- float rush=smoothstep(.27,.75,length(uMot)/max(length(p),.05));if(rush>0.&&d>-.3){vec2 g=p.xz;vec3 z=(textureLod(uBil,vec3(dot(g,vec2(-uWay.y,uWay.x))*1.05,(p.y-uUp)*.9,(dot(g,uWay.xy)+uWay.z)*.085)+.31,0.).rgb-BM)*vec3(1.,1.,oct(.06,length(p)*uPix));d+=dot(z,vec3(.26,.13,.06))*rush;fold+=dot(z,vec3(1.3,1.,.6))*rush;}
+ float rush=smoothstep(.27,.75,length(uMot)/max(length(p),.05));if(rush>0.&&d>-.3){vec2 g=p.xz;vec3 z=(textureLod(uBil,vec3(dot(g,vec2(-uWay.y,uWay.x))*1.05,(p.y-uUp)*.9,(dot(g,uWay.xy)+uWay.z)*.085)+.31,0.).rgb-BM)*vec3(1.,1.,oct(.06,length(p)*uPix));float ru=rush*(1.-.65*cl);d+=dot(z,vec3(.26,.13,.06))*ru;fold+=dot(z,vec3(1.3,1.,.6))*ru;}fold=mix(fold,.66,.5*cl);
  // the closed floor: folds go only so deep, below them lies the shaded ground of the valley and never the sea
  if(uFlo>0.){float H=K.x-K.y;d=max(d,min(K.x-min(.50,H*.5)-p.y,(p.y-K.y)*1.6)-2.*(1.-uFlo)-smoothstep(.40,.12,H));}
  fold=clamp(fold,0.,1.15);return d;}
@@ -16926,7 +16930,7 @@ float thick(float t){return mix(smoothstep(.02,.34,K0),1.,uFlo*(1.-smoothstep(9.
 `+(probe?`uniform vec3 uAt;void main(){float d=body(uAt,max(length(uAt)*uPix,.002),true),th=clamp((K.x-K.y)*1.1,0.,1.),a=clamp(d/mix(.34,.10,th*th),0.,1.);oC=vec4(a*a*(3.-2.*a)*thick(length(uAt)),d,K.x,K.y);oV=oC;}`:`void main(){vec3 d=camRay(uv);oC=vec4(0.);oV=vec4(0.);float yt=1.65+uUp,yb=-1.42+uUp,t=.05,tm=46.;if(d.y<-.002){tm=min(tm,yb/d.y);if(yt<0.)t=max(t,yt/d.y);}else{if(yt<=0.)return;tm=min(tm,yt/max(d.y,.001));}if(t>=tm)return;
  float mu=dot(d,uSun),ga=degrees(acos(clamp(mu,-1.,1.))),T=1.,dd=0.,vz=length(uMot-d*dot(uMot,d));vec3 C=vec3(0.);float tl=t,sl=-1.;bool in_=false;
  float dkP=hull(d),jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
- for(int i=0;i<420;i++){if(t>=tm||T<.02)break;vec3 p=d*t;float fp=max(t*uPix,vz*.06),h=max(.040,t*.0085)*(1.+1.5*(1.-T));float s=body(p,fp,T>.25);
+ for(int i=0;i<420;i++){if(t>=tm||T<.02)break;vec3 p=d*t;float fp=max(t*uPix,vz*mix(.06,uCalm,uFlo)),h=max(.040,t*.0085)*(1.+1.5*(1.-T));float s=body(p,fp,T>.25);
   if(s<=0.){tl=t;sl=s;in_=false;t+=max(h*1.2,min(-s*.62,t*.22+.1));continue;}
   // back to the skin, so that no stride shows as a step
   if(!in_){float hi=t,sh=s;for(int k=0;k<3;k++){float m=mix(tl,hi,clamp(sl/(sl-sh),.15,.85)),sm=body(d*m,fp,true);if(sm>0.){hi=m;sh=sm;}else{tl=m;sl=sm;}}in_=true;t=hi+h*(.35+.3*jt);p=d*t;s=max(body(p,fp,true),0.);}
@@ -16935,7 +16939,7 @@ float thick(float t){return mix(smoothstep(.02,.34,K0),1.,uFlo*(1.-smoothstep(9.
    float s1=body(p+uSun*e,fp,true),s2=body(p+uSun*e*2.8,fp*1.6,false),s3=body(p+uSun*e*7.5,fp*3.,false),s4=plain(p+uSun*max(e*18.,1.3)),s5=plain(p+uSun*max(e*42.,3.2)),su=body(p+vec3(0.,e*4.,0.),fp*1.7,false);
    float od=(clamp(s1/sf,0.,1.)*1.6+clamp(s2/sf,0.,1.)*3.2)*e*4.6+clamp(s3/.4,0.,1.)*e*22.+clamp(s4/.4,0.,1.)*3.0+clamp(s5/.5,0.,1.)*3.2;
    float lean=clamp((s-s1)/e*.5+(s-s2)/(e*2.8)*.5,-1.,1.),up=clamp(1.-(tp-p.y)*.62,0.,1.)*.62+.38*clamp((s-su)/(e*4.)*.5+.5,0.,1.);
-   vec3 c=glow(od+max(0.,.35-lean)*.8,f0,up,castAt(p),mu,a);C+=T*al*c*mix(vec3(1.),vec3(.40,.44,.62),min(1.,dkP*1.7));dd+=T*al*t;T*=1.-al;}
+   vec3 c=glow(od+max(0.,.35-lean)*.8,f0,up,castAt(p),mu,a);c=mix(c,glow(1.0,.66,.62,1.,mu,a),uFlo*(1.-smoothstep(1.2,6.,t))*.45);C+=T*al*c*mix(vec3(1.),vec3(.40,.44,.62),min(1.,dkP*1.7));dd+=T*al*t;T*=1.-al;}
   t+=h;}
  float a=1.-T;if(a<.004)return;dd/=a;C/=a;a=min(1.,a*1.02);vec3 k=enc(C);
  float hz=.90*(1.-exp(-max(0.,dd-5.)*.040));k=mix(k,mix(uHzA,uHzB,exp(-pow(ga/40.,1.6)))/255.,hz);a*=smoothstep(46.,30.,dd);
@@ -16944,25 +16948,28 @@ float thick(float t){return mix(smoothstep(.02,.34,K0),1.,uFlo*(1.-smoothstep(9.
  heap(probe){return G_NOISE+G_DL+G_DEC+(probe?`uniform vec4 v0,v1,v2,v3;uniform vec3 uAt;`:`in vec3 vP;flat in vec4 v0,v1,v2,v3;`)+`uniform sampler3D uVol,uNoise;uniform mat4 uVPc,uPVPc;uniform vec3 uSun,uShift,uHzA,uHzB,uHz;uniform vec2 uOrg;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 `+this.G+`const vec3 LO=vec3(-1.3,-.08,-1.1375),DM=vec3(128.,288.,112.);float fold=.6;vec4 S;
 // q: place in the cloud's own axes. Density 0..1
-float body(vec3 p,float lod,float fp,bool fine){vec3 v=(p-LO)/${CVH};if(any(lessThan(v,vec3(0.)))||any(greaterThan(v,vec3(128.,v2.y,112.))))return 0.;float fo=1.+exp2(lod);fo=smoothstep(.3,1.+fo,v.y)*smoothstep(.3,1.+fo,v2.y-v.y);v.y+=v2.x;S=textureLod(uVol,v/DM,lod);S.a*=fo;float e=S.a;/* the next cloud in the store shines through at the ends */fold=.6;if(e<.006)return 0.;
+float body(vec3 p,float lod,float fp,bool fine){vec3 v=(p-LO)/${CVH};if(any(lessThan(v,vec3(0.)))||any(greaterThan(v,vec3(128.,v2.y,112.))))return 0.;float fo=1.+exp2(lod);fo=smoothstep(.3,1.+fo,v.y)*smoothstep(.3,1.+fo,v2.y-v.y);v.y+=v2.x;S=textureLod(uVol,v/DM,lod);S.a*=fo;float e=S.a;/* the next cloud in the store shines through at the ends */fold=.6;if(e<.03)return 0.;
  vec3 q=RT1*(p*vec3(1.,abs(v1.x)/v0.w,1.))+v2.z*vec3(.37,.71,.53);
  vec3 a=(textureLod(uBil,q*.62,0.).rgb-BM)*vec3(oct(.40,fp),oct(.20,fp),oct(.10,fp));float g=dot(a,vec3(1.25,.80,.50));fold=.50+dot(a,vec3(.85,.90,.75));
  if(fine){vec4 n=textureLod(uBil,(q.yzx-vec3(uLife*.004,uLife*.006,0.))*4.6+.57,0.);vec3 b=(n.rgb-BM)*vec3(oct(.054,fp),oct(.027,fp),oct(.0135,fp));float w=clamp(.7+a.r*1.8+a.g*1.5,.25,1.4);g+=dot(b,vec3(.46,.30,.18))*w;fold+=dot(b,vec3(.75,.60,.45))*w;g-=(n.a-.42)*.45*(1.-e)*oct(.09,fp);}
  fold=clamp(fold,0.,1.15);
  float n=oct(.16,fp);   // far off, where no head is seen any more, the plain soft shape stays: no cuts, no crumbs
- return clamp((e+g*(1.15-.75*e)-mix(.07,.13,n))*mix(1.7,3.1,n),0.,1.);}
+ // and where there was next to nothing the heads add nothing
+ return clamp((e+g*(1.15-.75*e)-mix(.07,.13,n))*mix(1.7,3.1,n),0.,1.)*smoothstep(.03,.16,e);}
 `+(probe?`void main(){vec3 inv=vec3(v1.y/v0.w,1./v1.x,1./v0.w);float e=body((uAt-v0.xyz)*inv,0.,max(length(uAt)*uPix,.002)/v0.w,true);oC=vec4(e*v1.z*v1.w);oV=oC;}`:`void main(){vec3 rd=normalize(vP),inv=vec3(v1.y/v0.w,1./v1.x,1./v0.w),o=-v0.xyz*inv,d=rd*inv,hi=LO+vec3(128.,v2.y,112.)*${CVH};
  vec3 a=(LO-o)/d,b=(hi-o)/d,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,.03)),t1=min(mx.x,min(mx.y,mx.z));if(t1<=t0)discard;
  float ld=length(d),st=max(${CVH}*1.0/ld,t0*uPix*.8),lod=clamp(log2(st*ld/${CVH})-.3,0.,3.),mu=dot(rd,uSun),vz=length(uMot-rd*dot(uMot,rd));vec3 su=uSun*inv/v0.w*v0.w;float sl=1./length(su);su*=sl;
- float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),t=t0+st*(.3+.4*jt),T=1.,wd=0.;vec3 C=vec3(0.);
- for(int i=0;i<150;i++){if(t>=t1||T<.025)break;vec3 p=o+d*t;float fp=max(t*uPix,vz*.06)/v0.w;float e=body(p,lod,fp,T>.2);
-  if(e<=.001){t+=st*(S.a<.01?2.2:1.);continue;}
-  vec4 s=S;float f0=fold,k=1.-exp(-e*v1.z*17.*st*ld);
+ float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),t=t0+st*(.1+.3*jt),T=1.,wd=0.;vec3 C=vec3(0.);
+ float sf=st*.42;/* the thin veils at the rim are thinner than a long step: hit or missed they would stand there as a grid of dots */
+ for(int i=0;i<330;i++){if(t>=t1||T<.025)break;vec3 p=o+d*t;float fp=max(t*uPix,vz*.06)/v0.w;float e=body(p,lod,fp,T>.2);
+  if(e<=.001){t+=S.a<.03?st:sf;continue;}
+  float sn=e<.45?sf:mix(sf,st,min(1.,(e-.45)*3.));
+  vec4 s=S;float f0=fold,k=1.-exp(-e*v1.z*17.*sn*ld);
   if(T*k>.004){float h=max(.028,fp*1.3),e1=body(p+su*h,lod,fp,true),e2=body(p+su*h*2.9,lod,fp*1.7,false),e3=body(p+su*h*7.,lod+.6,fp*3.,false);
    // near the skin the way is walked, deeper in the light traced beforehand tells how much gets there
    float od=(e1*1.4+e2*2.9)*h*13.+e3*h*22.-log(clamp(s.r,.03,1.))*1.9,hy=clamp((p.y-.05)/max(v2.y*${CVH}*.8,.1),0.,1.),up=clamp(s.b*s.b*.85+.30*hy-.08,0.,1.);
    vec3 c=glow(od,f0,up,castAt(rd*t+vec3(0.,.30,0.)),mu,e);C+=T*k*c;wd+=T*k*t;T*=1.-k;}
-  t+=st;}
+  t+=sn;}
  float A=1.-T;if(A<.004)discard;C/=A;wd/=A;A=min(1.,A*1.026);vec3 c=enc(C);
  float hz=uHz.z*(1.-exp(-max(0.,wd-uHz.y)*uHz.x));vec3 hc=mix(uHzA,uHzB,pow(max(0.,dot(normalize(rd.xz),normalize(uSun.xz))),12.));c=mix(c,D(hc.r,hc.g,hc.b),hz);
  A*=v1.w;vec3 wp=rd*wd;vec4 x=uVPc*vec4(wp,1.),y=uPVPc*vec4(wp+uShift,1.);vec2 ve=y.w<.02?vec2(0.):clamp((x.xy/x.w-y.xy/y.w)*.5,-1.,1.);oC=vec4(c*A,A);oV=vec4(ve*A,wd*A,A);}`);},
@@ -17009,7 +17016,7 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in v
  toSky(p,cam,n){const h=HIGH.cam(cam,n),z=w=>w.map((v,i)=>i>11?+(i>14):v),s=(.5-min(0,HIGH.sink(n,cam)))/max(cam.pos[1]-52,20);return V.mul(M.dir(M.mul(z(h.w),M.invRigid(z(cam.w))),V.sub(p,cam.pos)),s);},
  density(p,n){return this.where(p,n).d;},
  where(p,n){if(!HIGH.ready)HIGH.init();const g=gl,was=[g.getParameter(g.FRAMEBUFFER_BINDING),g.getParameter(g.VIEWPORT)],hs=HSPD.on(n),Q=hs?HSPD.maps(n):HIGH,o=HIGH.aside(n,HIGH.at(hs?HSPD.k(n):HIGH.k(n),Q.dp),0),of=HIGH.aside(n,HIGH.atF(n),0),up=HIGH.sink(n),t=this.rp||=new RT(1,1,2,{fmt:g.RGBA32F}),b=new Float32Array(4);
-  this.shs||={n,t:n/24,F:1.4};const u={...this.uni(),uNoise:NOISE3,uAt:p,uOrg:o.slice(0,2),uUp:up,tMap:Q.tMap,uMap:Q.mapR,uWay:[...(hs?HSPD.way(n):HIGH.way(HIGH.k(n))).slice(0,3),sstep(3222,3236,n)*(1-sstep(4130,4165,n))],uMot:[0,0,0],uLow:this.low(n),uFlo:this.floor(n),tFlo:Q.tFlo,uMapF:Q.mapF,uDri:[of[0]-o[0],of[1]-o[1],n<4182?1:0],...PWAY.sheet(n),uVol:cloudTex()},ask=(q,v)=>{t.bind();g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fsq(q,{...u,...v});g.readPixels(0,0,1,1,g.RGBA,g.FLOAT,b);return[...b];};
+  this.shs||={n,t:n/24,F:1.4};const u={...this.uni(),uNoise:NOISE3,uAt:p,uOrg:o.slice(0,2),uUp:up,tMap:Q.tMap,uMap:Q.mapR,uWay:[...(hs?HSPD.way(n):HIGH.way(HIGH.k(n))).slice(0,3),sstep(3222,3236,n)*(1-sstep(4130,4165,n))],uMot:[0,0,0],uLow:this.low(n),uFlo:this.floor(n),uCalm:this.calm,tFlo:Q.tFlo,uMapF:Q.mapF,uDri:[of[0]-o[0],of[1]-o[1],n<4182?1:0],...PWAY.sheet(n),uVol:cloudTex()},ask=(q,v)=>{t.bind();g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fsq(q,{...u,...v});g.readPixels(0,0,1,1,g.RGBA,g.FLOAT,b);return[...b];};
   const q=ask(this.qb||=new Prog('cvsheetat',this.sheet(1))),out={d:q[0],sheet:q[1],top:q[2],foot:q[3]};
   for(const c of this.list(n)){const l=[(p[0]-c.p[0])/c.s,(p[1]-c.p[1])/(c.sy||c.s),(p[2]-c.p[2])/c.s];if(Math.abs(l[0])>1.3||Math.abs(l[2])>1.14||l[1]<-.08||l[1]>1.5)continue;const v=CVOL[c.t];out.d=max(out.d,ask(this.qh||=new Prog('cvheapat',this.heap(1)),{v0:[...c.p,c.s],v1:[c.sy||c.s,c.m||1,min(1,c.d??1),c.a??1],v2:[v[0],v[1],c.r||0,c.g||0]})[0]);}
   g.bindFramebuffer(g.FRAMEBUFFER,was[0]);g.viewport(...was[1]);return out;},
@@ -17018,9 +17025,9 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in v
   const drawn=o.vol;let cs=null;const ps=HSPD.ps;
   H0.env={use(u){me.pe.use({...u,...me.uni()});}};
   H0.frag={use(u){cs||=me.heaps(n,cam,A.sun);H0.rC.bind();blendPre();me.pf.use({...u,...me.uni(),...cs,uMot:u.uShift});}};HSPD.ps={use(u){me.pw.use({...u,...me.uni(),...cs,uMot:u.uShift});}};
-  H0.bank={use(u){me.pb.use({...u,...me.uni(),uLow:me.low(n),uFlo:me.floor(n),...cs,uMot:u.uShift});}};
+  H0.bank={use(u){me.pb.use({...u,...me.uni(),uLow:me.low(n),uFlo:me.floor(n),uCalm:me.calm,...cs,uMot:u.uShift});}};
   A.vol={draw(l,U){if(!cs){cs=me.heaps(n,cam,A.sun);H0.rC.bind();}const p=CloudSet.p;CloudSet.p={use:u=>me.ph.use({...u,...me.uni(),...cs,uMot:U.uShift})};try{drawn.draw(l,U);}finally{CloudSet.p=p;}}};
-  A.cbl={use(u){o.cbl.use({...u,uK:min(u.uK*me.shut[0],me.shut[1]-.17*sstep(4105,4145,n)),uX:u.uX*.4});}};
+  A.cbl={use(u){const k=me.floor(n),a=mix(me.shut[0],me.shutF[0],k),b=mix(me.shut[1],me.shutF[1],k);o.cbl.use({...u,uK:min(u.uK*a,b-.17*(1-k)*sstep(4105,4145,n)),uX:u.uX*.4});}};
   H0.lay={use(u){o.lay.use({...u,uSh:u.uSh*.45});}};   // less crispening: it drew a bright line round everything small
   return()=>{H0.lay=o.lay;H0.env=o.env;H0.frag=o.frag;HSPD.ps=ps;H0.bank=o.bank;A.vol=o.vol;A.cbl=o.cbl;};}};
 {const own=HIGH.draw0||HIGH.draw;HIGH.draw0=own;HIGH.draw=function(rt,cam,pc,n,t,...r){if(CLOUDV.off||!ABCLOUD.bil)return own.call(this,rt,cam,pc,n,t,...r);if(!this.ready)this.init();const back=CLOUDV.swap(cam,n,t);try{return own.call(this,rt,cam,pc,n,t,...r);}finally{back();}};}
@@ -30259,7 +30266,7 @@ const PWAY=(()=>{
   aim(n,cam,m){const t=u(n),P=at(n),z=M.pt(M.invRigid(P),her(n))[2],k=glide5(150,185,t)*(1-glide5(238,268,t)),a=M.pt(P,[-1.4*k,.3*k,mix(-2,clamp(z-4,-13,9),k)]);return M.pt(M.invRigid(m),M.pt(cam.w,V.mul(M.dir(M.invRigid(HIGH.cam(cam,n).w),a),2)));}};})();
 const FS_PWNEAR=`in vec2 uv;uniform sampler2D uL,uZ;uniform float uSc,uGone;layout(location=0)out vec4 o;void main(){float n=0.,w=1e-4;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec4 c=textureLod(uZ,uv+vec2(i,j)*vec2(.003,.0055),0.);if(c.a>.01){n+=c.a*c.a/max(c.z,.02);w+=c.a;}}
  vec4 q=vec4(n/w/uSc,clamp(texture(uL,uv).a,0.,1.),0.,1.);o=uGone>0.?vec4(mix(q.x,1.,step(.5,uGone)*0.+smoothstep(0.,.02,uGone)*step(q.y,uGone)),max(q.y,uGone),0.,1.):q;}`;
-const FS_PWPUT=`in vec2 uv;uniform sampler2D uC,uV;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){vec2 p=.8/vec2(textureSize(uC,0));vec4 c=vec4(0.),v=vec4(0.);for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)*2.-1.;c+=textureLod(uC,uv+o*p,0.);v+=textureLod(uV,uv+o*p,0.);}c*=.25;v*=.25;if(c.a<.002)discard;oC=c;oV=v;}`;
+const FS_PWPUT=`in vec2 uv;uniform sampler2D uC,uV;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){vec2 p=1.1/vec2(textureSize(uC,0));vec4 c=vec4(0.),v=vec4(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float g=(i==0?.5:.25)*(j==0?.5:.25);vec2 o=vec2(i,j)*p;c+=g*textureLod(uC,uv+o,0.);v+=g*textureLod(uV,uv+o,0.);}if(c.a<.002)discard;oC=c;oV=v;}`;
 const FS_PWCLOUD=G_NOISE+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform sampler2D uV,uFg;uniform mat4 uI,uM;uniform vec4 uK;uniform vec2 uFl;uniform vec3 uMv,uSun,uSunC,uSky,uHor,uGnd;uniform float uYs,uSeed,uW;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 ${'${PLAN}'}
 float wyp(float x){float s=clamp((x-1.6)/13.6,0.,1.2);return -.80+.095*(x-1.1)+.0052*(x-1.1)*(x-1.1)+s*s*uFl.x;}
@@ -30280,9 +30287,10 @@ float ns(vec3 p,float lod){// the cloud is drawn out along the way and stays beh
  vec3 q=vec3(p.x*.085,p.y*.085,p.z*.032-uK.w*.0125);return textureLod(uNoise,q,lod).b*.50+textureLod(uNoise,q*2.7+.31,lod).b*.32+textureLod(uNoise,q*6.3+.77,lod+.5).b*.18;}
 void main(){vec3 d=camRay(uv),o=(uI*vec4(0.,0.,0.,1.)).xyz,e=mat3(uI)*d;vec4 zz=textureLod(uV,uv,0.);float zm=zz.z>0.?zz.z/max(zz.a,.01):1e5;
  vec3 lo=vec3(-21.,min(-9.,uYs-uM[3].y-4.),-17.),hi=vec3(21.,10.,mix(44.,190.,step(.001,uK.z)));vec3 a=(lo-o)/e,b=(hi-o)/e,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,.6)),t1=min(min(mx.x,mx.y),min(mx.z,zm));if(t1<=t0)discard;
- float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed*5.588,vec2(.06711056,.00583715)))),t=t0+.4*j,T=1.,dd=0.,mu=max(dot(d,uSun),0.);vec3 C=vec3(0.),su=mat3(uI)*uSun;vec2 fg=textureLod(uFg,uv,0.).xy;   // nearer clouds hide it too
+ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed*5.588,vec2(.06711056,.00583715)))),t=t0+.5*j,T=1.,dd=0.,mu=max(dot(d,uSun),0.);vec3 C=vec3(0.),su=mat3(uI)*uSun;vec2 fg=textureLod(uFg,uv,0.).xy;   // nearer clouds hide it too
  vec3 lit=uSunC*vec3(.27,.185,.215)*(1.+pow(mu,5.)),dk=uHor*vec3(.44,.35,.41);
- for(int i=0;i<70;i++){if(t>=t1||T<.03)break;vec3 p=o+e*t;float yw=t*d.y;vec3 v=env(p,yw);v.xz*=1.-fg.y*smoothstep(.75,1.25,t*fg.x);v.z*=smoothstep(16.,60.,t);/* about the eye itself the wake is felt, not seen */float m=max(v.x,max(v.y,v.z)),st=max(.42,t*.022)*(1.+.9*step(.001,uK.z));if(m<.02){t+=st*1.7;continue;}
+ int near=0;   // long strides through clear air; where cloud begins one stride back and on in short ones: with long ones its thin edges were a grid of dots
+ for(int i=0;i<300;i++){if(t>=t1||T<.03)break;vec3 p=o+e*t;float yw=t*d.y;vec3 v=env(p,yw);v.xz*=1.-fg.y*smoothstep(.75,1.25,t*fg.x);v.z*=smoothstep(16.,60.,t);/* about the eye itself the wake is felt, not seen */float m=max(v.x,max(v.y,v.z)),lg=max(.42,t*.014)*(1.+.9*step(.001,uK.z)),st=max(.13,t*.0045)*(1.+1.2*step(.001,uK.z))*(.8+.4*j);if(near==0){if(m<.02){t+=lg;continue;}near=5;t=max(t-lg,t0);continue;}near=m<.02?near-1:5;if(m<.02){t+=st;continue;}
   float lod=clamp(log2(t*.02)+1.,0.,4.),n=ns(p,lod),k=smoothstep(0.,.17,n-.75+(v.z>max(v.x,v.y)?.48:v.x>v.y?.42:.31)*m);
   if(k>0.){float n2=ns(p+su*1.1,lod),al=1.-exp(-k*st*(v.y>v.x?.55:.75)*smoothstep(.5,5.,t));C+=T*al*mix(dk,lit,clamp(.62+(n-n2)*4.2-.35*k*(1.-m)-(v.y>v.x?.12:0.),0.,1.));dd+=T*al*t;T*=1.-al;}
   t+=st;}
@@ -30298,6 +30306,7 @@ void main(){vec3 d=camRay(uv),o=(uI*vec4(0.,0.,0.,1.)).xyz,e=mat3(uI)*d;vec4 zz=
  S.item=function(...a){const it=item.apply(this,a);return !JX&&PWAY.on(JNOW)?act(it,JNOW):it;};
  CATACT.push((mv,g,it)=>{if(!it||it.pway==null)return mv;const n=it.pway,t=PWAY.u(n),k=PWAY.look(t),d=.85*PWAY.gust(t),s=t/FPS,o={...mv};if(k>0){const L=catLook(it.P,it.pwayT,1);for(const i of['hy','hp','ex'])o[i]=mix(mv[i],L[i],k);}
   if(d>0){o.cr=mix(mv.cr,.95,d);o.eR=mix(mv.eR,.95+.10*sin(s*23),d);o.eL=mix(mv.eL,.95+.10*sin(s*21+1),d);o.hp=mix(o.hp,.2,d);}return o;});}
+// where the clouds are drawn as real volume (38s_cloud_volume.js) that file takes the same shadow and the same rolls (PLDECK) itself
 
 // ---------- the one flight, above the clouds: what the great speed (HSPD, 38r_high_speed.js) does to her and to the air round her ----------
 {// more in the air, longer streaks, thicker vapour off the tips of the brush and off her sleeves

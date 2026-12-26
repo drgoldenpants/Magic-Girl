@@ -75,7 +75,7 @@ const PWAY=(()=>{
   aim(n,cam,m){const t=u(n),P=at(n),z=M.pt(M.invRigid(P),her(n))[2],k=glide5(150,185,t)*(1-glide5(238,268,t)),a=M.pt(P,[-1.4*k,.3*k,mix(-2,clamp(z-4,-13,9),k)]);return M.pt(M.invRigid(m),M.pt(cam.w,V.mul(M.dir(M.invRigid(HIGH.cam(cam,n).w),a),2)));}};})();
 const FS_PWNEAR=`in vec2 uv;uniform sampler2D uL,uZ;uniform float uSc,uGone;layout(location=0)out vec4 o;void main(){float n=0.,w=1e-4;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec4 c=textureLod(uZ,uv+vec2(i,j)*vec2(.003,.0055),0.);if(c.a>.01){n+=c.a*c.a/max(c.z,.02);w+=c.a;}}
  vec4 q=vec4(n/w/uSc,clamp(texture(uL,uv).a,0.,1.),0.,1.);o=uGone>0.?vec4(mix(q.x,1.,step(.5,uGone)*0.+smoothstep(0.,.02,uGone)*step(q.y,uGone)),max(q.y,uGone),0.,1.):q;}`;
-const FS_PWPUT=`in vec2 uv;uniform sampler2D uC,uV;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){vec2 p=.8/vec2(textureSize(uC,0));vec4 c=vec4(0.),v=vec4(0.);for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)*2.-1.;c+=textureLod(uC,uv+o*p,0.);v+=textureLod(uV,uv+o*p,0.);}c*=.25;v*=.25;if(c.a<.002)discard;oC=c;oV=v;}`;
+const FS_PWPUT=`in vec2 uv;uniform sampler2D uC,uV;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){vec2 p=1.1/vec2(textureSize(uC,0));vec4 c=vec4(0.),v=vec4(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float g=(i==0?.5:.25)*(j==0?.5:.25);vec2 o=vec2(i,j)*p;c+=g*textureLod(uC,uv+o,0.);v+=g*textureLod(uV,uv+o,0.);}if(c.a<.002)discard;oC=c;oV=v;}`;
 const FS_PWCLOUD=G_NOISE+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform sampler2D uV,uFg;uniform mat4 uI,uM;uniform vec4 uK;uniform vec2 uFl;uniform vec3 uMv,uSun,uSunC,uSky,uHor,uGnd;uniform float uYs,uSeed,uW;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 ${'${PLAN}'}
 float wyp(float x){float s=clamp((x-1.6)/13.6,0.,1.2);return -.80+.095*(x-1.1)+.0052*(x-1.1)*(x-1.1)+s*s*uFl.x;}
@@ -96,9 +96,10 @@ float ns(vec3 p,float lod){// the cloud is drawn out along the way and stays beh
  vec3 q=vec3(p.x*.085,p.y*.085,p.z*.032-uK.w*.0125);return textureLod(uNoise,q,lod).b*.50+textureLod(uNoise,q*2.7+.31,lod).b*.32+textureLod(uNoise,q*6.3+.77,lod+.5).b*.18;}
 void main(){vec3 d=camRay(uv),o=(uI*vec4(0.,0.,0.,1.)).xyz,e=mat3(uI)*d;vec4 zz=textureLod(uV,uv,0.);float zm=zz.z>0.?zz.z/max(zz.a,.01):1e5;
  vec3 lo=vec3(-21.,min(-9.,uYs-uM[3].y-4.),-17.),hi=vec3(21.,10.,mix(44.,190.,step(.001,uK.z)));vec3 a=(lo-o)/e,b=(hi-o)/e,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,.6)),t1=min(min(mx.x,mx.y),min(mx.z,zm));if(t1<=t0)discard;
- float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed*5.588,vec2(.06711056,.00583715)))),t=t0+.4*j,T=1.,dd=0.,mu=max(dot(d,uSun),0.);vec3 C=vec3(0.),su=mat3(uI)*uSun;vec2 fg=textureLod(uFg,uv,0.).xy;   // nearer clouds hide it too
+ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed*5.588,vec2(.06711056,.00583715)))),t=t0+.5*j,T=1.,dd=0.,mu=max(dot(d,uSun),0.);vec3 C=vec3(0.),su=mat3(uI)*uSun;vec2 fg=textureLod(uFg,uv,0.).xy;   // nearer clouds hide it too
  vec3 lit=uSunC*vec3(.27,.185,.215)*(1.+pow(mu,5.)),dk=uHor*vec3(.44,.35,.41);
- for(int i=0;i<70;i++){if(t>=t1||T<.03)break;vec3 p=o+e*t;float yw=t*d.y;vec3 v=env(p,yw);v.xz*=1.-fg.y*smoothstep(.75,1.25,t*fg.x);v.z*=smoothstep(16.,60.,t);/* about the eye itself the wake is felt, not seen */float m=max(v.x,max(v.y,v.z)),st=max(.42,t*.022)*(1.+.9*step(.001,uK.z));if(m<.02){t+=st*1.7;continue;}
+ int near=0;   // long strides through clear air; where cloud begins one stride back and on in short ones: with long ones its thin edges were a grid of dots
+ for(int i=0;i<300;i++){if(t>=t1||T<.03)break;vec3 p=o+e*t;float yw=t*d.y;vec3 v=env(p,yw);v.xz*=1.-fg.y*smoothstep(.75,1.25,t*fg.x);v.z*=smoothstep(16.,60.,t);/* about the eye itself the wake is felt, not seen */float m=max(v.x,max(v.y,v.z)),lg=max(.42,t*.014)*(1.+.9*step(.001,uK.z)),st=max(.13,t*.0045)*(1.+1.2*step(.001,uK.z))*(.8+.4*j);if(near==0){if(m<.02){t+=lg;continue;}near=5;t=max(t-lg,t0);continue;}near=m<.02?near-1:5;if(m<.02){t+=st;continue;}
   float lod=clamp(log2(t*.02)+1.,0.,4.),n=ns(p,lod),k=smoothstep(0.,.17,n-.75+(v.z>max(v.x,v.y)?.48:v.x>v.y?.42:.31)*m);
   if(k>0.){float n2=ns(p+su*1.1,lod),al=1.-exp(-k*st*(v.y>v.x?.55:.75)*smoothstep(.5,5.,t));C+=T*al*mix(dk,lit,clamp(.62+(n-n2)*4.2-.35*k*(1.-m)-(v.y>v.x?.12:0.),0.,1.));dd+=T*al*t;T*=1.-al;}
   t+=st;}
@@ -114,3 +115,4 @@ void main(){vec3 d=camRay(uv),o=(uI*vec4(0.,0.,0.,1.)).xyz,e=mat3(uI)*d;vec4 zz=
  S.item=function(...a){const it=item.apply(this,a);return !JX&&PWAY.on(JNOW)?act(it,JNOW):it;};
  CATACT.push((mv,g,it)=>{if(!it||it.pway==null)return mv;const n=it.pway,t=PWAY.u(n),k=PWAY.look(t),d=.85*PWAY.gust(t),s=t/FPS,o={...mv};if(k>0){const L=catLook(it.P,it.pwayT,1);for(const i of['hy','hp','ex'])o[i]=mix(mv[i],L[i],k);}
   if(d>0){o.cr=mix(mv.cr,.95,d);o.eR=mix(mv.eR,.95+.10*sin(s*23),d);o.eL=mix(mv.eL,.95+.10*sin(s*21+1),d);o.hp=mix(o.hp,.2,d);}return o;});}
+// where the clouds are drawn as real volume (38s_cloud_volume.js) that file takes the same shadow and the same rolls (PLDECK) itself
