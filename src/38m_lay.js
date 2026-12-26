@@ -81,6 +81,8 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
   const sp=(a,b,k)=>{const t=7*(1-exp(-k/7)),o=a.map((v,m)=>v+(v-b[m])*t),l=Math.hypot(...o);return o.map(v=>v/l);},fl=(a,b)=>a.reduce((v,x,m)=>v+x*b[m],0)<0?b.map(x=>-x):b;q.r=slerp(sp(s[0].r,fl(s[0].r,s[1].r),i),sp(s[2].r,fl(s[2].r,s[3].r),N-i),glide5(0,1,i/N));
   let m=unquat(q.r,q.p);const c=[0,.12,.2];m=M.mul(m,M.mul(M.tr(...c),M.mul(M.rz(rad(w.roll)),M.tr(-c[0],-c[1],-c[2]))));q.p=[m[12]+w.x,m[13],m[14]];q.r=quat(m);
   const P=q.P;P.lean+=w.lean;P.hyaw=(P.hyaw||0)+w.look;P.side=(P.side||0)+w.side;P.hroll=(P.hroll||0)-w.side;return q;};
+ // where she is in the land at picture n, and the axes of the eye there
+ L_.herAt=n=>{const s=at(n),e=eye(n),p=s.id?her(s.id,clamp(s.f,leg(s.id).a,leg(s.id).b-.01)).p:ride(s.j,s.i).p;return{p:V.add(e.p,M.dir(e.w,V.add(p,[0,.05,.10]))),eye:e};};
  // what the bend and the change of pace do with her: she looks into the bend, lies into it a little more than the eye, bows forward as she gathers speed
  const bend=(j,i)=>{const q=L_.bridge(j),N=q.N,e=glide5(0,22,i)*glide5(0,22,N-i),h=x=>q.hd(clamp(x/N,0,1)),r=(h(i+4)-h(i-4))/8,a=(h(i+18)-h(i+6))/12,s=x=>q.sp(clamp(x/N,0,1)),g=Math.log(s(i+6)/s(i-6))/12*30;return{roll:-7*Math.tanh(r*.8)*e,x:.10*Math.tanh(r*.8)*e,look:.30*Math.tanh(a*.7)*e,side:.07*Math.tanh(r*.8)*e,lean:(.10*Math.tanh(g*1.5)+.012*sin(i*.11))*e};};
  // the cat: from its place in the one scene to that in the next, tail and ears by the clock meanwhile
