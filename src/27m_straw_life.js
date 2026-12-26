@@ -25,7 +25,7 @@ const STRAWLIFE=(()=>{
  const EV=[
   // the take-off: every ring of wind opens the bundle and closes it again; the held breath before the blast; the blast presses it together and stretches it back, the tips tremble for more than a second
   [60,206,(n,o)=>{for(const[b,k]of TAKEACT.rings()){const t=n-(b-7500)-3;o.S+=k*(.30*push(t,5)-.20*push(t-9,6));o.y+=k*.022*push(t,5);o.q+=k*.0022*push(t,6);}const h=env(178,198,204,206,n);o.S+=.10*h;o.q+=.0016*h;}],
-  [204,300,(n,o)=>{const t=n-205;o.S-=.42*push(t,5)+.12*env(204,210,232,276,n);o.L+=.17*push(t,6)+.05*env(204,212,236,280,n);o.y-=.045*push(t-2,6);o.q+=.017*Math.exp(-max(0,t)/17)*(t>0);}],
+  [204,300,(n,o)=>{const t=n-205;o.S-=.32*push(t,5)+.12*env(204,210,232,276,n);o.L+=.17*push(t,6)+.05*env(204,212,236,280,n);o.y-=.045*push(t-2,6);o.q+=.017*Math.exp(-max(0,t)/17)*(t>0);}],
   // the cat lands on it, and the bundle dips under its weight
   [74,140,(n,o)=>{const t=n-74.5;o.y-=.055*push(t,4)-.020*push(t-13,6);o.S-=.10*push(t,4);o.x+=.012*push(t,5);}],
   // steam of the engine, wherever it drives between her and the eye (IVF, 37_steam.js), warm and soft, in puffs
@@ -95,7 +95,7 @@ const STRAWLIFE=(()=>{
      s[b]+=s[b+4]*h;s[b+1]+=s[b+5]*h;s[b+2]+=s[b+6]*h;s[b+3]+=s[b+7]*h;}
     Sv+=(.17*(slim-S)-.27*Sv)*h;S+=Sv*h;Lv+=(.20*(long-L)-.34*Lv)*h;L+=Lv*h;}
    if(m<0)continue;const d=m*G*4;for(let i=0;i<G;i++){const b=i*8,x=s[b],y=s[b+1],l=Math.hypot(x,y),k=l<1e-6?1:.17*Math.tanh(l/.17)/l;D[d+4*i]=clamp(x*k*1e5,-32e3,32e3);D[d+4*i+1]=clamp(y*k*1e5,-32e3,32e3);D[d+4*i+2]=clamp(s[b+2]*1e5,-32e3,32e3);D[d+4*i+3]=clamp(s[b+3]*1e5,-32e3,32e3);}
-   Q.set([clamp(S,.45,1.7),clamp(L,.8,1.25),wet,(.55+.75*v+14*o.q)*(1-.7*wet),v,0,0],m*GN);}
+   Q.set([clamp(S,.45,1.7),clamp(L,.8,1.25),wet,(.45+.35*v+12*o.q)*(1-.7*wet),v,0,0],m*GN);}
   return T_={N,D,Q};};
  const read=(m,g,q)=>{const{N,D,Q}=table(),x=clamp(m,0,N-1),i=min(Math.floor(x),N-2),t=x-i,a=i*G*4,b=a+G*4;if(g)for(let k=0;k<G*4;k++)g[k]=(D[a+k]*(1-t)+D[b+k]*t)*1e-5;if(q)for(let k=0;k<GN;k++)q[k]=Q[i*GN+k]*(1-t)+Q[(i+1)*GN+k]*t;};
 
@@ -159,8 +159,8 @@ STRAWLIFE.extras=(()=>{const S=STRAWLIFE,hs=S.hs,TAU_=2*PI;let P=null,D=null,VA=
  const tip=(a,z=1.14)=>{const u=S.shift(z,a),q=S.state().q[0];return[.155*q*cos(a)+u[0],.155*q*sin(a)+u[1],z];};
  const loose=(n,U)=>{const o=[];FLY.forEach(([t0,a],i)=>{const t=n-t0;if(t<0||t>LIFE)return;const p=tip(a),r=k=>hs(i*7+k,51)-.5,e=t*t/(1+t*.045);
     // the eye flies three metres behind: they go past it on their own side
-    const w=[cos(a)*(.55+.4*r(1))+.2*r(2),sin(a)*(.40+.3*r(3))+.25],q=[p[0]+w[0]*.0052*e+.02*sin(t*.31+i)*t/12,p[1]+w[1]*.0040*e-.00035*t*t,p[2]+.0045*e+.010*t];
-    const f=.10*t*(1+.8*r(4)),d=[.75*sin(f)*cos(a)+.25*r(5)*t/10,.75*sin(f)*sin(a+.6),cos(f)];straw(o,q,d,.20+.12*hs(i,53),.012+.02*hs(i,54)*min(1,t/6));});
+    const w=[cos(a)*(.55+.4*r(1))+.2*r(2),sin(a)*(.40+.3*r(3))+.10],q=[p[0]+w[0]*.0052*e+.02*sin(t*.31+i)*t/12,p[1]+w[1]*.0040*e-.00035*t*t,p[2]+.0045*e+.010*t];
+    const near=V.len(V.sub(q,U.uEyeR)),f=.10*t*(1+.8*r(4)),d=[.75*sin(f)*cos(a)+.25*r(5)*t/10,.75*sin(f)*sin(a+.6),cos(f)];straw(o,q,d,(.20+.12*hs(i,53))*sstep(.45,1.4,near)/* close to the eye it would be a beam */,.012+.02*hs(i,54)*min(1,t/6));});
   if(n>5940&&n<6400){const N=NIGHTFALL,act=N.act(n+3119),i_=M.invRigid(U.uM);FALL.forEach(([t0,a],i)=>{const t=act-t0;if(t<0)return;const r=k=>hs(i*5+k,57)-.5,m=N.her(t0),m1=N.her(t0-1),q=[.10*cos(a),.10*sin(a),.80],p0=M.pt(m,q),v=V.sub(p0,M.pt(m1,q));
     // thrown up a hand high, the air stops it, it sails down and comes to rest on the path
     const k=(1-Math.exp(-t*.075))/.075,x=[p0[0]+v[0]*.55*k+.010*r(1)*k,0,p0[2]+v[2]*.55*k+.010*r(2)*k],y0=N.ground(x[0],x[2])+.006,up=max(0,p0[1]-y0)+(.030+.012*r(3))*t-.0011*t*t,y=y0+max(0,up),air=min(1,up/.10),lie=up<=0?1:0,yaw=r(4)*5+air*.0+.06*min(t,46+10*r(5)),pit=lie?0:.7*sin(t*.16+i)*max(0,min(1,air));
