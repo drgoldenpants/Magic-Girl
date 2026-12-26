@@ -9,7 +9,7 @@ const float MY=${GFACE.mouth.toFixed(1)};
 // half width of the mouth
 float mW(){return mix(mix(13.5,20.,uFc.y),29.5,sm(0.,1.,uFc.x)*.75+.25*uFc.x);}
 // distance to its outline, + outside (mm); p: across, up. The corners stand higher than the middle as long as it is closed
-float mouthD(vec2 p){float w=mW(),x=p.x/w,o=uFc.x,sag=(1.-o*.85)*mix(1.2,5.,uFc.y);float y=p.y-MY-1.-sag*(min(x*x,1.6)-1.)+.6*o,h=y>0.?.05+3.4*o:.05+20.*o,a=y>0.?4.2:2.3,b=y>0.?2.:1.75;float X=abs(x)+1e-4,Yv=abs(y)/h+1e-4;float g=pow(X,a)+pow(Yv,b)-1.;vec2 q=vec2(a*pow(X,a-1.)/w,b*pow(Yv,b-1.)/h);return g/max(length(q),.02);}
+float mouthD(vec2 p){float w=mW(),x=p.x/w,o=uFc.x,sag=(1.-o*.85)*mix(1.2,5.,uFc.y);float y=p.y-MY-1.-sag*(min(x*x,1.6)-1.)+.6*o,h=y>0.?.05+3.4*o:.05+20.*o,a=y>0.?4.2:2.3,b=y>0.?2.:1.75;float X=abs(x)+1e-4,Yv=abs(y)/h+1e-4;float g=pow(X,a)+pow(Yv,b)-1.;vec2 q=vec2(a*pow(X,a-1.)/w,b*pow(Yv,b-1.)/h);return max(g/max(length(q),.02),(abs(x)-1.)*w);/* beside the corners never nearer than they are: hardly open, a red line ran over both cheeks */}
 // how the skin moves (mm): the jaw drops, the cheeks rise, inside the outline of the mouth the skin gives way
 vec3 faceAt(vec3 q){float o=uFc.x,f=sm(-45.,-88.,q.z),j=sm(690.,660.,q.y)*f*o;q.y-=7.5*j;q.z+=2.5*j;float c=exp(-dot(vec2((abs(q.x)-46.)/20.,(q.y-703.)/15.),vec2((abs(q.x)-46.)/20.,(q.y-703.)/15.)))*f*(.35*uFc.y+.65*o);q+=c*vec3(sign(q.x)*1.6,1.6,-1.2);return q;}
 vec3 faceMove(vec3 r){vec3 q=r*1000.;if(q.y<640.-20.||q.z>-40.)return r;vec3 k=faceAt(q);if(uFc.x>.001&&q.z<-80.&&abs(q.x)<34.&&q.y<700.){float d=mouthD(q.xy);k.z+=26.*sm(-1.5,-4.6,d)*sm(0.,.25,uFc.x);}return k*.001;}
@@ -24,7 +24,7 @@ float smi(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-
 vec2 bez(vec2 p,vec2 A,vec2 B,vec2 C){float bd=1e9,bt=0.;for(int i=0;i<=8;i++){float t=float(i)/8.;vec2 q=mix(mix(A,B,t),mix(B,C,t),t)-p;float d=dot(q,q);if(d<bd){bd=d;bt=t;}}
  for(int i=0;i<4;i++){vec2 q=mix(mix(A,B,bt),mix(B,C,bt),bt)-p,e=2.*mix(B-A,C-B,bt),f=2.*(A-2.*B+C);bt=clamp(bt-dot(q,e)/max(dot(e,e)+dot(q,f),1e-3),0.,1.);}return vec2(length(mix(mix(A,B,bt),mix(B,C,bt),bt)-p),bt);}
 // soft skin: light reaches far round the form and shadows are filled with warm light
-vec3 skin(vec3 alb,vec3 N,vec3 S,vec3 V,float ao,vec3 E){float s=softSh(vP+S*.012+uSun*.006,.024);s=mix(s,1.,.5);vec3 sh=pow(vec3(s),vec3(.62,.95,1.08)),Nr=normalize(mix(N,S,.75)),Ng=normalize(mix(N,S,.5)),Nb=normalize(mix(N,S,.35)),a3=pow(vec3(max(ao,.02)),vec3(.70,1.,1.10)),c=alb*E*a3;float nv=clamp(dot(N,V),.03,1.);
+vec3 skin(vec3 alb,vec3 N,vec3 S,vec3 V,float ao,vec3 E){float s=softSh(vP+S*.012+uSun*.006,.024);s=mix(s,1.,.5);s=mix(1.,s,sm(.05,.45,dot(S,uSun)));/* where the light only grazes her the skin darkens by itself: the edge of the shadow map would show as a ragged line */vec3 sh=pow(vec3(s),vec3(.62,.95,1.08)),Nr=normalize(mix(N,S,.75)),Ng=normalize(mix(N,S,.5)),Nb=normalize(mix(N,S,.35)),a3=pow(vec3(max(ao,.02)),vec3(.70,1.,1.10)),c=alb*E*a3;float nv=clamp(dot(N,V),.03,1.);
  vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC*sh,uL2C*vF.x,uL3C*vF.y);const vec3 W=vec3(.62,.52,.46);
  for(int i=0;i<3;i++){vec3 L=Ls[i],nl=vec3(dot(Nr,L),dot(Ng,L),dot(Nb,L)),w=clamp((nl+W)/(1.+W),0.,1.);w*=mix(vec3(1.),w,.30);c+=Lc[i]*.318*alb*w*mix(vec3(1.),a3,.5);
   vec3 H=normalize(L+V),M=normalize(mix(N,S,.4));float nh=sat(dot(M,H)),vh=sat(dot(V,H)),d=sat(dot(M,L)),F=.028+.972*pow(1.-vh,5.);c+=Lc[i]*F*ggx(nh,.36)*.55*d*.25/max(.35,nv+d*.5);}
