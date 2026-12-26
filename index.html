@@ -25512,7 +25512,7 @@ const CITYCALM={
 // Bright windows, balconies and bulbs on both sides cross a place of the picture four to six times a second there. The faster and nearer a thing passes, the softer its contrast: it keeps every window and flower,
 // but they stand out less from the mean of their own row, and they are smeared a little further along their way;
 // what is far or slow, the sky and she herself stay as sharp as they were. It is a function of the picture alone: every light stays on, nothing changes its colour on the spot.
-const STREETCALM={LEN:5,TOP:.34,V0:.010,V1:.040,UP:.40,DN:.62,   // the row: how many pictures of the way, at most how much of the picture's height; from which speed on (heights a picture) and from which on fully; what is left of the contrast of the bright and of the dark
+const STREETCALM={LEN:5,TOP:.34,V0:.012,V1:.045,UP:.54,DN:.76,   // the row: how many pictures of the way, at most how much of the picture's height; from which speed on (heights a picture) and from which on fully; what is left of the contrast of the bright and of the dark
  on(f){return JOURNEY&&f<4300?sstep(3996,4022,f)*(1-sstep(4142,4166,f)):0;},
  pass(env,f){const k=this.on(f);if(!(k>0))return env;const P=POST;let m=P.street;if(!m||m.w!==W||m.h!==H){if(m)m.alloc(W,H);else m=P.street=new RT(W,H,1);}
   this.p||=new Prog('cstreetcalm',`in vec2 uv;uniform sampler2D uC,uV;uniform vec4 uS;uniform vec3 uA;out vec4 o;vec3 y(vec3 c){c=max(c,0.);return c/(c+.35);}
