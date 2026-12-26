@@ -124,7 +124,7 @@ const ASCENT=(()=>{const D=180/PI,A=2857,A1=2872,E1=3355,B=3365,N0=2866,N1=2940,
   P.sea=at(2900)[1]-0;   // height of "0" of the storm axes; the water lies STORMSEA.SEA below it
   return P;};o.plan=plan;
  // how wide the cleft is, by the picture at which she is there: [picture shown, units]. Below 0 it is shut
- const CLEFT=[[2984,20],[2990,60],[3000,74],[3008,58],[3012,-24],[3015,24],[3021,66],[3031,66],[3038,30],[3042,-24],[3046,24],[3051,54],[3056,26],[3060,-34],[3066,-34],[3070,8],[3076,34],[3095,44]];
+ const CLEFT=[[2984,20],[2990,60],[3000,74],[3008,58],[3012,-24],[3015,24],[3021,66],[3031,66],[3038,38],[3042,8],[3046,34],[3051,54],[3056,26],[3060,-34],[3066,-34],[3070,8],[3076,34],[3095,44]];
  const cleft=(y0,h)=>Array.from({length:32},(_,i)=>{const y=y0+h*i/31;let m=2975;while(m<3215&&P.at(m)[1]<y)m+=.25;return spline(CLEFT,e(m))[0];});
  const shake=n=>{if(TWO){const x=e(n),k=sstep(2978,2996,x)*(1-sstep(3040,3066,x));return[.55*k*noise1(x*.21),.75*k*noise1(x*.17+40),1.5*k*noise1(x*.13+80)];}const k=sstep(2978,2996,n)*(1-sstep(3046,3074,n))+.35*sstep(3128,3142,n)*(1-sstep(3170,3192,n));return[.55*k*noise1(n*.21),.75*k*noise1(n*.17+40),1.5*k*noise1(n*.13+80)];};
  const pos=n=>{const p=plan().at(n).slice();if(n<2990)p[1]+=P.rise(n)/2;return p;};
@@ -135,7 +135,7 @@ const ASCENT=(()=>{const D=180/PI,A=2857,A1=2872,E1=3355,B=3365,N0=2866,N1=2940,
  const level=()=>{plan();if(P.lv)return P.lv;const y=n=>P.at(n)[1];if(TWO){const O=PP[0].at,off=V.sub(P.at(2940),O(2940)),b=O(2991)[1]+off[1];return P.lv={sea:P.sea-STORMSEA.SEA/2,cl:[b,b+60,b+70,2],ice:[58,97],off};}return P.lv={sea:P.sea-STORMSEA.SEA/2,cl:[y(2991),y(3057),y(3131),2],ice:[58,97]};};o.level=level;
  // ---- the light ---- by height only: [height as the picture at which she is there, colour of the air]
  const AIR_=[[2960,[.030,.036,.046]],[2995,[.016,.020,.027]],[3030,[.032,.038,.047]],[3064,[.120,.134,.155]],[3131,[.155,.170,.195]],[3158,[.24,.258,.285]],[3192,[.36,.355,.42]]];
- const AIR2=[0,0/* those of AIR_ */,[2998,[.050,.058,.071]],[3016,[.092,.104,.122]],[3042,[.17,.184,.205]],[3056,[.27,.28,.30]],[3190,[.40,.395,.43]]];
+ const AIR2=[0,0/* those of AIR_ */,[2998,[.050,.058,.071]],[3016,[.086,.098,.116]],[3037,[.160,.174,.195]],[3057,[.265,.276,.297]],[3190,[.40,.395,.43]]];
  const airAt=y=>{let c=AIR_[0][1];const Y=o.lit();for(let i=1;i<7;i++)c=V.mix(c,Y[i].slice(0,3),sstep(Y[i-1][3],Y[i][3],y));return c;};
  o.lit=()=>P.li||=(TWO?[...[0,1].map(i=>[...AIR_[i][1],PP[0].at(AIR_[i][0])[1]+level().off[1]]),...AIR2.slice(2).map(q=>[...q[1],P.at(q[0])[1]])]:AIR_.map(q=>[...q[1],P.at(q[0])[1]]));
  // lightning inside the cloud: [picture, how far ahead, right, up (units), strength]. A soft double beat, never two within a second

@@ -39,7 +39,7 @@ void main(){vec3 d=camRay(uv);ivec2 g=ivec2(gl_FragCoord.xy)&3;int bi=((g.x^g.y)
    st=min(st,q<-2.?clamp(-q*.5,.8+t*.010,10.+t*.05):.8+t*.010+max(q-sk,0.)*.12);
    float dn=.085*smoothstep(-.12*sk,sk,q)*mix(.16,1.,nr);
    // where she goes straight through a wall it is torn and heaped within as well, never an even grey
-   float in_=1.;if(q>0.&&t<320.){vec3 k=ARM*p*vec3(1.,.72,1.);vec4 z=ab(k.yzx+17.,82.),y_=ab(k+z.a*20.,30.);float m=z.r*1.3+z.a*1.7+y_.r*.8+y_.a*.8,a=smoothstep(0.,14.,q)*smoothstep(320.,180.,t);dn*=mix(1.,clamp(.45+3.*m,.04,2.),a);in_=mix(1.,clamp(.74+2.9*m,.24,1.85),a);}
+   float in_=1.;if(q>0.&&t<320.){vec3 k=ARM*p*vec3(1.,.72,1.);vec4 z=ab(k.yzx+17.,82.),y_=ab(k+z.a*20.,30.);float m=z.r*1.3+z.a*1.7+y_.r*.8+y_.a*.8,a=smoothstep(0.,14.,q)*smoothstep(320.,180.,t);dn*=mix(1.,clamp(.20+2.5*m,.015,1.5),a);in_=mix(1.,clamp(.48+3.6*m,.14,1.7),a);}
    // torn wisps between the heaps, drawn out along her way
    if(q>-46.&&q<4.){vec4 z=ab((ARM*p)*vec3(1.,.5,1.)+61.,88.),y_=ab((ARM*p).zxy+z.a*24.,29.);dn+=.034*smoothstep(-46.,-6.,q)*smoothstep(.10,.42,z.a*1.1+z.r*.45+y_.a*.9+y_.r*.35)*smoothstep(4.,24.,t)*smoothstep(-34.,-8.,en);}
    float mi=mix(.0024,.0024,smoothstep(uBt.x,uBt.y,p.y))*smoothstep(-20.,26.,en)*(.35+.65*smoothstep(10.,60.,t));
