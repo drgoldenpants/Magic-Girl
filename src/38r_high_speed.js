@@ -85,7 +85,9 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   for(const[n,s,to]of this.FAR)for(const c of L)if(c.s>s&&Math.abs(this.n(c.k)-n)<6)mv(c,Math.sign(c.la)*to);
   // a flat scrap of cloud with holes in it, close by at the right (V 2889-2893): it gets a body
   for(const c of L)if(c.t==='strat'&&c.la>0&&c.la<8&&Math.abs(this.n(c.k)-3515)<2){c.t='bank';c.sy=.95;c.s=1.5;}
-  const N=L.filter(near).sort((a,b)=>a.k-b.k);for(const sd of[-1,1]){let g=[];const end=()=>{if(!g.length)return;const m=min(...g.map(c=>Math.abs(c.la))),r=g[0].r*7.31,to=Math.hypot(m,this.OUT)-m+1.8*(r-floor(r));for(const c of g)mv(c,sd*to);g=[];};
+  // three flat ones before the great heap at the airliner: their tops drew a level line across it
+  for(const c of L)if(c.pp&&c.la>5&&c.la<9&&Math.abs(this.n(c.k)-3856)<4.5)c.sy=.95+.25*(c.r*3.7%1);
+  const N=L.filter(near).sort((a,b)=>a.k-b.k);for(const sd of[-1,1]){let g=[];const end=()=>{if(!g.length)return;const m=min(...g.map(c=>Math.abs(c.la))),r=g[0].r*7.31,to=Math.hypot(m,this.OUT)-m+1.8*(r-floor(r));for(const c of g){mv(c,sd*to);if(c.pr===1)c.y-=.75;/* seen from above: level with the eye the flat foot would be a straight line */}g=[];};
    for(const c of N)if((c.la<0?-1:1)===sd){if(g.length&&(c.k-g.at(-1).k>5||!c.pp))end();g.push(c);if(!c.pp)end();}end();}},
  // [picture at which she is in it, to the right, up, size, how thick]
  WISP:[[3322,.25,.02,1.5,.8],[3384,-.3,-.05,1.6,.9],[3532,.3,-.1,1.6,.8],[3716,-.35,.0,1.7,.9],[3778,.3,-.05,1.8,1],[3842,-.2,-.05,1.5,.8]],
