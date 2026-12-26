@@ -142,7 +142,7 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
    // at the driver's hand (metres of the car -> her own): where the letter has to be
    const g=g5(5688,5703,p);if(g>0){const Q=M.mul(i,L),F_=meet(p),x=F_.slice(0,3),y=F_.slice(4,7),n=F_.slice(8,11),ah=V.mad(V.mul(y,-TILT[0]),n,TILT[1]),bh=V.mad(V.mul(y,-TILT[1]),n,-TILT[0]),c=V.mad(V.mad(V.mad(F_.slice(12,15),ah,-INHER[0]),bh,-INHER[1]),x,-INHER[2]);W=V.mix(W,M.pt(Q,c),g);a=V.mix(a,M.dir(Q,ah),g);b=V.mix(b,M.dir(Q,bh),g);}
    // after it: the open hand draws back, up and out beside her
-   const u=after(p);if(u>0){W=V.mix(W,V.add(M.pt(T,J.shR),[.27,-.10+.03*op,-.10]),u);a=V.mix(a,[.62,.06,-.78],u);b=V.mix(b,[.20,-.92,-.30],u);}
+   const u=after(p);if(u>0){W=V.mix(W,V.add(M.pt(T,J.shR),[.27,-.19+.03*op,-.02]),u);a=V.mix(a,[.62,.06,-.78],u);b=V.mix(b,[.20,-.92,-.30],u);}
    if(h<1){const e=sin(PI*h);W=V.mix(p0,W,h);W=[W[0]+.05*e,W[1]+.02*e,W[2]];a=V.mix(a0,a,h);b=V.mix(b0,b,h);}[a,b]=ortho(a,b);
    let s=key(FINGERS,p)[0];o.handR={p:W,a,b,w:h,soft:abs(s)<.02?.02:s,pinch:pinch(p)};o.liftR=1;o.poleR=V.mix(V.mix(P.poleR||[.75,-.10,.55],[.95,.55,.10],g5(5650,5660,p)),[.45,-.75,.45],g5(5686,5700,p));}
   return o;};
@@ -185,6 +185,9 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
  RIDEFEEL.apply=function(it,...a){const m=it.m,pm=it.pm,q=it.five&&it.cam.five;if(!q||it.fived)return feel0.call(this,it,...a);it.fived=1;feel0.call(this,it,...a);const q0=(it.pcam&&it.pcam.five)||q,w=hump(5638,5672,5730,5764,q.p);
   if(w>0){it.m=toward(it.m,it.m,m,w);it.pm=toward(it.pm,it.pm,pm,w);}it.P=act(it,it.P,it.m,q.L,q.p);it.P0=act(it,it.P0||it.P,it.pm,q0.L,q0.p);if(it.P.handR&&!it.P0.handR)it.P0.handR=it.P.handR;};
  RCAR.draw=function(mesh_,it,cam,pcam,L,t,lane,bg){if(!F.on||it.no||mesh_!==CAR)return draw0.call(this,mesh_,it,cam,pcam,L,t,lane,bg);const o=F.open(F.p),lit=gold(F.p),own=RCAR.prog;if(lit[3]>0){RCAR.prog=F.prog||=new Prog('rcargold',FS_RCARG,VS_RCAR);F.prog.use({uGo:lit});}draw0.call(this,mesh_,{...it,open:o},cam,pcam,L,t,lane,bg);if(lit[3]>0)RCAR.prog=own;if(o>0)driver(it,cam,pcam,L,t,lane);};
+ // the track keeps for its ground the way along the road, not the depth: seen from close above, the road would cover the cars beside her (39d_race_harbour.js, under). While the eye is down here the ground gets its true depth
+ const under0=HARB.under;HARB.under=function(cc){const w=F.on?eyeW(F.p):0;if(!(w>0))return under0.call(this,cc);const m=M.persp(cc.F,ASP,.2,4000);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.ALWAYS);gl.depthMask(true);gl.colorMask(false,false,false,false);
+  fsq(F.pz||=new Prog('letterz',FS_LETZ),{uV:POST.env.tex[1],uP:[m[10],m[14]],uW:cc.w,uF:cc.F,uAsp:ASP,uK:sstep(0,.06,w)});gl.colorMask(true,true,true,true);};
  // the letter and what flies out of it, in the layer in which she and the car are
  drawRider=function(it,cam,pcam,L,t,velK){const q=F.on&&it.five&&cam.five;if(!q)return her0.call(this,it,cam,pcam,L,t,velK);const p=q.p,q0=(pcam&&pcam.five)||q,pp=q0===q?p-.5:q0.p,g=LSPARK.light(p);
   if(g>0&&L.uPt){const c=M.pt(q.L,LSPARK.at(p));L={...L,uPt:[...L.uPt.slice(0,4),...c,.05,0,0,0,0],uPtC:[...L.uPtC.slice(0,3),2.6*g,1.35*g,.36*g,0,0,0]};}
@@ -206,3 +209,7 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
 
 // the red car while the golden light lies on it
 const FS_RCARG=FS_RCAR.replace('void main(){int m=vM;','uniform vec4 uGo;\nvoid main(){int m=vM;').replace(' col=min(col,vec3(16.));col+=em;',' '+`{vec3 L=uGo.xyz-vR;float q=dot(L,L);L/=sqrt(q);float nl=dot(n,L);col+=vec3(1.,.50,.13)*uGo.w/(q+.10)*(al*.318*max(nl*.85+.15,0.)+(.015+.09*coat)*pow(max(dot(n,normalize(L+v)),0.),24.)*max(nl,0.));}`+'\n col=min(col,vec3(16.));col+=em;');
+
+const FS_LETZ=`precision highp float;in vec2 uv;uniform sampler2D uV;uniform vec2 uP;uniform mat4 uW;uniform float uF,uAsp,uK;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+void main(){float z=texture(uV,uv).z;z=z<=0.?3900.:min(z,3900.);vec3 e=uW[3].xyz,d=mat3(uW)*vec3((uv*2.-1.)*vec2(uAsp,1.)/uF,-1.);
+ if(d.y<-1e-4){float t=-e.y/d.y,g=-d.z*t;if(abs(z-min(g,3900.))<.03*abs(g)+.12+t*t*3./(max(e.y,.5)*uF*540.)+3.*(1.-smoothstep(12.,20.,t)))z=mix(z,max(z,min(t,3900.)),uK);}gl_FragDepth=clamp(.5+.5*(uP.y/z-uP.x),0.,1.);oC=vec4(0.);oV=vec4(0.);}`;
