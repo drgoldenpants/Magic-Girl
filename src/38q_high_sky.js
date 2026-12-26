@@ -17,7 +17,8 @@ const HIGH={N0:3543,K0:-420,K1:800,TURN:3.9,FAR:4,
   this.env=own('hienv',FS_SKYENV,['vec2(148.,16.),1.,','vec2(148.,16.),smoothstep(-66.,-44.,p.x),'],['smoothstep(14.5,18.,x),.14','smoothstep(14.5,18.,x)*smoothstep(88.,66.,q0.x),.14'],
    // the sun in the sea: no round disc, a long path of light broken by the swell
    // flown so fast she leaves the coast behind: a second one, its mirror image, lies further on
-   ['vec2 u=(g-vec2(-2.6,-5.1))/vec2(4.1,4.9);if(','vec2 gi=g.y<-5.35?vec2(2.15-g.x,g.y+5.25):g,u=(gi-vec2(-2.6,-5.1))/vec2(4.1,4.9);if('],['smoothstep(.94,1.08,g.x)','smoothstep(.94,1.08,gi.x)'],
+   ['vec2 u=(g-vec2(-2.6,-5.1))/vec2(4.1,4.9);if(','vec2 gi=uC2>0.&&g.y<-5.35?vec2(2.15-g.x,g.y+5.25):g,u=(gi-vec2(-2.6,-5.1))/vec2(4.1,4.9);if('],['smoothstep(.94,1.08,g.x)','smoothstep(.94,1.08,gi.x)'],
+   ['uniform float uHd,','uniform float uC2,uHd,'],['ln=smoothstep(.55,.95,h.a);','ln=smoothstep(.55,.95,h.a);if(g.y<-5.35){ln*=uC2;h.a*=uC2;}'],['vec4 h=texture(uIsle,u,-.7);','vec4 h=uC2>0.?textureGrad(uIsle,u,dFdx(g)/vec2(4.1,4.9)*.6156,dFdy(g)/vec2(4.1,4.9)*.6156):texture(uIsle,u,-.7);'],
    ['uGl*vec3(1.5,1.4,1.3)*exp(-pow(gz/4.4,2.))','uGl*vec3(1.5,1.4,1.3)*sunPath(reflect(d,vec3(0.,1.,0.)),uSun,g)'],['uniform sampler2D uIsle;',`uniform sampler2D uIsle;
 float fbm2(vec2 p,int o);
 float sunPath(vec3 r,vec3 s,vec2 g){float a=degrees(atan(r.x,-r.z)-atan(s.x,-s.z)),e=degrees(asin(clamp(r.y,-1.,1.))-asin(clamp(s.y,-1.,1.)));a=mod(a+180.,360.)-180.;
@@ -118,7 +119,7 @@ float nz(vec3 q,float ld){float z=exp2(ld)*222.,f=1.-smoothstep(1.5,7.,z);if(uWa
    mk=(id,w,h,m)=>{const r=this[id]||=new RT(w,h,m,{});if(r.w!==w||r.h!==h)r.alloc(w,h);return r;},hk=X.hero.map(v=>[...this.far(v,ow),0]),hq=X.hero.map(v=>[...this.far(v,this.at(k-1)),0]),tk=this.far(X.tower,ow),sk=X.street,pk=X.patch,el=mix(X.sun,7.5,sstep(3900,4235,n)),go=[X.sea[0]-o[0]*SKYSEA,X.sea[1]-o[1]*SKYSEA];
   g.disable(g.DEPTH_TEST);g.disable(g.BLEND);g.disable(g.CULL_FACE);const E=mk('rE',W,H,2);E.bind([0,0,0,1]);
   fsq(this.env,{...U,uPano:A.pano.tex,uPanoR:A.pano.range,uH0:A.cL,uH1:A.cN,uH2:A.cM,uTow:A.tTow,uFar:A.tFar,uRamp:A.ramp,uTk:[tk[0]-12,10*(tk[2]-1),1,0],uTr:[1/tk[2],0,0],uHk:hk.flat(),uHq:hq.flat(),uFl:[sin(c.yaw||0),-cos(c.yaw||0)],uSf:X.dir,uBand:A.tBand,uBank:A.tBank,uSl:sk.slice(0,4),uSb:[sk[4],sk[5],11.4/(sk[6]-sk[5])],uVe:[62,.62],uSg:X.tint,uHd:X.haze*SKYK.hd,
-   uSd:[...azel(0,el),16.2-el],uCg:X.beam.map((v,i)=>v*SKYK.cg[i]*(i===1?1.9:1)),uZb:0,uGl:1+.6*sstep(240,330,k),uCl:SKYK.cl,uFw:[.44,SKYK.fs],uPk:pk.slice(0,4),uPq:pk.slice(4),uWarp:X.warp,uN3:NOISE3,uCo:hs?oh.o:o2,uCs:hs?oh.s:[sh[0],0,sh[2]],uIsle:A.isle,uVPc:c.vp,uPVPc:p.vp,uGo:go,uSea:[sh[0]*SKYSEA,0,sh[2]*SKYSEA],uSun:A.sun,uJ:[0,1079+k]});
+   uSd:[...azel(0,el),16.2-el],uCg:X.beam.map((v,i)=>v*SKYK.cg[i]*(i===1?1.9:1)),uZb:0,uGl:1+.6*sstep(240,330,k),uC2:hs?glide5(3225,3345,n):0,uCl:SKYK.cl,uFw:[.44,SKYK.fs],uPk:pk.slice(0,4),uPq:pk.slice(4),uWarp:X.warp,uN3:NOISE3,uCo:hs?oh.o:o2,uCs:hs?oh.s:[sh[0],0,sh[2]],uIsle:A.isle,uVPc:c.vp,uPVPc:p.vp,uGo:go,uSea:[sh[0]*SKYSEA,0,sh[2]*SKYSEA],uSun:A.sun,uJ:[0,1079+k]});
   // the layer of clouds at half size, as SCENES.A.frame() draws it
   const L=[],C=mk('rC',W>>1,H>>1,2),b1=mk('rB',W>>1,H>>1,1),b2=mk('rD',W>>1,H>>1,1);const L2=[];if(hs)HSPD.near(n,o,up,L,L2);else for(const e of this.cl){const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d<46)L.push({...e,p:[x,e.y+up,z],a:1-sstep(30,46,d)});}
   const CU={uVPc:c.vp,uPVPc:p.vp,uSun:A.sun,uShift:sh,uNoise:NOISE3},BM={uThin:[0,1],uJ1:0,tMap:Q.tMap,uMap:Q.mapR,uOrg:o2,uSeed:floor(n)%64,uUp:up};
