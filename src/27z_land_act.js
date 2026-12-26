@@ -175,9 +175,9 @@ const NIGHTCAT=(()=>{const{make,into,filmPose,put}=TAKECAT,N=NIGHTFALL,{g5,K,LEA
  // it looks into the eye, up to her once while she lifts her arm, and into the eye again
  let EY=null;const toEye=f=>{EY||=N.cam(9320).pos;const c=on(LEN,0),dx=EY[0]-c[0],dz=EY[2]-c[2];return[Math.atan2(dx,-dz),Math.atan2(EY[1]-c[1]-.27,Math.hypot(dx,dz))];};
  let QS_=null;const near=(y,a)=>{while(y-a>PI)y-=TAU;while(y-a<-PI)y+=TAU;return y;},QS=()=>QS_??=yawAt(LEN)+clamp(near(toEye()[0],yawAt(LEN))-yawAt(LEN),-.6,.6)*.7;   // how it sits: a little across, so that one sees its chest and the tail round its paws
- const eyes=f=>{const her_=g5(C+T1+34,C+T1+50,f)*(1-g5(C+T1+66,C+T1+84,f)),t=f-9000,[y,p]=toEye(),yy=near(y,QS())-QS();return{yaw:mix(yy+.05*sin(t*.043),-1.15,her_),pit:mix(p*.82,.62,her_),roll:-.10*her_+.13*g5(C+T1+92,C+T1+112,f)*(1-g5(C+T1+150,C+T1+176,f))};};
+ const eyes=f=>{const her_=g5(C+T1+28,C+T1+43,f)*(1-g5(C+T1+54,C+T1+70,f)),t=f-9000,[y,p]=toEye(),yy=near(y,QS())-QS();return{yaw:mix(yy+.05*sin(t*.043),-1.15,her_),pit:mix(p*.82,.62,her_),roll:-.10*her_+.13*g5(C+T1+76,C+T1+94,f)*(1-g5(C+T1+124,C+T1+149,f))};};
  // at her last wave it lifts its right fore paw too, and dips it twice
- const greet=f=>{const a=N.act(WAVE.at+112),b=N.act(WAVE.at+158);return g5(a,a+15,f)*(1-g5(b,b+18,f));},dips=f=>sin((f-N.act(WAVE.at+112))*.27);
+ const greet=f=>{const a=N.act(WAVE.at+85),b=N.act(WAVE.at+131);return g5(a,a+15,f)*(1-g5(b,b+18,f));},dips=f=>sin((f-N.act(WAVE.at+85))*.27);
  // it sits down as the figure of the short film (28f), its fore paws where they have stepped; its ears turn, the tip of its tail lifts and falls; the paw it lifts is the reaching foreleg of the short film (CatArm, 28_cat.js)
  const sitting=f=>{const t=f-9000,q=mix(yawAt(LEN),QS(),g5(T1+C-8,C+T1+24,f)),hi=typeof WAVE==='undefined'?0:greet(f),c=on(LEN+.075,0),e=eyes(f),flick=(c,u,d)=>g5(c,c+u,f)*(1-g5(c+u+1.5,c+u+1.5+d,f)),fw=[sin(q),0,-cos(q)],tl=x=>[.30*sin(x*.034)+.12*sin(x*.083),.18*sin(x*.047+1)];
   const X=[cos(q),0,sin(q)],k=RCAT.k,o=[c[0],c[1]+RCAT.foot*k-.002,c[2]],s=CATR.figure(o,X,[0,1,0],V.mul(fw,-1),[0,1,0],fw,{hy:e.yaw,hp:e.pit-.04,hr:e.roll,cr:0,sq:.012*sin(t*.05),lx:0,lz:.012*sin(t*.037),ex:clamp(e.yaw*.4,-.5,.5),ey:.25*e.pit,bl:min(1,Math.exp(-(((f-9334)/2.4)**2))+Math.exp(-(((f-9396)/2.6)**2))+Math.exp(-(((f-9478)/2.6)**2))),

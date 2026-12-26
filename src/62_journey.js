@@ -30,7 +30,7 @@ const filmLength=()=>journeyLength()+LAP.K-1-FILMSKIP.reduce((s,[a,b])=>s+b-a,0)
 // where picture f of world k lay in the first order of the worlds: the clock of what she touches on the way is counted in it
 const firstN=(()=>{let T=null;return(k,f)=>{if(!T){T={};let n=0;FIRST.forEach((id,i)=>{const l=STRETCH[id];T[id]=n-l.a;n+=l.b-l.a+(i<FIRST.length-1?LINKDEF[id+'>'+FIRST[i+1]].hold:0);});}return T[k]+f;};})();
 // the end: the last JEND pictures' way takes twice as long, slower and slower, and fades out
-const JEND=PRE?0:36,/* the last picture lives on: time runs, only the eye and her way come to rest (calmEnd) */calmEnd=f=>{const b=LEGS.at(-1).b,s=clamp((f-b+JEND)/(2*JEND),0,1);return f<b-JEND?f:b-JEND+JEND*(2*s-s*s);};
+const JEND=PRE?0:36,/* the last picture lives on: time runs, only the eye and her way come to rest (calmEnd) */calmEnd=f=>{const b=LEGS.at(-1).b-(LEGS.at(-1).k==='Z'?ENDRUN.EARLY:0)/* the goodbye is shorter: 69c_short_ending.js */,s=clamp((f-b+JEND)/(2*JEND),0,1);return f<b-JEND?f:b-JEND+JEND*(2*s-s*s);};
 // which side of which link picture n lies on
 function journeyAt(n){const T=JT();let i=0;while(i<T.cut.length&&n>=T.cut[i])i++;const f=(j,m=n)=>{const v=LEGS[j].a+m-T.leg[j].from;return clamp(v,LEGS[j].a,LEGS[j].b+(j===LEGS.length-1?JEND:0)-.01);};let k=null;for(const j of[i-1,i])if(j>=0&&j<LINKS.length){const x=n-T.cut[j],L=LINKS[j],e=max(L.pose,min(j===i?L.inn:L.out,L.pose+14));if(abs(x)<=e&&(!k||abs(x)<abs(k.x)))k={j,x,L};}
  // everything in sight of leg q: the link she comes from and the one she flies to, the far one first
