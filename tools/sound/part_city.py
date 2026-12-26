@@ -4,12 +4,11 @@ The numbers below are read out of the film (39e_city_life, 39i_city_way, 39f_cit
 eye, side from -1 (left) to 1 (right). Nobody is heard here but the girl's way, animals, water, engines and shells."""
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
-from kit import when,*
+from kit import *
 FROM,TO=4290,5700
 DELAY=.45                                                      # share of the real time that the thunder of a shell takes to her: the whole of it (up to 5 s) would part it from its picture
 # houses she flies past: picture, metres to the wall, side, metres a second
-HOUSES=[(4342,17,0,118),(4379,23,-.8,68),(4423,12,.75,47),(4427,11,-.8,45),(4439,12,.8,36),(4463,11,.8,24),(4621,11,-.8,14),(4640,17,.7,32),(4660,17,-.7,57),(4716,15,.6,72),(4738,28,-.1,75),(4968,19,-.8,82),(4979,28,-.5,62),(5001,11,.7,40),
- (5098,24,.7,65),(5118,14,-.7,95),(5132,9,-.8,107),(5149,31,-.8,107)]
+HOUSES=[(4374,24,-1,76),(4423,24,0.5,52),(4425,20,-0.7,50),(4435,18,0.7,43),(4439,11,1,40),(4554,9,-0.9,14),(4591,11,0.9,9),(4614,11,-0.9,20),(4619,21,0.5,29),(4639,13,-0.9,98),(4792,22,0.4,147),(4904,11,-1,115),(5001,11,0.7,40),(5098,24,0.7,65),(5118,14,-0.7,95),(5132,9,-0.8,107),(5149,31,-0.8,107)]
 # cars: number -> (picture, metres from the eye, side); 0 is the red one that stays with her
 CARS={0:[(4984,125,.5),(5040,135,.98),(5088,142,.7),(5113,120,.56),(5140,68,.48),(5178,17.6,.7),(5184,15.2,.48),(5214,13.2,.25),(5237,8,.2),(5248,4.5,.35),(5259,2.6,.6),(5272,3.6,.38),(5290,4.4,.21),(5326,3.6,.23),(5362,3.9,.14),(7008,3.3,.02),(7017,3.9,.01),(7034,8.8,.05),(7048,13.8,.09),(7068,19.6,.1),(7086,22,.11),(7111,16.6,-.01),(7122,12.3,-.06),(7143,5.4,.28),(7155,4.4,.39),(7174,4.6,.4),(7190,6.4,.29),(7212,6.9,-.23),(7235,8.1,-.35),(7252,7.2,-.3),(7282,3.6,.14),(5406,3.2,.02),(5463,3.2,-.15),(5515,5.5,.26)],
  2:[(4984,119,.5),(5037,129,.98),(5088,138,.68),(5113,117,.52),(5138,70,.41),(5162,30,.25),(5170,22,.07),(5182,13.9,-.53),(5217,9,-.38),(5240,3.5,-.6),(5259,10.4,-.26),(5281,19.9,-.06),(5315,32,.01),(5363,46,.07),(7012,55,-.05),(7078,70,.07),(7152,53,.06),(7281,51,.03),(5440,60,-.09),(5515,67,.04)],
@@ -32,7 +31,7 @@ HITS=[(5299,5311,0,.22),(5346,5359,0,.2),(7015,7021,0,.02),(7031,7037,6,-.3),(70
 LIFT=[(5146,2),(5152,17),(5163,0),(5171,3),(5180,4),(5188,17),(5196,2),(7065,3),(7071,5),(7076,1),(7081,8),(7087,10),(7092,6),(7098,0),(7112,8),(7120,10),(7126,6),(7135,0),(7147,10),(7156,6),(7208,6),(7222,10)]
 OVER=[(5202,2.9,1.),(5270,7.9,1.),(5306,8.1,1.),(7029,5.2,1.25),(5430,6.9,1.25)]   # what she flies under or close over: gantry, two bridges of steel, the footbridge of the lap (twice): picture, metres of air, width
 # shells: picture of the burst, metres, side, kind (0 ball, 1 willow, 2 ring, 3 palm)
-CITY_SHELLS=[(4669,1958,.35,0),(4688,1445,.35,1),(4709,1937,.3,0),(4728,1437,.3,2),(4747,1790,.2,3),(4766,1281,.3,0),(4997,1334,.4,3),(5016,1434,.45,0),(5036,1333,.4,1),(5056,1347,.45,2),(5075,1240,.3,0),(5095,1240,.25,0),(5113,1130,0,1),(5131,1141,.15,0),(5149,1095,.2,3),(5166,991,.15,0),(5184,1076,.2,1)]
+CITY_SHELLS=[(4809,1820,-.04,0),(4828,1239,.36,1),(4849,1647,.46,0),(4868,1159,.92,2),(4887,1391,.79,3),(4906,1017,.94,0),(4997,1334,.4,3),(5016,1434,.45,0),(5036,1333,.4,1),(5056,1347,.45,2),(5075,1240,.3,0),(5095,1240,.25,0),(5113,1130,0,1),(5131,1141,.15,0),(5149,1095,.2,3),(5166,991,.15,0),(5184,1076,.2,1)]
 BAY_SHELLS=[(5528,1750,.45,1),(5547,1050,-.25,0),(5552,1250,.55,0),(5575,1500,-.05,2),(5597,900,.5,1),(5602,820,-.3,0),(5619,1150,.35,3),(5628,720,-.2,1),(5644,640,.25,0),(5649,660,.2,2),(5666,650,.35,1),(5684,620,0,1),(5688,560,-.35,0)]                          # those from 5697 on are in part_end.py
 
 def soft(x,seconds): return gaussian_filter1d(x,seconds*SR,truncate=3) if seconds*SR<400 else np.interp(np.arange(len(x)),np.arange(0,len(x),256),gaussian_filter1d(x[::256],seconds*SR/256,truncate=3,mode='nearest'))
@@ -96,7 +95,7 @@ def gears(v,seed):                                             # speed 0..1 -> t
         g[i]=k
     return np.minimum(1.04,np.interp(np.arange(len(v)),np.arange(len(s))*441,gaussian_filter1d(np.where(g<5,s/top[g],s/top[g]),1.7))),o
 def engine(T,no,keys):                                         # -> stereo sound of one car, as loud as it is near (1 at 4 m)
-    a=max(0,int((float(film_second(4900))-T.t0)*SR)); t=T.t()[a:]; n=len(t); ks=keys+[(5532,40+.35*keys[-1][1],keys[-1][2]*.7),(5552,110+.3*keys[-1][1],0),(5580,250,-.15),(5620,430,-.3),(5700,760,-.4),(5800,1100,-.4)]; ks=[(4900,300,keys[0][2]*.7)]+ks; q=sorted((float(film_second(k[0])),np.log(k[1]),k[2]) for k in ks); X=[k[0] for k in q]
+    a=max(0,int((float(film_second(4835))-T.t0)*SR)); t=T.t()[a:]; n=len(t); ks=keys+[(5532,40+.35*keys[-1][1],keys[-1][2]*.7),(5552,110+.3*keys[-1][1],0),(5580,250,-.15),(5620,430,-.3),(5700,760,-.4),(5800,1100,-.4)]; ks=[(4785,500,.05),(4835,270,.2),(4855,141,.45),(4890,86,.75),(4915,108,.85)]+ks; q=sorted((float(film_second(k[0])),np.log(k[1]),k[2]) for k in ks); X=[k[0] for k in q]
     d=np.exp(soft(np.interp(t,X,[k[1] for k in q]),.16)); pan=soft(np.interp(t,X,[k[2] for k in q]),.12); w=soft(np.gradient(d)*SR,.05); r=rng(no*7+1)
     lag=np.clip(d/88.,0,1.1)*np.where(np.isin(no,(17,4,13,15,11)),1,.25); p=sorted((float(film_second(k)),v) for k,v in PACE); v=np.interp(t+lag+r.uniform(-.18,.18),[k[0] for k in p],[k[1] for k in p])*(1+.020*(wander(n,.35,no+50)-.5)); roam=np.interp(t,[float(film_second(5090)),float(film_second(5165))],[1,0]); v*=1-.42*roam*wander(n,.55,no+60)**1.5; u,shift=gears(soft(v,.15),no+3)
     pull=np.clip(np.gradient(soft(v,.2))*SR*4+.80,.30,1.)       # how much gas
@@ -109,40 +108,40 @@ def engine(T,no,keys):                                         # -> stereo sound
 def make():
     T=Track(FROM,TO); n=T.n; S=lambda k:int((float(film_second(k))-T.t0)*SR)
     # ---------- the wind of her own flight: loud in the dive, almost still in the street, strong over the harbour and in the race
-    W=wind(n,11,120,560,.16,.45); far=[(4290,-28),(4325,-29.5),(4360,-33),(4400,-36.5),(4445,-40),(4485,-45),(4600,-45),(4630,-41),(4662,-34.5),(4700,-33.5),(4800,-32.5),(4940,-32.5),(4975,-36),(5010,-39),(5072,-38),(5096,-33.5),(5130,-28.5),(5165,-29),(5205,-32),(5300,-33),(5395,-32),(7060,-33),(7110,-35),(7160,-35),(7250,-32.5),(5440,-32.5),(5480,-31),(5520,-31),(5560,-32),(5600,-35),(5700,-36)]
+    W=wind(n,11,120,560,.16,.45); far=[(4290,-28),(4325,-29.5),(4360,-33),(4400,-36),(4435,-39),(4465,-44),(4560,-46),(4598,-46),(4612,-42),(4622,-38),(4639,-33),(4790,-30.5),(4835,-29.5),(4875,-30),(4900,-33),(4924,-37.5),(5005,-39),(5072,-38),(5096,-33.5),(5130,-28.5),(5165,-29),(5205,-32),(5300,-33),(5395,-32),(7060,-33),(7110,-35),(7160,-35),(7250,-32.5),(5440,-32.5),(5480,-31),(5520,-31),(5560,-32),(5600,-35),(5700,-36)]
     T.bed(W,far)
-    T.bed(band(rng(12).standard_normal(n),90,380)*(.25+.75*wander(n,8.5,13)*wander(n,2.2,14,.3,1.)),[(4290,-37),(4400,-44),(4500,-52),(4650,-43),(4800,-41),(4970,-45),(5110,-40),(5240,-39),(7100,-40),(5500,-38),(5600,-42),(5700,-43)],.05)   # her skirt in it
+    T.bed(band(rng(12).standard_normal(n),90,380)*(.25+.75*wander(n,8.5,13)*wander(n,2.2,14,.3,1.)),[(4290,-37),(4400,-44),(4470,-52),(4598,-52),(4639,-42),(4830,-38),(4924,-45),(5110,-40),(5240,-39),(7100,-40),(5500,-38),(5600,-42),(5700,-43)],.05)   # her skirt in it
     # ---------- the city: hum of a great town, its traffic, from above, from within, from the water
     hum=band(noise(n,20,.5),48,170)+.16*band(noise(n,21,.8),170,520); T.bed(hum,[(4290,-41),(4360,-39),(4440,-38),(4600,-38),(4680,-39),(4760,-39),(4860,-39),(4930,-36.5),(4990,-38),(5110,-38),(5200,-41),(5400,-46),(5520,-40),(5600,-41),(5700,-45)])
     r=rng(22)                                                  # single cars in the streets below, each comes and goes on its side; no horns
     for k in range(46):
-        q=4300+k*(1090/46)+r.uniform(-9,9); street=4430<q<4650; m=int(r.uniform(1.8,3.6)*SR); u=np.linspace(-1,1,m); x=rng(300+k).standard_normal(m); w=np.exp(-(u/.42)**2); f=r.uniform(46,74)*(1-.05*np.tanh(u*4)); y=band(x,120,480)*w+.45*band(x,480,1300,1)*w**2.2+.05*tone(f,k,((1,1.),(2,.8),(3,.5),(4,.35),(6,.2)))*w; s=r.choice([-1,1])*r.uniform(.25,.9)
+        q=4300+k*(1090/46)+r.uniform(-9,9); street=4430<q<4615; m=int(r.uniform(1.8,3.6)*SR); u=np.linspace(-1,1,m); x=rng(300+k).standard_normal(m); w=np.exp(-(u/.42)**2); f=r.uniform(46,74)*(1-.05*np.tanh(u*4)); y=band(x,120,480)*w+.45*band(x,480,1300,1)*w**2.2+.05*tone(f,k,((1,1.),(2,.8),(3,.5),(4,.35),(6,.2)))*w; s=r.choice([-1,1])*r.uniform(.25,.9)
         lv=-38.5 if street else -41 if q<4760 else -46 if q<4900 else -40; T.put(place(y*np.minimum(1,(1-np.abs(u))*8),np.clip(s*(1-.9*(u+1)*r.choice([0,1,1])),-.9,.9)),q-m/SR*15,lv+r.uniform(-3,2))
     # music far off, only what comes through the walls: a warm hum, no melody and no beat one could follow
     mus=np.zeros((n,2))
     for q,g in((98,1.),(146.8,.7),(196,.55),(246.9,.28),(293.7,.22)): b=noise(n,int(q),.6); mus+=g*band(b,q*.985,q*1.015)/rms(band(b[:SR*4],q*.985,q*1.015))*(wander(n,.8,int(q)+1)*wander(n,2.6,int(q)+2,.4,1.))[:,None]
     T.bed(mus,[(4290,-70),(4420,-56),(4480,-41),(4530,-39),(4600,-40.5),(4650,-50),(4720,-49),(4790,-44),(4850,-48),(4930,-47),(4985,-60),(5700,-80)],-.15)
-    # the fountain on the corner below her on the left, nearest at 4476 (25 m)
-    a,b=S(4405),S(4600); m=b-a; x=noise(m,40,.6); dr=np.zeros((m,2)); r=rng(41)
+    # the fountain on the corner below her on the left, nearest at about 4448
+    a,b=S(4377),S(4595); m=b-a; x=noise(m,40,.6); dr=np.zeros((m,2)); r=rng(41)
     for k in range(1500): i=r.integers(0,m-900); q=int(r.uniform(.004,.018)*SR); f=r.uniform(480,1900); dr[i:i+q]+=(np.sin(2*np.pi*f*np.arange(q)/SR*(1+.5*np.arange(q)/q))*np.exp(-np.arange(q)/q*4.5)*r.random()**2)[:,None]*np.array([r.uniform(.5,1),r.uniform(.4,.8)])
-    y=band(x,380,1900,1)*(.55+.45*wander(m,7,42)[:,None])/.3+3.4*dr; g=np.interp(np.arange(m)/m,[0,.18,.37,.55,1],[0,.35,1,.45,0]); T.put(y*g[:,None]*np.array([1.2,.62]),4405,-34.5)
+    y=band(x,380,1900,1)*(.55+.45*wander(m,7,42)[:,None])/.3+3.4*dr; g=np.interp(np.arange(m)/m,[0,.24,.48,.72,1],[0,.35,1,.45,0]); T.put(y*g[:,None]*np.array([1.2,.62]),4377,-34.5)
     # houses pass: a swell of air on their side, the nearer and faster the stronger
     for k,(q,d,s,v) in enumerate(HOUSES):
         sec=float(np.clip(5.2*d/v,.55,2.3)); T.put(whoosh(sec,60+k,120,460+5.5*v,.52),q-sec*.52*30,-27.5+9*np.log10(v/80)-11*np.log10(d/12),s)
     # awnings, washing, pennants and flower boxes beside her in the street
     r=rng(70)
-    for k,q in enumerate(np.linspace(4446,4642,17)): T.put(flap(80+k,int(r.integers(2,5)),r.uniform(5.5,8.5)),q+r.uniform(-4,4),r.uniform(-36.5,-31),(-1)**k*r.uniform(.35,.85))
-    # four cats on a balcony on the left see her coming (nearest at 4560): one says something
-    T.put(room(place(meow(),-.55),.9,.3,71,300,3500),4521,-31)
-    # the bunch of balloons: strings into her hand 4571, torn back, let go 4603, away over the roofs
-    for k,(q,f,s,l,z) in enumerate([(4562,620,.07,-41,.18),(4569,760,.10,-35.5,.2),(4572.5,560,.16,-33,.22),(4576,840,.07,-37,.12),(4582,690,.12,-36,.25),(4589,590,.08,-39,.15),(4596,800,.10,-37.5,.22),(4602,640,.15,-34.5,.2),(4606,880,.08,-38,.25),(4613,720,.09,-42,.3)]): T.put(rubber(90+k,f,s,1.25 if k%2 else .82),q,l,z)
-    for k,(q,l) in enumerate([(4560,-41),(4566,-38),(4571,-34),(4574,-36),(4579,-37),(4585,-40),(4593,-39),(4600,-38),(4604,-35.5),(4609,-39),(4616,-43)]): T.put(bump(110+k,185+23*(k*5%7)),q,l,.05+.05*(k%5))
-    T.put(whoosh(.45,120,180,1100,.4),4570,-36,.25); T.put(whoosh(.6,121,160,900,.35),4600,-36,.25)
-    # the helicopter crosses from right to left, 80 m away at 4744
-    H=[(4610,290,.9),(4640,164,.88),(4655,137,.75),(4670,117,.58),(4685,109,.45),(4705,101,.3),(4725,95,0),(4745,80,-.6),(4765,109,-.85),(4785,164,-.9),(4825,276,-.79),(4885,355,-.57),(4950,380,-.5)]; a,b=S(4610),S(4950); t=T.t()[a:b]; hs=[float(film_second(q[0])) for q in H]; d=np.exp(soft(np.interp(t,hs,[np.log(q[1]) for q in H]),.3)); pn=soft(np.interp(t,hs,[q[2] for q in H]),.3); w=np.gradient(d)*SR; ph=np.cumsum(12.6*340/(340+soft(w,.2)))/SR; p=ph%1
-    chop=np.exp(-((p-.3)/.10)**2)+.35*np.exp(-((p-.62)/.16)**2); x=rng(130).standard_normal(b-a); y=(band(x,55,240)/.11+.40*band(x,240,900,1)/.2*np.exp(-d/200))*(.18+chop)+.14*tone(np.full(b-a,86.)*(1+.01*(wander(b-a,3,131)-.5)),132,((1,1.),(2,.6),(3,.5),(5,.25))); y*=(80/d)**.95*np.minimum(1,np.minimum(np.arange(b-a),np.arange(b-a)[::-1])/SR/1.5); T.put(place(y,pn),4610,-31)
+    for k,q in enumerate([*np.linspace(4440,4474,5),*np.linspace(4553,4612,8)]): T.put(flap(80+k,int(r.integers(2,5)),r.uniform(5.5,8.5)),q+r.uniform(-4,4),r.uniform(-36.5,-31),(-1)**k*r.uniform(.35,.85))
+    # four cats on a balcony on the left see her coming (18 m at 4470): one says something
+    T.put(room(place(meow(),-.55),.9,.3,71,300,3500),4462,-32)
+    # the bunch of balloons: strings into her hand 4563, torn back, let go 4595, away over the roofs
+    for k,(q,f,s,l,z) in enumerate([(4554,620,.07,-41,.18),(4561,760,.10,-35.5,.2),(4564.5,560,.16,-33,.22),(4568,840,.07,-37,.12),(4574,690,.12,-36,.25),(4581,590,.08,-39,.15),(4588,800,.10,-37.5,.22),(4594,640,.15,-34.5,.2),(4598,880,.08,-38,.25),(4605,720,.09,-42,.3)]): T.put(rubber(90+k,f,s,1.25 if k%2 else .82),q,l,z)
+    for k,(q,l) in enumerate([(4552,-41),(4558,-38),(4563,-34),(4566,-36),(4571,-37),(4577,-40),(4585,-39),(4592,-38),(4596,-35.5),(4601,-39),(4608,-43)]): T.put(bump(110+k,185+23*(k*5%7)),q,l,.05+.05*(k%5))
+    T.put(whoosh(.45,120,180,1100,.4),4562,-36,.25); T.put(whoosh(.6,121,160,900,.35),4592,-36,.25)
+    # the helicopter crosses from right to left, 96 m away at 4825
+    H=[(4553,178,.74),(4571,169,.54),(4595,193,.35),(4619,226,.20),(4637,231,.07),(4783,219,.01),(4795,179,-.18),(4807,135,-.44),(4819,102,-.77),(4825,96,-.91),(4837,107,-.97),(4855,147,-.92),(4885,198,-.93),(4921,206,-.80)]; a,b=S(4553),S(4924); t=T.t()[a:b]; hs=[float(film_second(q[0])) for q in H]; d=np.exp(soft(np.interp(t,hs,[np.log(q[1]) for q in H]),.3)); pn=soft(np.interp(t,hs,[q[2] for q in H]),.3); w=np.gradient(d)*SR; ph=np.cumsum(12.6*340/(340+soft(w,.2)))/SR; p=ph%1
+    chop=np.exp(-((p-.3)/.10)**2)+.35*np.exp(-((p-.62)/.16)**2); x=rng(130).standard_normal(b-a); y=(band(x,55,240)/.11+.40*band(x,240,900,1)/.2*np.exp(-d/200))*(.18+chop)+.14*tone(np.full(b-a,86.)*(1+.01*(wander(b-a,3,131)-.5)),132,((1,1.),(2,.6),(3,.5),(5,.25))); y*=(80/d)**.95*np.minimum(1,np.minimum(np.arange(b-a),np.arange(b-a)[::-1])/SR/1.5); T.put(place(y,pn),4553,-31)
     # ---------- the harbour under her: small water against many hulls
-    sea=band(noise(n,140,.9),160,760,1)*(wander(n,.9,141)*wander(n,2.3,142,.35,1.))[:,None]+.18*band(noise(n,143,.9),800,2600,1)*(wander(n,1.7,144)**3)[:,None]; T.bed(sea,[(4290,-60),(4700,-58),(4755,-42),(4800,-37.5),(4880,-37.5),(4925,-43),(4960,-58),(5180,-62),(5500,-56),(5545,-43),(5600,-39),(5650,-38),(5700,-38)])
+    sea=band(noise(n,140,.9),160,760,1)*(wander(n,.9,141)*wander(n,2.3,142,.35,1.))[:,None]+.18*band(noise(n,143,.9),800,2600,1)*(wander(n,1.7,144)**3)[:,None]; T.bed(sea,[(4290,-60),(4639,-58),(4790,-40),(4815,-37),(4860,-37),(4885,-44),(4924,-58),(5180,-62),(5500,-56),(5545,-43),(5600,-39),(5650,-38),(5700,-38)])
     # the gull at her right hand: it comes from behind, hangs beside the cat, she shoos it away (flicks at 4824 and 4840-4849), it takes fright
     inc=lambda x:np.interp(x,[-1,5,20,36],[.42,.80,.80,.30]); ph=np.cumsum([inc(x) for x in range(-107,91)]); ph+=np.pi/2-ph[3+107]; amp=lambda x:np.interp(x,[-105,-70,-52,-40,-29,-24,-18,-13,-7,-2,3,8,20,29,38,60],[.85,.85,.62,.40,.34,.62,.38,.52,.36,.36,.75,1.05,1.,.62,.18,.12]); k0=np.floor(ph/(2*np.pi)); near=[(4744,4.7,.65),(4770,3.3,.62),(4794,3.4,.4),(4824,3.1,.28),(4849,2.75,.34),(4866,3,.42),(4884,4.9,.5),(4902,8.5,.6),(4920,15,.66),(4937,21,.68)]
     for i in np.nonzero(np.diff(k0))[0]:
@@ -157,10 +156,10 @@ def make():
     # ---------- the race: heard as a howl over the roofs first, then she is among them.
     eng=np.zeros((n,2))
     for no,keys in CARS.items(): eng+=engine(T,no,keys)*(.44 if no==0 else 1.)
-    echo=room(eng[:,::-1],.55,1.,180,250,2600)[:n]-np.pad(eng[:,::-1],((0,0),(0,0))); echo*=1.28; lift=T.level([(4900,-17),(5000,-14.5),(5100,-15),(5135,-20),(5170,-25.5),(5237,-27),(7045,-27),(7070,-22.5),(7105,-22.5),(7140,-27),(7299,-27),(5480,-27),(5515,-26),(5560,-21.5),(5620,-21),(5700,-24)])/1.35
-    ec=T.curve([(4900,.55),(5110,.5),(5160,.28),(5200,.32),(5237,.42),(5262,.22),(5312,.20),(5322,.42),(5368,.42),(5376,.34),(5392,.18),(7010,.12),(7120,.16),(7136,.44),(7184,.44),(7194,.12),(7299,.12),(5480,.12),(5515,.3),(5560,.6),(5700,.8)])      # walls of stands give it back
+    echo=room(eng[:,::-1],.55,1.,180,250,2600)[:n]-np.pad(eng[:,::-1],((0,0),(0,0))); echo*=1.28; lift=T.level([(4840,-17),(4900,-17),(5000,-14.5),(5100,-15),(5135,-20),(5170,-25.5),(5237,-27),(7045,-27),(7070,-22.5),(7105,-22.5),(7140,-27),(7299,-27),(5480,-27),(5515,-26),(5560,-21.5),(5620,-21),(5700,-24)])/1.35
+    ec=T.curve([(4840,.55),(5110,.5),(5160,.28),(5200,.32),(5237,.42),(5262,.22),(5312,.20),(5322,.42),(5368,.42),(5376,.34),(5392,.18),(7010,.12),(7120,.16),(7136,.44),(7184,.44),(7194,.12),(7299,.12),(5480,.12),(5515,.3),(5560,.6),(5700,.8)])      # walls of stands give it back
     for q,d,k in OVER: ec+=.30*k*np.exp(-((T.t()-float(film_second(q)))/(.10*k))**2)
-    T.y+=(eng+echo*soft(ec,.03)[:,None])*(lift*np.interp(T.t(),[float(film_second(4900)),float(film_second(4985))],[0,1])**1.5)[:,None]
+    T.y+=(eng+echo*soft(ec,.03)[:,None])*(lift*np.interp(T.t(),[float(film_second(4840)),float(film_second(4915))],[.1,1])**1.5)[:,None]
     for k,(q,d,z) in enumerate(OVER): T.put(under(190+k,z),q-.24*z*30,-28-9*np.log10(d/5))
     # the wet road under her: spray and rolling, deep in the race only
     road=band(noise(n,200,.8),150,850,1)/.16+.42*band(noise(n,201,.8),850,2600,1)/.26*(.45+.55*wander(n,6,202))[:,None]; T.bed(road,[(4290,-90),(5140,-70),(5185,-44),(5225,-35),(5240,-34),(5300,-33),(5398,-34),(7020,-36),(7045,-43),(7080,-46),(7115,-42),(7140,-35),(7165,-33.5),(7195,-37),(7299,-35),(5450,-35),(5480,-38),(5500,-46),(5530,-70),(5700,-90)])
