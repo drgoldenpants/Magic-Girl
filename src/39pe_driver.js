@@ -2,12 +2,12 @@
 //  DRIVER.draw(it, cam, pcam, L, t, lane, now, before, gold)   now, before: what FIVE.driver(p) says: {p, a, b: wrist, fingers point, palm looks; pole: where the elbow goes, up: how far the shoulder is lifted, f: 12 bends of the fingers (index finger first, three joints each, degrees), s: spread, t: [thumb along the hand, out of the palm, across, bend], h: [helmet to the left, up, aslant, degrees]}, places in the car
 const DRIVER=(()=>{
  const n_=V.norm,DEG=PI/180,ortho=(a,b)=>{a=n_(a);return[a,n_(V.mad(b,a,-V.dot(a,b)))];},bell=(c,w,x)=>exp(-(((x-c)/w)**2));
- const S_=[-.172,.660,-2.475],L1=.292,L2=.270;
+ const S_=[-.172,.660,-2.475],L1=.292,L2=.270,HS=.92/* size of the glove */;
  const bones=q=>{const O=[],h=q.h,j=q.j||0,S=[S_[0]-.03*q.up,S_[1]+.045*q.up,S_[2]-.01*q.up],[a_,b_]=ortho(q.a,q.b);
   // 0 trunk, 1 helmet, 2 upper arm, 3 lower arm, 4 hand, 5.. fingers (three each, from the index finger on), 17, 18 thumb
   O[0]=M.tr(0,j*.3,0);O[1]=M.mul(M.tr(0,.690+j,-2.475),M.mul(M.ry(h[0]*DEG),M.mul(M.rx(h[1]*DEG),M.rz(h[2]*DEG))));
   const d=V.sub(q.p,S),l=min(V.len(d),(L1+L2)*.992),u=n_(d),a=(L1*L1-L2*L2+l*l)/(2*l),k=sqrt(max(0,L1*L1-a*a)),e=n_(V.mad(q.pole,u,-V.dot(q.pole,u))),E=V.mad(V.mad(S,u,a),e,k),W=V.mad(S,u,l),nn=n_(V.cross(u,e)),fr=(y,o)=>{y=n_(y);const z=n_(V.mad(nn,y,-V.dot(nn,y)));return M.basis(V.cross(y,z),y,z,o);};
-  O[2]=fr(V.sub(E,S),S);O[3]=fr(V.sub(W,E),E);const H=O[4]=M.basis(a_,b_,V.cross(a_,b_),W);bones.miss=V.len(V.sub(W,q.p));
+  O[2]=fr(V.sub(E,S),S);O[3]=fr(V.sub(W,E),E);const H=O[4]=M.basis(V.mul(a_,HS),V.mul(b_,HS),V.mul(V.cross(a_,b_),HS),W);bones.miss=V.len(V.sub(W,q.p));
   FING.forEach((f,i)=>{let m=M.mul(H,M.mul(M.tr(f.o[0],0,f.o[1]),M.mul(M.ry(-f.s*(.35+.65*q.s)*DEG),M.rz(q.f[3*i]*DEG))));O[5+3*i]=m;m=M.mul(m,M.mul(M.tr(f.l[0],0,0),M.rz(q.f[3*i+1]*DEG)));O[6+3*i]=m;O[7+3*i]=M.mul(m,M.mul(M.tr(f.l[1],0,0),M.rz(q.f[3*i+2]*DEG)));});
   const dir=n_(q.t.slice(0,3)),z=n_(V.mad([0,1,0],dir,-V.dot([0,1,0],dir)));let m=M.mul(H,M.basis(dir,z,V.cross(dir,z),[.022,.004,-.030]));O[17]=m;O[18]=M.mul(m,M.mul(M.tr(.046,0,0),M.rz(q.t[3]*DEG)));
   return O;};
@@ -74,7 +74,7 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
  const hold=(tilt,d,s,e,bend,x,y,turn)=>{const c=cos(tilt*DEG),k=sin(tilt*DEG),u=[c,k,0],n=[-k,c,0],K=[.0925+n[0]*d,n[1]*d,0],f=[];
   FING.forEach((q,i)=>{const j1=bend[0]+i*3.2,j2=bend[1]+i*2;let lo=-25,hi=95;for(let r=0;r<18;r++){const a=(lo+hi)/2,A=[a,a+j1,a+j1+j2].map(v=>v*DEG),hh=g=>(q.o[0]+q.l[0]*cos(A[0])+q.l[1]*cos(A[1])+g*cos(A[2])-K[0])*n[0]+(q.l[0]*sin(A[0])+q.l[1]*sin(A[1])+g*sin(A[2])-K[1])*n[1],h=max(hh(.2*q.l[2]),hh(q.l[2]-q.r*.8)+.0006);if(h<-q.r*1.0)lo=a;else hi=a;}f.push(lo,j1,j2);});
   const at=V.mad(V.mad(K,u,s),[0,0,1],e),o=[.022,.004,-.030],T=V.sub(V.mad(at,n,.0128),o),l=V.len(T),a1=.046,a2=.0305,D=min(l,(a1+a2)*.996),h=n_(T),w=n_(V.mad(n,h,-V.dot(n,h))),ca=(a1*a1+D*D-a2*a2)/(2*a1*D),al=Math.acos(clamp(ca,-1,1)),cb=(a1*a1+a2*a2-D*D)/(2*a1*a2),dir=V.add(V.mul(h,cos(al)),V.mul(w,sin(al)));hold.miss=l-D;
-  const cg=cos(turn*DEG),sg=sin(turn*DEG),X=V.add(V.mul([0,0,1],cg),V.mul(u,-sg)),Y=V.add(V.mul(u,cg),V.mul([0,0,1],sg));return{f,t:[...dir,-(PI-Math.acos(clamp(cb,-1,1)))/DEG],m:M.basis(X,Y,n,V.mad(V.mad(at,X,-x),Y,-y))};};
+  const cg=cos(turn*DEG),sg=sin(turn*DEG),X=V.add(V.mul([0,0,1],cg),V.mul(u,-sg)),Y=V.add(V.mul(u,cg),V.mul([0,0,1],sg));return{f,t:[...dir,-(PI-Math.acos(clamp(cb,-1,1)))/DEG],m:M.basis(X,Y,n,V.mad(V.mad(V.mul(at,HS),X,-x),Y,-y))};};
  let prog=null;const E={hold,bones,S:S_,L1,L2,FING};E.draw=(it,cam,pcam,L,t,lane,now,before,gold)=>{const C=CAR,inv=M.invRigid(it.m),lm=[],n=min(NLM,L.lm.length);for(let i=0;i<n;i++)lm.push(...M.pt(inv,L.lm[i]),L.lm[i][3]);while(lm.length<NLM*4)lm.push(0,1,0,0);
   prog||=new Prog('five',FS_FIVE(),VS_FIVE.replace('void main(){',restGLSL()+'void main(){'));const m=mesh||build(),f=a=>Float32Array.from(a.flat());
   prog.use({uVPo:cam.vp,uPVPo:pcam.vp,uM:it.m,uPM:it.pm||it.m,uEyeO:cam.pos,uEyeC:M.pt(inv,cam.pos),uLm:lm,uLn:n,uT:t,...L.u,...RLIV.uni(0),uRd:[lane,0,0],uNb:it.near||[0,0,0,0,0,0,0,0],uNc:it.nearC||[0,0,0,0,0,0],uB:f(bones(now)),uBp:f(bones(before)),uGo:gold});m.draw();};
