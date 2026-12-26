@@ -21,7 +21,7 @@ const HIGH={N0:3543,K0:-420,K1:800,TURN:3.9,FAR:4,
  // she sinks towards the sheets at the end (heights over the deck)
  // from here on she flies three times as high above it: whole heads are seen, and they pass a third as fast
  sink(n){return -1.0*sstep(3196,3276,n)*(1-sstep(4128,4168,n))+.20*sstep(4168,4212,n)+.52*sstep(4206,4233,n);},
- init(){const A=SCENES.A;if(!A.ready){A.init(QUAL);A.ready=true;}this.A=A;const own=(n,s,...r)=>{for(const[a,b]of r){if(!s.includes(a))throw new Error('high sky: '+n);s=s.replace(a,b);}return new Prog(n,s);};
+ init(){const A=SCENES.A;if(!A.ready){A.init(QUAL);A.ready=true;}this.A=A;const own=(n,s,...r)=>{for(const[a,b]of r){if(!s.includes(a))throw new Error('high sky: '+n);s=s.replace(a,b);}(this.txt||={})[n]=s;return new Prog(n,s);};
   // the far layer of cloud thins out at its left end, for here the eye swings further round
   this.env=own('hienv',FS_SKYENV,['vec2(148.,16.),1.,','vec2(148.,16.),smoothstep(-66.,-44.,p.x),'],['smoothstep(14.5,18.,x),.14','smoothstep(14.5,18.,x)*smoothstep(88.,66.,q0.x),.14'],
    // the sun in the sea: no round disc, a long path of light broken by the swell
