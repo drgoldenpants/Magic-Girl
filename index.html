@@ -29742,7 +29742,7 @@ FILMSKIP.push([COASTSKIP.s,COASTSKIP.e]);
    A=old(n-m,own(n-m)),N=at(q,f-q.f0),B=at(T_,f-T_.f0),u=glide5(e-1,e+34,n),w=glide5(b-37,b-1,n),z=k=>mix(mix(A[k],N[k],u),B[k],w);return{...o,turn:z('turn'),ahead:z('ahead'),gas:z('gas')};};
  // the softened table of the way over the water begins at COASTP.A0, as before
  RIDEFEEL.part=J=>J.a===COASTSKIP.e?{...J,a:b,N:J.N-(b-J.a),v:J.v.slice(b-J.a)}:J;
- RIDEFEEL.at=n=>RIDEFEEL.join(n,own(n));RIDEFEEL.was=n=>old(n,own(n));/* the cat keeps to it: it goes by the numbers before the reach (lead, above) */}
+ RIDEFEEL.at=n=>RIDEFEEL.join(n,own(n));RIDEFEEL.was=n=>n>=COASTSKIP.e&&n<b?old(n,own(n)):RIDEFEEL.at(n);/* the cat keeps to it: it goes by the numbers before the reach (lead, above) */}
 // the storm: it begins to show itself behind the ships as before, and comes up in six seconds instead of nine; from x = to on (picture 2594) it is exactly the one it was. x: pictures from the change of the worlds
 const STORMSOON=(()=>{const L=LINKS.find(l=>l.front),S={from:null,to:-170,x0:-446};let in_=0;
  S.at=x=>{S.from??=COASTSKIP.b-JT().cut[L.j];if(x>=S.to)return x;const u=clamp((x-S.from)/(S.to-S.from));return x-(S.from-S.x0)*Math.pow(1-u,1.7);};
