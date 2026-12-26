@@ -98,7 +98,7 @@ void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;if(uScn>0.){float z=tex
  fq=clamp(fq,0.,.92);float f=smoothstep(1.02-.80*fq,1.20-.62*fq,la+.10);
  {float e1=dt(p+17.,vec2(1.55,.75)),e2=dt(p+29.,vec2(4.1,2.3)),k=smoothstep(34.,7.,t);f*=mix(1.,(.18+.82*smoothstep(.28,.62,e1*.62+e2*.38+.25*(fq-.4)))*(.68+.64*e2),k);}
  // the torn sheet: near its rim only strands hold together
- {float ou=smoothstep(2828.,2842.,g),cu=vK.y*max(smoothstep(mix(7.1,5.6,ou),8.4,u)*(1.-ins),ins*smoothstep(mix(9.9,11.8,ou),8.6,u)),gap=l1*.22+l2*.42+l3*.36;if(h>-1.&&gap<mix(-.2,.53,cu))discard;f=max(f,smoothstep(.10,.0,gap-mix(-.2,.53,cu))*.7*cu);}
+ {float ou=smoothstep(2828.,2842.,g),cu=vK.y*max(smoothstep(mix(7.1,5.6,ou),8.4,u)*(1.-ins),ins*smoothstep(mix(9.9,11.8,ou),8.6,u)),gap=l1*.22+l2*.42+l3*.36;cu*=1.-smoothstep(2762.,2776.,g)*smoothstep(2832.,2820.,g);/* deep inside the sheet is whole: edge-on its tears would be bright ribbons */if(h>-1.&&gap<mix(-.2,.53,cu))discard;f=max(f,smoothstep(.10,.0,gap-mix(-.2,.53,cu))*.7*cu);}
  // bubbles under the surface: milky green round the white
  vec3 mi=mix(col*1.25,vec3(.075,.215,.205)*(.7+.5*smoothstep(0.,6.,h)+1.2*(l2-.5))+uFoam*.05,.55);col=mix(col,mi,smoothstep(.30,.95,fq+.5*(la-.5))*.42*(1.-f));
  float bu=(mix(dt(p+5.+vec2(.5,.9),vec2(.150,.125)),dw(P+vec2(3.9,1.3),mat2(1.),.131),flat_)-l2)*1.0+(mix(dt(p+9.+vec2(.14,.3),vec2(.47,.40)),dw(P+vec2(.30,.42),Q*Q,.40),flat_)-l3)*.75;
