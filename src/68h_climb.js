@@ -185,8 +185,12 @@ const ASCENT=(()=>{const D=180/PI,A=2857,A1=2872,E1=3355,B=3365,N0=2866,N1=2940,
  // the sun of the world above (38q_high_sky.js), whose axes are turned by 68 degrees against ours up there
  const sun=()=>P.sun||=V.norm(M.dir(M.ry(rad(68)),azel(0,SKYFAR.G.sun)));
  const mk=(k,w,h,n,q={})=>{const r=o[k]||=new RT(w,h,n,q);if(r.w!==w||r.h!==h)r.alloc(w,h);return r;};
- const march=(n,U,top)=>{const Q=mk('half',W>>1,H>>1,2),y=U.uEye[1],L=level();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);Q.bind([0,0,0,0]);const hz=haze(y);
-  if(TWO){fsq(o.p7||=new Prog('onecloud',FS_ONECLOUD),{...U,uHaz:hz,uHzL:1500});return Q;}
+ const march=(n,U,top,to)=>{const Q=to||mk('half',W>>1,H>>1,2),y=U.uEye[1],L=level();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);Q.bind([0,0,0,0]);const hz=haze(y);
+  if(TWO){fsq(o.p7||=new Prog('onecloud',FS_ONECLOUD),{...U,uHaz:hz,uHzL:1500});
+   // seen from the sea the light in the hollow over her way differs a little from the one before 2941: it passes over while she still flies under the cloud
+   const v=1-sstep(C0-1,2976,n);if(v>0){const off=L.off,old=c=>free(()=>mkCam(c.w,V.sub(c.pos,off),c.F,.12,60000)),a=old(o.now.cam),b=old(o.now.pc),R=mk('half2',W>>1,H>>1,2);TWO=0;plan();try{march(n,uni(n,a,b),0,R);}finally{TWO=1;plan();}
+    Q.bind();gl.enable(gl.BLEND);gl.blendColor(0,0,0,v);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);fsq(o.p8||=new Prog('ascmix','in vec2 uv;uniform sampler2D uA,uB;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){oC=texture(uA,uv);oV=texture(uB,uv);}'),{uA:R.tex[0],uB:R.tex[1]});gl.disable(gl.BLEND);}
+   return Q;}
   fsq(o.p1||=new Prog('ascent',FS_ASCENT),{...U,uHaz:hz,uWi:sstep(2984,3000,n)*(1-sstep(3044,3062,n)),uIn:sstep(L.cl[2]+20,L.cl[2]+80,y),uHzL:mix(1500,3000,sstep(L.cl[1]-60,L.cl[1]+30,y)),uHzK:1-sstep(L.cl[3]-30,L.cl[3]+4,y),uUp:sstep(L.cl[1]-70,L.cl[1]+20,y)*(1-clamp((y-L.cl[3]+78)/70)),uDown:sstep(L.cl[2]+20,L.cl[2]+70,y)*(1-sstep(L.cl[3]-10,L.cl[3]+30,y)),uEdK:sstep(L.cl[2]+70,L.cl[2]+150,y),uTopL:top?sstep(L.cl[3]-26,L.cl[3]+12,y):-1,uFar:top&&y>L.cl[3]?1600:9000,uK:1});return Q;};
  const haze=y=>{const L=level().cl,g=TWO?0:sstep(L[1]-10,L[1]+60,y)*(1-sstep(L[2]-40,L[2]+20,y)),b=sstep(L[0]+30,L[0]-60,y);return V.add(V.mul(airAt(y),1+.55*g+.15*b),V.mul([.045,.052,.062],b));};
  // the pale sun through the second layer

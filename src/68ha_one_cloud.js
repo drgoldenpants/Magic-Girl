@@ -39,7 +39,7 @@ void main(){vec3 d=camRay(uv);ivec2 g=ivec2(gl_FragCoord.xy)&3;int bi=((g.x^g.y)
    st=min(st,q<-2.?clamp(-q*.5,.8+t*.010,10.+t*.05):.8+t*.010+max(q-sk,0.)*.12);
    float dn=.085*smoothstep(-.12*sk,sk,q)*mix(.16,1.,nr);
    // where she goes straight through a wall it is torn and heaped within as well, never an even grey
-   float in_=1.;if(q>0.&&t<320.){vec3 k=ARM*p*vec3(1.,.72,1.);vec4 z=ab(k.yzx+17.,82.),y_=ab(k+z.a*20.,30.);float m=z.r*1.3+z.a*1.7+y_.r*.8+y_.a*.8,a=smoothstep(0.,14.,q)*smoothstep(320.,180.,t);dn*=mix(1.,clamp(.45+3.*m,.04,2.),a);in_=mix(1.,clamp(.80+2.3*m,.34,1.7),a);}
+   float in_=1.;if(q>0.&&t<320.){vec3 k=ARM*p*vec3(1.,.72,1.);vec4 z=ab(k.yzx+17.,82.),y_=ab(k+z.a*20.,30.);float m=z.r*1.3+z.a*1.7+y_.r*.8+y_.a*.8,a=smoothstep(0.,14.,q)*smoothstep(320.,180.,t);dn*=mix(1.,clamp(.45+3.*m,.04,2.),a);in_=mix(1.,clamp(.74+2.9*m,.24,1.85),a);}
    // torn wisps between the heaps, drawn out along her way
    if(q>-46.&&q<4.){vec4 z=ab((ARM*p)*vec3(1.,.5,1.)+61.,88.),y_=ab((ARM*p).zxy+z.a*24.,29.);dn+=.034*smoothstep(-46.,-6.,q)*smoothstep(.10,.42,z.a*1.1+z.r*.45+y_.a*.9+y_.r*.35)*smoothstep(4.,24.,t)*smoothstep(-34.,-8.,en);}
    float mi=mix(.0024,.0024,smoothstep(uBt.x,uBt.y,p.y))*smoothstep(-20.,26.,en)*(.35+.65*smoothstep(10.,60.,t));
@@ -48,15 +48,15 @@ void main(){vec3 d=camRay(uv);ivec2 g=ivec2(gl_FragCoord.xy)&3;int bi=((g.x^g.y)
      vec3 a=airL(p.y);float key=(.70*exp(-od*.9)+.30*exp(-od*.25))*mix(.12,1.22,fa)*shaft(p);
      L=a*mix(vec3(.17,.19,.235),vec3(.26,.29,.40),h)*mix(.45,1.45,fd)*1.25+a*mix(vec3(2.5,2.62,2.8),vec3(2.35,2.24,2.10),h)*key*mix(.30,1.25,fd);
      // the sun behind the cloud under its top: thin rims glow, the more towards it
-     float s=smoothstep(.42,1.,h);L+=uSunC_*vec3(1.08,.93,.74)*s*(.05+.62*pow(mu,3.)+.8*pow(mu,14.))*exp(-od*.55)*mix(.5,1.15,fd);
+     float s=smoothstep(.42,1.,h);L+=s*(uSunC_*vec3(1.,.95,1.)*(.05+.35*pow(mu,3.))+vec3(1.10,.78,.68)*(.25*pow(mu,5.)+.9*pow(mu,14.)))*exp(-od*.55)*mix(.5,1.15,fd);
      // out in the open the shaded side takes the violet blue of the sky
-     float ot=smoothstep(12.,-12.,en);L=mix(L,mix(vec3(.12,.135,.34),vec3(1.0,.79,.71),clamp(key*1.05*mix(.30,1.2,fd)+.12*fd,0.,1.12)),ot*.85);
+     float ot=max(smoothstep(12.,-12.,en),.5*smoothstep(-60.,5.,p.y));L=mix(L,mix(vec3(.12,.135,.34),vec3(1.0,.79,.71),clamp(key*1.05*mix(.30,1.2,fd)+.12*fd,0.,1.12)),ot*.85);
      for(int k=0;k<3;k++)if(uFl[k].w>.002){vec3 r=p-uFl[k].xyz;float f_=length(r);L+=uFlC*uFl[k].w*(exp(-f_/46.)+.14*exp(-f_/150.))*mix(.3,1.5,fd)*(.35+.65*exp(-od*.6));}}
     S+=dn*up*L*in_;n+=dn*up;}
-   if(mi>0.){float h=clamp((p.y-uBt.x)/(uBt.y-uBt.x),0.,1.2);vec3 a=airL(p.y)*mix(.95,1.25,h)*shaft(p)+uSunC_*vec3(1.08,.93,.74)*smoothstep(.45,1.,h)*(.03+.50*pow(mu,5.)+.7*pow(mu,20.));for(int k=0;k<3;k++)if(uFl[k].w>.002){float f_=length(p-uFl[k].xyz);a+=uFlC*uFl[k].w*.5*exp(-f_/70.);}S+=mi*up*a;n+=mi*up;}}
+   if(mi>0.){float h=clamp((p.y-uBt.x)/(uBt.y-uBt.x),0.,1.2);vec3 a=airL(p.y)*mix(.95,1.25,h)*shaft(p)+smoothstep(.45,1.,h)*(uSunC_*vec3(1.,.95,1.)*(.03+.28*pow(mu,4.))+vec3(1.10,.78,.68)*(.20*pow(mu,6.)+.75*pow(mu,20.)));for(int k=0;k<3;k++)if(uFl[k].w>.002){float f_=length(p-uFl[k].xyz);a+=uFlC*uFl[k].w*.5*exp(-f_/70.);}S+=mi*up*a;n+=mi*up;}}
   if(n>1e-5){float al=1.-exp(-n*st),hz=(1.-exp(-t/uHzL))*(1.-ins);vec3 c=S/n;C+=T*al*mix(c,uHaz,hz);Dn+=T*al*t;Dw+=T*al;T*=1.-al;}
   t+=st;}
  // what is left of a ray inside: the mist far off. What came out of the top or the front sees the sky (before uGo: the same light as the mist)
  float in_=smoothstep(uBt.x-10.,uBt.x+40.,uEye.y);if(d.y<0.&&uEye.y<uBt.x+40.)in_*=smoothstep(uBt.x-10.,uBt.x+40.,uEye.y);
- float k=esc>.5?1.-uGo:in_;if(k>0.){float y=min(uEye.y+d.y*260.,uBt.y),h=clamp((y-uBt.x)/(uBt.y-uBt.x),0.,1.);vec3 a=airL(y)*mix(.95,1.25,h)+uSunC_*vec3(1.08,.93,.74)*smoothstep(.45,1.,h)*(.03+.50*pow(mu,5.)+.7*pow(mu,20.));C+=T*k*a;Dn+=T*k*300.;Dw+=T*k;T*=1.-k;}
+ float k=esc>.5?1.-uGo:in_;if(k>0.){float y=min(uEye.y+d.y*260.,uBt.y),h=clamp((y-uBt.x)/(uBt.y-uBt.x),0.,1.);vec3 a=airL(y)*mix(.95,1.25,h)+smoothstep(.45,1.,h)*(uSunC_*vec3(1.,.95,1.)*(.03+.28*pow(mu,4.))+vec3(1.10,.78,.68)*(.20*pow(mu,6.)+.75*pow(mu,20.)));C+=T*k*a;Dn+=T*k*300.;Dw+=T*k;T*=1.-k;}
  float A=1.-smoothstep(.010,1.,T);oC=vec4(C*(A/max(1.-T,1e-4)),A);float D=Dw>1e-4?Dn/Dw:600.;oV=vec4(velOf(uEye+d*D,vec3(0.))*uVk*A,D*A,A);}`;
