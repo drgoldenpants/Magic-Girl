@@ -4,6 +4,7 @@
 // While HIGH.draw runs, its programs for sheets, heaps, torn clouds and blur are exchanged for these; nothing else is touched, the short film never comes here.
 // Everything is a function of place and picture. Detail finer than a point, or finer than what she passes in a picture, fades to its mean before it could flicker.
 const CLOUDV={off:0,
+ floor:n=>sstep(4005,4045,n),   // 1 over the closed floor of cloud: no gaps in it near her
  low:n=>sstep(4085,4135,n),
  // the longest smear of a cloud, as a share of the way it goes in a picture (it was up to 1.7)
  shut:[.5,.30],
@@ -28,31 +29,34 @@ vec3 glow(float od,float fold,float up,float v,float mu,float a){float f=pow(max
 void furrow(vec2 w,inout vec4 k){vec2 a=w-uOrg-uFur.xy,b=uFur.zw-uFur.xy;float n=textureLod(uNoise,vec3(a*.55+.3,.37),1.).b-.5,h=clamp(dot(a,b)/max(dot(b,b),1e-4),0.,1.),o=h*length(b),r=.18+.05*min(o,2.)+.30*n,l=length(a-b*h),c=smoothstep(r*2.1,r*.1,l)*exp(-o*1.3),m=exp(-pow((l-r*2.)/(r*.9+.08),2.))*exp(-o*.9);
  float bu=uFire.z*exp(-dot(a,a)*11.);gB=bu+uFire.y*.8*exp(-dot(a,a)*5.);k.x+=.17*bu*(1.+1.2*n);k.y-=.2*bu;k.z+=.12*bu;k.x+=(.10*m*(1.+1.4*n)-.07*c)*uFire.x;k.z+=(.12*m-.05*c)*uFire.x;vec2 s=-normalize(uSun.xz);float t=clamp(dot(a,s),0.,3.4),q=length(a-s*t);k.z-=.40*smoothstep(.34+.10*t,.06,q+.10*n)*smoothstep(3.4,.6,t)*uFire.x;}
 vec4 mp(vec2 w){vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uFire.x+uFire.z>0.)furrow(w,k);return k;}
-uniform float uLow;   // 1 where she skims the sheet: no crown stands higher than the old outline, else she would fly in white
+uniform float uLow,uFlo;   // 1 where she skims the sheet: no crown stands higher than the old outline, else she would fly in white
 vec4 K;float fold=.6;
 // how deep the place lies in the plain shape (below 0: outside)
 float K0=1.;
-float plain(vec3 p){K=mp(p.xz+uOrg);K0=K.x-K.y;K.xy+=vec2(.07-.09*uLow,-.32)*clamp(uWay.w,0.,1.)*(1.-smoothstep(4.,9.,length(p)));return min(K.x-p.y,(p.y-K.y)*1.6);}
+float plain(vec3 p){K=mp(p.xz+uOrg);K0=K.x-K.y;K.xy+=vec2(.07-.09*uLow,-.32)*uFlo*(1.-smoothstep(4.,9.,length(p)));return min(K.x-p.y,(p.y-K.y)*1.6);}
 // with the heads on it. fp: how wide a point is there; fine: the small ones as well. The crowns reach the old outline, the folds are cut into it
 float body(vec3 p,float fp,bool fine){float d=plain(p);if(d<-.40)return d+.20;vec3 q=RT1*vec3(p.x+uOrg.x+gD.x,p.y-uUp-uLife*.010,p.z+uOrg.y+gD.y);
  vec3 a=(textureLod(uBil,q*.176+.13,0.).rgb-BM)*vec3(oct(1.42,fp),oct(.71,fp),oct(.355,fp));
  // the maps know only upright walls: the place looked up wanders with the heads, so walls bulge and draw in as well
- d=plain(p+vec3(a.r-a.g*.7,0.,a.g+a.b-a.r*.5)*vec3(.62,0.,.62));
- float th=clamp((K.x-K.y)*1.2,0.,1.),lo=smoothstep(.0,.35,p.y-K.y),r=dot(a,vec3(.95,.52,.27))*mix(.25,1.,lo)+mix(.07*clamp(uWay.w,0.,1.),-.07,th)-.30*uLow;fold=.52+dot(a,vec3(.95,.95,.80));d+=(r<0.?r*mix(.22,1.,th):r);
+ // (outwards only a little, so that the cloud keeps its old outline)
+ float k0=K0+.10;d=min(d+.16,plain(p+vec3(a.r-a.g*.7,0.,a.g+a.b-a.r*.5)*vec3(.55,0.,.55)));K0=min(K0,k0);
+ float th=clamp((K.x-K.y)*1.2,0.,1.),lo=smoothstep(.0,.35,p.y-K.y),r=dot(a,vec3(.95,.52,.27))*mix(.25,1.,lo)+mix(.07*uFlo,-.07,th)-.30*uLow;fold=.52+dot(a,vec3(.95,.95,.80));d+=(r<0.?r*mix(.22,1.,th):r);
  if(fine&&d>-.22){vec4 e=textureLod(uBil,(q.yzx-vec3(uLife*.006,uLife*.009,0.))*1.37+.57,0.);vec3 b=(e.rgb-BM)*vec3(oct(.182,fp),oct(.091,fp),oct(.046,fp));float w=clamp(.7+a.r*1.8+a.g*1.5,.25,1.4);d+=dot(b,vec3(.150,.080,.040))*w-.02;fold+=dot(b,vec3(.80,.65,.45))*w;
   // torn where it is thin
   d-=(e.a-.38)*.26*(1.-th)*oct(.3,fp);}
  // right under her, where round heads would be gone from one picture to the next, they are drawn out along her way as the wind does it: these stay in sight
  float rush=smoothstep(.27,.75,length(uMot)/max(length(p),.05));if(rush>0.&&d>-.3){vec2 g=p.xz;vec3 z=(textureLod(uBil,vec3(dot(g,vec2(-uWay.y,uWay.x))*1.05,(p.y-uUp)*.9,(dot(g,uWay.xy)+uWay.z)*.085)+.31,0.).rgb-BM)*vec3(1.,1.,oct(.06,length(p)*uPix));d+=dot(z,vec3(.26,.13,.06))*rush;fold+=dot(z,vec3(1.3,1.,.6))*rush;}
  fold=clamp(fold,0.,1.15);return d;}
-`+(probe?`uniform vec3 uAt;void main(){float d=body(uAt,max(length(uAt)*uPix,.002),true),th=clamp((K.x-K.y)*1.1,0.,1.),a=clamp(d/mix(.34,.10,th*th),0.,1.);oC=vec4(a*a*(3.-2.*a),d,K.x,K.y);oV=oC;}`:`void main(){vec3 d=camRay(uv);oC=vec4(0.);oV=vec4(0.);float yt=1.65+uUp,yb=-1.42+uUp,t=.05,tm=46.;if(d.y<-.002){tm=min(tm,yb/d.y);if(yt<0.)t=max(t,yt/d.y);}else{if(yt<=0.)return;tm=min(tm,yt/max(d.y,.001));}if(t>=tm)return;
+// where a sheet runs out thin there is nothing, as it always was; only the closed floor near her has no gaps
+float thick(float t){return mix(smoothstep(.02,.34,K0),1.,uFlo*(1.-smoothstep(5.,10.,t)));}
+`+(probe?`uniform vec3 uAt;void main(){float d=body(uAt,max(length(uAt)*uPix,.002),true),th=clamp((K.x-K.y)*1.1,0.,1.),a=clamp(d/mix(.34,.10,th*th),0.,1.);oC=vec4(a*a*(3.-2.*a)*thick(length(uAt)),d,K.x,K.y);oV=oC;}`:`void main(){vec3 d=camRay(uv);oC=vec4(0.);oV=vec4(0.);float yt=1.65+uUp,yb=-1.42+uUp,t=.05,tm=46.;if(d.y<-.002){tm=min(tm,yb/d.y);if(yt<0.)t=max(t,yt/d.y);}else{if(yt<=0.)return;tm=min(tm,yt/max(d.y,.001));}if(t>=tm)return;
  float mu=dot(d,uSun),ga=degrees(acos(clamp(mu,-1.,1.))),T=1.,dd=0.,vz=length(uMot-d*dot(uMot,d));vec3 C=vec3(0.);float tl=t,sl=-1.;bool in_=false;
  float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  for(int i=0;i<420;i++){if(t>=tm||T<.02)break;vec3 p=d*t;float fp=max(t*uPix,vz*.06),h=max(.040,t*.0085)*(1.+1.5*(1.-T));float s=body(p,fp,T>.25);
   if(s<=0.){tl=t;sl=s;in_=false;t+=max(h*1.2,min(-s*.62,t*.22+.1));continue;}
   // back to the skin, so that no stride shows as a step
   if(!in_){float hi=t,sh=s;for(int k=0;k<3;k++){float m=mix(tl,hi,clamp(sl/(sl-sh),.15,.85)),sm=body(d*m,fp,true);if(sm>0.){hi=m;sh=sm;}else{tl=m;sl=sm;}}in_=true;t=hi+h*(.35+.3*jt);p=d*t;s=max(body(p,fp,true),0.);}
-  float th=clamp((K.x-K.y)*1.1,0.,1.),sf=max(mix(.34,.10,th*th),fp*1.6),a=clamp(s/sf,0.,1.),al=(1.-exp(-a*a*(3.-2.*a)*h*11.))*mix(1.,smoothstep(.02,.34,K0),smoothstep(5.,10.,t));
+  float th=clamp((K.x-K.y)*1.1,0.,1.),sf=max(mix(.34,.10,th*th),fp*1.6),a=clamp(s/sf,0.,1.),al=(1.-exp(-a*a*(3.-2.*a)*h*11.))*thick(t);
   if(al*T>.004){float f0=fold,tp=K.x,ft=K.y,e=max(.055,fp*1.2);
    float s1=body(p+uSun*e,fp,true),s2=body(p+uSun*e*2.8,fp*1.6,false),s3=body(p+uSun*e*7.5,fp*3.,false),s4=plain(p+uSun*max(e*18.,1.3)),s5=plain(p+uSun*max(e*42.,3.2)),su=body(p+vec3(0.,e*4.,0.),fp*1.7,false);
    float od=(clamp(s1/sf,0.,1.)*1.6+clamp(s2/sf,0.,1.)*3.2)*e*4.6+clamp(s3/.4,0.,1.)*e*22.+clamp(s4/.4,0.,1.)*3.0+clamp(s5/.5,0.,1.)*3.2;
@@ -131,7 +135,7 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in v
  toSky(p,cam,n){const h=HIGH.cam(cam,n),z=w=>w.map((v,i)=>i>11?+(i>14):v),s=(.5-min(0,HIGH.sink(n,cam)))/max(cam.pos[1]-52,20);return V.mul(M.dir(M.mul(z(h.w),M.invRigid(z(cam.w))),V.sub(p,cam.pos)),s);},
  density(p,n){return this.where(p,n).d;},
  where(p,n){if(!HIGH.ready)HIGH.init();const g=gl,was=[g.getParameter(g.FRAMEBUFFER_BINDING),g.getParameter(g.VIEWPORT)],hs=HSPD.on(n),Q=hs?HSPD.maps(n):HIGH,o=HIGH.at(hs?HSPD.k(n):HIGH.k(n),Q.dp),of=HIGH.atF(n),up=HIGH.sink(n),t=this.rp||=new RT(1,1,2,{fmt:g.RGBA32F}),b=new Float32Array(4);
-  this.shs||={t:n/24,F:1.4};const u={...this.uni(),uNoise:NOISE3,uAt:p,uOrg:o.slice(0,2),uUp:up,tMap:Q.tMap,uMap:Q.mapR,uWay:[...(hs?HSPD.way(n):HIGH.way(HIGH.k(n))).slice(0,3),sstep(3222,3236,n)*(1-sstep(4130,4165,n))],uMot:[0,0,0],uLow:this.low(n),tFlo:Q.tFlo,uMapF:Q.mapF,uDri:[of[0]-o[0],of[1]-o[1],n<4182?1:0],...HIGH.fire(n),uVol:cloudTex()},ask=(q,v)=>{t.bind();g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fsq(q,{...u,...v});g.readPixels(0,0,1,1,g.RGBA,g.FLOAT,b);return[...b];};
+  this.shs||={t:n/24,F:1.4};const u={...this.uni(),uNoise:NOISE3,uAt:p,uOrg:o.slice(0,2),uUp:up,tMap:Q.tMap,uMap:Q.mapR,uWay:[...(hs?HSPD.way(n):HIGH.way(HIGH.k(n))).slice(0,3),sstep(3222,3236,n)*(1-sstep(4130,4165,n))],uMot:[0,0,0],uLow:this.low(n),uFlo:this.floor(n),tFlo:Q.tFlo,uMapF:Q.mapF,uDri:[of[0]-o[0],of[1]-o[1],n<4182?1:0],...HIGH.fire(n),uVol:cloudTex()},ask=(q,v)=>{t.bind();g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fsq(q,{...u,...v});g.readPixels(0,0,1,1,g.RGBA,g.FLOAT,b);return[...b];};
   const q=ask(this.qb||=new Prog('cvsheetat',this.sheet(1))),out={d:q[0],sheet:q[1],top:q[2],foot:q[3]};
   for(const c of this.list(n)){const l=[(p[0]-c.p[0])/c.s,(p[1]-c.p[1])/(c.sy||c.s),(p[2]-c.p[2])/c.s];if(Math.abs(l[0])>1.3||Math.abs(l[2])>1.14||l[1]<-.08||l[1]>1.5)continue;const v=CVOL[c.t];out.d=max(out.d,ask(this.qh||=new Prog('cvheapat',this.heap(1)),{v0:[...c.p,c.s],v1:[c.sy||c.s,c.m||1,min(1,c.d??1),c.a??1],v2:[v[0],v[1],c.r||0,c.g||0]})[0]);}
   g.bindFramebuffer(g.FRAMEBUFFER,was[0]);g.viewport(...was[1]);return out;},
@@ -140,7 +144,7 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in v
   const drawn=o.vol;let cs=null;const ps=HSPD.ps;
   H0.env={use(u){me.pe.use({...u,...me.uni()});}};
   H0.frag={use(u){cs||=me.heaps(n,cam,A.sun);H0.rC.bind();blendPre();me.pf.use({...u,...me.uni(),...cs,uMot:u.uShift});}};HSPD.ps={use(u){me.pw.use({...u,...me.uni(),...cs,uMot:u.uShift});}};
-  H0.bank={use(u){me.pb.use({...u,...me.uni(),uLow:me.low(n),...cs,uMot:u.uShift});}};
+  H0.bank={use(u){me.pb.use({...u,...me.uni(),uLow:me.low(n),uFlo:me.floor(n),...cs,uMot:u.uShift});}};
   A.vol={draw(l,U){if(!cs){cs=me.heaps(n,cam,A.sun);H0.rC.bind();}const p=CloudSet.p;CloudSet.p={use:u=>me.ph.use({...u,...me.uni(),...cs,uMot:U.uShift})};try{drawn.draw(l,U);}finally{CloudSet.p=p;}}};
   A.cbl={use(u){o.cbl.use({...u,uK:min(u.uK*me.shut[0],me.shut[1]-.17*sstep(4105,4145,n)),uX:u.uX*.4});}};
   H0.lay={use(u){o.lay.use({...u,uSh:u.uSh*.45});}};   // less crispening: it drew a bright line round everything small
