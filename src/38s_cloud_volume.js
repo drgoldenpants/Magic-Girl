@@ -17,6 +17,9 @@ const CLOUDV={off:0,
  // the rims of the painted towers in the evening: broken, or one straight bright line stands there
  rim:n=>sstep(4105,4160,n),
  // a furrow that a hand draws into the closed floor. Off: null. Else (n,cam)=>({p:[x,z] from the eye and dir:[x,z], both in the axes of the sky (toSky), w: half its width, d: its depth, l: how far behind it closes}), or null for no hand
+ // far out at the right the small heaps behind the great bank were painted over it: level shelves in its side
+ hid:n=>glide5(3205,3228,n)*(1-glide5(3340,3375,n)),
+ ease:n=>.6*glide5(3372,3406,n)*(1-glide5(3452,3490,n)),   // the roll
  hand:null,
  // The closed floor is made of two maps: one that drifts along with her, and the end sheet, which stands still and comes up through it (n 4135-4182). Its billows would race past at her full speed, and then be left out as too quick.
  // So near her all billows keep one frame of their own: it drifts as the first map does, and from DN on never quicker than then, until her own way is slower still. off: where that frame lies against the places of the maps, sh: how far the billows go in one picture
@@ -106,7 +109,7 @@ float body(vec3 p,float lod,float fp,bool fine){vec3 v=(p-LO)/${CVH};if(any(less
  float n=oct(.16,fp);   // far off, where no head is seen any more, the plain soft shape stays: no cuts, no crumbs
  // and where there was next to nothing the heads add nothing
  return clamp((e+g*(1.15-.75*e)-mix(.07,.13,n))*mix(1.7,3.1,n),0.,1.)*smoothstep(.03,.16,e);}
-`+(probe?`void main(){vec3 inv=vec3(v1.y/v0.w,1./v1.x,1./v0.w);float e=body((uAt-v0.xyz)*inv,0.,max(length(uAt)*uPix,.002)/v0.w,true);oC=vec4(e*v1.z*v1.w);oV=oC;}`:`uniform vec3 uLw;void main(){vec3 rd=normalize(vP),inv=vec3(v1.y/v0.w,1./v1.x,1./v0.w),o=-v0.xyz*inv,d=rd*inv,hi=LO+vec3(128.,v2.y,112.)*${CVH};
+`+(probe?`void main(){vec3 inv=vec3(v1.y/v0.w,1./v1.x,1./v0.w);float e=body((uAt-v0.xyz)*inv,0.,max(length(uAt)*uPix,.002)/v0.w,true);oC=vec4(e*v1.z*v1.w);oV=oC;}`:`uniform vec3 uLw;uniform float uHi;uniform sampler2D uBk;uniform float uHid;/* how much a heap goes under behind the sheet before it: uBk has the sheet's distance */void main(){vec3 rd=normalize(vP),inv=vec3(v1.y/v0.w,1./v1.x,1./v0.w),o=-v0.xyz*inv,d=rd*inv,hi=LO+vec3(128.,v2.y,112.)*${CVH};
  vec3 a=(LO-o)/d,b=(hi-o)/d,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,.03)),t1=min(mx.x,min(mx.y,mx.z));if(t1<=t0)discard;
  float ld=length(d),st=max(${CVH}*1.0/ld,t0*uPix*.8),lod=clamp(log2(st*ld/${CVH})-.3,0.,3.),mu=dot(rd,uSun),vz=length(uMot-rd*dot(uMot,rd));vec3 su=uSun*inv/v0.w*v0.w;float sl=1./length(su);su*=sl;
  float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),t=t0+st*(.1+.3*jt),T=1.,wd=0.;vec3 C=vec3(0.);
@@ -119,16 +122,16 @@ float body(vec3 p,float lod,float fp,bool fine){vec3 v=(p-LO)/${CVH};if(any(less
    // near the skin the way is walked, deeper in the light traced beforehand tells how much gets there
    float od=(e1*1.4+e2*2.9)*h*13.+e3*h*22.-log(clamp(s.r,.03,1.))*1.9,hy=clamp((p.y-.05)/max(v2.y*${CVH}*.8,.1),0.,1.),up=clamp(s.b*s.b*.85+.30*hy-.08,0.,1.);
    // a low flat cloud is thin: the sun comes through it, its underside is no darker than the shade of the great banks
-   float lw=max(uLw.x*(1.-smoothstep(.75,1.70,v1.x)),uLw.y);od*=1.-.62*lw;up=mix(up,max(up,.72),lw);f0=mix(f0,max(f0,.58),lw);
+   float lw=max(uLw.x*(1.-smoothstep(.75,1.70,v1.x)),uLw.y);lw=max(lw,uHi*smoothstep(.5,1.5,v0.y))/* torn clouds above her: the sun shines through them */;od*=1.-.62*lw;up=mix(up,max(up,.72),lw);f0=mix(f0,max(f0,.58),lw);
    vec3 c=glow(od,f0,up,mix(castAt(rd*t+vec3(0.,.30,0.)),1.,lw*.6),mu,e)+uSunL*lw*.085*exp(-od*.12);C+=T*k*c;wd+=T*k*t;T*=1.-k;}
   t+=sn;}
  float A=1.-T;if(A<.004)discard;C/=A;wd/=A;A=min(1.,A*1.026);vec3 c=enc(C);
  float hz=uHz.z*(1.-exp(-max(0.,wd-uHz.y)*uHz.x));vec3 hc=mix(uHzA,uHzB,pow(max(0.,dot(normalize(rd.xz),normalize(uSun.xz))),12.));c=mix(c,D(hc.r,hc.g,hc.b),hz);
- A*=v1.w;if(uLw.z>0.){vec2 w=normalize(uMot.xz+1e-5);float la=abs(v0.x*w.y-v0.z*w.x);A*=mix(1.,smoothstep(4.,9.5,length(v0.xyz)),uLw.z*(1.-smoothstep(.6,1.1,v1.x))*(1.-smoothstep(2.8,4.4,la)));}
+ A*=v1.w;if(uHid>0.){vec4 b=texelFetch(uBk,ivec2(gl_FragCoord.xy),0);if(b.a>.02)A*=1.-uHid*min(1.,b.a)*smoothstep(.6,2.4,wd-b.z/b.a);if(A<.004)discard;}if(uLw.z>0.){vec2 w=normalize(uMot.xz+1e-5);float la=abs(v0.x*w.y-v0.z*w.x);A*=mix(1.,smoothstep(4.,9.5,length(v0.xyz)),uLw.z*(1.-smoothstep(.6,1.1,v1.x))*(1.-smoothstep(2.8,4.4,la)));}
  vec3 wp=rd*wd;vec4 x=uVPc*vec4(wp,1.),y=uPVPc*vec4(wp+uShift,1.);vec2 ve=y.w<.02?vec2(0.):clamp((x.xy/x.w-y.xy/y.w)*.5,-1.,1.);oC=vec4(c*A,A);oV=vec4(ve*A,wd*A,A);}`);},
  // ---- towers and far crests: painted cards. The same heads are cut into their light and their rim, seen where they stand
  sky(){let s=HIGH.txt.hienv;const r=(a,b)=>{if(!s.includes(a))throw new Error('cloud volume, sky: '+a.slice(0,40));s=s.replace(a,b);};
-  r('vec3 rampc(float l)',`uniform sampler3D uBil;uniform float uLife,uRimE;const vec3 BM=vec3(.70);
+  r('vec3 rampc(float l)',`uniform sampler3D uBil;uniform float uLife,uRimE,uEase;const vec3 BM=vec3(.70);
 float octs(float size,float fp){return smoothstep(1.3,3.6,size/fp);}
 vec2 heads(vec2 q,float fp,float g){vec3 p=vec3(q*.235*g,uLife*.0025);p=vec3(p.x*.82+p.z*.4,p.y*.93+p.x*.21,p.z+p.x*.30-p.y*.26);vec3 a=textureLod(uBil,p,0.).rgb-BM,b=textureLod(uBil,p.yzx*4.3+.4,0.).rgb-BM;a*=vec3(octs(1.06/g,fp),octs(.53/g,fp),octs(.27/g,fp));b*=vec3(octs(.25/g,fp),octs(.12/g,fp),octs(.06/g,fp));float w=clamp(.8+a.r*1.4+a.g,.3,1.4);return vec2(dot(a,vec3(1.,.62,.36))+dot(b,vec3(.20,.10,.06))*w*w,dot(a,vec3(.5,.55,.5))+dot(b,vec3(.55,.45,.3))*w);}
 // h: light and cover of the card at u. q: the place in degrees of the card, sd: towards the sun, wide: cover seen wide
@@ -138,6 +141,8 @@ void carve(inout vec4 h,vec2 q,vec2 sd,float fp,float wide,float near,float g){v
  if(uRimE>0.){float b=smoothstep(.14,-.10,n.y+n.x*.6);h.r*=1.-uRimE*(1.-in_)*(.25+.45*b);h.a*=mix(1.,smoothstep(.12,.55,wide+n.x*1.1+n.y*.35),uRimE);}}
 vec2 toSun(vec2 q0,vec3 s){vec2 d=vec2(degrees(atan(s.x,-s.z)),degrees(asin(s.y)))-q0;return d/max(length(d),.5);}
 vec3 rampc(float l)`);
+  // while the sky turns round her in the roll the bright streaks of ice and the beams would sweep over the picture like the light of a beacon: they are paler there
+  r('col=mix(col,c,a);','col=mix(col,c,a*(1.-uEase));');r('clamp(uCg.x*bm*e1,0.,.93)','clamp(uCg.x*bm*e1*(1.-uEase),0.,.93)');r('uCg.y*smoothstep(.44,.66,','uCg.y*(1.-uEase)*smoothstep(.44,.66,');
   r('vec4 h=texture(t,u);if(h.a<.003)return;vec3 k=rampc(h.r);','vec4 h=texture(t,u);if(h.a<.003)return;if(op>.99){vec2 z=vec2(textureSize(t,0));if(abs(z.x/z.y-6.667)>.1)carve(h,u*z/z.y*18.,vec2(-.6,.8),18./z.y*max(.6,fwidth(u.y)*z.y),textureLod(t,u,3.6).a,w*.6,.62);}vec3 k=rampc(h.r);');
   r('if(h.a<.003)return;h.r=mix(h.r,.40','if(h.a<.003)return;carve(h,q,toSun(q0,uSd.xyz),114.6/(uF*uRes.y)/k.z,textureLod(t,u,4.).a,w,.40);h.r=mix(h.r,.40');return s;},
  // ---- small torn clouds and the wisps right on her way: their old shapes, eaten into and lit as the others
@@ -148,7 +153,9 @@ vec3 rampc(float l)`);
   r('if(m<0.)continue;','if(m<0.)continue;/* only within its old outline: heads added outside it made a cloud where there was none */{float fp=max(length(p)*uPix,length(uMot-d*dot(uMot,d))*.06);vec3 e=(textureLod(uBil,RT1*q*.70,0.).rgb-BM)*vec3(oct(.36,fp),oct(.18,fp),oct(.09,fp));m+=(dot(e,vec3(.115,.075,.05))-.017*oct(.36,fp))*smoothstep(0.,.05,m);fold=clamp(.62+dot(e,vec3(.7,.8,.8)),0.,1.15);}if(m<0.)continue;');
   r('vec3 C=vec3(0.);','vec3 C=vec3(0.);float fold=.6;');
   r('C+=T*al*texture(uRamp,vec2(clamp(l,0.,1.)*.984+.008,.5)).rgb;','C+=T*al*glow(max(g,0.)*14.+max(g2,0.)*9.+(1.-Y)*.5,fold,.45+.5*Y,castAt(p),mu,min(1.,m*8.));');
-  r('C=mix(D(118.,108.,178.)*a,C,smoothstep(.0,.55,a));C=mix(C,C*vec3(1.05,1.,.94)+vec3(.03,.012,0.)*a,w);','C=enc(C/a)*a*mix(.74,1.,smoothstep(.0,.55,a));');return s;},
+  r('C=mix(D(118.,108.,178.)*a,C,smoothstep(.0,.55,a));C=mix(C,C*vec3(1.05,1.,.94)+vec3(.03,.012,0.)*a,w);','C=enc(C/a)*a*mix(.74,1.,smoothstep(.0,.55,a));');
+  // far out they are mere grain: over the open sea they come in more slowly
+  r('float fd=smoothstep(42.,24.,zf)','float fd=mix(smoothstep(42.,24.,zf),smoothstep(34.,9.,zf),uWide)');r('uniform float uSeed,uUp;','uniform float uSeed,uUp,uWide;');return s;},
  smoke(){let s=FS_HISMOKE;const r=(a,b)=>{if(!s.includes(a))throw new Error('cloud volume, wisps: '+a.slice(0,40));s=s.replace(a,b);};
 
   r('float sm(',CLOUDV.G+G_DEC+'uniform float uWi;float sm(');r('vec4 A=uA[i];','vec4 A=uA[i];A.w*=uWi*mix(.16,1.,smoothstep(3.,14.,length(A.xyz)));/* she tears through them: a veil over all the picture for two pictures would be a blink */');r('+mod(uSeed,8.)*5.588','');
@@ -176,11 +183,11 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in v
   g.bindFramebuffer(g.FRAMEBUFFER,was[0]);g.viewport(...was[1]);return out;},
  // what HIGH.draw asks for, given with our programs
  swap(cam,n,t){const H0=HIGH,A=H0.A,me=this,o={env:H0.env,frag:H0.frag,bank:H0.bank,vol:A.vol,cbl:A.cbl,lay:H0.lay},c=H0.cam(cam,n);if(!this.pb)this.init();this.shs={n,t,F:c.F,ev:H0.evening(n)};
-  const drawn=o.vol;let cs=null;const ps=HSPD.ps;
-  H0.env={use(u){me.pe.use({...u,...me.uni(),uRimE:me.rim(n)});}};
-  H0.frag={use(u){cs||=me.heaps(n,cam,A.sun);H0.rC.bind();blendPre();me.pf.use({...u,...me.uni(),...cs,uMot:u.uShift});}};HSPD.ps={use(u){me.pw.use({...u,...me.uni(),uWi:me.wisp(n),...cs,uMot:u.uShift});}};
-  H0.bank={use(u){const F=me.fru(n),z=F.sh&&{uShift:[F.sh[0],u.uShift[1],F.sh[1]]};if(z){u={...u,...z,uWay:[u.uWay[0],u.uWay[1],u.uWay[2]+F.way,u.uWay[3]]};}me.pb.use({...u,...me.uni(),uFr:F.u,uLate:me.late(n),uLow:me.low(n),uFlo:me.floor(n),uCalm:me.calm,...me.handU(n,cam),...cs,uMot:u.uShift});}};
-  A.vol={draw(l,U){if(!cs){cs=me.heaps(n,cam,A.sun);H0.rC.bind();}const p=CloudSet.p;CloudSet.p={use:u=>me.ph.use({...u,...me.uni(),uLw:[me.low1,me.lowF(n),me.pass(n)],...cs,uMot:U.uShift})};try{drawn.draw(l,U);}finally{CloudSet.p=p;}}};
+  const drawn=o.vol;let cs=null,bk=0;const hd=this.hid(n),K=this.bk||=new RT(W>>1,H>>1,1);const ps=HSPD.ps;
+  H0.env={use(u){me.pe.use({...u,...me.uni(),uRimE:me.rim(n),uEase:me.ease(n)});}};
+  H0.frag={use(u){cs||=me.heaps(n,cam,A.sun);H0.rC.bind();blendPre();me.pf.use({...u,...me.uni(),uWide:HSPD.wide(n),...cs,uMot:u.uShift});}};HSPD.ps={use(u){me.pw.use({...u,...me.uni(),uWi:me.wisp(n),...cs,uMot:u.uShift});}};
+  H0.bank={use(u){const F=me.fru(n),z=F.sh&&{uShift:[F.sh[0],u.uShift[1],F.sh[1]]};if(z){u={...u,...z,uWay:[u.uWay[0],u.uWay[1],u.uWay[2]+F.way,u.uWay[3]]};}bk=hd;me.pb.use({...u,...me.uni(),uFr:F.u,uLate:me.late(n),uLow:me.low(n),uFlo:me.floor(n),uCalm:me.calm,...me.handU(n,cam),...cs,uMot:u.uShift});}};
+  A.vol={draw(l,U){if(!cs){cs=me.heaps(n,cam,A.sun);H0.rC.bind();}if(bk>0){const C=H0.rC.bind(),g=gl;g.bindTexture(g.TEXTURE_2D,K.tex[0]);g.readBuffer(g.COLOR_ATTACHMENT1);g.copyTexSubImage2D(g.TEXTURE_2D,0,0,0,0,0,C.w,C.h);g.readBuffer(g.COLOR_ATTACHMENT0);}const p=CloudSet.p;CloudSet.p={use:u=>me.ph.use({...u,uBk:K.tex[0],uHid:bk,...me.uni(),uLw:[me.low1,me.lowF(n),me.pass(n)],uHi:.95*HSPD.wide(n),...cs,uMot:U.uShift})};try{drawn.draw(l,U);}finally{CloudSet.p=p;}}};
   A.cbl={use(u){const k=me.floor(n),a=mix(me.shut[0],me.shutF[0],k),b=mix(me.shut[1],me.shutF[1],k);o.cbl.use({...u,uK:min(u.uK*a,b-.17*(1-k)*sstep(4105,4145,n)),uX:u.uX*.4});}};
   H0.lay={use(u){o.lay.use({...u,uSh:u.uSh*.45});}};   // less crispening: it drew a bright line round everything small
   return()=>{H0.lay=o.lay;H0.env=o.env;H0.frag=o.frag;HSPD.ps=ps;H0.bank=o.bank;A.vol=o.vol;A.cbl=o.cbl;};}};
