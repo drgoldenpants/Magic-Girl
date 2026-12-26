@@ -149,7 +149,7 @@ const FIVE=(()=>{
 
  // ================= into the race =================
  Object.assign(F,{inCar,eyeAt,EYE,HER,SIT,BAG,HEAD,key,stage,driver,wrist,inHis,meet,level,herAt,straps,elbow,gripOf,H_,open:p=>g5(5533,5546,p)*(1-g5(5774,5788,p))/* no picture shows it shut from above */});
- const clock=f=>LAP.now?5400+LAP.jOf(f):f+4753,SF=SCENES.F,rig0=SF.rig,frame0=SF.frame,item0=riderItem,feel0=RIDEFEEL.apply,draw0=RCAR.draw,her0=drawRider,soft0=SOFTHAND.mesh;
+ const clock=f=>LAP.now?5400+LAP.jOf(f):f+(f>LAP.FX+1e-3?4753:4453)/* long before the lap LAP.now is not there yet: those pictures must not be taken for the letter's */,SF=SCENES.F,rig0=SF.rig,frame0=SF.frame,item0=riderItem,feel0=RIDEFEEL.apply,draw0=RCAR.draw,her0=drawRider,soft0=SOFTHAND.mesh;
  SF.frame=function(f,t){F.p=0;F.on=false;if(JOURNEY||JX){F.want=1;}try{return frame0.call(this,f,t);}finally{F.want=0;F.on=false;F.p=0;}};
  SF.rig=function(f){const r=rig0.call(this,f);if(!F.want)return r;const p=clock(f);if(p<A||p>B)return r;if(!F.on||F.f===f){}const L=level(r.car),w=eyeW(p),c=r.cc,old=c.w,old0=c.w0||c.w;if(w>0){const T=eyeAt(L,p),n=toward(old,old0,T,w),n0=toward(old0,old0,T,w),view=M.invRigid(n);r.cc={...c,w:n,w0:n0,pos:[n[12],n[13],n[14]],view,vp:M.mul(M.mul(c.vp,c.w),view)};if(c.w.jx!==undefined)r.cc.w.jx=c.w.jx;}
   r.cc.five={p,L,car:r.car,old,old0};return r;};
