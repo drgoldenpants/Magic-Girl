@@ -27,7 +27,8 @@ float shade(vec2 p){if(uMw.w<=0.)return 1.;vec2 q=ways(p);float s=q.x/uMw.w+(tex
 uniform vec4 uBk[3];   // thin clouds over the steep slopes of both hills, where the grass passes closest to the eye: place, radius, how much light they take
 float lit(vec2 p){float s=csh(p)*shade(p);for(int i=0;i<3;i++){vec2 b=(p-uBk[i].xy)/max(uBk[i].z,1.);s*=1.-uBk[i].w*exp(-dot(b,b));}return s;}
 uniform vec4 uEd;   // edge of the flower hill above the cliff (a place, the direction across it): towards it the rich green goes over into the pale salty grass of the headland
-vec3 pale(vec2 p){if(uEd.z==0.&&uEd.w==0.)return vec3(1.);float q=dot(p-uEd.xy,uEd.zw);if(q<-46.)return vec3(1.);q+=26.*(textureLod(uNz,p*.013+.55,0.).r-.5)+9.*(textureLod(uNz,p*.06+.2,0.).g-.5);return mix(vec3(1.),vec3(1.75,1.42,2.1),smoothstep(-27.,-2.,q));}
+vec3 pale(vec2 p){if(uEd.z==0.&&uEd.w==0.)return vec3(1.);float q=dot(p-uEd.xy,uEd.zw);if(q<-150.)return vec3(1.);q+=26.*(textureLod(uNz,p*.013+.55,0.).r-.5)+9.*(textureLod(uNz,p*.06+.2,0.).g-.5);return exp(smoothstep(-125.,-12.,q)*log(vec3(1.75,1.42,2.1))+smoothstep(-44.,0.,q)*log(vec3(2.05,1.55,2.05)));}   // the second share: where the hill rounds off it turns out of the light, and would be darker than the headland behind it
+
 float fwind(vec2 p){vec2 q=p-uWi.xy;float a=textureLod(uNz,vec2(dot(q,uWi.zw)*.0125,dot(q,vec2(-uWi.w,uWi.z))*.0045),0.).r,b=textureLod(uNz,q*.031+.37,0.).g;return smoothstep(.30,.74,a*.72+b*.28);}
 vec3 shine(float s){return mix(vec3(.15,.21,.29),vec3(1.),s);}
 `;
