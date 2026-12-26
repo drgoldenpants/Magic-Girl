@@ -32,11 +32,9 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  n(k){const t=this.tab();if(k<=t[0])return this.A+k-t[0];let a=0,b=t.length-1;if(k>=t[b])return this.A+b/4;while(b-a>1){const c=(a+b)>>1;if(t[c]<=k)a=c;else b=c;}return this.A+(a+(k-t[a])/(t[b]-t[a]))/4;},
  // her place one picture before; when her way forward has run out the blur stays as it was
  before(n){const H=HIGH,k=this.k(n);if(this.brake(n))return H.at(this.k(n-HSHORT.rate(n)),this.dpE);return H.at(mix(this.k(n-HSHORT.rate(n)),k-1,sstep(4184,4206,n)),this.dp);},
- // the ice clouds high over her are farther away than the heaps: they come faster too, but less so
- high(o,w,w1){const g=.35,p=[0,1].map(i=>mix(w[i],o[i],g));const n=clamp(this.now||3300,this.A,4240),z=HSHORT.rate(n),s=this.gas(n)/z;return{o:p,s:[0,1].map(i=>(w[i]-w1[i])*mix(1,s,g)*z).reduce((a,v,i)=>(a[i*2]=v,a),[0,0,0])};},
  // ---- she comes down to the closed floor of cloud: over the clouds she brakes evenly from the great speed (picture BR[0]) to the calm skimming (BR[1]) and to rest in the end sheet (BR[2]).
   // dpE: her way over the clouds then. Floor, heaps, wisps, torn clouds, shadows and sea are one world on it and nothing in it moves by itself. Behind BR[2] she is where she always was
- BR:[4012,4131,4207],brake(n){return n>this.BR[0]&&n<=this.BR[2]&&!this.off;},
+ BR:[3929,4086,4207],brake(n){return n>this.BR[0]&&n<=this.BR[2]&&!this.off;},
  slow(n){const z=HSHORT,r=z.rate(n),own=(this.k(n+r/2)-this.k(n-r/2))*SKYV,a=z.at(this.BR[0]),b=z.at(this.BR[1]),e=sstep(a,b,z.at(n));return min(1,mix(1,max(.18,.20/max(own,1e-3)),e));},
  path(H){const E=Math.ceil(this.k(this.BR[2])),D=[];let p=null;for(let i=0;i<this.dp.length;i++){const k=i+H.K0,q=this.dp[i];if(k>E+170)break;if(!p||k<=this.k(this.BR[0])){p=q.slice();D.push(p);continue;}const a=this.dp[i-1],f=k<=E?this.slow(this.n(k-.5)):.3,x=(q[0]-a[0])*f,z=(q[1]-a[1])*f;p=[p[0]+x,p[1]+z,q[2],q[3],p[4]+Math.hypot(x,z)];D.push(p);}return this.dpE=D;},
   // where on the course the clouds round her were set (in pictures of the short film's speed)

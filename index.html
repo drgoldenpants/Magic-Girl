@@ -16780,6 +16780,9 @@ const HIGH={N0:3543,K0:-420,K1:800,TURN:3.9,FAR:4,
  evening:n=>sstep(3925,4238,n),
  // the great sheets drift along with her: they pass at a good third of her speed, else their heads would flash by. They lie along a course of their own (dpF), as much shorter; at the end it is her own speed again
  DR:.64,
+ // the ice clouds: they are so far up that for the eye they stand still, one picture of the sky that only turns with the camera. ICE: the place in their layer she looks up from, the same all the way
+ // (their layer hung close over her and she flew along under it: every streak ran out from the horizon and bent, another fan round the sun in each picture)
+ ICE:[128,-365.7],
  // she sinks towards the sheets at the end (heights over the deck)
  // from here on she flies three times as high above it: whole heads are seen, and they pass a third as fast
  sink(n){return -1.0*sstep(3196,3276,n)*(1-sstep(4128,4168,n))+.20*sstep(4168,4212,n)+.52*sstep(4206,4233,n);},
@@ -16859,7 +16862,7 @@ float nz(vec3 q,float ld){float z=exp2(ld)*222.,f=1.-smoothstep(1.5,7.,z);if(uWa
   const big=(s,q)=>{let m=0;for(const e of HB){const a=s-e[0];if(a>e[2]||a<-e[2])continue;const d=(a*a+(q-e[1])**2)/(e[2]*e[2]);if(d<1)m=max(m,e[3]*Math.sqrt(1-d));}if(m>.1)m+=(s<sk(KR)?.36:.21)*clamp((m-.1)*4)*(kn(s,q)-.5);/* the single sheets take up less of the picture: there the knobs may be stronger */return m;};
   const B=Bs.map(b=>[sk(b[0]),sk(b[1]),...b.slice(2)]).sort((a,b)=>a[0]-b[0]);
   for(let r=0,n=0;r<h;r++)for(let c=0;c<w;c++,n++){const s=S[n],q=A[n];let tp=-9,bs=-8,lt=.5,n1=9,n2=0,n0=0,ql=0,qr=0;if(s>-9e3)for(const b of B){if(s<b[0]-4)break;if(s>b[1]+4||q<b[2]-4||q>b[3]+4)continue;const X=x0+c*G,Z=z0+r*G,W=b[9],b0=b[6];if(n1===9){n0=vn(X*.11+3,Z*.11+8);n1=vn(X*.33,Z*.33)*1.2+vn(X*.9,Z*.9+9)*.6;n2=vn(X*.33+31,Z*.33+17)*1.2+vn(X*.9+5,Z*.9)*.6;if(flo){const u=(s<sk(KR)?.8:.35)*(kn(s,q)-.5);n1+=u;n2+=u;}}
-   let sl=0;ql=q-b[2];qr=b[3]-q;if(b[11]){const o=Math.abs(b[11])*(clamp(1-(s-b[0])/b[12])**1.6+clamp(1-(b[1]-s)/b[12])**1.6);if(b[14]){/* its slanting side is a bank of heads and bays, no line */sl=clamp(o/4);const u=sl*b[14]*(.3+.7*sstep(4,34,s-b[0]))*(15*vn(X*.085+5,Z*.085+1)+8*vn(X*.23+7,Z*.23+3));if(b[11]<0)ql+=u;else qr+=u;}if(b[11]<0)ql-=o;else qr-=o;}
+   let sl=0;ql=q-b[2];qr=b[3]-q;if(b[11]){const o=Math.abs(b[11])*(clamp(1-(s-b[0])/b[12])**1.6+clamp(1-(b[1]-s)/b[12])**1.6);if(b[14]){/* its slanting side is a bank of heads and bays, no line */sl=clamp(o/4);const u=sl*b[14]*(.2+.8*sstep(14,46,s-b[0]))*(9*vn(X*.085+5,Z*.085+1)+7*vn(X*.23+7,Z*.23+3));if(b[11]<0)ql+=u;else qr+=u;}if(b[11]<0)ql-=o;else qr-=o;}
    const k=clamp((s-b[0])/(b[1]-b[0])),g=min(W,1.6),wd=clamp((b[3]-b[2]-6)/20)*7*n0,e=1-sstep(4,9,Math.abs(q))*clamp(.35+2.4*vn(X*.19+40,Z*.19+3))*1.5*(b[3]-b[2]>20)*(1-sl)-Math.hypot(max(0,1-(min(s-b[0]+wd,b[1]-s-wd)+n1*g*(b[10]?1.7:1))/(b[10]||W)),max(0,1-(min(ql,qr)+n2*g*(b[11]?.4:1))/W)),y=b0+(mix(b[4],b[5],k)-b0)*(e>0?(b[10]?mix(e,Math.sqrt(1-(1-e)*(1-e)),.35):Math.sqrt(1-(1-e)*(1-e)))*(1+(b[4]>.9?.62*(.42-Math.abs(vn(X*.42+9,Z*.42+5))*2.6)+.30*(.42-Math.abs(vn(X*1.1+2,Z*1.1+7))*2.6)+.12*n2:.33*(n1+n2))*min(1,e*2)):3*e);if(y>tp){let hd=0,hl=0;if(b[13]&&e>.02){const w=clamp(e*4),v=Math.abs(q),f=flo,H=(s,q,X,Z)=>max(f*big(s,q),heads(X,Z)*(f?sstep(11.5,13.5,v):sstep(2.4,6.5,v)))*w;hd=H(s,q,X,Z);
     if(f){hd-=.25*sstep(1.3,3.2,v)*sstep(.16,0,hd)*w;/* hollows between them */hl=1.0*(hd-H(s+.6,q,X+su[0]*.6,Z+su[1]*.6))+.12*hd+(big(s,q)>.1?(b[0]<sk(KR)?1.9:.75)*(.13*sstep(1.6,2.6,v)*(kn(s-.1,q)-kn(s+.2,q))-.08*sstep(.42,.12,kn(s,q))*sstep(1.6,2.6,v)):0);}else hl=1.2*(hd-H(s,q,X+su[0]*.45,Z+su[1]*.45))+.25*hd-.05*w;}tp=y+hd;bs=flo&&e<.5?mix(min(b0+.42,tp-.02),b0,sstep(0,.5,e)):b0;/* the underside rounds up towards the rim: no upright walls */lt=mix(b[7],b[8],k)+.04*n2+hl-(flo?.17*(1-sstep(.02,.42,e)):0);/* the thin rim lies in the shade of its head, else it stands round it like glass */}}const m=n*4;t[m]=tp;t[m+1]=bs;t[m+2]=flo&&lt>.70?.70+(lt-.70)*.5:lt;/* crowns not burnt out */if(flo)t[m+3]=min(30,Math.abs(q));/* how far from her track */}
   if(!flo)for(const[px,pz,pr]of o.pat||this.pat){const r=pr*1.05+.14,m=r*2.1,c0=max(0,floor((px-m-x0)/G)),c1=min(w-1,floor((px+m-x0)/G)),r0=max(0,floor((pz-m-z0)/G)),r1=min(h-1,floor((pz+m-z0)/G));for(let a=r0;a<=r1;a++)for(let c=c0;c<=c1;c++)t[(a*w+c)*4+3]+=Math.exp(-((x0+(c+.5)*G-px)**2+(z0+(a+.5)*G-pz)**2)/(r*r)*1.1);}
@@ -16881,11 +16884,11 @@ float nz(vec3 q,float ld){float z=exp2(ld)*222.,f=1.-smoothstep(1.5,7.,z);if(uWa
  above(L,n){const e=this.evening(n);return{...L,uSun:V.norm(M.dir(M.ry(rad(this.TURN)),azel(0,mix(16.2,8,e)))),uSunC:V.mix([3.7,3.2,2.75],[2.0,1.15,1.65],e),uSky:V.mix([.28,.36,.74],[.17,.16,.46],e),uHor:V.mix([.52,.50,.74],[.42,.26,.56],e),uGnd:V.mix([.46,.44,.66],[.30,.21,.46],e)};},
  // into rt: colour, speed; all of it lies far away
  aside:(n,o)=>o/* 39ed_cloud_hands.js bends the way a little */,
- draw(rt,cam,pc,n,t){if(!this.ready)this.init();const A=this.A,X=SKYFAR.G,g=gl,k=this.k(n),hs=HSPD.on(n),Q=hs?HSPD.maps(n):this,kw=hs?HSPD.k(n):k,of=this.aside(n,this.atF(n),0),oq=this.aside(n,this.atF(n-(hs?HSHORT.rate(n):1)),-1),fl=n<4182,c=this.cam(cam,n),p=this.cam(pc,n-1),U=camU(c,p,t),o=this.aside(n,this.at(kw,Q.dp),0),q=hs?this.aside(n,HSPD.before(n),-1):this.at(k-1),ow=this.at(k),oh=hs?HSPD.high(o,ow,this.at(k-1)):null,o2=o.slice(0,2),ev=this.evening(n),up=this.sink(n,cam),sh=[o[0]-q[0],this.sink(n-1,{pos:V.add(cam.pos,V.mul(V.sub(pc.pos,cam.pos),1/.36))})-up,o[1]-q[1]],
+ draw(rt,cam,pc,n,t){if(!this.ready)this.init();const A=this.A,X=SKYFAR.G,g=gl,k=this.k(n),hs=HSPD.on(n),Q=hs?HSPD.maps(n):this,kw=hs?HSPD.k(n):k,of=this.aside(n,this.atF(n),0),oq=this.aside(n,this.atF(n-(hs?HSHORT.rate(n):1)),-1),fl=n<4182,c=this.cam(cam,n),p=this.cam(pc,n-1),U=camU(c,p,t),o=this.aside(n,this.at(kw,Q.dp),0),q=hs?this.aside(n,HSPD.before(n),-1):this.at(k-1),ow=this.at(k),o2=o.slice(0,2),ev=this.evening(n),up=this.sink(n,cam),sh=[o[0]-q[0],this.sink(n-1,{pos:V.add(cam.pos,V.mul(V.sub(pc.pos,cam.pos),1/.36))})-up,o[1]-q[1]],
    mk=(id,w,h,m)=>{const r=this[id]||=new RT(w,h,m,{});if(r.w!==w||r.h!==h)r.alloc(w,h);return r;},hk=X.hero.map(v=>[...this.far(v,ow),0]),hq=X.hero.map(v=>[...this.far(v,this.at(k-1)),0]),tk=this.far(X.tower,ow),sk=X.street,pk=X.patch,el=mix(X.sun,7.5,sstep(3900,4235,n)),go=[X.sea[0]-o[0]*SKYSEA,X.sea[1]-o[1]*SKYSEA];
   g.disable(g.DEPTH_TEST);g.disable(g.BLEND);g.disable(g.CULL_FACE);const E=mk('rE',W,H,2);E.bind([0,0,0,1]);
   fsq(this.env,{...U,uPano:A.pano.tex,uPanoR:A.pano.range,uH0:A.cL,uH1:A.cN,uH2:A.cM,uTow:A.tTow,uFar:A.tFar,uRamp:A.ramp,uTk:[tk[0]-12,10*(tk[2]-1),1,0],uTr:[1/tk[2],0,0],uHk:hk.flat(),uHq:hq.flat(),uFl:[sin(c.yaw||0),-cos(c.yaw||0)],uSf:X.dir,uBand:A.tBand,uBank:A.tBank,uSl:sk.slice(0,4),uSb:[sk[4],sk[5],11.4/(sk[6]-sk[5])],uVe:[62,.62],uSg:X.tint,uHd:X.haze*SKYK.hd,
-   uSd:[...azel(0,el),16.2-el],uCg:X.beam.map((v,i)=>v*SKYK.cg[i]*(i===1?1.9:1)),uZb:0,uGl:1+.6*sstep(240,330,k),uC2:hs?glide5(3225,3345,n):0,uCl:SKYK.cl,uFw:[.44,SKYK.fs],uPk:pk.slice(0,4),uPq:pk.slice(4),uWarp:X.warp,uN3:NOISE3,uCo:hs?oh.o:o2,uCs:hs?oh.s:[sh[0],0,sh[2]],uIsle:A.isle,uVPc:c.vp,uPVPc:p.vp,uGo:go,uSea:[sh[0]*SKYSEA,0,sh[2]*SKYSEA],uSun:A.sun,uJ:[0,1079+k]});
+   uSd:[...azel(0,el),16.2-el],uCg:X.beam.map((v,i)=>v*SKYK.cg[i]*(i===1?1.9:1)),uZb:0,uGl:1+.6*sstep(240,330,k),uC2:hs?glide5(3225,3345,n):0,uCl:SKYK.cl,uFw:[.44,SKYK.fs],uPk:pk.slice(0,4),uPq:pk.slice(4),uWarp:X.warp,uN3:NOISE3,uCo:this.ICE,uCs:[0,0,0],uIsle:A.isle,uVPc:c.vp,uPVPc:p.vp,uGo:go,uSea:[sh[0]*SKYSEA,0,sh[2]*SKYSEA],uSun:A.sun,uJ:[0,1079+k]});
   // the layer of clouds at half size, as SCENES.A.frame() draws it
   const L=[],C=mk('rC',W>>1,H>>1,2),b1=mk('rB',W>>1,H>>1,1),b2=mk('rD',W>>1,H>>1,1);const L2=[];if(hs)HSPD.near(n,o,up,L,L2);else for(const e of this.cl){const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d<46)L.push({...e,p:[x,e.y+up,z],a:1-sstep(30,46,d)});}
   const CU={uVPc:c.vp,uPVPc:p.vp,uSun:A.sun,uShift:sh,uNoise:NOISE3},BM={uThin:[0,1],uJ1:0,tMap:Q.tMap,uMap:Q.mapR,uOrg:o2,uSeed:floor(n)%64,uUp:up};
@@ -16937,11 +16940,9 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  n(k){const t=this.tab();if(k<=t[0])return this.A+k-t[0];let a=0,b=t.length-1;if(k>=t[b])return this.A+b/4;while(b-a>1){const c=(a+b)>>1;if(t[c]<=k)a=c;else b=c;}return this.A+(a+(k-t[a])/(t[b]-t[a]))/4;},
  // her place one picture before; when her way forward has run out the blur stays as it was
  before(n){const H=HIGH,k=this.k(n);if(this.brake(n))return H.at(this.k(n-HSHORT.rate(n)),this.dpE);return H.at(mix(this.k(n-HSHORT.rate(n)),k-1,sstep(4184,4206,n)),this.dp);},
- // the ice clouds high over her are farther away than the heaps: they come faster too, but less so
- high(o,w,w1){const g=.35,p=[0,1].map(i=>mix(w[i],o[i],g));const n=clamp(this.now||3300,this.A,4240),z=HSHORT.rate(n),s=this.gas(n)/z;return{o:p,s:[0,1].map(i=>(w[i]-w1[i])*mix(1,s,g)*z).reduce((a,v,i)=>(a[i*2]=v,a),[0,0,0])};},
  // ---- she comes down to the closed floor of cloud: over the clouds she brakes evenly from the great speed (picture BR[0]) to the calm skimming (BR[1]) and to rest in the end sheet (BR[2]).
   // dpE: her way over the clouds then. Floor, heaps, wisps, torn clouds, shadows and sea are one world on it and nothing in it moves by itself. Behind BR[2] she is where she always was
- BR:[4012,4131,4207],brake(n){return n>this.BR[0]&&n<=this.BR[2]&&!this.off;},
+ BR:[3929,4086,4207],brake(n){return n>this.BR[0]&&n<=this.BR[2]&&!this.off;},
  slow(n){const z=HSHORT,r=z.rate(n),own=(this.k(n+r/2)-this.k(n-r/2))*SKYV,a=z.at(this.BR[0]),b=z.at(this.BR[1]),e=sstep(a,b,z.at(n));return min(1,mix(1,max(.18,.20/max(own,1e-3)),e));},
  path(H){const E=Math.ceil(this.k(this.BR[2])),D=[];let p=null;for(let i=0;i<this.dp.length;i++){const k=i+H.K0,q=this.dp[i];if(k>E+170)break;if(!p||k<=this.k(this.BR[0])){p=q.slice();D.push(p);continue;}const a=this.dp[i-1],f=k<=E?this.slow(this.n(k-.5)):.3,x=(q[0]-a[0])*f,z=(q[1]-a[1])*f;p=[p[0]+x,p[1]+z,q[2],q[3],p[4]+Math.hypot(x,z)];D.push(p);}return this.dpE=D;},
   // where on the course the clouds round her were set (in pictures of the short film's speed)
@@ -17087,7 +17088,6 @@ const CLOUDV={off:0,
  // far out at the right the small heaps behind the great bank were painted over it: level shelves in its side
  // and beyond the sides of the closed floor those behind its hills
  hid:n=>glide5(3205,3228,n)*(1-glide5(3340,3375,n))+glide5(3960,3985,n),
- ease:n=>.6*glide5(3372,3406,n)*(1-glide5(3452,3490,n)),   // the roll
  hand:null,
  // The closed floor is made of two maps: one that drifts along with her, and the end sheet, which stands still and comes up through it (n 4135-4182). Its billows would race past at her full speed, and then be left out as too quick.
  // So near her all billows keep one frame of their own: it drifts as the first map does, and from DN on never quicker than then, until her own way is slower still. off: where that frame lies against the places of the maps, sh: how far the billows go in one picture
@@ -17103,7 +17103,7 @@ const CLOUDV={off:0,
  ON:[3890,4207],LOW:[4108,4132],
  one(n){const H=HIGH,S=HSPD;if(!S.on(n)||n<this.ON[0]||n>this.ON[1])return{uOne:[0,0,0,0],uFin:[0,0,0,1],uRim:[0,0,0,1],uEnd:[0,0],tGro:this.tg0||=tex2D(1,1),uMapG:[0,0,1,1]};
   const c=this.o1||=(()=>{const N=this.ON[1],at=m=>H.at(S.k(m),S.dpE),e=at(N),o=H.at(S.k(N),S.dp),f=this.frame(N).off,w=H.way(S.k(N),S.dp),s=m=>{const p=at(m);return(p[0]-e[0])*w[0]+(p[1]-e[1])*w[1];},r=H.at(S.KR,S.dpE),q=H.way(S.KR,S.dpE);
-   return{uOne:[1,...this.LOW.map(s),s(4078)],uFin:[e[0],e[1],w[0],w[1]],uRim:[r[0],r[1],q[0],q[1]],uEnd:[e[0]-o[0],e[1]-o[1]],uFr:[o[0]+f[0]-e[0],o[1]+f[1]-e[1],1,0],tGro:S.tg.t,uMapG:S.tg.R};})();
+   return{uOne:[1,...this.LOW.map(s),s(4045)],uFin:[e[0],e[1],w[0],w[1]],uRim:[r[0],r[1],q[0],q[1]],uEnd:[e[0]-o[0],e[1]-o[1]],uFr:[o[0]+f[0]-e[0],o[1]+f[1]-e[1],1,0],tGro:S.tg.t,uMapG:S.tg.R};})();
   const dp=S.maps(n).dp,a=H.aside(n,H.at(S.k(n),dp),0),b=H.aside(n,S.before(n),-1),d=H.aside(n,H.atF(n),0);return{...c,uShift:[a[0]-b[0],a[1]-b[1]],uDri:[d[0]-a[0],d[1]-a[1],n<4012?1:0]};},
  handU(n,cam){const h=this.hand&&this.hand(n,cam);if(!h)return{uHd:[0,0,0,1],uHw:[1,0,1,0]};const l=Math.hypot(...h.dir)||1;return{uHd:[h.p[0],h.p.length>2?h.p[2]:h.p[1],h.dir[0]/l,h.dir[1]/l],uHw:[h.w,h.d,h.l,0]};},
  calm:.20,
@@ -17214,7 +17214,7 @@ float body(vec3 p,float lod,float fp,bool fine){vec3 v=(p-LO)/${CVH};if(any(less
  vec3 wp=rd*wd;vec4 x=uVPc*vec4(wp,1.),y=uPVPc*vec4(wp+uShift,1.);vec2 ve=y.w<.02?vec2(0.):clamp((x.xy/x.w-y.xy/y.w)*.5,-1.,1.);oC=vec4(c*A,A);oV=vec4(ve*A,wd*A,A);}`);},
  // ---- towers and far crests: painted cards. The same heads are cut into their light and their rim, seen where they stand
  sky(){let s=HIGH.txt.hienv;const r=(a,b)=>{if(!s.includes(a))throw new Error('cloud volume, sky: '+a.slice(0,40));s=s.replace(a,b);};
-  r('vec3 rampc(float l)',`uniform sampler3D uBil;uniform float uLife,uRimE,uEase;const vec3 BM=vec3(.70);
+  r('vec3 rampc(float l)',`uniform sampler3D uBil;uniform float uLife,uRimE;const vec3 BM=vec3(.70);
 float octs(float size,float fp){return smoothstep(1.3,3.6,size/fp);}
 vec2 heads(vec2 q,float fp,float g){vec3 p=vec3(q*.235*g,uLife*.0025);p=vec3(p.x*.82+p.z*.4,p.y*.93+p.x*.21,p.z+p.x*.30-p.y*.26);vec3 a=textureLod(uBil,p,0.).rgb-BM,b=textureLod(uBil,p.yzx*4.3+.4,0.).rgb-BM;a*=vec3(octs(1.06/g,fp),octs(.53/g,fp),octs(.27/g,fp));b*=vec3(octs(.25/g,fp),octs(.12/g,fp),octs(.06/g,fp));float w=clamp(.8+a.r*1.4+a.g,.3,1.4);return vec2(dot(a,vec3(1.,.62,.36))+dot(b,vec3(.20,.10,.06))*w*w,dot(a,vec3(.5,.55,.5))+dot(b,vec3(.55,.45,.3))*w);}
 // h: light and cover of the card at u. q: the place in degrees of the card, sd: towards the sun, wide: cover seen wide
@@ -17224,8 +17224,7 @@ void carve(inout vec4 h,vec2 q,vec2 sd,float fp,float wide,float near,float g){v
  if(uRimE>0.){float b=smoothstep(.14,-.10,n.y+n.x*.6);h.r*=1.-uRimE*(1.-in_)*(.25+.45*b);h.a*=mix(1.,smoothstep(.12,.55,wide+n.x*1.1+n.y*.35),uRimE);}}
 vec2 toSun(vec2 q0,vec3 s){vec2 d=vec2(degrees(atan(s.x,-s.z)),degrees(asin(s.y)))-q0;return d/max(length(d),.5);}
 vec3 rampc(float l)`);
-  // while the sky turns round her in the roll the bright streaks of ice and the beams would sweep over the picture like the light of a beacon: they are paler there
-  r('col=mix(col,c,a);','col=mix(col,c,a*(1.-uEase));');r('clamp(uCg.x*bm*e1,0.,.93)','clamp(uCg.x*bm*e1*(1.-uEase),0.,.93)');r('uCg.y*smoothstep(.44,.66,','uCg.y*(1.-uEase)*smoothstep(.44,.66,');
+  
   r('vec4 h=texture(t,u);if(h.a<.003)return;vec3 k=rampc(h.r);','vec4 h=texture(t,u);if(h.a<.003)return;if(op>.99){vec2 z=vec2(textureSize(t,0));if(abs(z.x/z.y-6.667)>.1)carve(h,u*z/z.y*18.,vec2(-.6,.8),18./z.y*max(.6,fwidth(u.y)*z.y),textureLod(t,u,3.6).a,w*.6,.62);}vec3 k=rampc(h.r);');
   r('if(h.a<.003)return;h.r=mix(h.r,.40','if(h.a<.003)return;carve(h,q,toSun(q0,uSd.xyz),114.6/(uF*uRes.y)/k.z,textureLod(t,u,4.).a,w,.40);h.r=mix(h.r,.40');return s;},
  // ---- small torn clouds and the wisps right on her way: their old shapes, eaten into and lit as the others
@@ -17267,7 +17266,7 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in v
  // what HIGH.draw asks for, given with our programs
  swap(cam,n,t){const H0=HIGH,A=H0.A,me=this,o={env:H0.env,frag:H0.frag,bank:H0.bank,vol:A.vol,cbl:A.cbl,lay:H0.lay},c=H0.cam(cam,n);if(!this.pb)this.init();this.shs={n,t,F:c.F,ev:H0.evening(n)};
   const drawn=o.vol;let cs=null,bk=0;const hd=this.hid(n),K=this.bk||=new RT(W>>1,H>>1,1);const ps=HSPD.ps;
-  H0.env={use(u){me.pe.use({...u,...me.uni(),uRimE:me.rim(n),uEase:me.ease(n)});}};
+  H0.env={use(u){me.pe.use({...u,...me.uni(),uRimE:me.rim(n)});}};
   H0.frag={use(u){cs||=me.heaps(n,cam,A.sun);H0.rC.bind();blendPre();me.pf.use({...u,...me.uni(),uWide:HSPD.wide(n),...cs,uMot:u.uShift});}};HSPD.ps={use(u){me.pw.use({...u,...me.uni(),uWi:me.wisp(n),...cs,uMot:u.uShift});}};
   H0.bank={use(u){const F=me.fru(n),O=me.one(n),z=F.sh&&{uShift:[F.sh[0],u.uShift[1],F.sh[1]]};if(z){u={...u,...z,uWay:[u.uWay[0],u.uWay[1],u.uWay[2]+F.way,u.uWay[3]]};}if(O.uShift)O.uShift=u.uShift=[O.uShift[0],u.uShift[1],O.uShift[1]];bk=hd;me.pb.use({...u,...me.uni(),uFr:F.u,uLate:me.late(n),uLow:me.low(n),uFlo:me.floor(n),uCalm:me.calm,...me.handU(n,cam),...O,...cs,uMot:u.uShift});}};
   A.vol={draw(l,U){if(!cs){cs=me.heaps(n,cam,A.sun);H0.rC.bind();}if(bk>0){const C=H0.rC.bind(),g=gl;g.bindTexture(g.TEXTURE_2D,K.tex[0]);g.readBuffer(g.COLOR_ATTACHMENT1);g.copyTexSubImage2D(g.TEXTURE_2D,0,0,0,0,0,C.w,C.h);g.readBuffer(g.COLOR_ATTACHMENT0);}const p=CloudSet.p;CloudSet.p={use:u=>me.ph.use({...u,uBk:K.tex[0],uHid:bk,...me.uni(),uLw:[me.low1,me.lowF(n),me.pass(n)],uHi:.95*HSPD.wide(n),...cs,uMot:U.uShift})};try{drawn.draw(l,U);}finally{CloudSet.p=p;}}};
@@ -18026,7 +18025,7 @@ SCENES.E={first:CITY.E0,init(){GAP.mist=CITY.mist;CITY.plan();CITY.maps();for(co
   this.rt.bind([0,0,0,1]);const X=this.world(f,cam,pc,'main',this.mr.tex[0]);this.rt.resolve();
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.rt.fb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,P.env.fb);for(const i of[0,1]){gl.readBuffer(gl.COLOR_ATTACHMENT0+i);gl.drawBuffers(P.env.at.map((a,j)=>j===i?a:gl.NONE));gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);}gl.drawBuffers(P.env.at);GAP.under(f,cam);RROAD.draw(cam,pc,[GRID.Y,GRID.ZC,0,0],f<4811.5?sstep(4740,4770,f):1-sstep(4830,4880,f),null,f);
   P.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);drawObjects([it],cam,pc,L,t);const life=CITY.part.life;life.near(X,it,L);
-  const calm=CITYCALM.on(f);return{rt:composite(CITYCALM.lens(P.env,calm),P.fg,{dot:1,k:mix(mix(.5,1,sstep(4672,4735,f)),.5,cityDown(f))*(1+.9*sstep(4740,4758,f)*sstep(4811,4792,f))*(JOURNEY&&f>4811.5?1-mix(.5,.72,sstep(4812,4842,f))*sstep(4950,4910,f):1)/* as she turns away over the bay the town keeps its houses: a third of the smear, from the last pictures of the race on (35_track.js) */*(JOURNEY?1-.4*sstep(3988,4004,f)*sstep(4036,4020,f):1)/* sinking past the round house: its windows stay whole */,seed:floor(f),n:32,fuzz:f>4811.5?2.4*min(1,(3.4/V.len(V.sub(M.pt(it.m,[0,.2,0]),cam.pos)))**1.5):2.4,over:rt=>{if(JOURNEY)LAP.city(rt,X);GRID.stars(rt,f);life.over(X,it,L,rt);}}),grade:{bloom:.085,th:1.05,vig:.22,con:.03,sat:1.0,sharp:mix(.5,CITYCALM.sharp,calm)}};}};
+  const calm=CITYCALM.on(f);return{rt:composite(STREETCALM.pass(CITYCALM.lens(P.env,calm),f),P.fg,{dot:1,k:mix(mix(.5,1,sstep(4672,4735,f)),.5,cityDown(f))*(1+.9*sstep(4740,4758,f)*sstep(4811,4792,f))*(JOURNEY&&f>4811.5?1-mix(.5,.72,sstep(4812,4842,f))*sstep(4950,4910,f):1)/* as she turns away over the bay the town keeps its houses: a third of the smear, from the last pictures of the race on (35_track.js) */*(JOURNEY?1-.4*sstep(3988,4004,f)*sstep(4036,4020,f):1)/* sinking past the round house: its windows stay whole */,seed:floor(f),n:32,fuzz:f>4811.5?2.4*min(1,(3.4/V.len(V.sub(M.pt(it.m,[0,.2,0]),cam.pos)))**1.5):2.4,over:rt=>{if(JOURNEY)LAP.city(rt,X);GRID.stars(rt,f);life.over(X,it,L,rt);}}),grade:{bloom:.085,th:1.05,vig:.22,con:.03,sat:1.0,sharp:mix(.5,CITYCALM.sharp,calm)}};}};
 
 // ---------- the sea front south of the harbour, seen from above: a stadium on made ground (nobody in it): the pitch under its floodlights, tiers of seats, a roof of white cloth with the light coming through; a promenade with
 // palms and lamps, the beach with its rows of parasols and the slow edge of the water, a pier with a round house at its end ----------
@@ -25533,6 +25532,22 @@ const CITYCALM={
  // what is narrower than about two pixels (w: its width in pixels) must not be much brighter than its surroundings: one of the four samples of a pixel more or less would be a flash. Its light is in the soft discs round the lamps
  GLSL:`vec3 calmed(vec3 c,float w){float m=max(c.r,max(c.g,c.b)),a=.14+1.05*smoothstep(.5,2.4,w)+9.*smoothstep(5.,14.,w);return c*min(1.,a/max(m,1e-3));}
 `
+};
+
+// ---------- the lit street before the balloons (the one flight, film pictures 3630-3710): what passes her close and fast does not flicker ----------
+// Bright windows, balconies and bulbs on both sides cross a place of the picture four to six times a second there. The faster and nearer a thing passes, the softer its contrast: it keeps every window and flower,
+// but they stand out less from the mean of their own row, and they are smeared a little further along their way;
+// what is far or slow, the sky and she herself stay as sharp as they were. It is a function of the picture alone: every light stays on, nothing changes its colour on the spot.
+const STREETCALM={LEN:5,TOP:.34,V0:.012,V1:.045,UP:.54,DN:.76,   // the row: how many pictures of the way, at most how much of the picture's height; from which speed on (heights a picture) and from which on fully; what is left of the contrast of the bright and of the dark
+ on(f){return JOURNEY&&f<4300?sstep(3996,4022,f)*(1-sstep(4142,4166,f)):0;},
+ pass(env,f){const k=this.on(f);if(!(k>0))return env;const P=POST;let m=P.street;if(!m||m.w!==W||m.h!==H){if(m)m.alloc(W,H);else m=P.street=new RT(W,H,1);}
+  this.p||=new Prog('cstreetcalm',`in vec2 uv;uniform sampler2D uC,uV;uniform vec4 uS;uniform vec3 uA;out vec4 o;vec3 y(vec3 c){c=max(c,0.);return c/(c+.35);}
+   void main(){vec4 c=texture(uC,uv);vec2 h=vec2(${ASP},1.),v=texture(uV,uv).xy/.36;if(!(dot(v,v)<1e6)){o=c;return;}float s=length(v*h),a=smoothstep(uS.z,uS.w,s)*uA.x;if(a<=.003){o=c;return;}
+   vec2 g=v*min(uS.x*a,uS.y/max(s,1e-5));vec3 q=vec3(0.),n=vec3(0.);float w=0.,z=0.;
+   for(int i=0;i<40;i++){float t=(float(i)+.5)/40.-.5;vec2 p=uv+g*t;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)continue;vec2 e=texture(uV,p).xy/.36;/* only what moves alike: neither the sky nor the far street runs into it */float d=length((e-v)*h)/s,k=(1.-smoothstep(.35,.9,d))*(1.-3.2*t*t)+1e-4;vec3 x=y(texture(uC,p).rgb);q+=x*k;w+=k;}
+   for(int i=0;i<8;i++){float t=(float(i)+.5)/8.-.5;vec2 p=uv+v*t*.5*a;vec2 e=texture(uV,p).xy/.36;float k=1.-smoothstep(.35,.9,length((e-v)*h)/s)+1e-3;n+=y(texture(uC,p).rgb)*k;z+=k;}
+   q/=w;n/=z;vec3 d=n-q,b=mix(y(c.rgb),q+max(d,0.)*uA.y+min(d,0.)*uA.z,a);b=min(b,.995);o=vec4(.35*b/(1.-b),c.a);}`);
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);m.bind();fsq(this.p,{uC:env.tex[0],uV:env.tex[1],uS:[this.LEN,this.TOP,this.V0,this.V1],uA:[k,this.UP,this.DN]});return{...env,tex:[m.tex[0],env.tex[1]],dep:env.dep};}
 };
 
 // ---------- the city draws in less time: what stands in front comes first, so that the ground under and behind the houses is never worked out (journey only; the picture stays the same) ----------

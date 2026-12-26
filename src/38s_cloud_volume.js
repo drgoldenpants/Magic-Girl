@@ -20,7 +20,6 @@ const CLOUDV={off:0,
  // far out at the right the small heaps behind the great bank were painted over it: level shelves in its side
  // and beyond the sides of the closed floor those behind its hills
  hid:n=>glide5(3205,3228,n)*(1-glide5(3340,3375,n))+glide5(3960,3985,n),
- ease:n=>.6*glide5(3372,3406,n)*(1-glide5(3452,3490,n)),   // the roll
  hand:null,
  // The closed floor is made of two maps: one that drifts along with her, and the end sheet, which stands still and comes up through it (n 4135-4182). Its billows would race past at her full speed, and then be left out as too quick.
  // So near her all billows keep one frame of their own: it drifts as the first map does, and from DN on never quicker than then, until her own way is slower still. off: where that frame lies against the places of the maps, sh: how far the billows go in one picture
@@ -36,7 +35,7 @@ const CLOUDV={off:0,
  ON:[3890,4207],LOW:[4108,4132],
  one(n){const H=HIGH,S=HSPD;if(!S.on(n)||n<this.ON[0]||n>this.ON[1])return{uOne:[0,0,0,0],uFin:[0,0,0,1],uRim:[0,0,0,1],uEnd:[0,0],tGro:this.tg0||=tex2D(1,1),uMapG:[0,0,1,1]};
   const c=this.o1||=(()=>{const N=this.ON[1],at=m=>H.at(S.k(m),S.dpE),e=at(N),o=H.at(S.k(N),S.dp),f=this.frame(N).off,w=H.way(S.k(N),S.dp),s=m=>{const p=at(m);return(p[0]-e[0])*w[0]+(p[1]-e[1])*w[1];},r=H.at(S.KR,S.dpE),q=H.way(S.KR,S.dpE);
-   return{uOne:[1,...this.LOW.map(s),s(4078)],uFin:[e[0],e[1],w[0],w[1]],uRim:[r[0],r[1],q[0],q[1]],uEnd:[e[0]-o[0],e[1]-o[1]],uFr:[o[0]+f[0]-e[0],o[1]+f[1]-e[1],1,0],tGro:S.tg.t,uMapG:S.tg.R};})();
+   return{uOne:[1,...this.LOW.map(s),s(4045)],uFin:[e[0],e[1],w[0],w[1]],uRim:[r[0],r[1],q[0],q[1]],uEnd:[e[0]-o[0],e[1]-o[1]],uFr:[o[0]+f[0]-e[0],o[1]+f[1]-e[1],1,0],tGro:S.tg.t,uMapG:S.tg.R};})();
   const dp=S.maps(n).dp,a=H.aside(n,H.at(S.k(n),dp),0),b=H.aside(n,S.before(n),-1),d=H.aside(n,H.atF(n),0);return{...c,uShift:[a[0]-b[0],a[1]-b[1]],uDri:[d[0]-a[0],d[1]-a[1],n<4012?1:0]};},
  handU(n,cam){const h=this.hand&&this.hand(n,cam);if(!h)return{uHd:[0,0,0,1],uHw:[1,0,1,0]};const l=Math.hypot(...h.dir)||1;return{uHd:[h.p[0],h.p.length>2?h.p[2]:h.p[1],h.dir[0]/l,h.dir[1]/l],uHw:[h.w,h.d,h.l,0]};},
  calm:.20,
@@ -147,7 +146,7 @@ float body(vec3 p,float lod,float fp,bool fine){vec3 v=(p-LO)/${CVH};if(any(less
  vec3 wp=rd*wd;vec4 x=uVPc*vec4(wp,1.),y=uPVPc*vec4(wp+uShift,1.);vec2 ve=y.w<.02?vec2(0.):clamp((x.xy/x.w-y.xy/y.w)*.5,-1.,1.);oC=vec4(c*A,A);oV=vec4(ve*A,wd*A,A);}`);},
  // ---- towers and far crests: painted cards. The same heads are cut into their light and their rim, seen where they stand
  sky(){let s=HIGH.txt.hienv;const r=(a,b)=>{if(!s.includes(a))throw new Error('cloud volume, sky: '+a.slice(0,40));s=s.replace(a,b);};
-  r('vec3 rampc(float l)',`uniform sampler3D uBil;uniform float uLife,uRimE,uEase;const vec3 BM=vec3(.70);
+  r('vec3 rampc(float l)',`uniform sampler3D uBil;uniform float uLife,uRimE;const vec3 BM=vec3(.70);
 float octs(float size,float fp){return smoothstep(1.3,3.6,size/fp);}
 vec2 heads(vec2 q,float fp,float g){vec3 p=vec3(q*.235*g,uLife*.0025);p=vec3(p.x*.82+p.z*.4,p.y*.93+p.x*.21,p.z+p.x*.30-p.y*.26);vec3 a=textureLod(uBil,p,0.).rgb-BM,b=textureLod(uBil,p.yzx*4.3+.4,0.).rgb-BM;a*=vec3(octs(1.06/g,fp),octs(.53/g,fp),octs(.27/g,fp));b*=vec3(octs(.25/g,fp),octs(.12/g,fp),octs(.06/g,fp));float w=clamp(.8+a.r*1.4+a.g,.3,1.4);return vec2(dot(a,vec3(1.,.62,.36))+dot(b,vec3(.20,.10,.06))*w*w,dot(a,vec3(.5,.55,.5))+dot(b,vec3(.55,.45,.3))*w);}
 // h: light and cover of the card at u. q: the place in degrees of the card, sd: towards the sun, wide: cover seen wide
@@ -157,8 +156,7 @@ void carve(inout vec4 h,vec2 q,vec2 sd,float fp,float wide,float near,float g){v
  if(uRimE>0.){float b=smoothstep(.14,-.10,n.y+n.x*.6);h.r*=1.-uRimE*(1.-in_)*(.25+.45*b);h.a*=mix(1.,smoothstep(.12,.55,wide+n.x*1.1+n.y*.35),uRimE);}}
 vec2 toSun(vec2 q0,vec3 s){vec2 d=vec2(degrees(atan(s.x,-s.z)),degrees(asin(s.y)))-q0;return d/max(length(d),.5);}
 vec3 rampc(float l)`);
-  // while the sky turns round her in the roll the bright streaks of ice and the beams would sweep over the picture like the light of a beacon: they are paler there
-  r('col=mix(col,c,a);','col=mix(col,c,a*(1.-uEase));');r('clamp(uCg.x*bm*e1,0.,.93)','clamp(uCg.x*bm*e1*(1.-uEase),0.,.93)');r('uCg.y*smoothstep(.44,.66,','uCg.y*(1.-uEase)*smoothstep(.44,.66,');
+  
   r('vec4 h=texture(t,u);if(h.a<.003)return;vec3 k=rampc(h.r);','vec4 h=texture(t,u);if(h.a<.003)return;if(op>.99){vec2 z=vec2(textureSize(t,0));if(abs(z.x/z.y-6.667)>.1)carve(h,u*z/z.y*18.,vec2(-.6,.8),18./z.y*max(.6,fwidth(u.y)*z.y),textureLod(t,u,3.6).a,w*.6,.62);}vec3 k=rampc(h.r);');
   r('if(h.a<.003)return;h.r=mix(h.r,.40','if(h.a<.003)return;carve(h,q,toSun(q0,uSd.xyz),114.6/(uF*uRes.y)/k.z,textureLod(t,u,4.).a,w,.40);h.r=mix(h.r,.40');return s;},
  // ---- small torn clouds and the wisps right on her way: their old shapes, eaten into and lit as the others
@@ -200,7 +198,7 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in v
  // what HIGH.draw asks for, given with our programs
  swap(cam,n,t){const H0=HIGH,A=H0.A,me=this,o={env:H0.env,frag:H0.frag,bank:H0.bank,vol:A.vol,cbl:A.cbl,lay:H0.lay},c=H0.cam(cam,n);if(!this.pb)this.init();this.shs={n,t,F:c.F,ev:H0.evening(n)};
   const drawn=o.vol;let cs=null,bk=0;const hd=this.hid(n),K=this.bk||=new RT(W>>1,H>>1,1);const ps=HSPD.ps;
-  H0.env={use(u){me.pe.use({...u,...me.uni(),uRimE:me.rim(n),uEase:me.ease(n)});}};
+  H0.env={use(u){me.pe.use({...u,...me.uni(),uRimE:me.rim(n)});}};
   H0.frag={use(u){cs||=me.heaps(n,cam,A.sun);H0.rC.bind();blendPre();me.pf.use({...u,...me.uni(),uWide:HSPD.wide(n),...cs,uMot:u.uShift});}};HSPD.ps={use(u){me.pw.use({...u,...me.uni(),uWi:me.wisp(n),...cs,uMot:u.uShift});}};
   H0.bank={use(u){const F=me.fru(n),O=me.one(n),z=F.sh&&{uShift:[F.sh[0],u.uShift[1],F.sh[1]]};if(z){u={...u,...z,uWay:[u.uWay[0],u.uWay[1],u.uWay[2]+F.way,u.uWay[3]]};}if(O.uShift)O.uShift=u.uShift=[O.uShift[0],u.uShift[1],O.uShift[1]];bk=hd;me.pb.use({...u,...me.uni(),uFr:F.u,uLate:me.late(n),uLow:me.low(n),uFlo:me.floor(n),uCalm:me.calm,...me.handU(n,cam),...O,...cs,uMot:u.uShift});}};
   A.vol={draw(l,U){if(!cs){cs=me.heaps(n,cam,A.sun);H0.rC.bind();}if(bk>0){const C=H0.rC.bind(),g=gl;g.bindTexture(g.TEXTURE_2D,K.tex[0]);g.readBuffer(g.COLOR_ATTACHMENT1);g.copyTexSubImage2D(g.TEXTURE_2D,0,0,0,0,0,C.w,C.h);g.readBuffer(g.COLOR_ATTACHMENT0);}const p=CloudSet.p;CloudSet.p={use:u=>me.ph.use({...u,uBk:K.tex[0],uHid:bk,...me.uni(),uLw:[me.low1,me.lowF(n),me.pass(n)],uHi:.95*HSPD.wide(n),...cs,uMot:U.uShift})};try{drawn.draw(l,U);}finally{CloudSet.p=p;}}};
