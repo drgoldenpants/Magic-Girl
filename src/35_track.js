@@ -371,7 +371,7 @@ SCENES.F={init(q){this.ad=adTex();this.adJ=adTex(1);this.paint=WAY.paint();this.
  frame1(f,t){const P=POST,fp=f<784.6?f+.5:f-.5;let A=this.rig(f),B=this.rig(fp);const{cc}=A;let pc=B.cc;const flip=f<784.6;
   if(flip){/* first frame: mirror the motion of the next half frame */const F1=f-.5;const c=spline(CAMF,784),k=spline(CARK,784),y=yawFor(NF,c[0],c[1],c[2],[0,0,-1]);pc=mkCam(camRot(NF,c[0],c[1],y),[0,k[2],-runS(F1)],NF,.2,4000);B={...A,S:runS(F1),cc:pc,car:M.mul(M.tr(0,0,A.S-runS(F1)),A.car)};}
   if(JCAR)for(const q of[A,B]){const[x,z]=JCAR(q===B&&flip?f-.5:q.f);q.car=M.mul(M.tr(x,0,z),q.car);}
-  if(JOURNEY)RIDE.begin();const S=A.S,G=this.build(f,A,B);
+  if(JOURNEY)RIDE.begin(f);const S=A.S,G=this.build(f,A,B);
   P.env.bind([0,0,0,1]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.ALWAYS);gl.disable(gl.BLEND);
   fsq(JOURNEY?this.p0J:this.p0,{...camU(cc,pc,t),uVpD:[0,0,-1],...LAP.U(),uLo:LAP.now?LAP.now.lo:0,uPl:JOURNEY?this.paintJ:this.paint,uZg:[WAY.Z0,WAY.ST,WAY.N],uCx:A.lane,uDx:A.lane-B.lane,uSeg:[trackS(933)+8,427,trackS(896)+8.5,trackS(981)+5.5],uGlow:lt(GLOW,f),uUp:JOURNEY&&!LAP.now?sstep(9,22,cc.pos[1]):0,uRd:JOURNEY?[1,GRID.ZC,.55,1-sstep(784,862,f)]:[0,0,0,0],uHzC:GRID.HZC,uTr:JOURNEY?GRID.tr():P.black});
   if(JOURNEY){if(LAP.now)GRID.sky(LAP.sky(cc),LAP.sky(pc),f);else GRID.sky(cc,pc,f);gl.enable(gl.DEPTH_TEST);}

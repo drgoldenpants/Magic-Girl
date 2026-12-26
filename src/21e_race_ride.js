@@ -11,11 +11,11 @@ const RIDE={R:.352,V:2.8,
  at(s,x,v){const on=sstep(.5,2.1,v),W=[[0,-.86,69,8.5],[0,.86,66,8.5],[4.2,-.90,78,9.5],[4.2,.90,75,9.5]].map(([z,d,w,a])=>this.wheel(s+z,x+d,w,a)),lim=h=>.034*Math.tanh(h*1.25/.034),b=W.map(w=>w[1]);
   return{hub:W.map(w=>this.STAT+on*lim(w[0])),body:[on*.20*(b[0]+b[1]+b[2]+b[3]),on*.075*(b[0]+b[1]-b[2]-b[3]),on*.16*(b[1]+b[3]-b[0]-b[2]),on*.34*(W[0][2]+W[1][2])]};},
  // it.way: [metre of the rear axle, metres right of the axis, metres a picture]; it.open: she hands over the letter, there the body stays still (39p_letter.js)
- uni(it){const w=it.way,k=1-.94*(it.open||0);if(!w)return{uHub:[0,0,0,0],uHub0:[0,0,0,0],uBody:[0,0,0,0],uBody0:[0,0,0,0],uSpin:0,uArc:0};const a=this.at(...w),b=this.at(w[0]-w[2]*.5,w[1],w[2]),on=sstep(.05,1.2,w[2]);a.w=w;a.turn=(w[0]/this.R)%(2*PI);it.ride=a;
+ uni(it){const w=it.way,k=1-(it.open||0);if(!w)return{uHub:[0,0,0,0],uHub0:[0,0,0,0],uBody:[0,0,0,0],uBody0:[0,0,0,0],uSpin:0,uArc:0};const a=this.at(...w),b=this.at(w[0]-w[2]*.5,w[1],w[2]),on=sstep(.05,1.2,w[2]);a.w=w;a.turn=(w[0]/this.R)%(2*PI);it.ride=a;
   return{uHub:a.hub,uHub0:b.hub,uBody:a.body.map(v=>v*k),uBody0:b.body.map(v=>v*k),uSpin:a.turn,uArc:1.25*on};},
  // ---- the road under the tyres and what flies behind them. seen: the cars near the eye in this picture
- seen:[],begin(){this.seen=[];},
- note(it,T,eye){if(!it.way)return;if(!it.ride)this.uni(it);const m=T?M.mul(T,it.m):it.m,d=Math.hypot(m[12]-eye[0],m[14]-eye[2]);if(d<16)this.seen.push({m,d,no:it.no||0,r:it.ride,k:sstep(16,11,d)*sstep(.9,2.2,it.ride.w[2])});},
+ seen:[],on:1,begin(f){this.seen=[];this.on=sstep(785,800,f);/* the start in the city has no such mist: it comes in softly behind the change */},
+ note(it,T,eye){if(!it.way)return;if(!it.ride)this.uni(it);const m=T?M.mul(T,it.m):it.m,d=Math.hypot(m[12]-eye[0],m[14]-eye[2]);if(d<16)this.seen.push({m,d,no:it.no||0,r:it.ride,open:it.open||0,k:sstep(16,11,d)*sstep(.9,2.2,it.ride.w[2])*this.on});},
  WH:[[-.86,0,.215],[.86,0,.215],[-.90,-4.2,.19],[.90,-4.2,.19]],
  put(a,P,uv,c){const v=(i)=>a.push(...P[i],...uv[i],...c);v(0);v(1);v(2);v(0);v(2);v(3);},
  show(a,rt,cc,o){if(!a.length)return;if(!this.va){this.va=gl.createVertexArray();this.vb=gl.createBuffer();gl.bindVertexArray(this.va);gl.bindBuffer(gl.ARRAY_BUFFER,this.vb);[3,4,4].reduce((q,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,44,q);return q+n*4;},0);}
@@ -29,7 +29,10 @@ const RIDE={R:.352,V:2.8,
     // drops and crumbs: they leave the rubber behind the contact, some low and fast, some carried up by the tread
     const K=floor(s/v);for(let k=K;k>K-9;k--)for(let q=0;q<(i<2?9:4);q++){const R=e=>hash1(k*17.31+q*5.77+i*3.1+e*1.93+c.no*7.7),age=s/v-k-R(0),cr=q===0&&R(9)>.45;if(age<.12)continue;const back=v*(.22+.55*R(1)),uy=cr?.02+.06*R(2):.012+.17*R(2)**2.2,sd=(R(3)-.5)*.05,X=x+(R(4)<.6?(R(4)<.3?-1:1)*w*(.86+.2*R(5)):(R(5)-.5)*2*w),at=t=>[X+sd*t,max(.012,.03+uy*t-.0055*t*t),z+.16+back*t];
       const A=at(max(.05,age-.13)),B=at(age+.13);if(A[1]<=.0121&&age>1||B[2]-z>5)continue;const P=M.pt(c.m,A),Q=M.pt(c.m,B),d=V.sub(Q,P),e=V.sub(E,P),l=V.len(e);if(l<1.1)continue;const S=V.mul(V.norm(V.cross(d,e)),(cr?.0065:.0026+.0024*R(6))+l*.0004),f=c.k*(1-age/9)*sstep(1.1,2.2,l);
-      this.put(a,[V.sub(P,S),V.add(P,S),V.add(Q,S),V.sub(Q,S)],[[-1,0,0,0],[1,0,0,0],[1,1,0,0],[-1,1,0,0]],[cr?4:1,f*(cr?.8:.17+.17*R(7)),0,0]);}});}
+      this.put(a,[V.sub(P,S),V.add(P,S),V.add(Q,S),V.sub(Q,S)],[[-1,0,0,0],[1,0,0,0],[1,1,0,0],[-1,1,0,0]],[cr?4:1,f*(i<2?1:.5)*(cr?.8:.15+.17*R(7)),0,0]);}});
+   // a hard joint: the plate under the floor strikes the road, a few short sparks
+   for(const[p,A]of c.open?[]:this.knocks(s-v*7,s,c.r.w[1]))if(A>.0325)for(let q=0;q<7;q++){const R=e=>hash1(p*3.7+q*9.1+e*2.3+c.no*5.1),age=(s-p)/v-R(0)*1.5,life=2.5+3.5*R(1);if(age<.1||age>life)continue;const uy=.02+.09*R(2)**2,sd=(R(3)-.5)*.07,X=(R(4)-.5)*.6,bk=v*(.30+.35*R(5)),at=t=>[X+sd*t,max(.015,.03+uy*t-.0055*t*t),-.5+bk*t],P=M.pt(c.m,at(max(.02,age-.24))),Q=M.pt(c.m,at(age+.24)),e=V.sub(E,P),l=V.len(e);if(l<1.3)continue;
+     const S=V.mul(V.norm(V.cross(V.sub(Q,P),e)),.0035+l*.0006);this.put(a,[V.sub(P,S),V.add(P,S),V.add(Q,S),V.sub(Q,S)],[[-1,0,0,0],[1,0,0,0],[1,1,0,0],[-1,1,0,0]],[5,c.k*(1-age/life),R(6),0]);}}
   this.show(a,rt,cc,{uFg:fg,uOcc:1});}};
 const VS_RTYRE=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec4 aQ;layout(location=2)in vec4 aC;uniform mat4 uVP;out vec3 vP;out vec4 vQ,vC,vS;void main(){vP=aP;vQ=aQ;vC=aC;gl_Position=vS=uVP*vec4(aP,1.);}`;
@@ -42,5 +45,6 @@ void main(){oV=vec4(0.);float k=vC.y,D=length(uEye-vP);vec4 o=vec4(0.);
  else if(vC.x<2.5){float g=max(0.,vQ.w+.013),w=vQ.z,x=smoothstep(w+.05+g*2.5,w-.05,abs(vQ.x)),z=exp(-pow(abs(vQ.y)/(.17+g*3.),2.)),a=k*x*z*(.90-9.*g);o=vec4(vec3(0.),clamp(a,0.,.92));}
  else if(vC.x<3.5){float w=vQ.z,z=vQ.y,x=vQ.x,f=exp(-z*.55)*smoothstep(0.,.10,z),m=vC.z-z,in_=smoothstep(w+.03,w-.03,abs(x));float l=n2(vec2(x*85.+vC.w,m*.33)),l2=n2(vec2(x*30.+vC.w,m*.21+9.)),g=smoothstep(3.2,.4,z);
   float dk=in_*(.34+.34*(l2-.5)*2.)*f,edge=exp(-pow((abs(x)-w-.012-.02*l2)/.020,2.)),lt=(edge*(.35+.9*l)+in_*smoothstep(.62,.86,l)*.55*g)*f*k;dk*=k;o=vec4(vec3(.17,.205,.25)*lt*.75,clamp(dk+lt*.35,0.,.85));}
+ else if(vC.x>4.5){float a=k*(1.-abs(vQ.x))*smoothstep(0.,.5,vQ.y)*smoothstep(1.,.8,vQ.y);o=vec4(vec3(5.,1.9,.42)*(.6+.8*vC.z)*a,0.);}
  else{float a=k*smoothstep(1.,.5,abs(vQ.x))*smoothstep(0.,.15,vQ.y)*smoothstep(1.,.85,vQ.y);o=vec4(vec3(.012)*a,a);}
  oC=o;}`;

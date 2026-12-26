@@ -4,7 +4,7 @@ const VS_RCAR=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aA;layout(location=4)in vec4 aT;uniform mat4 uVPo,uM,uPM,uPVPo;uniform float uDrop,uSquat,uSteer,uOpen,uSpin;uniform vec4 uHub,uHub0,uBody,uBody0;out vec3 vP,vR,vRN,vW;flat out int vM;out vec3 vA;out vec4 vT,vC,vPC;
 // the springs (21e_race_ride.js): a wheel goes with its hub, its rubber is pressed flat on the road and bulges beside it; the arms bend along between hub and body; the body heaves, nods and leans, the rear wing shivers. h: hubs, b: body
 vec3 ride(vec3 q,vec4 h,vec4 b,bool wh,int m){float s=sign(q.x),zc=q.z<-2.?-4.2:0.,u=q.z<-2.?(s<0.?h.z:h.w):(s<0.?h.x:h.y),ax=abs(q.x),by=b.x+b.y*(q.z+2.1)+b.z*q.x+b.w*smoothstep(.62,.78,q.y)*smoothstep(.25,.6,q.z);
- if(wh){vec2 d=vec2(q.y-.36,q.z-zc);float r=length(d);if(m==12||m==13){float on=step(1e-6,abs(u)),c=zc<-2.?.90:.86,p=max(0.,-(q.y+u)),lo=exp(-pow(max(q.y,0.)/.115,2.)),de=clamp(.004-u,0.,.05);d*=1.+on*.007*smoothstep(.29,.36,r);q.yz=vec2(.36,zc)+d;q.x+=s*sign(ax-c)*de*lo*smoothstep(.10,.20,abs(ax-c))*(r<.345?1.:.55);q.y+=u;if(on>0.)q.y=.5*(q.y+sqrt(q.y*q.y+.00012));return q;}q.y+=u;return q;}
+ if(wh){vec2 d=vec2(q.y-.36,q.z-zc);float r=length(d);if(m==12||m==13){float on=step(1e-6,abs(u)),c=zc<-2.?.90:.86,p=max(0.,-(q.y+u)),lo=exp(-pow(max(q.y,0.)/.115,2.)),de=clamp(.004-u,0.,.05);d*=1.+on*.007*smoothstep(.29,.36,r);q.yz=vec2(.36,zc)+d;q.x+=s*sign(ax-c)*de*lo*smoothstep(.10,.20,abs(ax-c))*(r<.345?1.:.55);q.y+=u;if(on>0.)q.y=.5*(q.y+sqrt(q.y*q.y+.00012));if(m==13)q.x+=s*.0022*lo*sign(ax-c);return q;}if(m==15){float a=uSpin,x=cos(a),y=sin(a);d=vec2(d.x*x+d.y*y,d.y*x-d.x*y);q.yz=vec2(.36,zc)+d;}q.y+=u;return q;}
  float w=smoothstep(.34,.57,ax)*smoothstep(.47,.34,abs(q.z-zc))*smoothstep(.70,.60,q.y);q.y+=mix(by,u,w);return q;}
 void main(){vR=aP;vec3 q=aP;vM=int(aA.x+.5)-50;vRN=aN;q.y-=uDrop*step(.12,q.z)*smoothstep(.62,.80,q.y);bool wh=(abs(q.x)>.655||(vM==12||vM==13)&&abs(q.x)>.56)&&(length(vec2(q.y-.36,q.z))<.375||length(vec2(q.y-.36,q.z+4.2))<.375);
  /* no driver: the helmet's points make a dark closed canopy */if(vM==23){q=vec3(q.x*2.15,.595+(q.y-.608)*.86,-2.62+(q.z+2.507)*3.0);vRN=normalize(aN/vec3(2.15,.86,3.0));
@@ -57,7 +57,7 @@ void main(){int m=vM;/* the joints of the body are ribs a few millimetres wide: 
  if(m==23){al=vec3(.004,.005,.008);f0=.04;ro=.16;coat=1.;if(uLv.x>-.5){vec4 k=lvCap(vR,fw);al=mix(al,k.rgb,k.a);}}
  if(m!=21&&m!=22&&m!=12&&m!=13&&vR.z>.40&&vR.y<.392&&abs(vR.x)<.56){al*=.32;f0*=.20;coat=0.;}
  // tyres turn thirty times a second: only rings are left of all that sticks to them. Middle of the tread polished, grained shoulders, rubber picked up at the edges, the lettering of the wall a pale ring
- float rad=length(vec2(vR.y-.36,vR.z>-2.?vR.z:vR.z+4.2)),ax=abs(vR.x);
+ float rad=length(vec2(vR.y-.36,vR.z>-2.?vR.z:vR.z+4.2)),ax=abs(vR.x),tn=1.;
  if(m==12){float g=(n2(vec2(ax*150.,3.+uNo))-.5)*smoothstep(.016,.004,fw)*.8+(n2(vec2(ax*47.,uNo))-.5)*smoothstep(.05,.015,fw)+(n2(vec2(ax*17.,uNo+5.))-.5)*.7,tr=smoothstep(.335,.352,rad),mid=smoothstep(.17,.05,abs(ax-(vR.z>-2.?.86:.90)));al=vec3(.0150,.0152,.0168)*mix(1.+.3*g,mix(1.45,.80,mid)*(1.+.95*g),tr);ro=mix(.55,mix(.64,.46,mid)-.10*g,tr);f0=mix(.020,.030,tr*mid);
   float wl=(1.-tr)*smoothstep(.262,.272,rad)*smoothstep(.318,.306,rad);al=mix(al,vec3(.046,.047,.050),wl*.6);al=mix(al,vec3(.040,.036,.031),.30*tr*(1.-mid));}
  // the wheel turns: what clings to it goes round, each thing drawn out as far as it runs while the shutter is open (uSpin: how far it has turned, uArc: length of that arc). x: broad worn and wet places, y: fine lines, z: crumbs of rubber, w: a mark that sits once on the round
@@ -65,8 +65,9 @@ void main(){int m=vM;/* the joints of the body are ribs a few millimetres wide: 
    if(m==12){k.x+=n3(vec3(X*8.,c*1.25+3.));k.y+=n3(vec3(X*74.,c*2.7+9.));k.z+=smoothstep(.64,.84,n3(vec3(X*58.,c*3.6+5.)));}k.w+=smoothstep(.1,.95,c.x);}k/=10.;
   if(m==12){float q=(k.x-.5)*1.5+(k.y-.5)*1.5*fn;al*=max(.25,1.+mix(.5,1.,tr)*q);f0*=max(.2,1.+1.9*q*tr);ro*=1.-.45*clamp(q,-.5,.7)*tr;al=mix(al,vec3(.060,.057,.054),clamp(k.z*1.5,0.,.75)*tr*mix(.35,1.,fn));al+=vec3(.05,.052,.055)*(1.-tr)*smoothstep(.262,.272,rad)*smoothstep(.318,.306,rad)*k.w*.8;}
   if(m==13)al*=mix(1.12,.42,k.w);
-  if(m==19){float b=smoothstep(.115,.125,rad)*smoothstep(.175,.165,rad),e=0.;for(int i=0;i<6;i++)e+=smoothstep(.35,.75,cos(3.*(an+(float(i)-2.5)/6.*uArc)));al+=vec3(.17,.176,.19)*(b*e/6.+.45*k.w*smoothstep(.215,.19,rad));}
-  if(m==14||m==15)al*=mix(1.15,.62,k.w);}
+  if(m==19){float b=smoothstep(.115,.125,rad)*smoothstep(.175,.165,rad),e=0.;for(int i=0;i<6;i++)e+=smoothstep(.1,.8,cos(5.*(an+(float(i)-2.5)/6.*.8)));/* the bowl of the rim lies in its own shade: spokes run together to a grey veil in it, a sheen goes round */em+=uLw*vec3(.92,.96,1.)*(.085*b*(.4+e/6.)+.15*k.w*k.w*smoothstep(.05,.09,rad)*smoothstep(.215,.17,rad)+.03*smoothstep(.10,.06,rad));}
+  // turned metal: over a whole round its corners blur into one smooth body
+  if(m==14||m==15||m==19){vec2 d=vec2(vR.y-.36,vR.z>-2.?vR.z:vR.z+4.2)/max(rad,.002);float q=smoothstep(.004,.012,rad);n=normalize(vec3(n.x,mix(n.yz,d*dot(n.yz,d),q))+vec3(1e-5,0.,0.));nv=max(dot(n,v),.03);tn=mix(.62,1.30,k.w);}}
  if(m==13)al*=.75;if(m==12||m==13)coat=0.;
  // brake discs behind the spokes: they glow from the inside out and cool down again
  if(uDisc>0.&&rad<.215&&ax>.60&&ax<1.02&&m!=12&&m!=13){float k=smoothstep(.215,.17,rad)*smoothstep(.05,.10,rad)*uDisc;em+=(vec3(1.,.17,.02)*1.9+vec3(1.,.55,.15)*1.6*uDisc*smoothstep(.17,.11,rad))*k*(m==19||m==16||m==14||m==17?1.:.35);}
@@ -84,7 +85,7 @@ void main(){int m=vM;/* the joints of the body are ribs a few millimetres wide: 
  col+=al*uLC*E;{vec3 L=uLampP-vR;float q=dot(L,L);L/=sqrt(q);col+=uLC*.05*(F0*4.+.02)*ggx(dot(n,normalize(L+v)),max(a,.06))*clamp(dot(n,L),0.,1.)/(q+.02)*smoothstep(.02,.25,E);}
  if(m==21){vec2 q=vec2(vR.x/.0445,(vR.y-.470)/.0655);vec2 c=abs(fract(q*vec2(1.5,2.5)+vec2(.5,.5))-.5);float e=max(abs(q.x),abs(q.y)),g=smoothstep(.40,.20,length(pow(c,vec2(2.))) *3.2)*step(e,1.),sm=smoothstep(.006,.02,fw);g=mix(g,.36,sm);em=(vec3(1.,.16,.012)*.55+vec3(1.,.60,.12)*g*1.5)*uLampI*smoothstep(1.02,.9,e)+vec3(1.,.10,.008)*.2*uLampI;}
  if(m==22){float g=smoothstep(.055,.03,abs(vR.y-.859));em=(vec3(1.,.12,.012)*.8+vec3(.8,.40,.14)*g*.55)*uLampI;}
- col=min(col,vec3(16.));col+=em;vec2 vel=(vC.xy/vC.w-vPC.xy/vPC.w)*.5;oC=vec4(max(col,0.),1.);oV=uBg>.5?vec4(clamp(vel,-1.,1.),vC.w,1.):vec4(vel,length(uEyeO-vP),0.);}`;
+ col=min(col*tn,vec3(16.));col+=em;vec2 vel=(vC.xy/vC.w-vPC.xy/vPC.w)*.5;oC=vec4(max(col,0.),1.);oV=uBg>.5?vec4(clamp(vel,-1.,1.),vC.w,1.):vec4(vel,length(uEyeO-vP),0.);}`;
 // one car: it {m, pm: place now and half a picture before; no: 0 = the red one; livery: number of the car in RLIV (21a_race_livery.js); steer, squat, disc}; L: lights as SCENES.F.carLight gives them; near: the two nearest other cars [x across the road, y, metres along it, how much], and their colours
 const RCAR={prog:null,pt:[.09,.32,.16,0],
  // the light baked into the points of the fin and the engine cover jumps from point to point along their ridge (a row of stitches in the picture): here every point takes the mean of those round it
