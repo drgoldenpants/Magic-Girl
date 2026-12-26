@@ -49,7 +49,7 @@ const STRAWLIFE=(()=>{
   // she crosses the wind the airliner rides in, and the trail of its engines (38j_jet.js)
   [3840,3970,(n,o)=>{const f=n+1225,k=JET.in_(f);o.x-=k*(.045+.030*Math.sin(f*.33)+.016*gust(n,25,5));o.y+=k*(.022*Math.sin(f*.41+.5)+.026*gust(n,26,5));o.S+=k*.10*gust(n,27,8);o.q+=.006*k;}],
   // the airliner draws ahead (68lb_plane_way.js): a push of pressed air from below as its wing goes by under her, then its wake
-  [3960,4262,(n,o)=>{const t=PWAY.u(n),x=t-PWAY.HIT,a=push(t-259,7),b=x<=0?0:g5(0,9,x)*Math.exp(-max(0,x-9)/22);if(a+b<.004)return;o.y+=.045*a+b*(.012*Math.sin(x*.29+.6)+.014*gust(n,53,7));o.x-=b*(.018*Math.sin(x*.27)+.012*gust(n,54,7));o.S+=.10*a+.10*b*gust(n,55,7);o.q+=.003*a+.004*b;/* most of it comes from her own shaking */}],
+  [3960,4262,(n,o)=>{const t=PWAY.u(n),x=t-PWAY.HIT;o.k=1-.62*g5(-24,-4,x)*(1-g5(60,90,x));/* she is thrown about hard there: the tips take less than half of it */const a=push(t-259,7),b=x<=0?0:g5(0,18,x)*Math.exp(-max(0,x-18)/22);if(a+b<.004)return;o.y+=.045*a+b*(.012*Math.sin(x*.29+.6)+.014*gust(n,53,7));o.x-=b*(.018*Math.sin(x*.27)+.012*gust(n,54,7));o.S+=.10*a+.10*b*gust(n,55,7);o.q+=.003*a+.004*b;/* most of it comes from her own shaking */}],
   // between the houses: at every corner another gust
   [4265,5236,(n,o)=>{const k=env(4300,4380,5190,5236,n),g=gust(n,31,11);o.x+=k*.034*g*abs(g)*2;o.y+=k*.022*gust(n,32,10);o.q+=.0012*k;}],
   // the race: hot air behind the cars, from below, in thick puffs; wheels throw water
@@ -87,10 +87,10 @@ const STRAWLIFE=(()=>{
   const g=Array.from({length:G},(_,i)=>{const k=i%A,a=(k+.5)/A*TAU,out=i<A;return{a,c:Math.cos(a),s:Math.sin(a),r:out?1:.5,w1:(.325*(1+.17*(hs(i,1)-.5)*2)*(out?1:.93))**2,w2:(.94*(1+.14*(hs(i,2)-.5)*2))**2,z1:.27+.07*hs(i,3),own:.75+.5*hs(i,4),sag:hs(i,6),l:i<A?(k+A-1)%A:A+(k+A-1)%A,n:i<A?(k+1)%A:A+(k+1)%A,o:i<A?A+k:k};});
   const s=new Float64Array(G*8),c=new Float64Array(G*2),GP=new Float64Array(G*2);let S=1.05,Sv=0,L=1,Lv=0;const q0=new Float64Array(12),R=i=>{const j=row[i]*w.C;return w.T?w.T.subarray(j,j+w.C):q0;};
   const o={};for(let m=-40;m<N;m++){const n=m<0?at[0]:at[m],r=R(max(0,m)),[wx,wy,wz,ux,uy,uz,kx,ky,sx,sy,gas,air]=r,p=R(max(0,m-1)),v=clamp(air,0,1.6),v2=v*v,wet=wetAt(n);
-   o.x=o.y=o.S=o.L=o.q=0;o.g=null;for(const e of EV)if(n>=e[0]&&n<=e[1])e[2](n,o,m);
+   o.x=o.y=o.S=o.L=o.q=0;o.k=1;o.g=null;for(const e of EV)if(n>=e[0]&&n<=e[1])e[2](n,o,m);
    // turned with the broom the tips stay behind (inertia); in a bend they are carried outwards, away from the middle of the curve (kx, ky: how the way bends, degrees a second, seen from the broom); the stream of the air draws them into its own direction
-   const bend=x=>.088*Math.tanh(x/52),X=-2.3*.65*(wy-p[1])/.105+bend(-kx)+.20*sx*v2/(1+v2)+o.x,Y=2.3*.65*(wx-p[0])/.105+bend(-ky)+.20*sy*v2/(1+v2)+o.y-uy*SAG,X_=X-ux*SAG,
-    twist=clamp(-wz*3.2,-.35,.35),shiver=(.0045+.0085*v)*(1-.45*wet)+o.q;
+   const bend=x=>.088*Math.tanh(x/52),X=-2.3*.65*o.k*(wy-p[1])/.105+o.k*bend(-kx)+.20*o.k*sx*v2/(1+v2)+o.x,Y=2.3*.65*o.k*(wx-p[0])/.105+o.k*bend(-ky)+.20*o.k*sy*v2/(1+v2)+o.y-uy*SAG,X_=X-ux*SAG,
+    twist=o.k*clamp(-wz*3.2,-.35,.35),shiver=(.0045+.0085*v)*(1-.45*wet)+o.q;
    const open=1.05-.13*sstep(.25,1.35,v)-.24*Math.tanh(max(0,gas)*.9)+(n>5900&&n<6400?.10:.36)*Math.tanh(max(0,-gas)*.9)-.21*wet+o.S,slim=open<1.12?open:1.12+.24*Math.tanh((open-1.12)/.24)/* it stays a brush */,long=1+.06*Math.tanh(max(0,gas)*.8)-.05*Math.tanh(max(0,-gas)*.8)+o.L;
    let gp=null;if(o.g){gp=GP.fill(0);g.forEach((q,i)=>{for(const f of o.g){const e=f(q,n);gp[2*i]+=e[0];gp[2*i+1]+=e[1];}});}
    for(let u=0;u<H;u++){for(let i=0;i<G;i++){const b=i*8,l=g[i].l*8,k=g[i].n*8,f=g[i].o*8;c[2*i]=(s[l]+s[k])*.35+s[f]*.30-s[b];c[2*i+1]=(s[l+1]+s[k+1])*.35+s[f+1]*.30-s[b+1];}
