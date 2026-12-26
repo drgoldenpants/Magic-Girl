@@ -6,7 +6,7 @@ vec3 asky(vec3 d){float y=d.y,mu=max(dot(d,uSun),0.);
  // towards the sun the horizon burns
  c=mix(c,uGlow,exp(-abs(y-.01)*9.)*pow(mu,3.)*.85);
  c+=uGlow*(pow(mu,40.)*.45+pow(mu,6.)*.12);return c;}`;
-const FS_ABCLOUD=G_NOISE+G_CAM+G_ABSKY+G_ABBODY+G_ABAIR+`in vec2 uv;uniform vec4 uRk;uniform float uRkT;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+const FS_ABCLOUD=G_NOISE+G_CAM+G_ABSKY+G_ABBODY+G_ABAIR+`in vec2 uv;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 float mip(float fr,float fp){return max(0.,log2(fp*fr*96.)-.6);}
 // how thick a small cloud under the deck is at a place (below 0: none). fw: width of a point there; what is finer fades to its mean
 float puffs(vec2 r,float fw){float n=textureLod(uNoise,vec3(r*.0019+.2,.9),mip(.0019,fw)+.3).b*.62+mix(.5,textureLod(uNoise,vec3(r*.0071,.45),mip(.0071,fw)+.3).b,oct(28.,fw))*.30-.485;if(n<-.10)return n*2.2;
@@ -64,8 +64,6 @@ void main(){vec3 ro=uEye,d=camRay(uv);float mu=max(dot(d,uSun),0.);pa=max(length
   float a=clamp(s/skin(p,fp),0.,1.);a*=a*(3.-2.*a)*.5+.5;a*=mix(1.,smoothstep(3.,48.,t),uThin);
   float al=1.-exp(-a*h*(mix(.36,.24,smoothstep(1.,5.,fp))+.55*near_(fp))*(1.-.72*thin));
   if(al*T>.004){if(t-lt>max(3.6,fp*2.6)){L=light(p,d,fp,mu,s,a);lt=t;
-    // the rocket: its flame lights the cloud round it, and a ring of light runs out over the deck
-    if(uRk.w>0.){vec3 r=p-uRk.xyz;float q2=length(p.xz-uRk.xz)-uRkT*4.6;L+=uRk.w*(vec3(1.5,.62,.20)*exp(-length(r*vec3(1.,.7,1.))/48.)*(1.-a*.4)+vec3(.62,.46,.30)*exp(-q2*q2/220.)*exp(-uRkT/55.)*smoothstep(40.,5.,abs(p.y+4.)));}
     L=mix(L,hzC,airAt(ro,d,t));}
    C+=T*al*L;Dn+=T*al*t;Dw+=T*al;T*=1.-al;}
   t+=h;}
@@ -152,31 +150,26 @@ SCENES.S={
   return{uSun:ABOVE.sun(f),uZen:mx([.012,.032,.17],[.018,.028,.15],[.008,.010,.07]),uMid:mx([.075,.10,.40],[.13,.095,.34],[.09,.055,.24]),uHzn:mx([.50,.34,.55],[.86,.38,.22],[.60,.20,.30]),uGlow:mx([1.25,.80,.55],[1.35,.62,.20],[1.3,.40,.20]),uStars:sstep(5390,5460,f),
    uSunC:mx([2.9,1.80,1.15],[3.1,1.35,.45],[1.65,.48,.39]),uAmb:mx([.13,.18,.48],[.12,.12,.36],[.10,.078,.265]),uShade:mx([.022,.048,.21],[.024,.030,.16],[.028,.024,.15])};},
  camAt:f=>ABOVE.cam(f),
- // the rocket's light on the cloud: where its flame is, how strong, pictures since it broke through
- glow(f){const k=ABOVE.rocket(f);if(!k)return{uRk:[0,0,0,0],uRkT:0};const t=f-5232;return{uRk:[k.m[12],k.m[13]-6,k.m[14],sstep(2,14,t)*(1-sstep(110,200,t))],uRkT:t};},
  targets(f=0){if(typeof BILLOW!=='undefined')BILLOW.draw=()=>{};   // the heads are in the cloud itself now: relief laid over the picture afterwards crumples them, and only on S's side of the flight
   const mk=(r,w,h,n,o)=>{if(!r)return new RT(w,h,n,o);if(r.w!==w||r.h!==h)r.alloc(w,h);return r;};this.rt=mk(this.rt,W,H,2,{depth:true,ms:4});const q=f>=5425?3:4;this.half=mk(this.half,W*q>>2,H*q>>2,2,{});   /* the clouds at full size: at less their crisp heads go soft; deep in the dive the blur hides that */},
  // her own lens: the same as the scene's, in metres
  near(c){const w=c.w.slice(),pos=V.mul(c.pos,2);w[12]=pos[0];w[13]=pos[1];w[14]=pos[2];const view=M.invRigid(w);return{w,pos,F:c.F,view,vp:M.mul(M.persp(c.F,ASP,.05,2e5),view)};},
- item(f,cam,pc,t){const at=g=>{const k=spline([[5000,0,.02],[5060,0,0],[5300,.0,.0],[5480,0,0]],g),p=ABOVE.her(g),turn=-.35*sstep(5318,5340,g)*(1-sstep(5362,5384,g)),up=sstep(5300,5340,g)*(1-sstep(5395,5425,g));
+ item(f,cam,pc,t){const at=g=>{const k=spline([[5000,0,.02],[5060,0,0],[5300,.0,.0],[5480,0,0]],g),p=ABOVE.her(g),turn=-.35*sstep(5318,5340,g)*(1-sstep(5362,5384,g));
     const c=ABOVE.cam(g),way=(v=>{const a=ABOVE.att(g);if(!a)return v;const y=Math.atan2(v[0],-v[2]),e=mix(Math.asin(v[1]),a.her,a.w);return[sin(y)*cos(e),sin(e),-cos(y)*cos(e)];})(V.norm(V.sub(ABOVE.her(g+1),ABOVE.her(g-1)))),d=M.dir(M.invRigid(c.w),way),q=M.pt(M.invRigid(c.w),p);
-    const pu=typeof ROCKET!=='undefined'?ROCKET.push(g):{p:[0,0,0],r:0};return{p:[q[0]*2+pu.p[0]+.008*noise1(g*.09),q[1]*2+pu.p[1]+.012*noise1(g*.11+7),q[2]*2],ypr:[Math.atan2(-d[0],-d[2]),Math.asin(clamp(d[1],-1,1)),-rad(26)*turn+pu.r],up};};
+    return{p:[q[0]*2+.008*noise1(g*.09),q[1]*2+.012*noise1(g*.11+7),q[2]*2],ypr:[Math.atan2(-d[0],-d[2]),Math.asin(clamp(d[1],-1,1)),-rad(26)*turn]};};
    const c=CITY.cloth(HSHORT.cloth(f-1225)+225),it=riderItem(c.f,cam,pc,t),a=at(f),b=at(f-.5);
    const lp=(a,b,t)=>Array.isArray(a)&&Array.isArray(b)?a.map((v,i)=>lp(v,b[i],t)):typeof a==='number'&&typeof b==='number'?mix(a,b,t):t<.5?a:b,
     body=g=>{const k=CITY.cloth(HSHORT.cloth(g-1225)+225),A=riderParams(k.f);if(!k.mix)return A;const B=riderParams(k.mix.b),o={};for(const n in A)o[n]=lp(A[n],B[n],k.mix.t);return o;};   // the body of the same picture as the cloth: the knees stay under the dress
-   const P=g=>{const base=body(g),br=Math.sin(g*.085)*.012,up=at(g).up;return{...base,lean:base.lean+br,kneeOut:base.kneeOut-.06,hpitch:base.hpitch+.02*Math.sin(g*.06)+.30*up,hyaw:.05*Math.sin(g*.031)-.35*up,side:.015*Math.sin(g*.05)};};
-   it.P=P(f);it.P0=P(f-.5);it.m=M.mul(cam.w,poseM(a));it.pm=M.mul(pc.w,poseM(b));it.air=f;it.t=t;if(typeof ROCKET!=='undefined')it.cat=q=>ROCKET.cat(f+q-it.f);if(c.mix)it.mix=c.mix;return it;},
+   const P=g=>{const base=body(g),br=Math.sin(g*.085)*.012;return{...base,lean:base.lean+br,kneeOut:base.kneeOut-.06,hpitch:base.hpitch+.02*Math.sin(g*.06),hyaw:.05*Math.sin(g*.031),side:.015*Math.sin(g*.05)};};
+   it.P=P(f);it.P0=P(f-.5);it.m=M.mul(cam.w,poseM(a));it.pm=M.mul(pc.w,poseM(b));it.air=f;it.t=t;if(c.mix)it.mix=c.mix;return it;},
  frame(f,t,k_,over){this.targets(over?0:f);const P=POST,cam=over?over.cam:ABOVE.cam(f),pc=over?over.pc:ABOVE.cam(f-.36),L=HIGH.above(ABOVE.light(f),JNOW??f),sk=this.sky(f),U={...camU(cam,pc,t),...L,uFr:f};
   gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);
   this.half.bind([0,0,0,1]);if(TORN.hides())this.rt.bind([0,0,0,1]);/* 63d: nothing of it is seen any more */else HIGH.draw(this.rt,cam,pc,JNOW??f,t);
   gl.depthFunc(gl.LEQUAL);
-  const pf=over?5070+(JNOW??0)-3845:f;/* it is there before this world begins */if(typeof PLANE!=='undefined'&&(!over||pf>4850)&&pf<5262){const u=over?{...U,uFr:pf}:U;PLANE.draw(pf,u,ABOVE.plane(pf).m);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}
-  const rk=ABOVE.rocket(f);if(typeof ROCKET!=='undefined'){if(rk){ROCKET.draw(f,U,rk.m,rk.burn);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}
-   if(ROCKET.smoke){gl.depthMask(false);ROCKET.smoke(f,cam,pc,U);gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);}}
+  PWAY.draw(JNOW??f,cam,pc,L,t);
   gl.bindVertexArray(null);this.rt.resolve();
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.rt.fb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,P.env.fb);for(const i of[0,1]){gl.readBuffer(gl.COLOR_ATTACHMENT0+i);gl.drawBuffers(P.env.at.map((a,j)=>j===i?a:gl.NONE));gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);}gl.drawBuffers(P.env.at);GAP.draw(sk);
   const hn=JNOW??f,rc=this.near(HIGH.cam(cam,hn)),rp=this.near(HIGH.cam(pc,hn-.36)),it=this.item(f,rc,rp,t),gold=sstep(5060,5300,f),dusk=EVENING(f),warm=V.mix(V.mix([3.3,2.6,1.8],[4.2,2.2,.75],gold),[2.6,.95,.6],dusk),
    RL={...L,...HIGH.light(hn,rc),uPano:HIGH.A.pano.tex,uPanoR:HIGH.A.pano.range};
-  if(typeof ROCKET!=='undefined')ROCKET.onHer(f,cam,RL,it);
   RL.uSM=renderShadow([it],M.pt(it.m,[0,.25,.25]),1.25,RL);P.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);drawObjects([it],rc,rp,RL,t);if(JOURNEY)ASCENT.wet(JNOW??f);
   return{rt:composite(P.env,P.fg,{dot:1,k:mix(1.35,.5,sstep(5425,5455,f))/* open for about half a picture, as a film camera: near heads rush past and would hop from picture to picture */,seed:7,n:32,fuzz:2.4,front:1}),grade:{sharp:.2,bloom:.075,th:1.05,vig:.22,con:.03,sat:1.0}};}};
