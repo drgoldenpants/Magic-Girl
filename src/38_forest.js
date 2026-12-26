@@ -371,7 +371,7 @@ SCENES.L={
   const open=FOPN[i].map(q=>{const c=this.shot(i,q[0]),m=c.vp;return(x,y,z)=>{const w=m[3]*x+m[7]*y+m[11]*z+m[15],d=w*c.ks;return d>q[5]&&d<q[6]&&(((1+(m[0]*x+m[4]*y+m[8]*z+m[12])/w)*640-q[1])/q[3])**2+(((1-(m[1]*x+m[5]*y+m[9]*z+m[13])/w)*360-q[2])/q[4])**2<1;};}),clear=(x,y,z)=>open.some(f=>f(x,y,z));
   if(open.length)for(const c of lf.list)c.a=c.a.filter(q=>!clear(q[0],q[1],q[2]));
   if(i===2){const a=this.px(2,2959,640,-80,6.6),b=this.px(2,2959,588,700,5.6),d=V.sub(b,a),n=V.dot(d,d),out=(x,y,z)=>{const p=[x-a[0],y-a[1],z-a[2]],t=clamp(V.dot(p,d)/n,-.1,1.1);return Math.hypot(...V.mad(p,d,-t))>1.35*sc.q(z);};for(const c of lf.list)c.a=c.a.filter(q=>out(q[0],q[1],q[2]));}
-  const l1=new Cells(5,8);for(const c of lf.list)for(const q of c.a)if(!bare.has(q)&&!WOODEDGE.mound(i,q[0],q[1],q[2],.25))l1.add(q[0],q[2],q);r.leaf=lf.seal(5).gpu(cg,[4,4]);r.leaf1=l1.seal(5).gpu(cg,[4,4]);
+  const l1=new Cells(5,8);for(const c of lf.list)for(const q of c.a)if(!bare.has(q))l1.add(q[0],q[2],WOODEDGE.mound(i,q[0],q[1],q[2],.25)?q.map((v,n)=>n===3?0:v):q);/* the leaves of the two mounds have no size: left out, others would be drawn in their place */r.leaf=lf.seal(5).gpu(cg,[4,4]);r.leaf1=l1.seal(5).gpu(cg,[4,4]);
   // measured foliage
   // (only cells that hang together in larger groups, and few close to the ground)
   const cp=cl.leaf.map(q=>{const Q=sc.q(q[2]);return[q[0]/Q,q[1]/Q,sc.v(q[2])];}),bin=new Map(),ky=(a,b,c)=>a+','+b+','+c,gi=new Int32Array(cp.length).fill(-1),gn=[];cp.forEach((p,i)=>{const k=ky(...p.map(v=>floor(v/.6)));if(!bin.has(k))bin.set(k,[]);bin.get(k).push(i);});
