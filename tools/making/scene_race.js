@@ -1,7 +1,7 @@
 // ---------- the making of, scene 7: the race. The course is drawn as a ribbon of lines, the red car as a drawing in the air whose parts come together and lock; its wheels start to turn, it runs over a road of
 // simulated bumps, air flows over its wings, the ways of the others lie on the road as lines of light. Then clay, paint, wet road and spray, and last the floodlights, whose masts grow from the ground up ----------
 // Times are pictures k of this scene (0 to 111; before 0 the town is still there, from 82 on the race comes loose again). From KT.end on nothing of all this is drawn any more: what is left is the film.
-MK.def.race={v:k=>4248+.66*Math.max(k,-14),d0:2.2,d1:520,span:.55,cell:7,y0:0,rise:.012,fly:.05,sink:1.2,useZ:1,grid:0,also:'nq',back:.6,skyd:.8,clay:[.34,.38,.45],
+MK.def.race={out:[-22,0],v:k=>4248+.66*Math.max(k,-14),d0:2.2,d1:520,span:.55,cell:7,y0:0,rise:.012,fly:.05,sink:1.2,useZ:1,grid:0,also:'nq',back:.6,skyd:.8,clay:[.34,.38,.45],
  line:k=>mix(-.12,1.75,clamp((k+24)/62,0,1)),sim:k=>mix(-.12,1.7,clamp((k-2)/50,0,1)),in:[21,69],tint:[.32,.80,1.30]};
 const MKR=(()=>{
  const C01=(a,b,k)=>clamp((k-a)/(b-a),0,1),SS=(a,b,k)=>sstep(a,b,k),KT={end:76};
