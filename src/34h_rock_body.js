@@ -134,11 +134,14 @@ const CLIFFB=(()=>{const B={};
  // ---- maps for the water: way to the shore, height of the land, its shadow on the sea (as 34_cliff.js keeps them for the short film)
  const sweep=(E,w,h)=>{for(let n=0;n<h;n++)for(let x=0;x<w;x++){const o=n*w+x;let e=E[o];if(x&&E[o-1]+1<e)e=E[o-1]+1;if(n){if(E[o-w]+1<e)e=E[o-w]+1;if(x&&E[o-w-1]+1.4142<e)e=E[o-w-1]+1.4142;if(x<w-1&&E[o-w+1]+1.4142<e)e=E[o-w+1]+1.4142;}E[o]=e;}
   for(let n=h-1;n>=0;n--)for(let x=w-1;x>=0;x--){const o=n*w+x;let e=E[o];if(x<w-1&&E[o+1]+1<e)e=E[o+1]+1;if(n<h-1){if(E[o+w]+1<e)e=E[o+w]+1;if(x<w-1&&E[o+w+1]+1.4142<e)e=E[o+w+1]+1.4142;if(x&&E[o+w-1]+1.4142<e)e=E[o+w-1]+1.4142;}E[o]=e;}};
+ // along the wall her way runs just where the shadow of the wall would end: in and out of it the whole water near the eye went from green to navy and back within two pictures. There the shadow lies only at the foot of the wall
+ // (s: metres from the shore, k: how much of this place belongs to that stretch), so her water keeps one colour from the plunge to the liner
+ B.foot=(s,k)=>1-k*sstep(3.5,9,s);
  B.map=(x0,n0,dx,w,h,LO,HI,HM)=>{const m=B.mesh(),V=m.V,I=m.I,H=new Float32Array(w*h),A=new Float32Array(w*h),C=new Float32Array(w*h);
   for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,d=I[i+2]*3;if(V[a+1]<0&&V[b+1]<0&&V[d+1]<0)continue;const ax=(V[a]-x0)/dx,an=(-V[a+2]-n0)/dx,bx=(V[b]-x0)/dx,bn=(-V[b+2]-n0)/dx,cx=(V[d]-x0)/dx,cn=(-V[d+2]-n0)/dx,lx=max(0,Math.ceil(min(ax,bx,cx)-.5)),hx=min(w-1,floor(max(ax,bx,cx)+.5)),ln=max(0,Math.ceil(min(an,bn,cn)-.5)),hn=min(h-1,floor(max(an,bn,cn)+.5));if(lx>hx||ln>hn)continue;const y=max(V[a+1],V[b+1],V[d+1]),y1=min(V[a+1],V[b+1],V[d+1]);for(let n=ln;n<=hn;n++)for(let x=lx;x<=hx;x++){const o=n*w+x;if(y>H[o])H[o]=(hx-lx>2||hn-ln>2)?(y+y1)/2:y;}}
   fine=0;for(let n=0,o=0;n<h;n++)for(let x=0;x<w;x++,o++){const X=x0+(x+.5)*dx,Y=n0+(n+.5)*dx,s=Y>FARC.NJ-14?FARC.inside(X,Y):field(X,.05,Y)<0;A[o]=s?0:1e3;C[o]=s?1e3:0;}sweep(A,w,h);sweep(C,w,h);
   const sh=V3n([SUN_D[0],0,SUN_D[2]]),sl=SUN_D[1]/Math.hypot(SUN_D[0],SUN_D[2]),d=new Uint8Array(w*h*4);
-  for(let n=0,o=0;n<h;n++)for(let x=0;x<w;x++,o++){const s=(A[o]-C[o])*dx;let q=0;if(s>-3)for(let k=.8;k<190&&q<1;k*=1.12){const u=floor(x+sh[0]*k/dx),v=floor(n-sh[2]*k/dx);if(u<0||v<0||u>=w||v>=h)break;q=max(q,sstep(-.5,.5,(H[v*w+u]-k*sl)/(.8+.05*k)));}else q=1;d[o*4]=255*clamp((s-LO)/(HI-LO));d[o*4+1]=255*clamp(H[o]/HM);d[o*4+2]=q*255;d[o*4+3]=255;}
+  for(let n=0,o=0;n<h;n++)for(let x=0;x<w;x++,o++){const s=(A[o]-C[o])*dx,Y=n0+(n+.5)*dx;let q=0;if(s>-3)for(let k=.8;k<190&&q<1;k*=1.12){const u=floor(x+sh[0]*k/dx),v=floor(n-sh[2]*k/dx);if(u<0||v<0||u>=w||v>=h)break;q=max(q,sstep(-.5,.5,(H[v*w+u]-k*sl)/(.8+.05*k)));q*=B.foot(s,sstep(165,185,Y)*(1-sstep(300,330,Y)));}else q=1;d[o*4]=255*clamp((s-LO)/(HI-LO));d[o*4+1]=255*clamp(H[o]/HM);d[o*4+2]=q*255;d[o*4+3]=255;}
   return{x:x0,n:n0,dx,w,h,d,lo:LO,hi:HI,hm:HM};};
  const V3n=v=>{const l=Math.hypot(...v);return v.map(a=>a/l);};
  return B;})();
