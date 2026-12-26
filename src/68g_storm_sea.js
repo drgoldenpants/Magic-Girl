@@ -13,8 +13,8 @@ uniform float uSy;uniform vec4 uSr,uSh;   // uSh: the one great wave that rises 
 uniform float uBx[24];uniform vec4 uBq;
 vec2 barAt(vec2 p){float x=clamp((p.y-uBq.x)/uBq.y,0.,22.999),i=floor(x),a=uBx[int(i)],b=uBx[int(i)+1];return vec2((p.x-mix(a,b,x-i))/sqrt(1.+pow((b-a)/uBq.y,2.)),x*uBq.y);}
 float barZ(float z){return smoothstep(20.,95.,z)*smoothstep(375.,325.,z);}
-float barE(vec2 p){if(uBq.z<=0.)return 1.;vec2 q=barAt(p);return 1.-.90*uBq.z*barZ(q.y)*smoothstep(-105.,-55.,q.x)*smoothstep(75.,28.,q.x);}
-float barDip(vec2 p){if(uBq.z<=0.)return 0.;vec2 q=barAt(p);return 3.4*uBq.z*smoothstep(88.,116.,q.y)*smoothstep(345.,318.,q.y)*smoothstep(-66.,-46.,q.x)*smoothstep(20.,11.,q.x);}
+float barE(vec2 p){if(uBq.z<=0.)return 1.;vec2 q=barAt(p);return 1.-.90*uBq.z*barZ(q.y)*smoothstep(-105.,-55.,q.x)*smoothstep(90.,38.,q.x);}
+float barDip(vec2 p){if(uBq.z<=0.)return 0.;vec2 q=barAt(p);return 3.4*uBq.z*smoothstep(88.,116.,q.y)*smoothstep(345.,318.,q.y)*smoothstep(-66.,-46.,q.x)*smoothstep(29.,21.,q.x);}
 float stormE(vec2 p){return (.15*smoothstep(uSr.x,uSr.y,p.y)+.85*smoothstep(uSr.z,uSr.w,p.y))*barE(p);}
 float sW(float s,float u,float o){return 1.2*sin(s*.0113+o+.003*u)+.5*sin(s*.0291+2.3*o-.005*u);}
 float sV(float s,float u,float o){return (o<.01?uSy:0.)+1.9*sin(s*.0092+3.1*o+1.+.0031*u)+1.0*sin(s*.0175+1.3*o-.004*u)+.35*sin(s*.047+2.*o);}

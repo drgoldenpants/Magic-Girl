@@ -1,28 +1,25 @@
 // ---------- the great breaker of the storm: a long wave rolls over along her way, she shoots into its hollow, races through under the falling roof and breaks out through the lip that closes before her ----------
 // It lies in the axes of the storm sea (68g_storm_sea.js), its crest along her own way (STORMSEA.raw), the wave to her left, the lip thrown over her to the right. Along the crest places are counted in the pictures at which she passes them (sg).
-// Its section is one line from its back over the crest to the rim of the lip, and from there back along the inside: roof, hollow face, trough (20 points, SEC): a swell with a steep front, the lip thrown, the closed roll, the roll pressed shut.
+// Its section is computed, not drawn: the equations of motion of water (tools/breaker.py, tools/breaker_table.py -> BREAKER): a steep wave outruns itself, throws a jet, the jet falls like everything that falls. One column is one particle: u 0 back .. 5 crest .. 8.5 rim of the lip .. 11.5 roof .. 13 deepest place of the hollow .. 14.5 foot .. 17.35 where the lip strikes .. 19.
+// Every place of the section also knows which piece of the calm sea its water comes from (so foam is drawn out as the water is) and how much water lies behind it (so the light is dimmed as it is).
 // The body stands still, its water runs: up the hollow face, over, and down with the lip. Sea and body meet under water.
 const BARREL={A:2716,B:2880,IN:[2762,2772],OUT:[2836,2844],N:43,SD:1,FALL:2839,/* the place of the curtain of water before the way out */
- SEC:[
-  [[-75,-1.6],[-55,1.5],[-34,5.2],[-19,8.7],[-11,10.2],[-8,10.9],[-6.6,10.9],[-5.8,10.6],[-5.2,10.1],[-5.0,9.5],[-5.0,8.6],[-5.2,7.2],[-5.6,5.6],[-5.9,4.2],[-5.4,2.3],[-3.6,.3],[0,-.8],[8,-1.0],[14,-1.5],[21,-4.4]],
-  [[-75,-1.6],[-56,2.2],[-35,6.6],[-17,10.7],[-7.5,12.1],[-1.5,12.8],[3.2,12.2],[6.4,10.7],[8.0,8.5],[6.9,9.0],[4.2,10.4],[0,10.8],[-4.2,9.5],[-7.2,6.4],[-7.6,2.7],[-5,0],[0,-1],[8,-1.0],[14,-1.5],[21,-4.4]],
-  [[-75,-1.6],[-56,2.2],[-34,6.8],[-15,11.0],[-4,12.4],[3.2,12.1],[8.4,9.1],[10.8,4.6],[11.6,-1.6],[10.9,.2],[10.3,4.3],[7.5,8.3],[2.5,10.6],[-3,10.0],[-7,6.6],[-7.7,2.6],[-4.6,-.5],[4,-1.1],[13.5,-1.4],[22,-4.6]],
-  [[-75,-1.6],[-48,.8],[-31,4.4],[-19,8.4],[-11.5,10.6],[-7.6,10.5],[-4.9,8.4],[-3.5,4.4],[-2.6,-1.6],[-3.4,.2],[-4.2,4.0],[-5.6,7.6],[-7.9,9.0],[-10.4,8.2],[-12,5.4],[-11.6,2.0],[-9,-.6],[-3,-1.2],[11,-1.3],[21,-4.4]]],
+ tex(){if(this.tx)return this.tx;const b=Uint8Array.from(atob(BREAKER.D),c=>c.charCodeAt(0)),t=tex2D(BREAKER.NU,BREAKER.NS,gl.RGBA16F,{});gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,BREAKER.NU,BREAKER.NS,gl.RGBA,gl.HALF_FLOAT,new Uint16Array(b.buffer));return this.tx=t;},
  // the middle line for the sea around it: G_STORMSEA, barAt
  set(at){const z0=at(2716)[2],d=16.5,P=[];for(let n=2700;n<=2960;n++)P.push(at(n));this.bx=new Float32Array(24);this.bg=new Float32Array(24);for(let i=0;i<24;i++){const z=z0+i*d;let j=0;while(j<P.length-2&&P[j+1][2]<z)j++;const a=P[j],b=P[j+1],t=clamp((z-a[2])/max(b[2]-a[2],.01));this.bx[i]=mix(a[0],b[0],t);this.bg[i]=2700+j+t;}
   this.q=[z0,d,1,0];STORMSEA.uni.uBx=this.bx;STORMSEA.uni.uBq=this.q;this.cv=new Float32Array(this.N*2);for(let i=0;i<this.N;i++){const p=at(this.A+i*4+2-4);this.cv.set([p[0],p[2]],i*2);}},
  spot(p){const[z0,d]=this.q,x=clamp((p[1]-z0)/d,0,22.999),i=floor(x),a=this.bx[i],b=this.bx[i+1];return[(p[0]-mix(a,b,x-i))/Math.hypot(1,(b-a)/d),x*d];},
  zone:z=>sstep(20,95,z)*sstep(375,325,z),
- calm(p){if(!this.q)return 1;const[x,z]=this.spot(p);return 1-.9*this.zone(z)*sstep(-105,-55,x)*sstep(75,28,x);},
- dip(p){if(!this.q)return 0;const[x,z]=this.spot(p);return 3.4*sstep(88,116,z)*sstep(345,318,z)*sstep(-66,-46,x)*sstep(20,11,x);},
+ calm(p){if(!this.q)return 1;const[x,z]=this.spot(p);return 1-.9*this.zone(z)*sstep(-105,-55,x)*sstep(90,38,x);},
+ dip(p){if(!this.q)return 0;const[x,z]=this.spot(p);return 3.4*sstep(88,116,z)*sstep(345,318,z)*sstep(-66,-46,x)*sstep(29,21,x);},
  // 0..1: how far she is under the roof
  in(n){return sstep(...this.IN,n)*(1-sstep(...this.OUT,n));},
  // inside she keeps the middle of the hollow
  rise(n,r){const w=sstep(2738,2766,n)*(1-sstep(2838,2866,n));return mix(r,1.0,w);},
  mesh(){if(this.M)return this.M;const v=[],ix=[],S=760,U=230;for(let j=0;j<=S;j++)for(let i=0;i<=U;i++)v.push(j/S,i/U*19);for(let j=0;j<S;j++)for(let i=0;i<U;i++){const k=j*(U+1)+i;ix.push(k,k+1,k+U+2,k,k+U+2,k+U+1);}return this.M=new Mesh(v,[2],ix);},
  puffs(){if(this.P)return this.P;const I=[];const add=(k,n)=>{for(let i=0;i<n;i++)I.push(k,i,n,0);};add(2,150);add(3,2200);add(4,1700);add(6,7000);add(7,6000);return this.P=new Mesh([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1],[2],null,I,[4]);},
- draw({n,q,x,look,uni,D}){if(n<2655||n>2905)return;const fb=FRONT.best(x),fl=min(1,fb[1]),o=STORMSEA.view(n-1),way=[(q.pos[0]-o.pos[0])*.24,(q.pos[2]-o.pos[2])*.24],sec=this.sec||=new Float32Array(this.SEC.flat(2)),
-  U={...uni,...look,uNoi:cloudTile(),uFl:q.m,uPos:q.pos,uF:q.F,uAsp:ASP,uT:n/30,uN:n,uSea:STORMSEA.SEA,uCv:this.cv,uSec:sec,uA:this.A,uGr:[sstep(2655,2722,n),sstep(2700,2744,n)],uIn:this.in(n),uSd:this.SD,uWay:way,uWv:RAINSEA.wv,uDt:RAINSEA.dt,uGl:.75*fl,uGx:fl>.01?fb[0]/Math.hypot(1,fb[0]):0,uGlow:[.84,.9,1],uDep:POST.dep||POST.env.tex[1],uScn:D?q.k:0};
+ draw({n,q,x,look,uni,D}){if(n<2655||n>2905)return;const fb=FRONT.best(x),fl=min(1,fb[1]),o=STORMSEA.view(n-1),way=[(q.pos[0]-o.pos[0])*.24,(q.pos[2]-o.pos[2])*.24],
+  U={...uni,...look,uNoi:cloudTile(),uFl:q.m,uPos:q.pos,uF:q.F,uAsp:ASP,uT:n/30,uN:n,uSea:STORMSEA.SEA,uCv:this.cv,uSe:this.tex(),uA:this.A,uGr:[sstep(2655,2722,n),sstep(2700,2744,n)],uIn:this.in(n),uSd:this.SD,uWay:way,uWv:RAINSEA.wv,uDt:RAINSEA.dt,uGl:.75*fl,uGx:fl>.01?fb[0]/Math.hypot(1,fb[0]):0,uGlow:[.84,.9,1],uDep:POST.dep||POST.env.tex[1],uScn:D?q.k:0};
   gl.disable(gl.CULL_FACE);// how far off the wave stands in every point, half as fine: the white water in the air ends there
   const back=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT),w2=W>>1,h2=H>>1,dp=this.dp||=new RT(w2,h2,1,{depth:1,nearest:1}),vo=this.vo||=new RT(w2,h2,1);
   dp.bind([500,0,0,0]);(this.pd||=new Prog('barreldepth',FS_BARDEP,VS_BARREL)).use(U);this.mesh().draw();
@@ -33,42 +30,39 @@ const BARREL={A:2716,B:2880,IN:[2762,2772],OUT:[2836,2844],N:43,SD:1,FALL:2839,/
   gl.disable(gl.DEPTH_TEST);fsq(this.pc||=new Prog('barrelwhiteon',FS_BARON),{uV:vo.tex[0],uPx:[1/w2,1/h2]});gl.enable(gl.DEPTH_TEST);
   (this.pp||=new Prog('barrelspray',FS_BARPUFF,VS_BARPUFF)).use(U);this.puffs().draw();gl.disable(gl.BLEND);gl.depthMask(true);}
 };
-const G_BARREL=`uniform vec2 uCv[43],uSec[80],uGr;uniform float uA,uN;
+const G_BARREL=`uniform vec2 uCv[43],uGr;uniform highp sampler2D uSe;uniform float uA,uN;
 vec2 cr(vec2 a,vec2 b,vec2 c,vec2 d,float t){return .5*(2.*b+(c-a)*t+(2.*a-5.*b+4.*c-d)*t*t+(3.*b-a-3.*c+d)*t*t*t);}
 // her way at the place sg (counted in pictures): x, z
 vec2 bWay(float g){float x=clamp((g-uA+2.)/4.,1.,40.999),i=floor(x);int k=int(i);return cr(uCv[k-1],uCv[k],uCv[k+1],uCv[min(k+2,42)],x-i);}
-vec2 bSec(int s,float u){float i=min(floor(u),18.);int k=int(i),b=s*20;return cr(uSec[b+max(k-1,0)],uSec[b+k],uSec[b+k+1],uSec[b+min(k+2,19)],u-i);}
+vec4 bSec(float u,float k){return textureLod(uSe,vec2((clamp(u,0.,19.)/19.*255.+.5)/256.,(clamp(k,0.,1.)*15.+.5)/16.),0.);}
 float n1(float x){float i=floor(x),f=x-i;vec2 h=fract(sin(vec2(i,i+1.)*12.9898)*43758.5453);return mix(h.x,h.y,f*f*(3.-2.*f));}
 // how high it stands at a place, how far the lip has come over, how far it is pressed shut
 vec3 bStage(float g){float h=(.16+.84*smoothstep(2742.,2769.,g))*smoothstep(2722.,2752.,g)*smoothstep(2874.,2846.,g)*uGr.x,j=(n1(g*.21)-.5)*5.+(n1(g*.77+9.)-.5)*2.;return vec3(h,smoothstep(2752.,2772.,g+j*.6+(uGr.y-1.)*20.)*uGr.y*smoothstep(2852.,2836.,g+j*.5),0.);}
-vec3 bAt(float g,float u,float t){vec3 k=bStage(g);float q=k.y*2.;vec2 p=q<1.?mix(bSec(0,u),bSec(1,u),smoothstep(0.,1.,q)):mix(bSec(1,u),bSec(2,u),q-1.);if(k.z>0.)p=mix(p,bSec(3,u),k.z);
+vec3 bAt(float g,float u,float t){vec3 k=bStage(g);vec2 p=bSec(u,k.y).xy;p.y-=5.*smoothstep(1.6,0.,u)+4.5*smoothstep(18.1,19.,u);
  float lp=smoothstep(5.,8.,u)*smoothstep(11.,8.6,u)*k.y,m=g*2.3;   // the lip: tongues, some ahead, some hanging back
  p.y+=lp*((n1(m*.31+t*.6)-.5)*2.6+(n1(m*1.1-t)-.5)*1.1)*(1.-k.y*.55);p.x+=lp*((n1(m*.23+4.)-.5)*2.2+(n1(m*.9+t*1.3)-.5)*.8);
  float in_=smoothstep(8.5,10.,u)*smoothstep(17.5,15.5,u),ou=smoothstep(1.,2.5,u)*smoothstep(7.,5.,u);
  p+=in_*vec2(.42*sin(m*.21+u*.9+t*1.1)+.20*sin(m*.63-u*1.7+t*2.),.36*sin(m*.17-u*1.1-t*1.3)+.16*sin(m*.71+u*2.1));p.y+=ou*(.55*sin(m*.11+u*1.3+t)+.35*sin(m*.29-u*2.3+t*1.4));
  p.y+=smoothstep(15.,17.,u)*(.22*sin(m*.33+u*3.1+t*2.)+.14*sin(m*.9-u*4.+t*3.1));
  p.y=mix(min(p.y,-.3)-2.4,p.y,k.x);
- p*=1.+(.50*smoothstep(2806.,2766.,g)+.30*smoothstep(2822.,2840.,g))*vec2(1.,1.)*step(.0,p.y)*smoothstep(-.5,5.,p.y);   // at its mouth it stands highest, further in it draws close about her
+ p*=1.+(.22*smoothstep(2806.,2766.,g)+.12*smoothstep(2822.,2840.,g))*vec2(1.,1.)*step(.0,p.y)*smoothstep(-.5,5.,p.y);   // at its mouth it stands highest, further in it draws close about her
  vec2 c=bWay(g),d=normalize(bWay(g+1.5)-bWay(g-1.5));return vec3(c.x+d.y*p.x,p.y-uSea,c.y-d.x*p.x);}
-// metres along the section, from the back
-const float BL[20]=float[20](0.,27.,46.,62.,72.,80.,86.,91.,98.,100.,104.,109.,115.,120.,125.,129.,133.,142.,149.,157.);
-float bArc(float u){int k=int(min(floor(u),18.));return mix(BL[k],BL[k+1],u-float(k));}
+// the place on the calm sea its water comes from, metres
+float bArc(float u,float g){return bSec(u,bStage(g).y).z;}
 `;
 const VS_BARREL=`#version 300 es
-precision highp float;layout(location=0)in vec2 aG;uniform mat4 uFl;uniform vec3 uPos;uniform float uF,uAsp,uT,uSea;uniform sampler2D uWv,uDt;out vec3 vP,vN,vK;out vec3 vM,vS,vC;
+precision highp float;layout(location=0)in vec2 aG;uniform mat4 uFl;uniform vec3 uPos;uniform float uF,uAsp,uT,uSea;uniform sampler2D uWv,uDt;out vec3 vP,vN,vK;out vec3 vM,vS,vC;out float vT;
 ${G_BARREL}
-void main(){float g=mix(uA,uA+164.,aG.x),u=aG.y,e=.35,f=.10;vec3 a=bAt(g,u,uT),b=bAt(g+e,u,uT)-bAt(g-e,u,uT),c=bAt(g,min(u+f,19.),uT)-bAt(g,max(u-f,0.),uT);vN=cross(b,c);{float lp=smoothstep(6.,8.,u)*smoothstep(11.,9.,u),in_=smoothstep(8.4,9.4,u)*smoothstep(16.5,15.,u);vec2 m=vec2(g*2.3+uT*3.,bArc(u)+(uT-92.9)*mix(-9.,9.,in_));float h1=textureLod(uWv,m*vec2(.045,.022),1.).z,h2=textureLod(uWv,m*vec2(.13,.07)+.3,2.).z;a+=normalize(vN)*(h1*mix(.16,.09,in_)+h2*mix(.10,.05,in_)+lp*(textureLod(uDt,m*vec2(.030,.012),4.).r-.5)*.8)*smoothstep(.1,.5,bStage(g).x);}vS=normalize(b);vC=normalize(c);vP=a;vK=bStage(g);vM=vec3(g*2.3,bArc(u),u);
+void main(){float g=mix(uA,uA+164.,aG.x),u=aG.y,e=.35,f=.10;vec3 a=bAt(g,u,uT),b=bAt(g+e,u,uT)-bAt(g-e,u,uT),c=bAt(g,min(u+f,19.),uT)-bAt(g,max(u-f,0.),uT);vN=cross(b,c);{float lp=smoothstep(6.,8.,u)*smoothstep(11.,9.,u),in_=smoothstep(8.4,9.4,u)*smoothstep(16.5,15.,u);vec2 m=vec2(g*2.3+uT*3.,bArc(u,g)+(uT-92.9)*mix(-9.,9.,in_));float h1=textureLod(uWv,m*vec2(.045,.022),1.).z,h2=textureLod(uWv,m*vec2(.13,.07)+.3,2.).z;a+=normalize(vN)*(h1*mix(.16,.09,in_)+h2*mix(.10,.05,in_)+lp*(textureLod(uDt,m*vec2(.030,.012),4.).r-.5)*.8)*smoothstep(.1,.5,bStage(g).x);}vS=normalize(b);vC=normalize(c);vP=a;vK=bStage(g);vT=bSec(u,vK.y).w;vM=vec3(g*2.3,bArc(u,g),u);
  vec3 v=a-uPos;v=transpose(mat3(uFl))*vec3(v.xy,-v.z);float w=-v.z;gl_Position=vec4(v.x*uF/uAsp,v.y*uF,w*1.00002-.6,w);}`;
-const FS_BARREL=G_RSEA+G_BARREL+`in vec3 vP,vN,vK,vM,vS,vC;layout(location=0)out vec4 o;uniform sampler2D uWv,uDt,uDep;uniform vec3 uFoam;uniform vec2 uWay;uniform vec4 uMi;uniform float uFog,uIn,uScn,uSd;const mat2 Q=mat2(.8,.6,-.6,.8);
+const FS_BARREL=G_RSEA+G_BARREL+`in vec3 vP,vN,vK,vM,vS,vC;in float vT;layout(location=0)out vec4 o;uniform sampler2D uWv,uDt,uDep;uniform vec3 uFoam;uniform vec2 uWay;uniform vec4 uMi;uniform float uFog,uIn,uScn,uSd;const mat2 Q=mat2(.8,.6,-.6,.8);
 vec2 gx,gy,wx,wy;float dt(vec2 p,vec2 s){return textureGrad(uDt,p*s,gx*s,gy*s).r;}vec4 wv(vec2 p,vec2 s){return textureGrad(uWv,p*s,gx*s,gy*s);}
 vec4 ww(vec2 p,mat2 m,float s){return textureGrad(uWv,m*p*s,m*wx*s,m*wy*s);}float dw(vec2 p,mat2 m,float s){return textureGrad(uDt,m*p*s,m*wx*s,m*wy*s).r;}
-// metres of water behind a place of the sheet, from the rim (u 8.5) into the wave
-float thick(float u,float ins){float d=ins>.5?u-8.5:8.5-u;return .10+.42*d+.55*d*d+smoothstep(2.6,5.2,d)*26.;}
 void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;if(uScn>0.){float z=texelFetch(uDep,ivec2(gl_FragCoord.xy),0).z*uScn;if(z>0.&&z<2e4*uScn&&z<t*1.02&&uPos.y+rd.y*z>-uSea-14.)discard;}
  float u=vM.z,g=vM.x/2.3,ins=smoothstep(8.4,8.6,u),h=vP.y+uSea,tr=ins*smoothstep(14.4,16.2,u);vec3 n=normalize(vN);if(dot(n,rd)>0.)n=-n;
  if(ins<.5&&u>4.6&&dot(vN,rd)*uSd>0.&&uIn>.02)discard;
  // two grains: one that runs with the water of the wave (up the face and over), one that lies on the sea all round it, the very same as there
- float tt=uT-92.9;vec2 p=vec2(vM.x+tt*3.,vM.y+tt*mix(-11.,11.,ins)*mix(.35,1.,smoothstep(17.,14.,u))),P=vP.xz;
+ float tt=uT-92.9;vec2 p=vec2(vM.x+tt*3.,vM.y+tt*mix(6.*smoothstep(6.,2.,u),13.8,ins)*mix(.35,1.,smoothstep(17.,14.,u))),P=vP.xz;
  gx=dFdx(p);gy=dFdy(p);gx.x=dFdx(vM.x);gy.x=dFdy(vM.x);wx=dFdx(P);wy=dFdy(P);wy+=uWay*(dot(wy,uWay)<0.?-1.:1.);
  {vec3 W=vec3(uWay.x,0.,uWay.y),D=W-rd*(dot(W,n)/(min(dot(rd,n),-.06)));vec2 gk=vec2(dot(D,vS),dot(D,vC));gk*=min(1.,.9/max(length(gk),1e-4));gy+=gk*(dot(gy,gk)<0.?-1.:1.);}
  p.x+=(nz(p*.021)-.5)*9.+(nz(p*.09+3.)-.5)*1.6;p.y+=(nz(p.yx*.05+.7)-.5)*3.;
@@ -81,7 +75,7 @@ void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;if(uScn>0.){float z=tex
  float gr=mix(w1.z*.35+w2.z*.30+w3.z*.18,a.z*.3+b.z*.2+c.z*.15,flat_);
  float nv=max(.03,dot(m,-rd)),fr=.022+.95*pow(1.-nv,5.);vec3 r=reflect(rd,m);
  // the water itself: sky light that comes through the sheet dies on its way (red first), what is scattered in it glows green
- float k1=dt(p,vec2(.052,.0125)),k2=dt(p+5.,vec2(.190,.045)),k3=dt(p+9.,vec2(.62,.17)),st=(k1-.5)*1.1+(k2-.5)*.9+(k3-.5)*.55+(dt(p+13.,vec2(1.9,.34))-.5)*.55*near;float T=thick(u,ins)*max(.25,1.+.8*clamp(gr,-.7,.9)-1.1*st);vec3 sg=vec3(.40,.125,.165),thr=exp(-sg*T),sky=mix(uHi,uLo,.35)*1.25+vec3(.07,.10,.09);sky*=1.+uGl*.8;
+ float k1=dt(p,vec2(.052,.022)),k2=dt(p+5.,vec2(.190,.075)),k3=dt(p+9.,vec2(.62,.26)),st=(k1-.5)*1.1+(k2-.5)*.9+(k3-.5)*.55+(dt(p+13.,vec2(1.9,.34))-.5)*.55*near;float T=(vT+3.*(1.-vK.x))*max(.25,1.+.8*clamp(gr,-.7,.9)-1.1*st);vec3 sg=vec3(.40,.125,.165),thr=exp(-sg*T),sky=mix(uHi,uLo,.35)*1.25+vec3(.07,.10,.09);sky*=1.+uGl*.8;
  float open_=mix(1.,smoothstep(.05,.7,vK.y),ins)*vK.x;vec3 body=uDeep*mix(.55,1.15,smoothstep(-6.,4.,h))*(1.+.5*gr);
  vec3 glow=sky*thr*vec3(.80,1.05,1.)+vec3(.030,.165,.145)*(1.-exp(-.45*T))*exp(-.050*T)*(1.1+.7*gr+.9*st)*(1.+uGl*.7);vec3 col=mix(body,body*.35+glow,smoothstep(16.,3.,T)*vK.x);col+=vec3(.010,.050,.050)*ins*vK.y*(1.+1.2*st)*(1.-tr);
  if(ins<.5){float thin=smoothstep(3.5,11.,h)*(.35+.65*smoothstep(.03,.30,1.-n.y));col+=uTeal*thin*(.32+.30*gr)*vK.x;}
@@ -95,7 +89,7 @@ void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;if(uScn>0.){float z=tex
  col+=(uLo*.6+vec3(.25,.33,.33))*pow(max(0.,dot(m,normalize(-rd+vec3(0.,.9,0.)))),90.)*.35*near*(1.-tr);
  // white water: one net of bubbles, its holes grow as it ages; amount fq from what happens at the place
  float lo1=nz(p*vec2(.020,.011)+.3),lo2=nz(p*vec2(.07,.030)+.9),wa=nz(P*.013+uT*.01),wb=nz(P*.05+.4);
- float A1=dt(p,vec2(.052,.0165)),A2=dt(p+5.,vec2(.160,.058)),A3=dt(p+9.,vec2(.52,.21)),B1=dw(P,Q,.043),B2=dw(P+3.,mat2(1.),.131),B3=dw(P,Q*Q,.40),l1=mix(A1,B1,flat_),l2=mix(A2,B2,flat_),l3=mix(A3,B3,flat_),la=l1*.42+l2*.36+l3*.22;
+ float A1=dt(p,vec2(.050,.040)),A2=dt(p+5.,vec2(.150,.125)),A3=dt(p+9.,vec2(.47,.40)),B1=dw(P,Q,.043),B2=dw(P+3.,mat2(1.),.131),B3=dw(P,Q*Q,.40),l1=mix(A1,B1,flat_),l2=mix(A2,B2,flat_),l3=mix(A3,B3,flat_),la=l1*.42+l2*.36+l3*.22;
  float spill=vK.x*smoothstep(.12,.45,vK.x)*(1.-smoothstep(.25,.9,vK.y)),rim=vK.y,cl=.8*(lo1-.5)+.5*(lo2-.5),fq;
  if(ins<.5)fq=.20+.30*smoothstep(1.,9.,h)+(wa-.5)*1.1+.5*(wb-.5)+.30*smoothstep(3.,5.5,u)*(.4+lo1)+rim*smoothstep(4.6,8.3,u)*(.55+cl)+spill*smoothstep(3.6,6.6,u)*(.75+cl);
  else fq=mix(.10+.55*smoothstep(.50,.72,lo1)*(.4+.6*lo2)+rim*smoothstep(10.6,8.7,u)*(.75+.8*cl)+smoothstep(12.6,14.8,u)*(.22+cl*.5)+spill*smoothstep(13.5,9.5,u)*(.80+cl),.26+.9*(wa-.5)+.5*(wb-.5)+rim*smoothstep(15.7,17.2,u)*.75+spill*.25-.5*(1.-smoothstep(.35,.85,vK.y)),tr);
@@ -105,7 +99,7 @@ void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;if(uScn>0.){float z=tex
  {float ou=smoothstep(2828.,2842.,g),cu=vK.y*max(smoothstep(mix(7.1,5.6,ou),8.4,u)*(1.-ins),ins*smoothstep(mix(9.9,11.8,ou),8.6,u)),gap=l1*.40+l2*.36+l3*.24;if(h>-1.&&gap<mix(-.2,.53,cu))discard;f=max(f,smoothstep(.10,.0,gap-mix(-.2,.53,cu))*.7*cu);}
  // bubbles under the surface: milky green round the white
  vec3 mi=mix(col*1.25,vec3(.17,.46,.43)*(.75+.5*smoothstep(0.,6.,h))+uFoam*.05,.55);col=mix(col,mi,smoothstep(.30,.95,fq+.5*(la-.5))*.55*(1.-f));
- float bu=(mix(dt(p+vec2(.35,.9),vec2(.160,.058)),dw(P+vec2(3.9,1.3),mat2(1.),.131),flat_)-l2)*1.0+(mix(dt(p+vec2(9.12,9.3),vec2(.52,.21)),dw(P+vec2(.30,.42),Q*Q,.40),flat_)-l3)*.75;
+ float bu=(mix(dt(p+5.+vec2(.5,.9),vec2(.150,.125)),dw(P+vec2(3.9,1.3),mat2(1.),.131),flat_)-l2)*1.0+(mix(dt(p+9.+vec2(.14,.3),vec2(.47,.40)),dw(P+vec2(.30,.42),Q*Q,.40),flat_)-l3)*.75;
  float up=ins*(1.-tr)*vK.y,lz=.60+.40*clamp(dot(m,normalize(vec3(.25,.80,.45))),0.,1.)+.20*(l3-.5)-.80*bu;vec3 fc=uFoam*max(lz,.12)*(1.+.35*uGl);fc=mix(fc,uFoam*vec3(.62,.86,.84)*(.62-.7*bu+.35*(l3-.5)),up*.8+tr*vK.y*.45);
  col=mix(col,fc,clamp(f,0.,.96));
  {float l=max(col.r,max(col.g,col.b)),k=.58;if(l>k)col*=(k+.30*(1.-exp(-(l-k)/.30)))/l;}
@@ -120,15 +114,15 @@ vec2 loc(vec2 p){float x=clamp((p.y-uBq.x)/uBq.y,0.,22.999),i=floor(x),a=uBx[int
 float N(vec3 q){return textureLod(uNoi,q,0.).r;}
 float dens(vec3 x,bool fine){float h=x.y+uSea;if(h<-.8||h>24.)return 0.;vec2 q=loc(x.xz);float g=q.y;if(g<2724.||g>2878.)return 0.;vec3 k=bStage(g);if(k.x<.1)return 0.;float s=g*2.3,D=0.,w1=N(vec3(s*.021,uT*.11,.2)),w2=N(vec3(s*.075,uT*.31,.6));
  // the strike
- float a=smoothstep(.62,.95,k.y);if(a>0.){float dx=q.x-11.4,H=(2.2+9.5*w1*w1+5.*w2*w2)*a,W=5.5+7.*w2,e=1.-pow(max(dx,0.)/W,2.)-pow(max(-dx,0.)/1.7,2.)-pow(max(h,0.)/(H*mix(.45,1.,smoothstep(-1.5,2.,dx))),1.5);
+ float a=smoothstep(.62,.95,k.y);if(a>0.){float dx=q.x-14.2,H=(2.2+9.5*w1*w1+5.*w2*w2)*a,W=5.5+7.*w2,e=1.-pow(max(dx,0.)/W,2.)-pow(max(-dx,0.)/1.7,2.)-pow(max(h,0.)/(H*mix(.45,1.,smoothstep(-1.5,2.,dx))),1.5);
   if(e>-.75){vec3 m=vec3(s*.052,(h-uT*5.2)*.050,(q.x-uT*4.2)*.050);float n=N(m),b=N(m*2.7+.31);n=n*.62+(1.-abs(2.*b-1.))*.38;if(fine)n+=(N(m*7.1+.7)-.5)*.30;D=max(D,smoothstep(.02,.75,e*.85+(n-.5)*2.1)*2.2);}}
  // the foot of the curtain at the way out
- {float dz=s-2839.*2.3,H=(1.6+3.4*N(vec3(q.x*.11,uT*.5,.4)))*smoothstep(2756.,2790.,uN),e=1.-dz*dz/(6.+14.*w2)-pow(max(h,0.)/max(H,.1),1.4)-pow((q.x-1.)/14.,4.);if(e>-.6){vec3 m=vec3(q.x*.070,(h-uT*5.)*.065,(s-uT*3.)*.065);float n=N(m)*.6+(1.-abs(2.*N(m*2.7+.4)-1.))*.4;if(fine)n+=(N(m*7.+.2)-.5)*.3;D=max(D,smoothstep(.05,.8,e*.8+(n-.5)*2.1)*.9);}}
+ {float dz=s-2839.*2.3,H=(1.6+3.4*N(vec3(q.x*.11,uT*.5,.4)))*smoothstep(2756.,2790.,uN),e=1.-dz*dz/(6.+14.*w2)-pow(max(h,0.)/max(H,.1),1.4)-pow((q.x-2.)/14.,4.);if(e>-.6){vec3 m=vec3(q.x*.070,(h-uT*5.)*.065,(s-uT*3.)*.065);float n=N(m)*.6+(1.-abs(2.*N(m*2.7+.4)-1.))*.4;if(fine)n+=(N(m*7.+.2)-.5)*.3;D=max(D,smoothstep(.05,.8,e*.8+(n-.5)*2.1)*.9);}}
  // the shoulders: the crest spills down its front
- float sp=smoothstep(.30,.62,k.x)*(1.-smoothstep(.10,.55,k.y));if(sp>0.){float top=mix(-2.7,11.,k.x)*mix(1.,1.25,smoothstep(2822.,2850.,g)),dy=h-top,dx=q.x+5.2;float e=1.-pow(max(dx,0.)/(.9+max(-dy,0.)*.50),2.)-pow(max(-dx,0.)/2.6,2.)-pow(max(dy,0.)/(.5+1.3*w2*w2),2.)-pow(max(-dy,0.)/(1.+4.2*k.x*w1),2.);
+ float sp=smoothstep(.30,.62,k.x)*(1.-smoothstep(.10,.55,k.y));if(sp>0.){float top=mix(-2.7,16.5,k.x),dy=h-top,dx=q.x+12.;float e=1.-pow(max(dx,0.)/(.9+max(-dy,0.)*.50),2.)-pow(max(-dx,0.)/2.6,2.)-pow(max(dy,0.)/(.5+1.3*w2*w2),2.)-pow(max(-dy,0.)/(1.+4.2*k.x*w1),2.);
   if(e>-.8){vec3 m=vec3(s*.060,(h+uT*4.6)*.060,(q.x-uT*2.)*.060);float n=N(m)*.6+(1.-abs(2.*N(m*2.6+.2)-1.))*.4;if(fine)n+=(N(m*6.7+.4)-.5)*.32;D=max(D,smoothstep(.05,.8,e*.8+(n-.5)*2.2+(w1-.5)*2.2)*1.3*sp);}}
  // the veil the storm tears off the crest
- {float sc=1.+.5*smoothstep(2806.,2766.,g)+.3*smoothstep(2822.,2840.,g),cx=mix(-7.,3.,smoothstep(.2,1.,k.y)),top=mix(-2.7,mix(11.,12.6,k.y),k.x)*sc,dx=cx-q.x+2.,L=16.;if(dx>0.&&dx<L&&k.x>.4){float dy=h-top-.10*dx+.012*dx*dx,e=1.-abs(dy-.35)/(.55+.16*dx);if(e>0.){vec3 m=vec3((s+dx*.2)*.050,h*.055,(q.x+uT*11.)*.022);float n=N(m)*.55+N(m*3.1+.3)*.45;D=max(D,e*smoothstep(.50,.80,n+.12*w2)*.42*(1.-dx/L)*smoothstep(.4,.8,k.x));}}}
+ {float sc=1.+.22*smoothstep(2806.,2766.,g)+.12*smoothstep(2822.,2840.,g),cx=mix(-14.,-9.,smoothstep(.2,1.,k.y)),top=mix(-2.7,mix(17.5,13.6,smoothstep(.3,1.,k.y)),k.x)*sc,dx=cx-q.x+2.,L=16.;if(dx>0.&&dx<L&&k.x>.4){float dy=h-top-.10*dx+.012*dx*dx,e=1.-abs(dy-.35)/(.55+.16*dx);if(e>0.){vec3 m=vec3((s+dx*.2)*.050,h*.055,(q.x+uT*11.)*.022);float n=N(m)*.55+N(m*3.1+.3)*.45;D=max(D,e*smoothstep(.50,.80,n+.12*w2)*.42*(1.-dx/L)*smoothstep(.4,.8,k.x));}}}
  return D*smoothstep(-.8,.15,h);}
 void main(){vec2 c=uv*2.-1.;vec3 d=mat3(uFl)*vec3(c.x*uAsp/uF,c.y/uF,-1.);d=normalize(vec3(d.xy,-d.z));float hs=fract(52.9829189*fract(dot(gl_FragCoord.xy+uFr*5.588238,vec2(.06711056,.00583715)))),h2=fract(hs*7.13+.37),tm=min(texture(uDp,uv).x,190.);
  vec3 O=uPos+vec3(uWay.x,0.,uWay.y)*(h2-.5);float t=1.2,tr=1.;vec3 C=vec3(0.);if(d.y<0.)tm=min(tm,(O.y+uSea+.7)/-d.y);
