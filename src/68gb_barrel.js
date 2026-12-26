@@ -62,7 +62,7 @@ float dt(vec2 p,vec2 s){float r=0.;for(int i=0;i<MB;i++)r+=textureGrad(uDt,(p+gk
 vec4 ww(vec2 p,mat2 m,float s){vec4 r=vec4(0.);for(int i=0;i<3;i++)r+=textureGrad(uWv,m*(p+wk*((float(i)+ds)/3.-.5))*s,m*wx*s,m*wy*s);return r/3.;}float dw(vec2 p,mat2 m,float s){float r=0.;for(int i=0;i<3;i++)r+=textureGrad(uDt,m*(p+wk*((float(i)+ds)/3.-.5))*s,m*wx*s,m*wy*s).r;return r/3.;}
 void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;if(uScn>0.){float z=texelFetch(uDep,ivec2(gl_FragCoord.xy),0).z*uScn;if(z>0.&&z<2e4*uScn&&z<t*1.02&&uPos.y+rd.y*z>-uSea-14.)discard;}
  float u=vM.z,g=vM.x/2.3,ins=smoothstep(8.4,8.6,u),h=vP.y+uSea,tr=ins*smoothstep(14.4,16.2,u);vec3 n=normalize(vN);if(dot(n,rd)>0.)n=-n;
- if(ins<.5&&u>4.6&&dot(vN,rd)*uSd>0.&&uIn>.02)discard;
+ if(ins<.5&&u>4.6&&(uIn>.15||dot(vN,rd)*uSd>0.&&uIn>.02))discard;   // from inside only the inner skin is seen
  // two grains: one that runs with the water of the wave (up the face and over), one that lies on the sea all round it, the very same as there
  float tt=uT-92.9;vec2 p=vec2(vM.x+tt*3.,vM.y+tt*mix(6.*smoothstep(6.,2.,u),13.8,ins)*mix(.35,1.,smoothstep(17.,14.,u))),P=vP.xz;
  gx=dFdx(p);gy=dFdy(p);gx.x=dFdx(vM.x);gy.x=dFdy(vM.x);wx=dFdx(P);wy=dFdy(P);wk=uWay;ds=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
