@@ -171,7 +171,7 @@ const SHIPS={F0:7004,
  // the container ship comes in from the sea at thirteen knots and has slowed down before she reaches it: so there is water between it and the liner while one sees both from the cliff
  place(row,f){const[k,x,z,h]=row,d=[sin(rad(h)),0,-cos(rad(h))],r=[cos(rad(h)),0,sin(rad(h))],u=f-this.F0,w=k==='box'?max(0,-60-u):0,s=u*row[4]-.07*(w<80?w*w/160:w-40),v=row[4]+.07*min(1,w/80);return{p:[x+d[0]*s,0,z+d[2]*s],d,r,v,s};},
  // the liner has come in from the open sea in a long bend to the left: her wake lies in that bend, and sinks away long before the rock. [bend, from where to where behind it the foam goes, where it begins], units
- TURN:{white:[.0021,60,185,.55]},turn(row,hl,k=1){const t=(JX||JOURNEY||LAY.now)&&this.TURN[row[0]];return t?[t[0]/k,t[1]*k,t[2]*k,-hl*t[3]]:[0,0,0,0];},
+ TURN:{white:[.0032,40,130,.55]},turn(row,hl,k=1){const t=(JX||JOURNEY||LAY.now)&&this.TURN[row[0]];return t?[t[0]/k,t[1]*k,t[2]*k,-hl*t[3]]:[0,0,0,0];},
  // the ships of this picture: those of the one flight with their new shapes where there are any (38n_e_fleet.js)
  list(f){const nw=(JX||JOURNEY||BOATS.seen||f>=COASTP.a)&&typeof FLEET!=='undefined'&&!globalThis.FLEETOFF;return this.TABLE.map((row,i)=>{const P=this.place(row,f);return{row,P,K:nw&&FLEET.kit(row[0],i,P)||JOURNEY&&this.KF[row[0]]||this.K[row[0]]};}).filter((_,i)=>!((JX||JOURNEY)&&i>2&&i<6));},   // the one flight: beyond the tanker there is only the storm sea, no ship
  draw(f,U,fog,girl){const base={uOcc:0,...U,...fog,uSun:SUN_D,uNames:this.names,uGirl:girl};
