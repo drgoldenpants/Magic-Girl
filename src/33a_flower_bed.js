@@ -26,8 +26,8 @@ const BED=(()=>{const B_={},I_=M.id(),nz=(X,y,Z,s,o)=>noise3(X*s+o,y+o*.37+.3,Z*
 // the ground of both lands under the flowers. bed(): over the grass (c) the blossoms one does not see singly any more: tufts of them on green, closer the flatter one looks over them. gr: grain of the turf, up: how steeply one looks onto it
 const G_BED=`uniform sampler2D uBedT;uniform vec4 uBedR;
 float bspk(vec2 g,float d,float l){float o=log2(max(d,4.)/4.),i=floor(o),f=o-i,s=.21*exp2(-i);l+=log2(s);vec2 r=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y);return mix(textureLod(uNz,r*s,l).a+textureLod(uNz,g*s*.37+.3,l-1.43).g,textureLod(uNz,r*s*.5,l-1.).a+textureLod(uNz,g*s*.185+.3,l-2.43).g,f)-1.;}
-vec3 bed(vec3 c,vec2 g,float d,float gr,float up,float l0,vec3 li){vec4 cv=texture(uBedT,(g-uBedR.xy)*uBedR.zw);vec2 e=abs((g-uBedR.xy)*uBedR.zw-.5);float am=cv.a*smoothstep(.5,.49,max(e.x,e.y)),nr=smoothstep(9.,34.,d);if(am<.02||nr<=0.)return c;
+vec3 bed(vec3 c,vec2 g,float d,float gr,float up,float l0,vec3 li){vec4 cv=texture(uBedT,(g-uBedR.xy)*uBedR.zw);vec2 e=abs((g-uBedR.xy)*uBedR.zw-.5);float am=cv.a*smoothstep(.5,.49,max(e.x,e.y)),st=smoothstep(.16,.50,up)*smoothstep(8.,15.,d),nr=max(smoothstep(9.,34.,d),st);l0-=.9*st;if(am<.02||nr<=0.)return c;
  float fd=bspk(g*2.3+7.,d*.8,l0+1.2)+.5,dn=bspk(g*1.7+31.,d*1.25,l0+.77)+.5,t=mix(1.04-.86*am,1.10-.66*am,smoothstep(.10,.6,up)),w=mix(.10,.20,smoothstep(60.,200.,d)),k=smoothstep(t-w,t+w,fd*.60+dn*.40+.10)*smoothstep(.02,.20,am);
  vec3 P=pow(cv.rgb,vec3(2.2));float hue=bspk(g*.9+3.,d*.6,l0+.2);P=mix(P,mix(P*vec3(.92,.62,.80),vec3(.86,.80,.82),step(0.,hue)),clamp(abs(hue)*1.1,0.,.38));
- return mix(c*mix(vec3(1.),vec3(.86,.90,.80),am),li*P*(.86+.62*clamp(gr+.35,0.,1.)),k*mix(.50,.94,smoothstep(18.,90.,d))*nr);}
+ return mix(c*mix(vec3(1.),vec3(.86,.90,.80),am),li*P*(.86+.62*clamp(gr+.35,0.,1.)),k*max(mix(.50,.94,smoothstep(18.,90.,d)),.92*st)*nr);}
 `;
