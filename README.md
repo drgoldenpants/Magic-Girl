@@ -81,6 +81,8 @@ The take-off is in `src/38d_takeoff.js` (her way, ground, trees, sky), `src/38f_
 
 The flower bed between wood and cliff is in `src/33a_flower_bed.js` (what blooms where), `src/33i_blossoms.js` (the open blossoms close to her) and `src/33h_petals.js` (petals in her wake, butterflies); `src/33g_short_hills.js` and `src/62f_hills_skip.js` leave out 290 pictures of the way over the green hills. `src/69c_short_coast.js` does the same with 89 pictures of the low way along the cliffs: she comes out of the drop with the liner already ahead; `src/34m_reach.js` draws the way along the wall until she reaches it, where the coast she comes from and the one she comes to lie side by side. `src/39dz_short_city.js` leaves out 280 pictures of the city in three places (the slow street before the balloons, the roofs, the harbour behind the gull): it keeps one row of pictures without gaps in which everything runs, and `src/39i_short_way.js` lays the way of the eye in that row.
 
+The slalom low over the water towards the liner (left, right, left; pictures 1937 to 2206 of the film) is in `src/69e_slalom.js`: her lean, her swing across the picture, the calmer eye, the side the spray goes to, and how cat, hair, bow and hem answer.
+
 `src/62_journey.js` puts the worlds in a row, `src/63_*.js` to `src/68_*.js` draw what she flies through in between. `tools/JOURNEY.md` explains how such a passage is built. `src/69_tempo.js` says how fast it all runs: `own:1` is the flight at its own length (picture 5401 to 5700 of the film are the long race, `filmOrder()` in `src/62_journey.js`), `own:0` a short film that flies the same way in 2700 pictures, 1 minute 30 seconds.
 
     node tools/render_part.mjs <work folder> V:0-5395
