@@ -3,7 +3,7 @@
 // It never appears and never swells: one place in the world, one shape, and from picture to picture her way to it grows shorter by the same share (far()): 26 km at 1940, 12 at 2100, 6 at 2200, 3 at 2260.
 // Then its ragged front edge climbs the picture and goes over her (about 2280 to 2300); from there on she looks up at the underside of the same cloud. The shadow edge runs over the water towards her meanwhile.
 // It is made of the stuff of the fair clouds: the billows of the living sky (29_live_sky.js), its sun, its light, its three colours, the air that lies before it, and rain that hangs from the base in veils.
-// Up to 1960 to 1985 it is drawn into the picture of the living sky, behind its clouds (sky()), from then on by 68d_storm_front.js over the finished picture. Only when its ceiling covers all of the sky (NEAR: 2339 to 2373) the old storm of 68d takes over.
+// It is drawn into the picture of the living sky, behind its clouds (sky()): ships, rocks and she stand before it. When its ceiling covers all of the sky (NEAR: 2313 to 2373) the old storm of 68d takes over.
 // The body: one long, low, broad bank with a flat foot and a few broad, round tops that lean with the wind; towards both ends it goes over into single heaps like those of the fair sky. Baked once (km; x right, y up, z behind its edge):
 // r: way to the surface, g: how much sun comes through to it, b: how open it lies to the sky
 const STORMBANK=(()=>{const N_=[250,36,72],LO=[-50,.1,-2],SZ=[100,8.9,24],D=SZ.map((v,i)=>v/N_[i]),
@@ -75,7 +75,7 @@ const STORMCOME={SUN:[-.6407,.7431,.1930],
  // the storm of 68d takes over behind it, unseen, at its old distance
  dist(x,own){const w=sstep(-90,-64,x);if(w>=1)return own(x);const d=this.far(x);return w>0?mix(d,own(x),w):d;},
  // how much of the picture of the storm is drawn here (1) and in 68d (0)
- NEAR:[-46,-12],on(x){return 1-sstep(...this.NEAR,x);},
+ NEAR:[-72,-12],on(x){return 1-sstep(...this.NEAR,x);},
  // the fair clouds before it: they reach up to its foot (km, by its distance), and the nearer to it they stand, the taller they are and the darker below (29_live_sky.js)
  clear(x){return mix(46,.85*this.far(x)-.5,sstep(-880,-780,x))-6*sstep(-90,-55,x);},grow:()=>0,
  // the far water under it: no pale band, it is as grey as the rain that hangs there. [picture, as in STORMSEA.LOOK]; from 2729 on the old one
@@ -83,10 +83,14 @@ const STORMCOME={SUN:[-.6407,.7431,.1930],
  // the shadow of the cloud: it creeps over the water towards her, km from her to its edge; what stands beyond it is dark already, what stands before it still in the sun. how: 1 so long as this is seen
  shadow(x){return[Math.max(.02,this.far(x)-2.4),1-sstep(-112,-72,x),mix(sstep(-165,-62,x),1,sstep(-70,-58,x))];},
  sea(n,own){if(n>=2729)return own(n);const S=this.LS||=[...this.SEA,(o=>[2729,o.uLo,o.uHi,o.uDeep,o.uTeal,o.uFoam,o.uFog])(own(2729))];let i=0;while(i<S.length-2&&S[i+1][0]<n)i++;const a=S[i],b=S[i+1],t=clamp((n-a[0])/(b[0]-a[0])),m=k=>V.mix(a[k],b[k],t);return{uLo:m(1),uHi:m(2),uDeep:m(3),uTeal:m(4),uFoam:m(5),uFog:mix(a[6],b[6],t)};},
- // before the way to the ships, and into it: laid behind the clouds in the picture of the living sky, rt, as camera m (its axes in those of the sky) sees it with F. From SKY on 68d lays it over the finished picture
- SKY:[-425,-400],sky(n,rt,m,F){const x=this.x(n);if(n<this.FROM||x>=this.SKY[1])return;const A=this.AX,row=i=>[0,1,2].map(c=>V.dot(A[i],[m[c*4],m[c*4+1],m[c*4+2]])),R=row(0),P=row(1),Z=row(2),t=this.st||=new RT(8,8,1),w=Math.round(rt.w*.8),h=Math.round(rt.h*.8);if(t.w!==w||t.h!==h)t.alloc(w,h);
+ // it is laid into the picture of the living sky, rt, behind its clouds, as camera m (its axes in those of the sky) sees it with F: so ships, rocks and she herself stand before it, and it is blurred with the sky. MG: how far that picture reaches over the rim
+ // Only at the very end (over), when its ceiling covers everything and moves no more, the same picture is laid over the finished one, as that of the old storm is, and then goes out of the sky (gone)
+ MG:1.1,over:x=>sstep(-46,-28,x),gone:x=>sstep(-28,-12,x),haze(n){const x=this.x(n);return x<-470||x>-12?0:.85*sstep(-330,-150,x)*(1-this.gone(x));},
+ sky(n,rt,m,F){const x=this.x(n);if(n<this.FROM||x>=-12)return;const put=(p,u)=>{rt.bind();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE_MINUS_DST_ALPHA,gl.ONE);fsq(p,u);gl.disable(gl.BLEND);};
+  if(x>=-460&&JX&&!JX.peek&&JX.inv){const L=LINKS.find(l=>l.front),p=FRONT.paint(x,L,JX,VEILS.rain.see(x,L));put(this.si||=new Prog('comein','in vec2 uv;out vec4 o;uniform sampler2D uC,uInv;uniform vec3 uDi;uniform float uK,uTop;float iv(float v,int i){return texture(uInv,vec2(v*(255./256.)+.5/256.,.5))[i];}void main(){vec4 c=texture(uC,uv);if(c.a<.002)discard;vec3 k=clamp(c.rgb/c.a,0.,1.);float m=max(k.r,max(k.g,k.b));if(m>.84)k*=(.84+.10*(1.-exp((.84-m)/.10)))/m;/* close to white the light would run away, each colour elsewhere */vec3 l=vec3(iv(k.r,0),iv(k.g,1),iv(k.b,2));m=max(l.r,max(l.g,l.b));o=vec4(l*min(1.,uTop/max(m,1e-4))/uDi,1.)*c.a*uK;}'),{uC:p.wide.tex[0],uInv:JX.inv,uDi:FRONT.dim(x),uK:1-this.gone(x),uTop:4*JX.th});return;}
+  const A=this.AX,row=i=>[0,1,2].map(c=>V.dot(A[i],[m[c*4],m[c*4+1],m[c*4+2]])),R=row(0),P=row(1),Z=row(2),t=this.st||=new RT(8,8,1),w=Math.round(rt.w*.8),h=Math.round(rt.h*.8);if(t.w!==w||t.h!==h)t.alloc(w,h);
   const r=this.draw(x,1,{F,pos:[0,.05/.0024-STORMSEA.SEA,0]},t,{uFl:[R[0],P[0],-Z[0],0,R[1],P[1],-Z[1],0,R[2],P[2],-Z[2],0,0,0,0,1],uF:F,uAsp:ASP,uD:0,uT:(x+500)/30,uNoi:cloudTile(),uX0:[0,0],uRe:[0,1,99,0],uVb:0,uEs:[0,1,0,1]},new Float32Array(24),0,1);
-  rt.bind();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE_MINUS_DST_ALPHA,gl.ONE);fsq(this.sp||=new Prog('comesky',G_D+'in vec2 uv;out vec4 o;uniform sampler2D uC;uniform float uK;void main(){vec4 c=texture(uC,uv);if(c.a<.002)discard;vec3 k=c.rgb/c.a*255.;o=vec4(D(k.r,k.g,k.b),1.)*c.a*uK;}'),{uC:r.tex[0],uK:1-sstep(...this.SKY,x)});gl.disable(gl.BLEND);},
+  put(this.sp||=new Prog('comesky',G_D+'in vec2 uv;out vec4 o;uniform sampler2D uC;void main(){vec4 c=texture(uC,uv);if(c.a<.002)discard;vec3 k=c.rgb/c.a*255.;o=vec4(D(k.r,k.g,k.b),1.)*c.a;}'),{uC:r.tex[0]});},
  draw(x,k,q,rt,U,fs,n,F){const D=this.far(x),w=rt.w,h=rt.h,r=this.rt||=new RT(w,h,1);if(r.w!==w||r.h!==h)r.alloc(w,h);r.bind();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
     fsq(this.p||=new Prog('come',FS_COME),{...U,uD:D,uBil:LIVESKY.bulges(),uCb:STORMBANK.bake(this.SUN),uBk:STORMBANK.bake(this.SUN),uLf:mix(.35,.75,sstep(2.5,10,D)),uBw:.004,uFi:1,uLu:0,uRa:1,uNe:0,uDm:mix(.42,.8,1-sstep(2.2,6,D)),uVi:sstep(-324,-164,x),uGap:mix(.45,1,sstep(1.2,4,D)),uBe:1-sstep(2.2,6,D),uSk:0,uAn:0,uYo:0,uRn:1,uGw:0,uPa:2/(q.F*h),uAir:mix(92,125,sstep(9,26,D)),uDkn:sstep(-150,-70,x),uEh:max(.01,(q.pos[1]+STORMSEA.SEA)*.0024),uSn:this.SUN,uFs:fs.map((v,i)=>i%4==2&&i<4*n?v+U.uD-D:v),uFn:n});
   if(F||k>=1)return r;const m=this.mx||=new RT(w,h,1);if(m.w!==w||m.h!==h)m.alloc(w,h);m.bind();fsq(this.mp||=new Prog('comemix','in vec2 uv;out vec4 o;uniform sampler2D uA,uB;uniform float uK;void main(){o=mix(texture(uA,uv),texture(uB,uv),uK);}'),{uA:rt.tex[0],uB:r.tex[0],uK:k});return m;}};
