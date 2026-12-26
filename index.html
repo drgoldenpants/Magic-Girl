@@ -3316,7 +3316,7 @@ function straws(n){const R=rng(77),o=new Float32Array(n*8),ring=(m,q,dq,l,dl)=>{
   const q=one?1:g<2?c.q-.035*u*u-.07*Math.pow(R(),1.7):c.q*Math.sqrt(R());
   o.set([x,q,one?.45+.50*R():c.l*(1+.10*(R()-.5))*(R()<.04?.9:1),one?R():.5*c.r+.5*R(),c.a,c.q,one?R():.5*c.c+.5*R(),one?.3:0],i*8);}return o;}
 function initRider(){if(RID)return RID;riderTiles();const D=x=>new Prog(...x),sim=new RiderSim(),hs=ASSET['rider_head_sim.bin']?new RiderSim(ASSET['rider_head_sim.bin']):sim,R=RID={sim,hs,skin:skinProg(),body:skinMesh('rider_body'),head:skinMesh('rider_head'),arm:{Lg:skinMesh('rider_armLg'),Lo:skinMesh('rider_armLo'),Rg:skinMesh('rider_armRg'),Ro:skinMesh('rider_armRo')},dress:new Dress(sim)};
- R.p={body:D(['rbody',FS_RBODY,RAIR.vs(VS_RMESH)]),head:D(['rhead',FS_RHEAD,RAIR.vs(VS_RHEAD)]),headF:D(['ghead',FS_GHEAD,RAIR.vs(VS_RHEAD)]),dress:D(['rdress',FS_RDRESS,RAIR.vs(VS_RMESH)]),dressF:D(['gdress',FS_GDRESS,RAIR.vs(VS_RMESH)]),bodyF:D(['gbody',FS_GBODY,RAIR.vs(VS_RMESH)]),bow:D(['rbow',FS_RBOW,RAIR.vs(VS_RBOW)]),dep:D(['rdep',FS_RDEP,VS_RDEP]),gl:D(['rgl',FS_RGL.replace('uniform sampler2DShadow','uniform sampler2DShadow')]),straw:D(['rstraw',FS_RSTRAW,VS_RSTRAW]),strawD:D(['rstrawd',FS_RDEP,VS_RSTRAWD])};
+ R.p={body:D(['rbody',FS_RBODY,RAIR.vs(VS_RMESH)]),head:D(['rhead',FS_RHEAD,RAIR.vs(VS_RHEAD)]),headF:D(['gface',FS_GFACE,RAIR.vs(VS_GFACE)]),dress:D(['rdress',FS_RDRESS,RAIR.vs(VS_RMESH)]),dressF:D(['gdress',FS_GDRESS,RAIR.vs(VS_RMESH)]),bodyF:D(['gbody',FS_GBODY,RAIR.vs(VS_RMESH)]),bow:D(['rbow',FS_RBOW,RAIR.vs(VS_RBOW)]),dep:D(['rdep',FS_RDEP,VS_RDEP]),gl:D(['rgl',FS_RGL.replace('uniform sampler2DShadow','uniform sampler2DShadow')]),straw:D(['rstraw',FS_RSTRAW,VS_RSTRAW]),strawD:D(['rstrawd',FS_RDEP,VS_RSTRAWD])};
  R.bow=new Bow(hs);R.cat=ASSET['rider_cat.bm']?new Cat():null;
  hairInit(R,hs);
  R.skTex=assetTex('rider_face.webp',{aniso:8});R.ns=18000;R.straw=vao([[vbuf(straws(R.ns)),8,[[0,4,0],[1,4,4]],1]]);
@@ -3381,21 +3381,8 @@ function drawRider(it,cam,pcam,L,t,velK=1){
 // ---------- the girl in the one flight: she looks as in the short film, but one person from the first picture to the last. Leather, straw, hair, skin and bow have one steady colour; only the light they stand in changes ----------
 // Every value is the tint the short film gives her on average over all its pictures (geometric mean of RLOOK, which tints her anew for every shot); straw, hair and cloth keep the short film's own colours and shaders
 const GIRL={soft:1,   // soft: how much the bristles are blurred in the finished picture (1: as in the short film)
- pack:[1.01,.92,1.04],straw:[1.83,1.45,1.48],hair:[.48,.36,.37],skin:[.97,.92,.97],bow:[.71,.22,.55],hairSun:.22,
- // only when she turns round at the end (front, uOwn); in the flight itself her face is the short film's: eyes of green and hazel (and freckles, FS_GHEAD)
- irisA:lin(26,34,22),irisB:lin(78,92,46),irisC:lin(150,140,70)};
-const girlLook=(k,front)=>({...k,pack:GIRL.pack,hair:GIRL.hair,skin:GIRL.skin,bow:GIRL.bow,straw:GIRL.straw,hairSun:GIRL.hairSun,col:front?{irisA:GIRL.irisA,irisB:GIRL.irisB,irisC:GIRL.irisC}:{}});
-// her face in the one flight: freckles over nose and cheeks, a warm touch on the cheeks, and a small smile (uSmile 0..1): the painted mouth is read a little lower towards its corners, so they rise, and a little narrower, so it widens
-const FS_GHEAD=FS_RHEAD.replace('uniform float uClose;','uniform float uClose,uSmile,uOwn;')
- .replace('vec4 t=texture(uSkin,vec2(abs(r.x)/uSkTex.x,(r.y-uSkTex.y)/uSkTex.z));',`vec2 mq=vec2(abs(r.x)*1000.,r.y*1000.-MOUTH);float mw=(1.-sm(18.,34.,mq.x))*(1.-sm(9.,19.,abs(mq.y)))*step(r.z,0.)*uSmile;mq-=mw*vec2(mq.x*.16,4.2*sm(3.,17.,mq.x)-1.0);mq.y+=MOUTH;vec4 t=texture(uSkin,vec2(mq.x*.001/uSkTex.x,(mq.y*.001-uSkTex.y)/uSkTex.z));`)
- .replace('  c=skin(alb,N,S,V,gl,ao,vE*fE);',`  {vec2 f=vec2(r.x*1000.,r.y*1000.-(MOUTH+24.));float fc=(1.-sm(.6,1.,length(vec2((abs(f.x)-20.)/27.,(f.y-.10*abs(f.x)+2.)/10.))))*step(r.z,0.)*(1.-gLid),fr=0.,fp=fw*1000.;
-   for(int i=0;i<2;i++){vec2 g=f/(i==0?4.6:6.7)+float(i)*7.3,o=floor(g),u=fract(g)-.5;float a=n2(o*17.3+3.7),b=n2(o*9.1+41.3);fr=max(fr,step(.42,n2(o*5.7+77.1))*(1.-sm(.10,.26+.10*a,length(u-(vec2(a,b)-.5)*.5))));}
-   alb*=mix(vec3(1.),vec3(.70,.50,.38),uOwn*fr*fc*.62*(1.-sm(.8,2.2,fp)));
-   float ch=exp(-dot(vec2((abs(f.x)-37.)/13.,(f.y+3.)/9.),vec2((abs(f.x)-37.)/13.,(f.y+3.)/9.)))*step(r.z,0.)*(1.-gLid);alb*=mix(vec3(1.),vec3(1.06,.80,.76),uOwn*ch*(.45+.35*uSmile));}
-  c=skin(alb,N,S,V,gl,ao,vE*fE);`).replaceAll('MOUTH','685.')
- // the scalp reaches a little further down under the fringe: no bare skin between the strands when her head turns
- .replace('ha<62.?mix(.826,.790,','ha<62.?mix(.803,.786,');
-if(!FS_GHEAD.includes('mw*vec2')||!FS_GHEAD.includes('fr*fc')||!FS_GHEAD.includes('.803'))console.log('girl: the head shader has changed, FS_GHEAD does not fit');
+ pack:[1.01,.92,1.04],straw:[1.83,1.45,1.48],hair:[.48,.36,.37],skin:[.97,.92,.97],bow:[.71,.22,.55],hairSun:.22};   // her face and her locks: 27k_girl_face.js, 27l_girl_hair.js
+const girlLook=k=>({...k,pack:GIRL.pack,hair:GIRL.hair,skin:GIRL.skin,bow:GIRL.bow,straw:GIRL.straw,hairSun:GIRL.hairSun,col:{}});
 
 const T1={};   // ---------- the journey, first half: she and the cat touch what they fly past (gull, cloud, flowers, butterfly, water) ----------
 // Only while the journey is drawn (JX or JOURNEY). Times are source pictures of the shot. A moment has three parts: her pose (T1.pose), the cat (T1.look, CATX.first) and the thing itself (T1.draw),
@@ -4244,7 +4231,7 @@ const HEMSAFE={
 // ---------- her face in the one flight: a smooth, round head (assets/rider_girl.bm.gz, tools/rider/girl_head.py) on which the shader draws eyes, brows, blush and mouth as clean curves ----------
 // All places are in the coordinates of her head at rest, millimetres. The mouth is a real opening: the skin inside its outline is pushed back (faceMove), and what lies behind it (teeth, tongue, throat) is worked out along the line of sight.
 // it.face = {open 0..1 closed smile .. open laugh, smile 0..1, brow 0..1 raised, blush}; blinks and gaze come from it.look as everywhere else
-const GHAIRC=[.042,.0205,.0140];   // her hair: a warm dark brown
+const GHAIRC=[.043,.0178,.0140];   // her hair: a warm dark brown
 const GFACE={eye:[41,735.5,14.8,15.4],mouth:681.5};
 const G_GFACE=`uniform vec4 uFc;   // open, smile, brows raised, share of blush
 float sm(float a,float b,float x){return smoothstep(a,b,x);}
@@ -4267,7 +4254,7 @@ float smi(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-
 vec2 bez(vec2 p,vec2 A,vec2 B,vec2 C){float bd=1e9,bt=0.;for(int i=0;i<=8;i++){float t=float(i)/8.;vec2 q=mix(mix(A,B,t),mix(B,C,t),t)-p;float d=dot(q,q);if(d<bd){bd=d;bt=t;}}
  for(int i=0;i<4;i++){vec2 q=mix(mix(A,B,bt),mix(B,C,bt),bt)-p,e=2.*mix(B-A,C-B,bt),f=2.*(A-2.*B+C);bt=clamp(bt-dot(q,e)/max(dot(e,e)+dot(q,f),1e-3),0.,1.);}return vec2(length(mix(mix(A,B,bt),mix(B,C,bt),bt)-p),bt);}
 // soft skin: light reaches far round the form and shadows are filled with warm light
-vec3 skin(vec3 alb,vec3 N,vec3 S,vec3 V,float ao,vec3 E){float s=softSh(vP+S*.012+uSun*.006,.024);s=mix(s,1.,.35);vec3 sh=pow(vec3(s),vec3(.62,.95,1.08)),Nr=normalize(mix(N,S,.75)),Ng=normalize(mix(N,S,.5)),Nb=normalize(mix(N,S,.35)),a3=pow(vec3(max(ao,.02)),vec3(.70,1.,1.10)),c=alb*E*a3;float nv=clamp(dot(N,V),.03,1.);
+vec3 skin(vec3 alb,vec3 N,vec3 S,vec3 V,float ao,vec3 E){float s=softSh(vP+S*.012+uSun*.006,.024);s=mix(s,1.,.5);vec3 sh=pow(vec3(s),vec3(.62,.95,1.08)),Nr=normalize(mix(N,S,.75)),Ng=normalize(mix(N,S,.5)),Nb=normalize(mix(N,S,.35)),a3=pow(vec3(max(ao,.02)),vec3(.70,1.,1.10)),c=alb*E*a3;float nv=clamp(dot(N,V),.03,1.);
  vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC*sh,uL2C*vF.x,uL3C*vF.y);const vec3 W=vec3(.62,.52,.46);
  for(int i=0;i<3;i++){vec3 L=Ls[i],nl=vec3(dot(Nr,L),dot(Ng,L),dot(Nb,L)),w=clamp((nl+W)/(1.+W),0.,1.);w*=mix(vec3(1.),w,.30);c+=Lc[i]*.318*alb*w*mix(vec3(1.),a3,.5);
   vec3 H=normalize(L+V),M=normalize(mix(N,S,.4));float nh=sat(dot(M,H)),vh=sat(dot(V,H)),d=sat(dot(M,L)),F=.028+.972*pow(1.-vh,5.);c+=Lc[i]*F*ggx(nh,.36)*.55*d*.25/max(.35,nv+d*.5);}
@@ -4300,7 +4287,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
   // lips: hardly darker and a little warmer than the skin, the rim turns in
   float in_=sm(3.5,.5,abs(q.x)-mW()),lip=sm(3.4,.4,md)*sm(-1.,.2,md)*in_;alb=mix(alb,alb*vec3(.98,.78,.72),lip*mix(.35,.55,uFc.x));if(uFc.x>.01){vec3 g=normalize(vec3(dFdx(md),dFdy(md),0.)+1e-6);}
   alb=mix(alb,vec3(.20,.062,.045),line);
-  if(uFc.x>.01&&md<px){float sun=softSh(vP+uSun*.004,.010);L=Ein*.95+uSunC*.318*(.35+.40*sun)*sat(dot(S,uSun)*.6+.4)+uL2C*.318*vF.x*sat(dot(S,uL2)*.6+.4)+uL3C*.318*vF.y*sat(dot(S,uL3)*.6+.4);ink=mouthCol(L);cov=sm(px,-px,md);}
+  if(uFc.x>.01&&md<px){float sun=softSh(vP+uSun*.004,.010);L=Ein*.95+uSunC*.318*(.35+.40*sun)*sat(dot(S,uSun)*.6+.4)+uL2C*.318*vF.x*sat(dot(S,uL2)*.6+.4)+uL3C*.318*vF.y*sat(dot(S,uL3)*.6+.4);L=mix(L,vec3(1.08,1.,.92)*dot(L,vec3(.33)),.65);/* the moon does not turn her teeth blue */ink=mouthCol(L);cov=sm(px,-px,md);}
   // ---- eye: e = place from its middle (mm), x outwards
   float sd=sign(q.x);vec2 e=vec2(abs(q.x)-${GFACE.eye[0].toFixed(1)},q.y-${GFACE.eye[1].toFixed(1)});const vec2 H_=vec2(${GFACE.eye[2].toFixed(2)},${GFACE.eye[3].toFixed(2)});
   if(max(abs(e.x),abs(e.y))<30.){
@@ -4333,7 +4320,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
  {float s2=shadowAt(vP+uSun*.013,uSun);c+=uSunC*s2*sat(-dot(N,uSun)*.8+.25)*ear*vec3(.15,.040,.022);}
  c=mix(c,ink,cov);outp(c,0.);}`;
 // the mesh and its programs; in the long film they take the place of RID.head
-const GIRLFACE={init(R){if(this.R===R)return this;this.R=R;this.mesh=skinMesh('rider_girl');const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,VS_GSKIN,'gskin.vs'));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,FS_HEAD+'void main(){}','gskin.fs'));gl.transformFeedbackVaryings(p,['oP','oN','oQ'],gl.INTERLEAVED_ATTRIBS);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('gskin link: '+gl.getProgramInfoLog(p));const u=n=>gl.getUniformLocation(p,n);this.sk={p,b:u('uB[0]'),q:u('uBp[0]'),fc:u('uFc')};this.p=new Prog('gface',FS_GFACE,RAIR.vs(VS_GFACE));return this;},
+const GIRLFACE={init(R){if(this.R===R)return this;this.R=R;this.mesh=skinMesh('rider_girl');const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,VS_GSKIN,'gskin.vs'));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,FS_HEAD+'void main(){}','gskin.fs'));gl.transformFeedbackVaryings(p,['oP','oN','oQ'],gl.INTERLEAVED_ATTRIBS);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('gskin link: '+gl.getProgramInfoLog(p));const u=n=>gl.getUniformLocation(p,n);this.sk={p,b:u('uB[0]'),q:u('uBp[0]'),fc:u('uFc')};this.p=R.p.headF;gl.bindBuffer(gl.ARRAY_BUFFER,null);/* else the buffer the skinning writes to is still bound for reading, and her head is missing in the first picture */return this;},
  // what her face does: [open, smile, brows, blush]
  fc(it){const f=it.face||{};return[f.open||0,f.smile??.55,f.brow??1,f.blush??1];},
  // how far the lids are shut: what is a resting lid elsewhere is an open eye here
@@ -4352,10 +4339,10 @@ void main(){vec3 V=normalize(uEyeO-vP),T=normalize(vT),N=normalize(vN),W=normali
  vec3 alb=GHAIR*(.82+.28*smoothstep(.0,.9,s)+.16*(r-.5)+.16*(g0-.5)*k);
  vec3 am=ambient(N);float ar=clamp(dot(am,vec3(1.))/max(dot(ambient(vec3(0.,.25,0.)),vec3(1.)),1e-4),.35,1.7),nv=sat(dot(N,V)),tv=dot(T,V),to=asin(clamp(tv,-1.,1.));vec3 c=alb*vL.rgb*gap*mix(1.,ar,.75)*1.15;
  // the sky as a wide soft gleam on the rounded upper sides
- vec3 R=reflect(-V,N);c+=vec3(1.,.82,.72)*ambient(R)*vL.w*gap*(.022+.11*pow(1.-nv,4.));
+ vec3 R=reflect(-V,N);c+=vec3(1.,.70,.70)*ambient(R)*vL.w*gap*(.022+.11*pow(1.-nv,4.));
  vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC*vQ.y,uL2C*vL.w,uL3C*vL.w);
  for(int i=0;i<3;i++){vec3 L=Ls[i],H=normalize(L+V);float nl=dot(N,L),df=sat(nl*.72+.28),nh=sat(dot(N,H)),sl=dot(T,L),h=(asin(clamp(sl,-1.,1.))+to)*.5,an=g1_(h+.05,.24);
-  c+=Lc[i]*gap*(alb*.318*df*1.05+vec3(1.,.78,.66)*(.055*ggx(nh,.36)*.318*sat(nl*1.2+.1)+.034*an*df*pow(nh,3.))+vec3(.9,.95,1.)*.05*pow(1.-nv,4.)*sat(nl+.35));}
+  c+=Lc[i]*gap*(alb*.318*df*1.05+vec3(1.,.72,.68)*(.050*ggx(nh,.36)*.318*sat(nl*1.2+.1)+.034*an*df*pow(nh,3.))+vec3(1.,.84,.88)*.04*pow(1.-nv,4.)*sat(nl+.35));}
  for(int i=0;i<3;i++)if(uPt[i].w>0.){vec3 d=uPt[i].xyz-vP;float q=dot(d,d);c+=uPtC[i]/(q+uPt[i].w)*alb*.16*sat(.4+.6*dot(N,d)/sqrt(q));}
  outH(c,0.);}`.replace('void main(){','float g1_(float x,float w){return exp(-x*x/(2.*w*w));}\nvoid main(){');
 if(!VS_GLOCK.includes('(1.-fr)*.10')||!G_GLOCK.includes('.40*(1.-smooth'))console.log('girl: the lock shader has changed, 27l does not fit');
@@ -29753,7 +29740,7 @@ float oA(vec3 w){vec3 h=(uOinv*vec4(w,1.)).xyz;return length(h-uOhd)/${LEN.toFix
  // a spark covers what is behind it instead of only adding its light: however many lie on one spot, it never gets brighter than their own colour, so it cannot burn out
  const sparkF=`in vec4 vSp;in float vSo;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float e=1.-r;e=mix(min(1.,e*.7+e*e*e),e*e,vSo)*vSp.w;oC=vec4(vSp.rgb*e,e);oV=vec4(0.);}`;
  // the light of the sparks: the colour of the part they will be, and how much one of them covers
- const tone=f=>f===FS_GDRESS||f===FS_RDRESS?[.05,.16,.85,.75]:f===FS_RBOW?[1.,.05,.04,.8]:f===FS_RSTRAW?[1.,.50,.11,.6]:f===FS_GHEAD||f===FS_RHEAD?[1.,.56,.38,.5]:f===FS_GBODY||f===FS_RBODY?[1.,.36,.07,.6]:f===FS_RLOCK||f===FS_RSTR?[.42,.18,.09,.6]:[.10,.11,.26,.45];
+ const tone=f=>f===FS_GDRESS||f===FS_RDRESS?[.05,.16,.85,.75]:f===FS_RBOW?[1.,.05,.04,.8]:f===FS_RSTRAW?[1.,.50,.11,.6]:f===FS_GFACE||f===FS_RHEAD?[1.,.56,.38,.5]:f===FS_GBODY||f===FS_RBODY?[1.,.36,.07,.6]:f===FS_GLOCK||f===FS_RLOCK||f===FS_RSTR?[.42,.18,.09,.6]:[.10,.11,.26,.45];
  const make=(p,k)=>{const m=p.outs||(p.outs={});return m[k]!==undefined?m[k]:m[k]=(()=>{if(!p.u.uVPo||p.u.uHb)return null;/* never a twin of a twin */const[a,b]=gl.getAttachedShaders(p.p),v=gl.getShaderParameter(a,gl.SHADER_TYPE)===gl.VERTEX_SHADER?[a,b]:[b,a],[V_,F_]=v.map(s=>gl.getShaderSource(s));if(!/\bout\s+vec3\s+[^;]*\bvP\b/.test(V_))return null;
   return k?new Prog('outspark',sparkF,sparkV(V_,tone(F_.slice(FS_HEAD.length)))):new Prog('outfirm',firmF(F_.slice(FS_HEAD.length)),firmV(V_));})();};
  let made=0;

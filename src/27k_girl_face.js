@@ -1,7 +1,7 @@
 // ---------- her face in the one flight: a smooth, round head (assets/rider_girl.bm.gz, tools/rider/girl_head.py) on which the shader draws eyes, brows, blush and mouth as clean curves ----------
 // All places are in the coordinates of her head at rest, millimetres. The mouth is a real opening: the skin inside its outline is pushed back (faceMove), and what lies behind it (teeth, tongue, throat) is worked out along the line of sight.
 // it.face = {open 0..1 closed smile .. open laugh, smile 0..1, brow 0..1 raised, blush}; blinks and gaze come from it.look as everywhere else
-const GHAIRC=[.042,.0205,.0140];   // her hair: a warm dark brown
+const GHAIRC=[.043,.0178,.0140];   // her hair: a warm dark brown
 const GFACE={eye:[41,735.5,14.8,15.4],mouth:681.5};
 const G_GFACE=`uniform vec4 uFc;   // open, smile, brows raised, share of blush
 float sm(float a,float b,float x){return smoothstep(a,b,x);}
@@ -24,7 +24,7 @@ float smi(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-
 vec2 bez(vec2 p,vec2 A,vec2 B,vec2 C){float bd=1e9,bt=0.;for(int i=0;i<=8;i++){float t=float(i)/8.;vec2 q=mix(mix(A,B,t),mix(B,C,t),t)-p;float d=dot(q,q);if(d<bd){bd=d;bt=t;}}
  for(int i=0;i<4;i++){vec2 q=mix(mix(A,B,bt),mix(B,C,bt),bt)-p,e=2.*mix(B-A,C-B,bt),f=2.*(A-2.*B+C);bt=clamp(bt-dot(q,e)/max(dot(e,e)+dot(q,f),1e-3),0.,1.);}return vec2(length(mix(mix(A,B,bt),mix(B,C,bt),bt)-p),bt);}
 // soft skin: light reaches far round the form and shadows are filled with warm light
-vec3 skin(vec3 alb,vec3 N,vec3 S,vec3 V,float ao,vec3 E){float s=softSh(vP+S*.012+uSun*.006,.024);s=mix(s,1.,.35);vec3 sh=pow(vec3(s),vec3(.62,.95,1.08)),Nr=normalize(mix(N,S,.75)),Ng=normalize(mix(N,S,.5)),Nb=normalize(mix(N,S,.35)),a3=pow(vec3(max(ao,.02)),vec3(.70,1.,1.10)),c=alb*E*a3;float nv=clamp(dot(N,V),.03,1.);
+vec3 skin(vec3 alb,vec3 N,vec3 S,vec3 V,float ao,vec3 E){float s=softSh(vP+S*.012+uSun*.006,.024);s=mix(s,1.,.5);vec3 sh=pow(vec3(s),vec3(.62,.95,1.08)),Nr=normalize(mix(N,S,.75)),Ng=normalize(mix(N,S,.5)),Nb=normalize(mix(N,S,.35)),a3=pow(vec3(max(ao,.02)),vec3(.70,1.,1.10)),c=alb*E*a3;float nv=clamp(dot(N,V),.03,1.);
  vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC*sh,uL2C*vF.x,uL3C*vF.y);const vec3 W=vec3(.62,.52,.46);
  for(int i=0;i<3;i++){vec3 L=Ls[i],nl=vec3(dot(Nr,L),dot(Ng,L),dot(Nb,L)),w=clamp((nl+W)/(1.+W),0.,1.);w*=mix(vec3(1.),w,.30);c+=Lc[i]*.318*alb*w*mix(vec3(1.),a3,.5);
   vec3 H=normalize(L+V),M=normalize(mix(N,S,.4));float nh=sat(dot(M,H)),vh=sat(dot(V,H)),d=sat(dot(M,L)),F=.028+.972*pow(1.-vh,5.);c+=Lc[i]*F*ggx(nh,.36)*.55*d*.25/max(.35,nv+d*.5);}
@@ -57,7 +57,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
   // lips: hardly darker and a little warmer than the skin, the rim turns in
   float in_=sm(3.5,.5,abs(q.x)-mW()),lip=sm(3.4,.4,md)*sm(-1.,.2,md)*in_;alb=mix(alb,alb*vec3(.98,.78,.72),lip*mix(.35,.55,uFc.x));if(uFc.x>.01){vec3 g=normalize(vec3(dFdx(md),dFdy(md),0.)+1e-6);}
   alb=mix(alb,vec3(.20,.062,.045),line);
-  if(uFc.x>.01&&md<px){float sun=softSh(vP+uSun*.004,.010);L=Ein*.95+uSunC*.318*(.35+.40*sun)*sat(dot(S,uSun)*.6+.4)+uL2C*.318*vF.x*sat(dot(S,uL2)*.6+.4)+uL3C*.318*vF.y*sat(dot(S,uL3)*.6+.4);ink=mouthCol(L);cov=sm(px,-px,md);}
+  if(uFc.x>.01&&md<px){float sun=softSh(vP+uSun*.004,.010);L=Ein*.95+uSunC*.318*(.35+.40*sun)*sat(dot(S,uSun)*.6+.4)+uL2C*.318*vF.x*sat(dot(S,uL2)*.6+.4)+uL3C*.318*vF.y*sat(dot(S,uL3)*.6+.4);L=mix(L,vec3(1.08,1.,.92)*dot(L,vec3(.33)),.65);/* the moon does not turn her teeth blue */ink=mouthCol(L);cov=sm(px,-px,md);}
   // ---- eye: e = place from its middle (mm), x outwards
   float sd=sign(q.x);vec2 e=vec2(abs(q.x)-${GFACE.eye[0].toFixed(1)},q.y-${GFACE.eye[1].toFixed(1)});const vec2 H_=vec2(${GFACE.eye[2].toFixed(2)},${GFACE.eye[3].toFixed(2)});
   if(max(abs(e.x),abs(e.y))<30.){
@@ -90,7 +90,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
  {float s2=shadowAt(vP+uSun*.013,uSun);c+=uSunC*s2*sat(-dot(N,uSun)*.8+.25)*ear*vec3(.15,.040,.022);}
  c=mix(c,ink,cov);outp(c,0.);}`;
 // the mesh and its programs; in the long film they take the place of RID.head
-const GIRLFACE={init(R){if(this.R===R)return this;this.R=R;this.mesh=skinMesh('rider_girl');const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,VS_GSKIN,'gskin.vs'));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,FS_HEAD+'void main(){}','gskin.fs'));gl.transformFeedbackVaryings(p,['oP','oN','oQ'],gl.INTERLEAVED_ATTRIBS);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('gskin link: '+gl.getProgramInfoLog(p));const u=n=>gl.getUniformLocation(p,n);this.sk={p,b:u('uB[0]'),q:u('uBp[0]'),fc:u('uFc')};this.p=new Prog('gface',FS_GFACE,RAIR.vs(VS_GFACE));return this;},
+const GIRLFACE={init(R){if(this.R===R)return this;this.R=R;this.mesh=skinMesh('rider_girl');const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,VS_GSKIN,'gskin.vs'));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,FS_HEAD+'void main(){}','gskin.fs'));gl.transformFeedbackVaryings(p,['oP','oN','oQ'],gl.INTERLEAVED_ATTRIBS);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('gskin link: '+gl.getProgramInfoLog(p));const u=n=>gl.getUniformLocation(p,n);this.sk={p,b:u('uB[0]'),q:u('uBp[0]'),fc:u('uFc')};this.p=R.p.headF;gl.bindBuffer(gl.ARRAY_BUFFER,null);/* else the buffer the skinning writes to is still bound for reading, and her head is missing in the first picture */return this;},
  // what her face does: [open, smile, brows, blush]
  fc(it){const f=it.face||{};return[f.open||0,f.smile??.55,f.brow??1,f.blush??1];},
  // how far the lids are shut: what is a resting lid elsewhere is an open eye here

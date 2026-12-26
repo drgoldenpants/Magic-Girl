@@ -10,10 +10,10 @@ void main(){vec3 V=normalize(uEyeO-vP),T=normalize(vT),N=normalize(vN),W=normali
  vec3 alb=GHAIR*(.82+.28*smoothstep(.0,.9,s)+.16*(r-.5)+.16*(g0-.5)*k);
  vec3 am=ambient(N);float ar=clamp(dot(am,vec3(1.))/max(dot(ambient(vec3(0.,.25,0.)),vec3(1.)),1e-4),.35,1.7),nv=sat(dot(N,V)),tv=dot(T,V),to=asin(clamp(tv,-1.,1.));vec3 c=alb*vL.rgb*gap*mix(1.,ar,.75)*1.15;
  // the sky as a wide soft gleam on the rounded upper sides
- vec3 R=reflect(-V,N);c+=vec3(1.,.82,.72)*ambient(R)*vL.w*gap*(.022+.11*pow(1.-nv,4.));
+ vec3 R=reflect(-V,N);c+=vec3(1.,.70,.70)*ambient(R)*vL.w*gap*(.022+.11*pow(1.-nv,4.));
  vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC*vQ.y,uL2C*vL.w,uL3C*vL.w);
  for(int i=0;i<3;i++){vec3 L=Ls[i],H=normalize(L+V);float nl=dot(N,L),df=sat(nl*.72+.28),nh=sat(dot(N,H)),sl=dot(T,L),h=(asin(clamp(sl,-1.,1.))+to)*.5,an=g1_(h+.05,.24);
-  c+=Lc[i]*gap*(alb*.318*df*1.05+vec3(1.,.78,.66)*(.055*ggx(nh,.36)*.318*sat(nl*1.2+.1)+.034*an*df*pow(nh,3.))+vec3(.9,.95,1.)*.05*pow(1.-nv,4.)*sat(nl+.35));}
+  c+=Lc[i]*gap*(alb*.318*df*1.05+vec3(1.,.72,.68)*(.050*ggx(nh,.36)*.318*sat(nl*1.2+.1)+.034*an*df*pow(nh,3.))+vec3(1.,.84,.88)*.04*pow(1.-nv,4.)*sat(nl+.35));}
  for(int i=0;i<3;i++)if(uPt[i].w>0.){vec3 d=uPt[i].xyz-vP;float q=dot(d,d);c+=uPtC[i]/(q+uPt[i].w)*alb*.16*sat(.4+.6*dot(N,d)/sqrt(q));}
  outH(c,0.);}`.replace('void main(){','float g1_(float x,float w){return exp(-x*x/(2.*w*w));}\nvoid main(){');
 if(!VS_GLOCK.includes('(1.-fr)*.10')||!G_GLOCK.includes('.40*(1.-smooth'))console.log('girl: the lock shader has changed, 27l does not fit');
