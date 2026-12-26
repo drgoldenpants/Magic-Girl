@@ -44,8 +44,8 @@ def make():
     # ---- the roll: sea and clouds, and with them the thick air, go once round her: right, over her, left, back below
     r=np.radians(c(ROLL,.3)); g=on(3388,3412)*(1-on(3462,3490)); low,thin=(unit(sweep(noise(n,s_,0.)[:,0],f*(1-.35*np.cos(r)),1.5,8)) for s_,f in ((350,330),(351,1250)))
     add(place(band(low,0,2500),.95*np.sin(r))*(.80+.20*np.cos(r))[:,None],g*db(-28.5)); add(place(band(thin,0,4500),.95*np.sin(r-.6)),g*db(-34))
-    # ---- her right hand skims the edge of the two great sheets of cloud (39ed_cloud_hands.js), film pictures 2929-2938 and 2980-2994: fine and soft, the fingers flutter in it
-    for q,side,a,b,c_,d_ in ((360,.5,3573,3577,3586,3592),(370,.55,3632,3637,3650,3656)):
+    # ---- her right hand skims the closed floor of cloud (39ed_cloud_hands.js), film pictures 3336-3390: fine and soft, the fingers flutter in it
+    for q,side,a,b,c_,d_ in ((360,.55,4138,4148,4176,4187),):
         g=on(a,b)*(1-on(c_,d_)); x=sweep(noise(n,q,0.)[:,0],1500+500*wander(n,2.,q+1),1.6,6); fl=.6+.4*np.sin(2*np.pi*np.cumsum(13+5*wander(n,2.,q+2))/SR)*wander(n,3.,q+3); add(place(unit(x)*fl,side),g*db(-34)); add(place(unit(band(noise(n,q+4,0.)[:,0],180,520))*wander(n,5.,q+5,.4,1),side*.9),g*db(-35))
     # ---- the airliner. First only a deep hum from far below, dull, one feels it more than one hears it; then it bursts out of the cloud and is there, wide and heavy; past the wing to the engine: the fans whine, behind them the jets roar
     u=T.curve(UP); way=CubicSpline([q[0] for q in REL],[q[1:] for q in REL],bc_type='natural'); at=way(np.clip(u,-40,420)); at[:,2]+=3.5; at[:,1]-=1.7
