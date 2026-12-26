@@ -28396,7 +28396,8 @@ void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;
  body+=uTeal*thin*.90*(1.+1.1*fu)+uGlow*uGl*thin*.10;
  F*=smoothstep(-.02,.35,n.y);   // where the surface folds over itself no sky is seen in it
  F+=.42*pow(1.-clamp(dot(n,v),0.,1.),3.)*smoothstep(60.,20.,t)*(1.-gx1);   // the back of a wave close by, seen along its surface, turns into the light of the sky before it ends
- vec3 co=mix(body,sk,clamp(F,0.,1.));
+ F=clamp(F,0.,1.);F/=1.+uBq.w*smoothstep(160.,60.,t)*(.95-.55*(d2-.5)-.55*(d1-.5))*F;   // storm water close by is too rough to be a mirror: its slopes stay dark water, broken by every small wave
+ vec3 co=mix(body,sk,F);
  // a stroke of lightning: its light runs over every slope that faces it, in a broken lane towards the place where it stands
  if(uGl>.01){vec3 Lg=normalize(vec3(uGx,.16,1.));float sp=max(0.,dot(r,Lg));co+=uGlow*uGl*(.75*pow(sp,38.)+.16*pow(sp,5.))*smoothstep(8.,60.,t)*(.4+1.2*smoothstep(.35,.7,c.z*.25+.5))*exp(-t/420.);}
  co*=mix(vec3(1.),vec3(.50,.55,.60),sq);
@@ -28426,7 +28427,7 @@ vec3 x=stormD(p,tb,E,0.);
  // torn off the crest it flies ahead with the wind, low and long; thrown up by the lip it climbs steeply and falls back
  float q=sqrt(A/5.);x+=vec3(p.x,-uSea,p.y)+up*vec3(a.x,0.,a.y)*A*1.5*r*(1.-bu)-up*(1.-bu)*vec3(0.,.55*A,0.);vec2 w=a.xy*(a.w/a.z)*mix(1.,.72,up)+a.xy*mix(4.+7.*g.y,2.*g.y,up)*q+pe*(g.z-.5)*mix(2.,7.,up)*q;float v=mix(.8+2.6*g.w,4.5+7.*g.w*g.w+2.*g.y,up)*q*(1.+.45*bu);
  x+=vec3(w.x,v,w.y)*ag+vec3(a.x*2.2,-4.6,a.y*2.2)*ag*ag;
- float R=(.45+.95*g.y*g.y+(1.0+.8*g.z)*ag)*mix(.45,1.,q)*(1.+.2*bu);puff(x,R,ag,L,h.x,mix(.40,.56,up)*smoothstep(.12,.42,k)*smoothstep(8.,45.,length(x-uPos)));}
+ float R=(.45+.95*g.y*g.y+(1.0+.8*g.z)*ag)*mix(.45,1.,q)*(1.+.2*bu);R=min(R,.45+.020*length(x-uPos));/* near the lens no single puff may grow so large that one sees its outline */puff(x,R,ag,L,h.x,mix(.40,.56,up)*smoothstep(.12,.42,k)*smoothstep(8.,45.,length(x-uPos)));}
 void main(){gl_Position=vec4(9.,9.,9.,1.);vA=vec4(0.);vU=aP;vT=0.;if(aI.x<2.5){crest();return;}
  // the great wave as it falls: a veil torn back off its crest, drops that go down with the rim of the lip, and the splash where it strikes
  vec4 a=SA[0],b=SB[0];vec2 pe=vec2(-a.y,a.x);float cc=a.w/a.z;vec4 h=h4(vec4(aI.y+60.,aI.w,3.,7.)+311.),g=h4(vec4(aI.w,aI.y+60.,5.,1.)+733.);
@@ -28462,11 +28463,11 @@ const STORMSEA={SEA:3.3,A:2570,B:3046,
  great(p,t){const h=this.uni.uSh,a=STORMT[0],c=a.w/a.k*(t-h[2]),x=p[0]-h[0]-a.d[0]*c,z=p[1]-h[1]-a.d[1]*c;const al=x*a.d[0]+z*a.d[1],cr=z*a.d[0]-x*a.d[1];return 1+h[3]*exp(-al*al/1500-cr*cr/1900)*exp(-(((t-h[2])/2.6)**2));},
  // the place at rest of the water that is now at x, z
  rest(x,z,n){const t=n/30,E=this.env([x,z]);let q=[x,z];for(let i=0;i<6;i++){const d=this.disp(q,t,E);q=[mix(q[0],x-d[0],.8),mix(q[1],z-d[2],.8)];}return q;},
- height(x,z,n){this.way();return this.disp(this.rest(x,z,n),n/30,this.env([x,z]))[1];},
+ height(x,z,n){if(BARREL.q)BARREL.q[2]=BARREL.lie(n);this.way();return this.disp(this.rest(x,z,n),n/30,this.env([x,z]))[1];},
  // slope of the water there: [dy/dx, dy/dz], read over the width d
  slope(x,z,n,d=.6){return[(this.height(x+d,z,n)-this.height(x-d,z,n))/(2*d),(this.height(x,z+d,n)-this.height(x,z-d,n))/(2*d)];},
  // white water there, 0..1: what pours down a breaking front and what lies on the water behind it
- foam(x,z,n){this.way();const t=n/30,E=this.env([x,z]),q=this.rest(x,z,n);let o=0;
+ foam(x,z,n){this.way();BARREL.q[2]=BARREL.lie(n);const t=n/30,E=this.env([x,z]),q=this.rest(x,z,n);let o=0;
   for(let i=0;i<STORMB;i++){const a=STORMT[i],[dx,dz]=a.d,u=q[0]*dx+q[1]*dz,s=q[1]*dx-q[0]*dz,h=a.k*u-a.w*t+this.W(s,u,a.s),y=a.g*u-a.o*t+this.V(s,u,a.s),be=((-h%TAU)+TAU)%TAU,ag=be/a.w,Z=this.zone(q,t,s,u,i),[k0,r0]=this.brk(y).map((v,j)=>j?v:v*Z),k1=this.brk(y+a.o*ag)[0]*Z,re=a.A*1.37*mix(.1,i?2.7:4.6,r0),w=clamp(a.A/3.4,.5,1);o=max(o,w*max(k0*sstep(re+.8,re*.45-.3,(TAU-be)/a.k),k1*exp(-ag/(2.2+2.6*w))));}return o*E;},
  // a point of the world D (the ships' own sea, 1 unit = 2 m there) in the axes of the storm, a direction of it, and how many units of the storm one of its units is
  D(){if(this.d)return this.d;this.way();const n=2700,q=this.raw(n),F=journeyFlight(this.P.j),w=F.w[n-F.a],S=[1,1,-1],R=v=>{const c=[0,1,2].map(i=>V.dot(v,[w[i*4],w[i*4+1],w[i*4+2]]));return[0,1,2].map(j=>S[j]*(c[0]*q.m[j]+c[1]*q.m[4+j]+c[2]*q.m[8+j]));},o=[w[12],w[13],w[14]];return this.d={k:q.k,dir:R,p:p=>V.add(q.pos,V.mul(R(V.sub(p,o)),q.k))};},
@@ -28502,7 +28503,7 @@ const STORMSEA={SEA:3.3,A:2570,B:3046,
  // [picture, haze at the water line, haze above, deep water, light through the crests, foam, reach of the sight]
  LOOK:[[2570,[.60,.68,.75],[.30,.37,.47],[.035,.115,.190],[.09,.26,.32],[.80,.85,.88],620],[2700,[.44,.49,.54],[.25,.30,.37],[.032,.085,.125],[.12,.27,.30],[.82,.87,.90],600],[2764,[.34,.38,.43],[.20,.24,.30],[.030,.066,.084],[.15,.31,.31],[.80,.86,.90],560],[2880,[.32,.35,.41],[.20,.23,.30],[.030,.060,.088],[.15,.28,.31],[.78,.83,.90],600],[3050,[.32,.35,.41],[.20,.23,.30],[.030,.060,.088],[.15,.28,.31],[.78,.83,.90],760]],
  look(n){const L=this.LOOK;let i=0;while(i<L.length-2&&L[i+1][0]<n)i++;const a=L[i],b=L[i+1],t=sstep(a[0],b[0],n),m=k=>V.mix(a[k],b[k],t);return{uLo:m(1),uHi:m(2),uDeep:m(3),uTeal:m(4),uFoam:m(5),uFog:mix(a[6],b[6],t)};},
- draw(J){const n=J.n;if(!this.on(n))return null;this.way();BARREL.q[3]=sstep(2688,2722,n);/* the sea sinks under the great wave only as this one rises: before, one would look through on to the sea of the other world */RAINSEA.wv||=seaTile(256,60,4.5,5);RAINSEA.dt||=detailTile(512);const q=this.view(n),o=this.view(n-1),x=n-JT().cut[this.P.j],b=FRONT.best(x),g=min(1,b[1]),rt=this.rt||=new RT(W,H,1,{depth:1,ms:2}),p=this.p||=new Prog('stormsea',FS_STSEA,VS_STSEA),f=[-q.m[8],0,q.m[10]],l=Math.hypot(f[0],f[2])||1,D=LEGS[J.leg].k==='D';
+ draw(J){const n=J.n;if(!this.on(n))return null;this.way();BARREL.q[2]=BARREL.lie(n);BARREL.q[3]=sstep(2700,2738,n);/* the sea sinks under the great wave only as this one rises: before, one would look through on to the sea of the other world */RAINSEA.wv||=seaTile(256,60,4.5,5);RAINSEA.dt||=detailTile(512);const q=this.view(n),o=this.view(n-1),x=n-JT().cut[this.P.j],b=FRONT.best(x),g=min(1,b[1]),rt=this.rt||=new RT(W,H,1,{depth:1,ms:2}),p=this.p||=new Prog('stormsea',FS_STSEA,VS_STSEA),f=[-q.m[8],0,q.m[10]],l=Math.hypot(f[0],f[2])||1,D=LEGS[J.leg].k==='D';
   rt.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
   p.use({...this.uni,...this.look(n),uNoi:cloudTile(),uFl:q.m,uPos:q.pos,uFw:[f[0]/l,f[2]/l],uF:q.F,uAsp:ASP,uT:n/30,uSea:this.SEA,uMi:this.mist(x,n,q.pos[1]+this.SEA),uMl:typeof RAINX==='undefined'?[0,0]:RAINX.light(x).slice(0,2),uCe:this.rest(q.pos[0],q.pos[2],n),uGlow:[.84,.90,1],uGl:.75*g,uGx:g>.01?b[0]/Math.hypot(1,b[0]):0,uWv:RAINSEA.wv,uDt:RAINSEA.dt,uDep:POST.dep||POST.env.tex[1],uScn:D?q.k:0,...this.squall(n),uWay:[(q.pos[0]-o.pos[0])*.24,(q.pos[2]-o.pos[2])*.24],uEdA:this.ed});this.mesh().draw();for(const th of this.THINGS)th({n,q,x,look:this.look(n),uni:this.uni,D});this.spray({...this.uni,...this.look(n),uNoi:cloudTile(),uFl:q.m,uPos:q.pos,uFw:[f[0]/l,f[2]/l],uF:q.F,uAsp:ASP,uT:n/30,uSea:this.SEA,uGl:.75*g,uGx:0,uGlow:[1,1,1],uDep:POST.dep||POST.env.tex[1],uScn:D?q.k:0});rt.resolve();gl.disable(gl.DEPTH_TEST);return{tex:rt.tex,dull:.92};}
 };
@@ -28521,8 +28522,10 @@ const BARREL={A:2716,B:2880,IN:[2762,2772],OUT:[2836,2844],N:43,SD:1,FALL:2839,/
  set(at){const z0=at(2716)[2],d=16.5,P=[];for(let n=2700;n<=2960;n++)P.push(at(n));this.bx=new Float32Array(24);this.bg=new Float32Array(24);for(let i=0;i<24;i++){const z=z0+i*d;let j=0;while(j<P.length-2&&P[j+1][2]<z)j++;const a=P[j],b=P[j+1],t=clamp((z-a[2])/max(b[2]-a[2],.01));this.bx[i]=mix(a[0],b[0],t);this.bg[i]=2700+j+t;}
   this.q=[z0,d,1,0];STORMSEA.uni.uBx=this.bx;STORMSEA.uni.uBq=this.q;this.cv=new Float32Array(this.N*2);for(let i=0;i<this.N;i++){const p=at(this.A+i*4+2-4);this.cv.set([p[0],p[2]],i*2);}},
  spot(p){const[z0,d]=this.q,x=clamp((p[1]-z0)/d,0,22.999),i=floor(x),a=this.bx[i],b=this.bx[i+1];return[(p[0]-mix(a,b,x-i))/Math.hypot(1,(b-a)/d),x*d];},
+ // it comes as one swell among the others and builds up while she comes nearer: how high it stands, how far the lip is thrown
+ GROW:[2684,2764],CURL:[2722,2764],lie(n){return .35+.65*sstep(2684,2740,n);},
  zone:z=>sstep(20,95,z)*sstep(375,325,z),
- calm(p){if(!this.q)return 1;const[x,z]=this.spot(p);return 1-.9*this.zone(z)*sstep(-105,-55,x)*sstep(90,38,x);},
+ calm(p){if(!this.q)return 1;const[x,z]=this.spot(p);return 1-.9*this.q[2]*this.zone(z)*sstep(-105,-55,x)*sstep(90,38,x);},
  dip(p){if(!this.q)return 0;const[x,z]=this.spot(p);return 3.4*sstep(88,116,z)*sstep(345,318,z)*sstep(-66,-46,x)*sstep(29,21,x);},
  // 0..1: how far she is under the roof
  in(n){return sstep(...this.IN,n)*(1-sstep(...this.OUT,n));},
@@ -28531,7 +28534,7 @@ const BARREL={A:2716,B:2880,IN:[2762,2772],OUT:[2836,2844],N:43,SD:1,FALL:2839,/
  mesh(){if(this.M)return this.M;const v=[],ix=[],S=760,U=230;for(let j=0;j<=S;j++)for(let i=0;i<=U;i++)v.push(j/S,i/U*19);for(let j=0;j<S;j++)for(let i=0;i<U;i++){const k=j*(U+1)+i;ix.push(k,k+1,k+U+2,k,k+U+2,k+U+1);}return this.M=new Mesh(v,[2],ix);},
  puffs(){if(this.P)return this.P;const I=[];const add=(k,n)=>{for(let i=0;i<n;i++)I.push(k,i,n,0);};add(2,150);add(3,2200);add(4,1700);add(6,7000);add(7,6000);return this.P=new Mesh([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1],[2],null,I,[4]);},
  draw({n,q,x,look,uni,D}){if(n<2655||n>2905)return;const fb=FRONT.best(x),fl=min(1,fb[1]),o=STORMSEA.view(n-1),way=[(q.pos[0]-o.pos[0])*.24,(q.pos[2]-o.pos[2])*.24],
-  U={...uni,...look,uNoi:cloudTile(),uFl:q.m,uPos:q.pos,uF:q.F,uAsp:ASP,uT:n/30,uN:n,uSea:STORMSEA.SEA,uCv:this.cv,uSe:this.tex(),uA:this.A,uGr:[sstep(2655,2722,n),sstep(2700,2744,n)],uIn:this.in(n),uSd:this.SD,uWay:way,uWv:RAINSEA.wv,uDt:RAINSEA.dt,uGl:.75*fl,uGx:fl>.01?fb[0]/Math.hypot(1,fb[0]):0,uGlow:[.84,.9,1],uDep:POST.dep||POST.env.tex[1],uScn:D?q.k:0};
+  U={...uni,...look,uNoi:cloudTile(),uFl:q.m,uPos:q.pos,uF:q.F,uAsp:ASP,uT:n/30,uN:n,uSea:STORMSEA.SEA,uCv:this.cv,uSe:this.tex(),uA:this.A,uGr:[sstep(...this.GROW,n),sstep(...this.CURL,n)],uNe:sstep(2738,2768,n),uIn:this.in(n),uSd:this.SD,uWay:way,uWv:RAINSEA.wv,uDt:RAINSEA.dt,uGl:.75*fl,uGx:fl>.01?fb[0]/Math.hypot(1,fb[0]):0,uGlow:[.84,.9,1],uDep:POST.dep||POST.env.tex[1],uScn:D?q.k:0};
   gl.disable(gl.CULL_FACE);// how far off the wave stands in every point, half as fine: the white water in the air ends there
   const back=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT),w2=W>>1,h2=H>>1,dp=this.dp||=new RT(w2,h2,1,{depth:1,nearest:1}),vo=this.vo||=new RT(w2,h2,1);
   dp.bind([500,0,0,0]);(this.pd||=new Prog('barreldepth',FS_BARDEP,VS_BARREL)).use(U);this.mesh().draw();
@@ -28556,7 +28559,7 @@ vec3 bAt(float g,float u,float t){vec3 k=bStage(g);vec4 q4=bSec(u,k.y);vec2 p=q4
  float in_=smoothstep(8.5,10.,u)*smoothstep(17.5,15.5,u),ou=smoothstep(1.,2.5,u)*smoothstep(7.,5.,u);
  p+=in_*fw*vec2(.42*sin(m*.21+u*.9+t*1.1)+.20*sin(m*.63-u*1.7+t*2.),.36*sin(m*.17-u*1.1-t*1.3)+.16*sin(m*.71+u*2.1));p.y+=ou*fw*(.55*sin(m*.11+u*1.3+t)+.35*sin(m*.29-u*2.3+t*1.4));
  p.y+=smoothstep(15.,17.,u)*(.22*sin(m*.33+u*3.1+t*2.)+.14*sin(m*.9-u*4.+t*3.1));
- p.y=mix(min(p.y,-.3)-2.4,p.y,k.x)-10.*(1.-smoothstep(.15,.95,uGr.x));   // before it rises it lies deep, or it would look out of the troughs
+ p.y=mix(min(p.y,-.3)-2.4,p.y,k.x)-10.*(1.-smoothstep(.02,.40,uGr.x));   // before it rises it lies deep, or it would look out of the troughs
  p*=1.+(.22*smoothstep(2806.,2766.,g)+.12*smoothstep(2822.,2840.,g))*vec2(1.,1.)*step(.0,p.y)*smoothstep(-.5,5.,p.y);   // at its mouth it stands highest, further in it draws close about her
  vec2 c=bWay(g),d=normalize(bWay(g+1.5)-bWay(g-1.5));return vec3(c.x+d.y*p.x,p.y-uSea,c.y-d.x*p.x);}
 // the place on the calm sea its water comes from, metres
@@ -28567,7 +28570,7 @@ precision highp float;layout(location=0)in vec2 aG;uniform mat4 uFl;uniform vec3
 ${G_BARREL}
 void main(){float g=mix(uA,uA+164.,aG.x),u=aG.y,e=.35,f=.10;vec3 a=bAt(g,u,uT),b=bAt(g+e,u,uT)-bAt(g-e,u,uT),c=bAt(g,min(u+f,19.),uT)-bAt(g,max(u-f,0.),uT);vN=cross(b,c);{float lp=smoothstep(6.,8.,u)*smoothstep(11.,9.,u),in_=smoothstep(8.4,9.4,u)*smoothstep(16.5,15.,u);vec2 m=vec2(g*2.3+uT*3.,bArc(u,g)+(uT-92.9)*mix(-9.,9.,in_));float h1=textureLod(uWv,m*vec2(.045,.022),1.).z,h2=textureLod(uWv,m*vec2(.13,.07)+.3,2.).z;a+=normalize(vN)*(h1*mix(.16,.09,in_)+h2*mix(.10,.05,in_)+lp*(textureLod(uDt,m*vec2(.030,.012),4.).r-.5)*.8)*smoothstep(.1,.5,bStage(g).x);}vS=normalize(b);vC=normalize(c);vP=a;vK=bStage(g);vT=bSec(u,vK.y).w;vM=vec3(g*2.3,bArc(u,g),u);
  vec3 v=a-uPos;v=transpose(mat3(uFl))*vec3(v.xy,-v.z);float w=-v.z;gl_Position=vec4(v.x*uF/uAsp,v.y*uF,w*1.00002-.6,w);}`;
-const FS_BARREL=G_RSEA+G_BARREL+`in vec3 vP,vN,vK,vM,vS,vC;in float vT;layout(location=0)out vec4 o;uniform sampler2D uWv,uDt,uDep;uniform vec3 uFoam;uniform vec2 uWay;uniform vec4 uMi;uniform float uFog,uIn,uScn,uSd;const mat2 Q=mat2(.8,.6,-.6,.8);
+const FS_BARREL=G_RSEA+G_BARREL+`in vec3 vP,vN,vK,vM,vS,vC;in float vT;layout(location=0)out vec4 o;uniform sampler2D uWv,uDt,uDep;uniform vec3 uFoam;uniform vec2 uWay;uniform vec4 uMi;uniform float uFog,uIn,uScn,uSd,uNe;const mat2 Q=mat2(.8,.6,-.6,.8);
 // while the shutter is open the water runs by: every reading is the mean of places along that way (gk on the wave, wk on the sea), sharp across it
 vec2 gx,gy,wx,wy,gk=vec2(0.),wk=vec2(0.);float ds=.5;const int MB=8;
 float dt(vec2 p,vec2 s){float r=0.;for(int i=0;i<MB;i++)r+=textureGrad(uDt,(p+gk*((float(i)+ds)/float(MB)-.5))*s,gx*s,gy*s).r;return r/float(MB);}vec4 wv(vec2 p,vec2 s){vec4 r=vec4(0.);for(int i=0;i<MB;i++)r+=textureGrad(uWv,(p+gk*((float(i)+ds)/float(MB)-.5))*s,gx*s,gy*s);return r/float(MB);}
@@ -28593,10 +28596,12 @@ void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;if(uScn>0.){float z=tex
  float open_=mix(1.,smoothstep(.05,.7,vK.y),ins)*vK.x;vec3 body=uDeep*mix(.55,1.15,smoothstep(-6.,4.,h))*(1.+.5*gr);
  vec3 glow=sky*thr*vec3(.80,1.05,1.)+vec3(.030,.150,.135)*(1.-exp(-.60*T))*exp(-.115*T)*(1.1+.8*gr+1.3*st)*(1.+uGl*.7);vec3 col=mix(body,body*.35+glow,smoothstep(16.,3.,T)*vK.x*mix(1.,smoothstep(.0,.45,vK.y),ins));col+=vec3(.010,.050,.050)*ins*vK.y*(1.+1.2*st)*(1.-tr);
  if(ins<.5){float thin=smoothstep(3.5,11.,h)*(.35+.65*smoothstep(.03,.30,1.-n.y));col+=uTeal*thin*(.32+.30*gr)*vK.x;}
+ // under this black sky no water shines: the light in it is as weak as in the other crests, and only near by it is seen at all
+ {float L_=dot(col,vec3(.25,.55,.2));col=mix(col,mix(vec3(L_)*vec3(.80,1.03,1.10),col,.62)*mix(.50,.74,uNe),vK.x);}
  // what it mirrors
  vec3 rs=r;rs.y=abs(rs.y)+.02;rs=normalize(rs);vec3 env=skyc(rs);
  if(ins>.5){vec2 ax=normalize(bWay(uN+34.)-bWay(uN+4.));vec3 Ax=normalize(vec3(ax.x,.05,ax.y)),ri=normalize(vec3(ax.y,.25,-ax.x));float to=max(0.,dot(r,Ax)),q=vK.y*smoothstep(2752.,2768.,g);
-  vec3 roof=mix(vec3(.030,.095,.105),vec3(.13,.33,.30),smoothstep(-.25,.75,r.y+.55*dot(r,ri)));vec3 tun=roof*(1.+uGl*.6)+(uLo*1.1+.12)*(pow(to,7.)*.40+pow(to,60.)*1.0);env=mix(env,tun,q*(1.-tr*.35));}
+  vec3 roof=mix(vec3(.030,.095,.105),vec3(.13,.33,.30),smoothstep(-.25,.75,r.y+.55*dot(r,ri)));vec3 tun=roof*(1.+uGl*.6)+(uLo*1.1+.12)*(pow(to,7.)*.40+pow(to,60.)*1.0);tun=mix(vec3(dot(tun,vec3(.25,.55,.2)))*vec3(.84,1.03,1.07),tun,.6)*.78;env=mix(env,tun,q*(1.-tr*.35));}
  float va=clamp((a.w-dot(a.xy,a.xy))*.012+(b.w-dot(b.xy,b.xy))*.012+(c.w-dot(c.xy,c.xy))*.006,0.,.2),F=clamp(mix(fr+.04*ins,.022+.95*pow(1.-nv,5.)/(1.8+11.*sqrt(va))+.42*pow(1.-clamp(dot(n,-rd),0.,1.),3.)*smoothstep(60.,20.,t),flat_),0.,1.);col=mix(col,env,F);
  if(uGl>.01){vec3 Lg=normalize(vec3(uGx,.16,1.));float sp=max(0.,dot(r,Lg));col+=uGlow*uGl*(.75*pow(sp,38.)+.16*pow(sp,5.))*smoothstep(8.,60.,t)*(1.-ins*vK.y*.8)*exp(-t/420.);}
  // fine glints of the furrows
@@ -28607,17 +28612,17 @@ void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;if(uScn>0.){float z=tex
  float spill=vK.x*smoothstep(.12,.45,vK.x)*(1.-smoothstep(.25,.9,vK.y)),rim=vK.y,cl=.8*(lo1-.5)+.5*(lo2-.5),fq;
  if(ins<.5)fq=.20+.30*smoothstep(1.,9.,h)+(wa-.5)*1.1+.5*(wb-.5)+.30*smoothstep(3.,5.5,u)*(.4+lo1)+rim*smoothstep(4.6,8.3,u)*(.55+cl)+spill*smoothstep(3.6,6.6,u)*(.55+cl);
  else fq=mix(.20+.62*smoothstep(.44,.70,lo1)*(.35+.65*lo2)+rim*smoothstep(10.6,8.7,u)*(.75+.8*cl)+smoothstep(12.6,14.8,u)*(.22+cl*.5)+spill*smoothstep(13.5,9.5,u)*(.45+cl),.26+.9*(wa-.5)+.5*(wb-.5)+rim*smoothstep(15.7,17.2,u)*.75+spill*.25-.5*(1.-smoothstep(.35,.85,vK.y)),tr);
- fq=clamp(fq,0.,.92);float f=smoothstep(1.02-.80*fq,1.20-.62*fq,la+.10);
+ fq-=(1.-uNe)*(.16+.20*ins)+(1.-ins)*.16;fq=clamp(fq,0.,.92);float f=smoothstep(1.02-.80*fq,1.20-.62*fq,la+.10);
  {float e1=dt(p+17.,vec2(1.55,.75)),e2=dt(p+29.,vec2(4.1,2.3)),k=smoothstep(34.,7.,t);f*=mix(1.,(.18+.82*smoothstep(.28,.62,e1*.62+e2*.38+.25*(fq-.4)))*(.68+.64*e2),k);}
  // the torn sheet: near its rim only strands hold together
  {float ou=smoothstep(2828.,2842.,g),cu=vK.y*max(smoothstep(mix(7.1,5.6,ou),8.4,u)*(1.-ins),ins*smoothstep(mix(9.9,11.8,ou),8.6,u)),gap=l1*.22+l2*.42+l3*.36;cu*=1.-smoothstep(2762.,2776.,g)*smoothstep(2832.,2820.,g);/* deep inside the sheet is whole: edge-on its tears would be bright ribbons */if(h>-1.&&gap<mix(-.2,.53,cu))discard;f=max(f,smoothstep(.10,.0,gap-mix(-.2,.53,cu))*.7*cu);}
  // bubbles under the surface: milky green round the white
- vec3 mi=mix(col*1.25,vec3(.075,.215,.205)*(.7+.5*smoothstep(0.,6.,h)+1.2*(l2-.5))+uFoam*.05,.55);col=mix(col,mi,smoothstep(.30,.95,fq+.5*(la-.5))*.42*(1.-f));
+ vec3 mi=mix(col*1.25,vec3(.075,.150,.155)*(.7+.5*smoothstep(0.,6.,h)+1.2*(l2-.5))+uFoam*.05,.55);col=mix(col,mi,smoothstep(.30,.95,fq+.5*(la-.5))*.42*(1.-f));
  float bu=(mix(dt(p+5.+vec2(.5,.9),vec2(.150,.125)),dw(P+vec2(3.9,1.3),mat2(1.),.131),flat_)-l2)*1.0+(mix(dt(p+9.+vec2(.14,.3),vec2(.47,.40)),dw(P+vec2(.30,.42),Q*Q,.40),flat_)-l3)*.75;
- float up=ins*(1.-tr)*vK.y,lz=.60+.40*clamp(dot(m,normalize(vec3(.25,.80,.45))),0.,1.)+.20*(l3-.5)-.60*bu;vec3 fc=uFoam*max(lz,.34)*(1.+.35*uGl);fc=mix(fc,uFoam*vec3(.62,.86,.84)*max(.34,.62-.55*bu+.35*(l3-.5)),up*.8+tr*vK.y*.45);
+ float up=ins*(1.-tr)*vK.y,lz=.60+.40*clamp(dot(m,normalize(vec3(.25,.80,.45))),0.,1.)+.20*(l3-.5)-.60*bu;vec3 fc=uFoam*max(lz,.34)*(1.+.35*uGl);fc=mix(fc,uFoam*vec3(.60,.72,.73)*max(.34,.62-.55*bu+.35*(l3-.5)),up*.8+tr*vK.y*.45);
  col=mix(col,fc,clamp(f,0.,.96));
  {float l=max(col.r,max(col.g,col.b)),k=.58;if(l>k)col*=(k+.30*(1.-exp(-(l-k)/.30)))/l;}
- float hz=1.-exp(-pow(t/uFog,1.25));vec3 hc=mix(uLo,uHi,smoothstep(0.,.35,rd.y));float M=ins*vK.y*min(.90,1.-exp(-pow(t/105.,2.)));col=mix(col,mix(vec3(.10,.30,.31),vec3(.62,.76,.75),smoothstep(30.,130.,t)),M*uIn);col=mix(col,hc,hz*.97);
+ float hz=1.-exp(-pow(t/uFog,1.25));vec3 hc=mix(uLo,uHi,smoothstep(0.,.35,rd.y));float M=ins*vK.y*min(.90,1.-exp(-pow(t/105.,2.)));col=mix(col,mix(vec3(.10,.20,.22),vec3(.46,.54,.56),smoothstep(30.,130.,t)),M*uIn);col=mix(col,hc,hz*.97);
  float dm=min((1.-exp(-pow(t/112.,1.75)))*.60,.55)*uMi.w*(1.-uIn*.6);dm=max(dm,.13*uMi.w*smoothstep(1.5,7.,t)*(1.-uIn)*(1.-ins*vK.y*(1.-tr)));col=mix(col,uMi.rgb,dm);o=vec4(max(col,0.),1.);}`;
 // how far off it stands
 const FS_BARDEP=`in vec3 vP,vK,vM;uniform vec3 uPos;layout(location=0)out vec4 o;void main(){if(vK.y>.4&&abs(vM.z-8.5)<.45)discard;o=vec4(length(vP-uPos),0.,0.,1.);}`;
