@@ -1,8 +1,8 @@
 // ---------- the city: fireworks over the bay for the evening of the race (scene E, pictures 4230-4799), shot from two barges on the water; the sea shows them through its mirror image ----------
-// A shell: [picture of the burst, barge, metres sideways, height, radius, kind, colour, second colour, place it is shot from if not a barge]. Kinds: 0 ball of stars, 1 willow (gold, long, falls far), 2 ring round a heart, 3 palm (few thick arms)
+// A shell: [picture of the burst (in the row without gaps, 39dz_short_city.js), barge, metres sideways, height, radius, kind, colour, second colour, place it is shot from if not a barge]. Kinds: 0 ball of stars, 1 willow (gold, long, falls far), 2 ring round a heart, 3 palm (few thick arms)
 const FIREW={barge:[[700,-430],[520,-1010]],
  col:{gold:[1.0,.46,.10],rose:[1.0,.09,.20],white:[1.0,.86,.66],teal:[.03,.80,.72],blue:[.09,.24,1.0],lilac:[.52,.13,1.0],green:[.14,.90,.18]},
- shells:[[4244,1,-190,330,165,0,'rose','gold'],[4263,0,-60,300,150,1,'gold','gold'],[4284,1,60,400,190,0,'teal','gold'],[4303,0,90,370,150,2,'lilac','gold'],[4322,1,-150,310,175,3,'gold','rose'],[4341,0,-40,340,165,0,'blue','rose'],
+ shells:[[4454,1,-190,330,165,0,'rose','gold'],[4473,0,-60,300,150,1,'gold','gold'],[4494,1,60,400,190,0,'teal','gold'],[4513,0,90,370,150,2,'lilac','gold'],[4532,1,-150,310,175,3,'gold','rose'],[4551,0,-40,340,165,0,'blue','rose'],
   [4572,1,-130,320,170,3,'gold','rose'],[4591,1,90,410,185,0,'teal','gold'],[4611,1,-60,330,195,1,'gold','gold'],[4631,1,40,225,145,2,'rose','teal'],[4650,1,-250,400,185,0,'lilac','gold'],[4670,1,-100,285,170,0,'green','rose'],
   [4688,1,-300,300,165,1,'gold','gold'],[4706,1,-70,215,140,0,'blue','rose'],[4724,1,-40,215,150,3,'gold','teal'],[4741,1,-190,250,150,0,'rose','gold'],[4759,1,90,240,160,1,'gold','gold']],
  n:[330,230,130,26],life:[2.7,4.2,2.7,3.2],rise:1.05};
@@ -35,7 +35,7 @@ CITY.part.fire={init(){const v=[],I=[],N=9;for(let i=0;i<=N;i++){const s=(i/N)**
   this.b=CITY.boxes(FIREW.barge.flatMap(([x,z],i)=>[{x,y:-.5,z,rot:.5+i,w:38,h:2.6,d:11,type:0,seed:.3,near:900,up:0},{x:x+4,y:2.1,z:z+2,rot:.5+i,w:7,h:3,d:5,type:0,seed:.6,near:900,up:0}]));
   this.pb=new Prog('fire2',CITYFS+`in vec3 vP,vN;in vec4 vA,vB;void main(){if(vP.y<uClip)discard;vec3 c=D(74.,70.,72.)*clight(vN,.0,vP.y)+vec3(1.,.55,.22)*.5*smoothstep(1.7,2.1,vP.y)*smoothstep(2.4,2.1,vP.y)*smoothstep(.6,.3,abs(vN.y));o=vec4(cair(c,vP),1.);vel=velo(vA,vB);}`,CITYVS+`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 iA;layout(location=3)in vec4 iB;out vec3 vP,vN;out vec4 vA,vB;void main(){float c=cos(iA.w),s=sin(iA.w);vec3 p=aP*iB.xyz;vP=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z)+iA.xyz;vN=vec3(c*aN.x+s*aN.z,aN.y,-s*aN.x+c*aN.z);vA=uVP*vec4(vP,1.);vB=uPVP*vec4(vP,1.);gl_Position=vA;}`);},
  draw(X){if(X.pass==='pano')return;this.pb.use(X.u);this.b.draw();},
- glow(X){if(X.pass==='pano')return;const F=FIREW,at=q=>q[8]||F.barge[q[1]],l=F.shells.map((q,i)=>({q,i,t:(X.f-q[0])/FPS})).filter(({q,t})=>t>-F.rise&&t<6&&((X.f>4811.5||CUP.on)?q[0]>4812:q[0]<4812)&&(!q[8]||X.sky||(X.f>4811.5||CUP.on))&&X.vis([at(q)[0]+q[2],q[3],at(q)[1]],q[4]*1.7));if(!l.length)return;
+ glow(X){if(X.pass==='pano')return;const F=FIREW,at=q=>q[8]||F.barge[q[1]],l=F.shells.map((q,i)=>({q,i,t:(X.w-q[0])/FPS})).filter(({q,t})=>t>-F.rise&&t<6&&((X.f>4811.5||CUP.on)?q[0]>4812:q[0]<4812)&&(!q[8]||X.sky||(X.f>4811.5||CUP.on))&&X.vis([at(q)[0]+q[2],q[3],at(q)[1]],q[4]*1.7));if(!l.length)return;
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);
   for(const{q,i,t}of l){const[x,z]=at(q),c=[x+q[2],q[3],z],A=F.col[q[6]],B=F.col[q[7]],u={...X.u,uAsp:ASP,uFk:X.cam.F,uC:c,uA:A,uB:B,uFoot:[x,3,z],uLife:F.life[q[5]],uSoft:JOURNEY?1:0};   // uSoft, the one flight only: the spark climbs to the very place, then the burst swells out of its middle over eight pictures; no hard ball, no ring with a hole
 

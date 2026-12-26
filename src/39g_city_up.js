@@ -33,7 +33,7 @@ const CUP={
  CITY.view=f=>own(f)?view(f):view0(f);R.view=CITY.view;R.mat=f=>own(f)?mat(f):mat0(f);
  R.item=(f,cam,pcam,t)=>{const it=item0.call(R,f,cam,pcam,t);if(own(f)){it.m=mat(f);it.pm=mat(f-.5);if(JOURNEY||JX)SPELL.her(it,f);}return it;};
  // the glow of the city from below, the moon as a fine edge from ahead, the last red from the west
- R.light=f=>{if(!own(f))return light0(f);const L={...light0(4300)},far=sstep(4840,4940,f);L.uSun=CITY.moon;L.uSunC=V.mul([1.5,1.75,2.3],1-.75*sstep(4818,4880,f));L.uGnd=V.mix([.72,.46,.27],[.40,.27,.24],far);L.uL3=V.norm([-.25,-.95,-.15]);L.uL3C=V.mix([1.05,.62,.30],[.55,.33,.18],far);const to=[0,0,0],g=CUP.flash(f,to),k=sstep(4822,4842,f),b=L.uL2C||[0,0,0],lu=c=>c[0]*.3+c[1]*.5+c[2]*.2;
+ R.light=f=>{if(!own(f))return light0(f);const L={...R.lightAt(4300)},far=sstep(4840,4940,f);L.uSun=CITY.moon;L.uSunC=V.mul([1.5,1.75,2.3],1-.75*sstep(4818,4880,f));L.uGnd=V.mix([.72,.46,.27],[.40,.27,.24],far);L.uL3=V.norm([-.25,-.95,-.15]);L.uL3C=V.mix([1.05,.62,.30],[.55,.33,.18],far);const to=[0,0,0],g=CUP.flash(f,to),k=sstep(4822,4842,f),b=L.uL2C||[0,0,0],lu=c=>c[0]*.3+c[1]*.5+c[2]*.2;
   // the bursts light her from where they are: her edges, the hair, the hem against the light; a breath of their colour lies on all of her
   if(k>0&&lu(g)>1e-4){const w=lu(g)*k*2.4,d=V.norm(to);L.uL2=V.norm(V.mix(V.norm(L.uL2),d,w/(w+lu(b)*.5+1e-4)));L.uL2C=V.add(V.mul(b,1-.6*clamp(w/(w+lu(b)+1e-4))),V.mul(g,3.2*k));L.uSky=V.add(L.uSky,V.mul(g,.16*k));L.uHor=V.add(L.uHor,V.mul(g,.22*k));}
   // the light of the race stays on her at first and gives way to that of the night

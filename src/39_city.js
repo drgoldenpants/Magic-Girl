@@ -156,15 +156,15 @@ SCENES.E={first:CITY.E0,init(){GAP.mist=CITY.mist;CITY.plan();CITY.maps();for(co
  camAt:f=>CITY.view(f),
  // targets of picture size: the picture itself with four samples a pixel, the mirror image of the water at half size (over the bay three eighths: there the waves break it up anyway)
  targets(){const mk=(r,w,h,n,o)=>{if(!r)return new RT(w,h,n,o);if(r.w!==w||r.h!==h)r.alloc(w,h);return r;};this.rt=mk(this.rt,W,H,2,{depth:true,ms:4});const k=this.mk_||.5;this.mr=mk(this.mr,Math.floor(W*k),Math.floor(H*k),2,{depth:true});this.sz=W+'x'+H;},
- uni(cam,pc,f){return{...camU(cam,pc,f/FPS),...(cam.cut?{uCut:cam.cut}:{}),uFr:f,uPx:2/(cam.F*H),uMap:CITY.map,uPav:CITY.pav,uBox:CITY.box,uNoise:NOISE3,uClip:-1e4,uPass:0};},
+ uni(cam,pc,f){return{...camU(cam,pc,CSHORT.t(f)),...(cam.cut?{uCut:cam.cut}:{}),uFr:f,uPx:2/(cam.F*H),uMap:CITY.map,uPav:CITY.pav,uBox:CITY.box,uNoise:NOISE3,uClip:-1e4,uPass:0};},
  // draws the world for a camera into the bound target; pass: 'main', 'mirror' (seen in the water) or 'pano'
- world(f,cam,pc,pass,ref){const X={f,t:f/FPS,cam,pcam:pc,pass,ref,vis:frustum(cam.vp),u:this.uni(cam,pc,f)};if(pass==='mirror'){X.u.uClip=.05;X.u.uPass=1;X.u.uPx*=2;}gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
+ world(f,cam,pc,pass,ref){const X={f,w:CSHORT.w(f),t:CSHORT.t(f),cam,pcam:pc,pass,ref,vis:frustum(cam.vp),u:this.uni(cam,pc,f)};if(pass==='mirror'){X.u.uClip=.05;X.u.uPass=1;X.u.uPx*=2;}gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
   for(const k of CITY.order){const p=CITY.part[k];if(p){gl.bindVertexArray(null);p.draw(X);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}}
   // lamps, glows, smoke: over everything solid, with blending, depth is tested but not written
   gl.depthMask(false);for(const k of CITY.order){const p=CITY.part[k];if(p&&p.glow){p.glow(X);gl.enable(gl.DEPTH_TEST);gl.depthMask(false);}}gl.disable(gl.BLEND);gl.depthMask(true);return X;},
  mirror(c){const S=[1,0,0,0,0,-1,0,0,0,0,1,0,0,0,0,1],w=M.mul(S,c.w),view=M.invRigid(w);return{w,pos:[c.pos[0],-c.pos[1],c.pos[2]],F:c.F,view,vp:M.mul(M.persp(c.F,ASP,.3,9000),view)};},
  light(){return{uPano:this.pano.tex,uPanoR:this.pano.range,uSun:V.norm([-.8,.35,-.3]),uSunC:[2.3,1.35,.95],uSky:[.30,.40,.78],uHor:[.62,.44,.44],uGnd:[.55,.32,.16],uL2:V.norm([.5,.6,.6]),uL2C:[.55,.75,1.25],uL3:V.norm([.1,-.9,.1]),uL3C:[.75,.42,.18],uEnvI:.55};},
- frame(f,t){GRID.ready4(f);this.mk_=JOURNEY&&f>4811.5?.375:0;this.targets();this.mk_=0;/* only for this picture: other scenes use the same mirror */const P=POST,cam=this.camAt(f),pc=this.camAt(max(CITY.E0,f-.36));if(f<CITY.E0+.36){const q=this.camAt(f+.36);pc.pos=V.sub(V.mul(cam.pos,2),q.pos);}
+ frame(f,t){if(f<=4811.5)t=CSHORT.t(f);/* 39dz_short_city.js */GRID.ready4(f);this.mk_=JOURNEY&&f>4811.5?.375:0;this.targets();this.mk_=0;/* only for this picture: other scenes use the same mirror */const P=POST,cam=this.camAt(f),pc=this.camAt(max(CITY.E0,f-.36));if(f<CITY.E0+.36){const q=this.camAt(f+.36);pc.pos=V.sub(V.mul(cam.pos,2),q.pos);}
   const it=CITY.rider.item(f,cam,pc,t),L=GAP.onHer(f,cam,this.light(f),it);L.uSM=renderShadow([it],M.pt(it.m,[0,.25,.25]),1.25,L);
   const mr=!(JX&&JX.peek)&&cam.pos[1]>1;if(mr){this.mr.bind([0,0,0,1]);this.world(f,this.mirror(cam),this.mirror(pc),'mirror');}
   this.rt.bind([0,0,0,1]);const X=this.world(f,cam,pc,'main',this.mr.tex[0]);this.rt.resolve();

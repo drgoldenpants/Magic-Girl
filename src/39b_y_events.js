@@ -49,11 +49,11 @@ const models=()=>{const M={},{turned,rod}=CWALK;
  return M;};
 const CPLANT_G=()=>({v:[],I:[]});
 // ---- where and when; made once, when the houses stand
-let L_=null;const place=()=>L_||(L_=(()=>{const g=CITY.H(...CITY.EX),A=CITY.plan().lots.find(q=>q.bal&&q.bal.length>6&&abs(q.x-36.4)<1.5&&abs(q.z-942)<1.5),B=CITY.plan().lots.find(q=>q.bal&&q.bal.length>6&&abs(q.x-38)<1.5&&abs(q.z-981.4)<1.5),on=(q,i,z,o,e)=>[q.x+Math.sign(sin(q.rot))*(q.d/2+o),q.y+q.bal[i][0]+e,z];
+const LATE=210;/* they keep the count of the pictures of the street, 39dz_short_city.js */let L_=null;const place=()=>L_||(L_=(()=>{const g=CITY.H(...CITY.EX),A=CITY.plan().lots.find(q=>q.bal&&q.bal.length>6&&abs(q.x-36.4)<1.5&&abs(q.z-942)<1.5),B=CITY.plan().lots.find(q=>q.bal&&q.bal.length>6&&abs(q.x-38)<1.5&&abs(q.z-981.4)<1.5),on=(q,i,z,o,e)=>[q.x+Math.sign(sin(q.rot))*(q.d/2+o),q.y+q.bal[i][0]+e,z];
  const out={A,B,on,curt:[],bub:[],lan:[],from:null};
  if(A)out.curt.push({at:[...on(A,5,938.2,.05,2.42),A.rot],to:[1.25,2.75,2.1,1.33]});if(B)out.curt.push({at:[...on(B,4,980.4,.05,2.42),B.rot],to:[1.25,2.65,5.3,1.33]});
  // her way and the way of the camera, to keep the air free there
- const W=[];for(let f=3840;f<=4360;f+=2){const c=CITY.view(f),m=CITY.rider.mat(f);W.push({t:f/FPS,c:c.pos,h:[m[12],m[13],m[14]]});}
+ const W=[];for(let w=4120;w<=4570;w+=2){const c=CITY.rider.wView(w),m=CITY.rider.wMat(w);W.push({t:(w-LATE)/FPS,c:c.pos,h:[m[12],m[13],m[14]]});}
  const clear=(p,t0,t1,rc,rh)=>{for(const w of W){if(w.t<t0||w.t>t1)continue;const q=p(w.t);if(!q)continue;if(Math.hypot(q[0]-w.c[0],q[1]-w.c[1],q[2]-w.c[2])<rc)return false;if(Math.hypot(q[0]-w.h[0],q[1]-w.h[1]-.3,q[2]-w.h[2])<rh)return false;}return true;};
  // the bubbles: a breath out of the toy, then the wind along the street carries them towards her; they rise a little
  if(A){const p0=on(A,4,935.4,A.bal[4][1]*.95+.10,1.17);out.from=p0;for(let k=0;k<330;k++){const h=j=>h1(k,j),t0=(3850+k*1.55+h(9)*2)/FPS,life=9+6*h(1),r=h(2)<.16?.10+.08*h(3):.04+.055*h(3)*h(3)+.02*h(4),v=1.0+1.5*h(5),d=[cos((h(6)-.5)*1.5),(h(7)-.35)*.8,sin((h(6)-.5)*1.5)],w=[.10+1.25*h(8),.07+.27*h(10),1.15+1.1*h(11)],s=h(12)*50;
@@ -68,12 +68,12 @@ let R=null;const res=()=>R||(R=(()=>{const NX=26,NY=30,v=[],I=[];for(let j=0;j<=
  const max=340,o={c:new Mesh(new Float32Array(v),[2],I),pc:new Prog('cevtc',CITYFS+FS_C(),CITYVS+VS_C),pb:new Prog('cevtb',CITYFS+FS_B(),CITYVS+VS_B),d:new Float32Array(max*12),max,n:0};o.va=gl.createVertexArray();gl.bindVertexArray(o.va);const q=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,q);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,8,0);
  o.ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,o.ib);gl.bufferData(gl.ARRAY_BUFFER,o.d.byteLength,gl.DYNAMIC_DRAW);for(let k=0;k<3;k++){gl.enableVertexAttribArray(1+k);gl.vertexAttribPointer(1+k,4,gl.FLOAT,false,48,k*16);gl.vertexAttribDivisor(1+k,1);}gl.bindVertexArray(null);return o;})());
 // the solid parts go to the things of the balconies (TB), a soft light round each lantern to the halos
-const list=(TB,X,vis,d2,Ha)=>{if(X.f<3835||X.f>4400)return;const P=place(),t=X.t,tp=t-.36/FPS,ey=X.cam.pos,ep=X.pcam?X.pcam.pos:ey;if(P.from&&vis(P.from,1))TB.bubm.add(P.from[0]-.10,P.from[1]-.14,P.from[2],PI/2,1,1,1,.3);
+const list=(TB,X,vis,d2,Ha)=>{const f=X.w-LATE;if(f<3835||f>4400)return;const P=place(),t=X.t-LATE/FPS,tp=t-.36/FPS,ey=X.cam.pos,ep=X.pcam?X.pcam.pos:ey;if(P.from&&vis(P.from,1))TB.bubm.add(P.from[0]-.10,P.from[1]-.14,P.from[2],PI/2,1,1,1,.3);
  for(const q of P.lan){const p=q.at(t),b=q.at(tp),d=d2(...p);if(d>520||!vis(p,2))continue;const fl=1+.05*sin(t*5.1+q.s*60)+.03*sin(t*8.7+q.s*90);TB.skyl.add(p[0],p[1],p[2],q.s*6+t*.12,q.k,q.k,q.k,q.s,...b.map((v,i)=>v+(ep[i]-ey[i])*.65*sstep(40,14,d)));/* close by she passes them so fast that they would smear to a blot: the eye goes along with them a little */const ha=fl*(.25+.75*sstep(8,45,d)+.7*sstep(60,140,d));Ha.add(p[0],p[1]+.35*q.k,p[2],1.5,.34*ha,.18*ha,.055*ha,1);}};
 // the see-through ones, from far to near; blending is on, depth is only tested
-const glow=X=>{if(X.pass!=='main'||X.f<3835||X.f>4400||!(JOURNEY||JX))return;const P=place(),r=res(),eye=X.cam.pos;gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+const glow=X=>{const T_=X.t-LATE/FPS;if(X.pass!=='main'||X.w-LATE<3835||X.w-LATE>4400||!(JOURNEY||JX))return;const P=place(),r=res(),eye=X.cam.pos;gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  for(const c of P.curt)if(X.vis([c.at[0],c.at[1]-.8,c.at[2]],3)){r.pc.use({...X.u,uAt:c.at,uTo:c.to});r.c.draw();}
- const B=[];for(const b of P.bub){const p=b.at(X.t);if(!p||!X.vis(p,.4))continue;const q=b.at(X.t-.36/FPS)||p,a=X.t-b.t0,e=sstep(0,.45,a),x=sstep(b.life,b.life-.14,a);B.push([Math.hypot(p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]),p,b.r*(.25+.75*e)*(1+.12*(1-x)),q,b.s,sstep(0,.15,a)*x,.012+.35*b.r*(1-.6*sstep(1,4,a))]);}
+ const B=[];for(const b of P.bub){const p=b.at(T_);if(!p||!X.vis(p,.4))continue;const q=b.at(T_-.36/FPS)||p,a=T_-b.t0,e=sstep(0,.45,a),x=sstep(b.life,b.life-.14,a);B.push([Math.hypot(p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]),p,b.r*(.25+.75*e)*(1+.12*(1-x)),q,b.s,sstep(0,.15,a)*x,.012+.35*b.r*(1-.6*sstep(1,4,a))]);}
  B.sort((a,b)=>b[0]-a[0]);r.n=min(B.length,r.max);for(let i=0;i<r.n;i++){const b=B[i];r.d.set([...b[1],b[2],...b[3],b[4],b[5],b[6],0,0],i*12);}
  if(r.n){r.pb.use(X.u);gl.bindVertexArray(r.va);gl.bindBuffer(gl.ARRAY_BUFFER,r.ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,r.d,0,r.n*12);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,r.n);}gl.bindVertexArray(null);gl.blendFunc(gl.ONE,gl.ONE);};
 return{models,list,glow,place,reset:()=>{L_=null;}};})();
