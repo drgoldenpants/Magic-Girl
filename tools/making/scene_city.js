@@ -2,7 +2,7 @@
 //   the plan of the streets is drawn by pens of light | the plots of the plan (CITY.plan) are pulled up as boxes of lines, storey by storey, while points of traffic run through the streets | in each box the real house grows from the
 //   ground, its storey lines and window grid with it, then its balconies; trees, lamps and cars rise in the streets | clay | stone and glass in the last light, the sky opens from the rim | the lamps go on, one district after the other
 // All times are pictures of the scene (k) and belong to places of the town, not to the eye: C.LG is the same clock for all shaders, C.lg for the plan. From picture 60 on the picture is the film itself.
-MK.def.city={odust:.5,far:.3,v:k=>3575+(k<40?k:k<75?k-(k-40)**2*.4/70:68+(k-75)*.6)/* the finished streets rush by more slowly than in the film: too many windows flicker past otherwise */,d0:5,d1:900,cell:26,mode:1,high:420,y0:0,
+MK.def.city={out:[-26,2],odust:.3,far:.3,v:k=>3575+(k<40?k:k<75?k-(k-40)**2*.4/70:68+(k-75)*.6)/* the finished streets rush by more slowly than in the film: too many windows flicker past otherwise */,d0:5,d1:900,cell:26,mode:1,high:420,y0:0,
  first:/^(cgnd1|cslope0|csea1)$/,late:/^(chouf|cstr_cloth|cbird|ccat|life|gcrowd)$/,line:()=>9,sim:()=>9,in:[-60,60]};
 {const C=MK.city||={own:{one:MK.one,scene:MK.scene,two:MK.two,vals:MK.vals}},O=C.own;
 C.on=false;C.k=0;
@@ -109,5 +109,5 @@ C.lines=()=>{const T=C.T,F=MK.cam,k=C.k,G=MK.G2,R=MK.W1,cam={uMkW:F.w,uMkM:[1/F.
 MK.scene=out=>{if(!C.on)return O.scene(out);MK.busy++;gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);const P=MK.pr,uP=MK.uP,F=MK.cam,L=M.dir(M.invRigid([...F.w]),V.norm([-.72,.55,.30]));MK.AO.bind();fsq(P.a,{uD:MK.D0.tex[0],uP,uL:L});MK.AB.bind();fsq(P.b,{uD:MK.D0.tex[0],uA:MK.AO.tex[0],uP});
  const q=C.lines();gl.disable(gl.DEPTH_TEST);MK.OUT.bind();fsq(q.s,{...MK.R,uCT:C.T.lot,uCB:C.T.box,uCK:[C.k,0,0,0],uD:MK.D0.tex[0],uB:MK.G2.tex[0],uA:MK.AB.tex[0],uW0:MK.W0.tex[0],uW1:MK.W1.tex[0],uC:MK.CO.tex[0],uF:MK.FI.tex[0],uZ:MK.EZ.tex[0],uHT:MK.HT.tex[0],uHA:MK.FC.tex[0],uPv:CITY.pav,uP,uL:L});MK.DD.bind();fsq(q.t,{uA:MK.OUT.tex[0]});MK.put(out,MK.DD.tex[0]);MK.busy--;};
 // the town has its own way until it begins to come loose for the race
-MK.one=(i,k,out)=>{const S=MK.SC[i],was=C.on;if(S.name!=='city'||k-S.n>MK.OUTK[0])return O.one(i,k,out);if(!CITY.map){/* the first picture of all builds the town */C.on=false;O.one(i,k,out);}MK.busy++;C.make();MK.busy--;C.on=true;C.k=k;try{return O.one(i,k,out);}finally{C.on=was;}};
+MK.one=(i,k,out)=>{const S=MK.SC[i],was=C.on;if(S.name!=='city'||k-S.n>(S.out||MK.OUTK)[0])return O.one(i,k,out);if(!CITY.map){/* the first picture of all builds the town */C.on=false;O.one(i,k,out);}MK.busy++;C.make();MK.busy--;C.on=true;C.k=k;try{return O.one(i,k,out);}finally{C.on=was;}};
 }

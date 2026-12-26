@@ -69,7 +69,6 @@ void main(){vec4 w=texture(uG0,uv);{vec2 e=1./vec2(textureSize(uG0,0));vec4 a=te
  // the way to the water anew for each point, so the lines of the net are not cut into steps
  f=F(f,'bool pic=g.z>20.;','bool pic=g.z>20.;if(pic){float t=seaT(uMkW[3].xyz,mat3(uMkW)*vec3((uv*2.-1.)*uP.xy,-1.));if(t>0.)d=t;}');
  // the width of its lines is taken from the place, not from the cell (which jumps from ring to ring); where they stand too close they fade
- f=F(f,'k+=max(ln(q.x,.35),ln(q.y,.35))','vec2 e=max(fwidth(w.xz)/(c0*(i==0?1.:2.)),1e-5),h=(1.-smoothstep(vec2(.35),vec2(1.55),abs(fract(q-.5)-.5)/e))*smoothstep(vec2(.60),vec2(.18),e);k+=max(h.x,h.y)');
  f=F(f,'float a=A+grain;','float a=A+grain*(pic?.35:1.);');
  f=F(f,'smoothstep(.004,.05,abs(r.y))','smoothstep(.0008,.010,abs(r.y))');
  f=F(f,'float kf=smoothstep(.50,.62,a);',`if(pic&&uCoW.z>0.&&no<.5){vec3 w=uMkW[3].xyz+r*d/max(-v.z,1e-4);float bd=1e9,bs=0.,bl=0.,ba=0.;for(int i=0;i<17;i++){vec2 p0=vec2(uWk[i].x,-uWk[i].y),e=vec2(uWk[i+1].x,-uWk[i+1].y)-p0,q=w.xz-p0;float u=clamp(dot(q,e)/max(dot(e,e),1e-6),0.,1.);vec2 z=q-e*u;float l=dot(z,z);if(l<bd&&uWk[i].w>0.){bd=l;bs=sign(e.x*q.y-e.y*q.x);bl=uWk[0].z-mix(uWk[i].z,uWk[i+1].z,u);ba=uWk[i].z;}}

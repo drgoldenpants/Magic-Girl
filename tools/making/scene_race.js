@@ -6,14 +6,14 @@ MK.def.race={odust:.6,glow:[.85,1.3,.3,.06],out:[-22,0],v:k=>4248+.66*Math.max(k
 const MKR=(()=>{
  const C01=(a,b,k)=>clamp((k-a)/(b-a),0,1),SS=(a,b,k)=>sstep(a,b,k),KT={end:76};
  // the parts of the car: [first line, all lines there, sets off, is in its place], and how far from its place it is drawn: to the side (away from the middle), up, back
- const PART=[{t:[-12,4,6,14],o:[-.25,.80,-.25]},   // 0 body
-  {t:[-16,0,2,10],o:[0,-.02,1.25]},            // 1 floor
-  {t:[-8,6,13,21],o:[0,.35,-1.3]},             // 2 front wing
-  {t:[-8,6,15,23],o:[-.30,.62,.15]},              // 3 rear wing
-  {t:[-6,7,10,18],o:[.62,.15,0]},             // 4 suspension
-  {t:[-5,8,17,25],o:[.95,.0,0]},              // 5 front wheels
-  {t:[-5,8,19,27],o:[.85,.0,0]},              // 6 rear wheels
-  {t:[-8,6,11,19],o:[-.35,1.30,-.3]}];            // 7 hoop and canopy
+ const PART=[{t:[-6,6,8,15],o:[-.20,.42,-.25]},   // 0 body
+  {t:[-9,2,4,11],o:[0,-.02,1.0]},            // 1 floor
+  {t:[-3,7,13,21],o:[0,.20,-1.1]},             // 2 front wing
+  {t:[-3,7,15,23],o:[-.22,.36,.15]},              // 3 rear wing
+  {t:[-2,7,10,18],o:[.62,.15,0]},             // 4 suspension
+  {t:[-1,8,17,25],o:[.95,.0,0]},              // 5 front wheels
+  {t:[-1,8,19,27],o:[.85,.0,0]},              // 6 rear wheels
+  {t:[-3,7,11,19],o:[-.28,.70,-.3]}];            // 7 hoop and canopy
  // into its place: slowly off, fast, a hair too far and back
  const lock=x=>{if(x<=0)return 0;if(x>=1)return 1;const u=x<.72?.5*Math.pow(x/.72,2.6)*2:1;return x<.72?u*1.0:1+.045*Math.sin((x-.72)/.28*PI)*(1-(x-.72)/.28);};
  const S={KT,PART,on:0,k:0,geo:null};

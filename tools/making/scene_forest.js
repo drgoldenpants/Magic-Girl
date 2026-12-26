@@ -4,11 +4,11 @@
 // she flies slowly while the trees grow, so that one sees them grow, and gathers speed again in the finished wood
 const V=k=>k<48?801+k*.30:801+14.4+(k-48)*.30+.0042*(k-48)**2;
 MK.def.forest={v:V,clay:[.50,.48,.45],d0:2.6,d1:95,cell:4,span:.50,piece:.10,fly:.10,sink:1.2,y0:-60,first:/^(fgndv|tland)$/,order:[[/^dwday$/,.06],[/^(vgr|vtr)$/,.12]],skyd:.35,dust:.8,swirl:.25,quiet:Q0,
- line:k=>mix(-.12,1.95,T((k+4)/47)),sim:k=>mix(-.12,1.95,T((k-11)/35)),in:[13,65],ease:1.12};
+ line:k=>mix(-.12,1.95,T((k+16)/59)),sim:k=>mix(-.12,1.95,T((k-11)/35)),in:[13,65],ease:1.12};
 // ---- the twins of the trees
 MK.fo||={one:MK.one,scene:MK.scene,two:MK.two,vals:MK.vals,net:MK.net,vsx:MK.VSX,nets:new Map(),k:0};const F=MK.fo,TREE=/^(fwday|owday)$/;F.nets.clear();F.wind=F.ray=null;
 // the way of growing: up the trunk, then out along the bough
-const GROW=`uniform vec4 uMkF,uMkF2;out float mkXt,mkDm;`,XT=fw=>`{float z=max(aP0.y,0.)*.40+smoothstep(.012,.05,length(aP0.xz))*.20+length(aP0.xz)*.85;float g=smoothstep(2.,13.,aT.w);mkXt=uMkF.x*z/(1.+.60*z)*mix(.30,1.,g);mkDm=uMkF.x>0.?mix(2.4,.72,smoothstep(.015,.045,length(aP0.xz)))*mix(.28,1.,g):1.;}`;
+const GROW=`uniform vec4 uMkF,uMkF2;out float mkXt,mkDm;`,XT=fw=>`{float z=max(aP0.y,0.)*.40+smoothstep(.012,.05,length(aP0.xz))*.20+length(aP0.xz)*.85;float g=smoothstep(2.,13.,aT.w);mkXt=uMkF.x*z/(1.+.60*z)*mix(.30,1.,g);mkDm=uMkF.x>0.?mix(2.2,.50,smoothstep(.015,.045,length(aP0.xz)))*mix(.28,1.,g):1.;}`;
 const vs=(s,pt,fw)=>{s=s.replace('layout(location=0)in vec4 aP;','layout(location=0)in vec4 aP0;'+(fw?'layout(location=8)in vec3 aMid;':'')+'vec4 aP;'+GROW);
  s=s.replace('void main(){mkVM();vec4 c=gl_Position;',`void main(){vec3 wm=vec3(0.);${fw&&!pt?'if(uMkF.x>0.){aP=vec4(aMid,aP0.w);mkVM();vec4 q=gl_Position;wm=(uMkW*vec4(q.xy*uMkM.xy,-q.w,1.)).xyz;}':''}aP=aP0;mkVM();${XT(fw)}vec4 c=gl_Position;`).replace('float r=mkRad(w,id),','float r=mkRad(w,id)+mkXt,');
  if(!pt)s=s.replace('vec3 p=w;float d=c.w;',`vec3 p=w;float d=c.w;if(uMkF.x>0.){float u=smoothstep(.02,.34,A);u=u*(1.+.22*sin(u*3.1416));${fw?'p=mix(wm,p,u);':''}
