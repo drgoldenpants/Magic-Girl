@@ -7,6 +7,8 @@ for s in sorted(src.split(','),key=lambda s:json.load(open(s.replace('.f32','.js
     m=json.load(open(s.replace('.f32','.json')));X=np.fromfile(s,np.float32).reshape(-1,3*m['np']);X[~np.isfinite(X)]=0;n=len(X);ids=np.array(m['id']);shots.append(['W',m['a'],n])
     if calm>0:
         r=int(np.ceil(3*calm));w=np.exp(-.5*(np.arange(-r,r+1)/calm)**2);w/=w.sum();Y=np.pad(X,((r,r),(0,0)),'edge');X=sum(w[k]*Y[k:k+n] for k in range(2*r+1)).astype(np.float32)
+    if shots[:-1] and shots[-2][1]+shots[-2][2]>m['a']:   # worked out in parts that overlap: from the one softly into the other
+        p=shots[-2];o=min(p[1]+p[2]-m['a'],n);w=np.linspace(0,1,o+2)[1:-1];w=(w*w*(3-2*w)).astype(np.float32)[:,None];Y=L[-1];Y[len(Y)-o:]=Y[len(Y)-o:]*(1-w)+X[:o]*w;X=X[o:];p[2]=m['a']+n-p[1];shots.pop()
     L.append(X)
 X=np.concatenate(L);n=len(X)
 # points that never leave the seat are left out

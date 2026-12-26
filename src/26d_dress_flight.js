@@ -10,7 +10,7 @@ const G_SLIVER='{vec3 a_=dFdx(vP),b_=dFdy(vP);if(length(a_)+length(b_)>uPxS*leng
 const FS_GBODY=FS_RBODY.replace('void main(){','uniform float uFree;void main(){'+G_SLIVER).replace('float fine=1.-smooth','if(uFree>0.&&sk>.4&&sk<.6)ao=mix(ao,max(ao,.92),uFree);float fine=1.-smooth').replace(' if(sk>.5){vec3 S=N;',` if(abs(r.x)>.062&&r.y>.25&&r.z<.07&&alb.b>alb.r*1.6&&sk>.2){sk=0.;we=0.;me=0.;ro=.9;alb=vec3(${FLYBLUE.map(v=>(v*.85).toFixed(4))});}
  if(sk>.5){vec3 S=N;`).replace('outp(k,0.);return;}','if(uFree>0.&&vC.w>=0.){/* her hands in the landing: a fine darker edge round every finger, else they melt into the lit wall and the flowers */float h=smoothstep(.16,.13,length(r-vec3(sign(r.x)*WRX)));k*=mix(vec3(1.),vec3(.80,.67,.62),uFree*h*smoothstep(.55,1.,1.-clamp(dot(S,V),0.,1.)));}{float h=smoothstep(.16,.13,length(r-vec3(sign(r.x)*WRX)));k=max(k,alb*uSkinT*uFace*uSunC*.115*uFree*h);}outp(k,0.);return;}').replaceAll('vec3(sign(r.x)*WRX)',`vec3(sign(r.x)*${RIGDATA.wrR[0].toFixed(4)},${(RIGDATA.wrR[1]-.05).toFixed(4)},${RIGDATA.wrR[2].toFixed(4)})`);if(!FS_GBODY.includes(">.062&&")||!FS_GBODY.includes('round every finger'))console.log('girl: the body shader has changed, FS_GBODY does not fit');
 // vR: place on the cut of the dress in metres; vC: distance to hem, neckline, cuffs (x 60 mm), w: under a strap; vF.z: curvature of the folds, + in the valleys; vE, vB: light of the sky outside and inside
-const FS_GDRESS=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uBlue;uniform vec2 uJx;uniform float uPxS;
+const FS_GDRESS=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uBlue;uniform float uLined;uniform vec2 uJx;uniform float uPxS;
 float charlie(float nh,float r){float i=1./r;return(2.+i)*pow(sqrt(max(1.-nh*nh,1e-4)),i)*.15915;}
 // small folds that the mesh does not have (metres): in the skirt they run down from the belt and travel with the wind, above it from the straps to the belt, in the sleeves round the arm
 // each size goes before it gets smaller than two pixels (w: metres of cloth in a pixel)
@@ -29,7 +29,7 @@ void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot
  float h=folds(r,fw);N=relief(N,folds(r+rx,fw)-h,folds(r+ry,fw)-h);
  float mid=1.-smoothstep(.0015,.0070,fw),fine=1.-smoothstep(.00022,.00080,fw);N=bump(N,r*vec3(1.,.6,1.),120.,.055*mid);N=bump(N,r,420.,.045*mid);N=bump(N,r,1500.,.20*fine);
  // ---- colour: threads of slightly different dye; each kind of detail goes before it gets smaller than the pixels
- vec3 alb=uBlue*(.94+.12*dirt(r*11.));vec2 q=sv?vec2(atan(r.y-.45,r.z)*.07,length(r-vec3(sign(r.x)*.108,.5,-.01))):vec2(atan(r.x,-r.z)*.13,r.y);
+ vec3 alb=uBlue*(.94+.12*dirt(r*11.));if(bf&&!sv&&r.y<.235)alb*=uLined;/* inside the skirt lies a dark underskirt (27q_lining.js) */vec2 q=sv?vec2(atan(r.y-.45,r.z)*.07,length(r-vec3(sign(r.x)*.108,.5,-.01))):vec2(atan(r.x,-r.z)*.13,r.y);
  {vec2 th=q*1150.;alb*=1.+(.16*sin(th.x*6.2832)*sin(th.y*6.2832)-.04)*fine;}
  float tw=1.-smoothstep(.0010,.0023,fw),rb=sin((q.x+q.y*.8)*1396.+n3(r*70.)*2.),yn=n3(r*vec3(420.,70.,420.))-.5,yc=n3(r*vec3(60.,520.,60.))-.5;alb*=1.+.14*rb*tw+(.26*yn+.22*yc)*(1.-smoothstep(.0016,.0045,fw));
  // ---- seams: beside the middle of the back with small puckers, light stitches above the hem, the step where the turned edge ends, the very edge a little rubbed
