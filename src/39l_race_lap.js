@@ -52,8 +52,8 @@ Object.assign(LAP,{
  crisp:n=>LAP.now&&LAP.now.j>0?1:sstep(5182,5206,n)*(1-sstep(5478,5510,n)),
  sharp(rt){const k=PACK.sh;if(!(k>0))return;rt.bind();gl.disable(gl.DEPTH_TEST);blendPre();fsq(POST.lapsh||=new Prog('lapsh',FS_LAPSH),{uC:SCENES.E.rt.tex[0],uV:SCENES.E.rt.tex[1],uK:.92*k,uZ:0});gl.disable(gl.BLEND);},
  // the same while she comes down on the start straight, in the world of the city (39_city.js, frame): only where nothing stands before the car
- city(rt,X){const n=X.f+425,k=JOURNEY&&!(JX&&JX.peek)&&X.f<4811.5?LAP.crisp(n):0;if(k<=0)return;const E=SCENES.E,P=POST;E.rt.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND);RUN.draw(X.cam,X.pcam,X.t,n);gl.disable(gl.DEPTH_TEST);gl.colorMask(true,true,true,false);RUN.glow(X.cam,n,X.t);gl.colorMask(true,true,true,true);E.rt.resolve();
-  rt.bind();gl.disable(gl.DEPTH_TEST);blendPre();fsq(P.lapsh||=new Prog('lapsh',FS_LAPSH),{uC:E.rt.tex[0],uV:E.rt.tex[1],uE:P.env.tex[1],uK:.92*k,uZ:1});gl.disable(gl.BLEND);},
+ city(rt,X){const n=X.f+425,k=JOURNEY&&!(JX&&JX.peek)&&X.f<4811.5?LAP.crisp(n):0;if(k<=0)return;const E=SCENES.E,P=POST;RIDE.city(rt,X.cam,k,1);E.rt.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND);RUN.draw(X.cam,X.pcam,X.t,n);gl.disable(gl.DEPTH_TEST);gl.colorMask(true,true,true,false);RUN.glow(X.cam,n,X.t);gl.colorMask(true,true,true,true);E.rt.resolve();
+  rt.bind();gl.disable(gl.DEPTH_TEST);blendPre();fsq(P.lapsh||=new Prog('lapsh',FS_LAPSH),{uC:E.rt.tex[0],uV:E.rt.tex[1],uE:P.env.tex[1],uK:.92*k,uZ:1});gl.disable(gl.BLEND);RIDE.city(rt,X.cam,k);},
  // shade under a car at metre s
  under(cc,pc,s){const T=LAP.T(s);return{uVP:M.mul(cc.vp,T),uPVP:M.mul(pc.vp,T)};},
  // the yachts lie where they lie: once beside the straight she leaves, once beside the one she comes back to
