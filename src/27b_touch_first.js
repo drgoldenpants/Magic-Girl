@@ -64,38 +64,15 @@ function gull(mk,m,q){mk.m=m;const w4=(c,a=0)=>[...c,a],bw=(u,v)=>{const y=sin(v
   for(const f of[1,-1])mk.grid(48,6,(u,v)=>{const T=u,p=line(T),n=nrm(T),b=bk(T),c=mix(.110,.052,sstep(.55,1,T))*(1-.80*sstep(.78,1,T))*(1+.16*sqrt(abs(sin(u*PI*16)))-.08),th=.013*(1-.55*u);return V.mad(V.mad(p,b,-.014+c*v),n,f*th*sqrt(max(0,sin(PI*Math.pow(v,.55))))*1.1+.0022*(1-v)+(f<0?-.012*v:0));},(u,v)=>{const sc=.93+.07*sin(u*60+floor(v*4)*2);return w4(f>0?V.mul(V.mix(WHITE_,GREY,sstep(.0,.16,v)),sc):V.mul(WHITE_,.93*sc),.18);},f*s);}
  mk.m=null;}
 
-// point on the upper side of its right wing in its own frame, t along the wing, v across it
-const wingPt=(q,t,v)=>{const fl=q.fR??q.flap,fo=q.fold||0,A=[.040,.030,-.075],D1=V.norm([cos(fl),sin(fl),-.24-.30*fo]),B=V.mad(A,D1,.225*(1-.10*fo)),e=fl+(q.bR??q.bend),sw=q.sweep+.55*fo,D2=V.norm([cos(e)*cos(sw),sin(e)*cos(sw),sin(sw)]);const p=t<.55?V.mix(A,B,t/.55):V.mix(B,V.mad(B,D2,.2),(t-.55)/.45);return V.add(p,[0,.012,v]);};
-// ---- the gull in the evening sky (world G)
-const gullAt=(f,soft)=>{ // place in the frame beside her [right, up, back], heading and bank to the right, pitch
- const p=S(f,[[1108,-2.90,-.10,1.75],[1118,-2.05,-.22,.70],[1128,-1.38,-.20,.02],[1138,-1.05,-.13,-.28],[1148,-.98,-.10,-.33],[1158,-.98,-.09,-.33],[1163,-1.06,-.02,-.37],[1169,-1.42,.24,-.70],[1178,-2.10,.80,-1.7],[1192,-3.20,1.65,-3.9],[1212,-4.9,2.7,-8.3]]);
- /* past the end of the clip, in the one flight, it turns off to the left and out of the picture */const x=max(0,f-1212),o=sstep(0,26,x);p[0]-=.085*x+.006*x*x;p[1]+=.05*x;p[2]-=.22*x;
- return{p,yaw:K(f,[[1108,.34],[1126,.20],[1142,.02],[1160,0],[soft?1184:1172,-.50],[soft?1204:1196,-.38]])-.75*o,bank:K(f,[[1108,.30],[1120,.24],[1134,-.10],[1144,-.06],[1160,-.08],...(soft?[[1182,-.58],[1194,-.48],[1212,-.25]]:[[1168,-.80],[1182,-.50],[1202,-.25]])])-.40*o,pitch:K(f,[[1108,.05],[1130,.22],[1160,.24],[1168,.42],[1195,.16]])};};
-const flapAt=(f,soft)=>{ // calm gliding with small corrections, then hard strokes
- /* soft (one flight): the first stroke swells up slowly from the glide */const z=max(0,f-1158),a=(soft?sstep(1158,1171,f):K(f,[[1160,0],[1164,1]]))*K(f,[[1190,1],[1210,.55]])*(soft?.8:1),ph=soft?(z-3.2*(1-Math.exp(-z/3.2)))*TAU/9.5:(f-1160)*TAU/9.5,c=K(f,[[1106,0],[1108,1],[1122,1],[1127,0]]),p2=(f-1108)*TAU/11,str=a*sin(ph)*.72+c*sin(p2)*.42,lag=a*sin(ph-1.1)*.50+c*sin(p2-1.1)*.30,up=(a*max(0,cos(ph))+c*max(0,cos(p2))*.6);
- return{flap:.17+.03*sin(f*.11)+str+.06*a,bend:-.20+.025*sin(f*.13+1)+lag-.18*up*a,fold:.12+.55*up*max(a,c*.8),sweep:.30};};
 T1.tools={Mk,gull,paint};   // for the white birds at the end of the flight (31c_skystorm.js)
-T1.scene={G(it,cam,L){const f=it.f;if(f<1108||f>(it.fEnd||1212))return;const b=beside(it),q=gullAt(f,it.fEnd),w=flapAt(f,it.fEnd),mk=new Mk(),fl=new Mk(),near=K(f,[[1138,0],[1147,1],[1158,1],[1163,0]]),R=M.mul(M.ry(-q.yaw),M.mul(M.rx(q.pitch),M.rz(-q.bank))),w1={...w,bR:w.bend+.05*near,fR:w.flap-.05*near};let p=q.p;
-  // while she strokes it the wing lies under her fingertips, which move inwards along it
-  if(near>0&&it.P.handL){const c=M.dir(R,wingPt(w1,K(f,[[1146,.80],[1160,.52]]),.035)),t=M.pt(M.invRigid(b),T1.tip(it,'L',.082));p=V.mix(p,V.sub(V.sub(t,c),[0,it.fEnd?.020:.004,0]),near);}
-  gull(mk,M.mul(b,M.mul(M.tr(...p),R)),{...w1,tail:K(f,[[1130,.3],[1158,.5],[1165,1.5],[1180,.6]]),hyaw:K(f,[[1118,0],[1130,.75],[1158,.95],[1162,.2],[1170,-.1]]),hpitch:-.12});paint(mk,cam,L);
-}};
-// her pose
-T1.pose={G(P,f){if(f<1112||f>1192)return;
-  const see=K(f,[[1114,0],[1126,1],[1168,1],[1186,0]]),w=K(f,[[1124,0],[1142,1],[1170,1],[1188,0]]),jump=K(f,[[1160,0],[1164,1],[1178,0]]);
-  P.hyaw=(P.hyaw||0)-.66*see;P.hroll=(P.hroll||0)+.05*see;if(P.hpitch!=null)P.hpitch+=.10*see*(1-jump);P.side=(P.side||0)-.05*w;
-  const br=.012*sin(f*.21);arm(P,'L',w,[-.93,-.16+br+.26*jump,-.30],.355-.05*jump,[-.92,-.06+.36*jump,-.36],[-.06,-.97,.05]);}};
-const LOOKG=[[1096,-10,4,.7],[1108,-20,4,.2],[1118,-60,4,0],[1130,-82,0,0],[1159,-84,-4,0],[1168,-70,14,0],[1180,-50,22,0],[1200,-28,18,0],[1224,-52,-2,0],[1250,-52,-2,0],[1270,0,4,0]];
-T1.look={G:f=>({cat:{...RCAT.shots.G,look:LOOKG}})};
+T1.scene={};T1.pose={};T1.look={};
 // the glance of a moment (rows in degrees) becomes the turn of the cat's head, u: how far
 const turnTo=(o,q,u)=>{o.hy+=q[0]*PI/180*u;o.hp+=q[1]*PI/180*u;};
 T1.perch=()=>0;
 const gullK=()=>K(T1.cf||0,[[6692,0],[6706,1],[6756,1],[6776,0]]),gullHit=()=>K(T1.cf||0,[[6722,0],[6726,1],[6729,.2],[6732,1],[6736,.3],[6739,1],[6744,0]]),gullArm=()=>K(T1.cf||0,[[6716,0],[6721,1],[6742,1],[6748,0]]);
 CATX.first=(o,f,k)=>{if((k==='D'||k==='D2')&&gullK()>0){const q=gullK(),h=gullHit();for(const c of['lx','lz','sq','cr','hy','hp'])o[c]*=1-q;o.lx+=.20*q+.16*h;o.lz-=.08*q;o.sq+=.12*q;o.reach=[1,gullArm(),[.80,.10+.42*gullHit(),-.55],.165];o.eR*=1-q;o.eL*=1-q;turnTo(o,[56,6],q);return;}if(k==='D'&&(f=nD())>462&&f<620){const q=K(f,[[464,0],[474,1],[575,1],[612,0]]),st=K(f,[[484,0],[493,1],[499,1],[510,.3],[516,0]]),hit=K(f,[[498,0],[500.5,1],[503.5,.2],[506.5,1],[511,0]]),lean=K(f,[[509,0],[519,1],[524,1],[530,0]]),fear=K(f,[[524,0],[531,1],[560,1],[600,0]]);
   for(const n of['lx','lz','sq','cr','hy','hp','pR','pL','sw','bl'])o[n]*=1-q;o.sq+=.10*st+.08*hit;o.lz+=-.16*st-.12*hit-.24*lean+.10*fear;o.lx+=-.10*st-.14*hit-.20*lean;o.cr+=.35*K(f,[[476,0],[484,1],[490,0]])+.95*fear;{const to=V.sub(flyD(f),[-.02,.11,-.42]),sl=K(f,[[498,0],[500.5,1],[503.5,0],[506.5,1],[510,.3]]);o.reach=[-1,K(f,[[488,0],[493,.45],[497,.5],[500,1],[509,1],[514,0]]),V.add(V.mul(V.norm(to),.7+.3*sl),[0,mix(.35,-.15,sl),0]),.165];}
-  const ea=1.25*fear+.012*fear*sin(f*2.2);o.eR=mix(o.eR,ea,q);o.eL=mix(o.eL,ea,q);o.hp-=.15*fear;turnTo(o,spline(lookFly(),f),q);return;}
- if(k==='G'&&f>1112&&f<1196){const c=K(f,[[1132,0],[1145,1],[1156,1],[1159,0]]),wig=c*sin((f-1144)*TAU/7)*.10*K(f,[[1144,0],[1148,1]]),hit=K(f,[[1156,0],[1159.5,1],[1163,.2],[1166.5,.9],[1172,0]]),q=K(f,[[1114,0],[1126,1],[1176,1],[1192,0]]);
-  for(const n of['lx','lz','sq','cr','hy','hp','pR','pL','sw','bl'])o[n]*=1-q;o.cr+=c*.6;o.lx+=wig*.5-.22*hit-.32*q;o.tx+=wig*3;o.lz-=.22*hit;o.sq+=.10*hit;/* paw off the straw, up, two quick strokes at the wing that comes too late */{const sl=K(f,[[1155,0],[1158,-.25],[1161,1],[1164,0],[1167,1],[1172,.6]]);o.reach=[-1,K(f,[[1147,0],[1153,.75],[1156,.8],[1159,1],[1170,1],[1177,0]]),[mix(-.62,-.97,sl),mix(.95,.18,sl),-.30],.165];}o.ex-=.4*q;o.eR*=1-q;o.eL*=1-q;turnTo(o,spline(LOOKG,f),q);}};
+  const ea=1.25*fear+.012*fear*sin(f*2.2);o.eR=mix(o.eR,ea,q);o.eL=mix(o.eL,ea,q);o.hp-=.15*fear;turnTo(o,spline(lookFly(),f),q);return;}};
 
 // ================= the tall flowers (world C) =================
 // cosmos as high as her hand stand along her way on the right; the hand runs through their heads, they bend, spring back, petals whirl up behind it

@@ -12,14 +12,11 @@ const CALMSKY={A:3215,IN:3236,B:3885,
   it.f=c.f;it.f0=c.f-.5;it.mix=c.mix||(k<1?{b:old,t:1-k}:null);
   const C=this.body(c),legs=P=>{const o={...P},s=P.seat;for(const q of['ankL','ankR'])o[q]=V.mix(P[q],V.add(s,V.sub(C[q],C.seat)),k);o.kneeOut=mix(P.kneeOut??RIG.DEF.kneeOut,C.kneeOut-.06,k);o.toe=mix(P.toe??RIG.DEF.toe,C.toe??RIG.DEF.toe,k);return o;};
   it.P=legs({...RIG.DEF,...it.P});it.P0=legs({...RIG.DEF,...(it.P0||it.P)});
-  // her left hand reaches out to the gull: the clip did it in fifteen pictures, here it takes thirty, out and back. The place it goes to is that of the clip
-  const reach=m=>glide5(3580,3611,m)*(1-glide5(3633,3664,m));
-  for(const[q,m]of[['P',n],['P0',n-.5]]){const z=reach(m);if(z>.002){const H=riderParams(clamp(m-2464,1142,1172)).handL;if(H)it[q].handL=HAND.lift({...it[q],handL:null},'L',{...H,w:1},z,[.15,.05,-.03]);}else if(m>3570&&m<3680)it[q].handL=null;}
+  // her hands run through the top of a cloud (39ed_cloud_hands.js)
+  if(SKIM.on(n))SKIM.pose(it,n);const l=SKIM.on(n)?SKIM.sleeve(n):[0,0];
   // both sleeves lie as a bell of cloth round the arm
-  const g=glide5(3232,3290,n)*(1-glide5(3812,3880,n)),h=q=>q&&q.w!=null?q.w:0,l=reach(n),w=[max(g,sstep(0,.4,l)),max(g,sstep(0,.4,h(it.P.handR)))];
-  if(!it.clothx&&w[0]+w[1]>0)it.clothx={hem:1,dress(){},hair(){},bow:o=>o,settle(D,P,O,ff){WAVE.bell(D,P,O,n,{w,len:.90-.09*sin(PI*l)**2,air:[0,0,.55],rd:.075});if(g>0)CALMSKY.fall(D,P,O,g,n+(ff-it.f>-.01?0:-.5));}};}};
+  const g=glide5(3232,3290,n)*(1-glide5(3812,3880,n)),h=q=>q&&q.w!=null?q.w:0,w=[max(g,sstep(0,.4,l[0])),max(g,sstep(0,.4,max(l[1],h(it.P.handR))))];
+  if(!it.clothx&&w[0]+w[1]>0)it.clothx={hem:1,dress(){},hair(){},bow:o=>o,settle(D,P,O,ff){WAVE.bell(D,P,O,n,{w,len:.90-.15*max(...l),air:[0,0,.55],rd:.075});if(g>0)CALMSKY.fall(D,P,O,g,n+(ff-it.f>-.01?0:-.5));}};}};
 {const own=riderUpdate;riderUpdate=function(it){if(CALMSKY.on(it))CALMSKY.to(it);return own(it);};}
 // halfway between the two cloths lies a crumple whose outside turns over from one picture to the next: the fine folds, which stand out along it, step back there and return softly
 {const own=DRESSFOLD.share;DRESSFOLD.share=n=>own(n)*(n>3205&&n<3252?1-.94*glide5(3206,3218,n)*(1-glide5(3231,3251,n)):1);}
-// the gull she reaches out to (27b_touch_first.js) flew by the clock of the clip G, which this cloth has replaced: it comes on the clock of the flight, slips its wing under her fingers and strokes away before the hand goes back; then it turns off to the left, out of the picture
-{const own=drawRider;drawRider=function(it,cam,pcam,L,t,velK){own(it,cam,pcam,L,t,velK);if(CALMSKY.on(it)&&JNOW>3572&&JNOW<3740&&T1.scene.G)T1.scene.G({...it,f:JNOW-2464,fEnd:1276},cam,riderLight(it,L));};}
