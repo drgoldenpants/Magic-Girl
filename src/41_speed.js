@@ -3,7 +3,7 @@
 const SPEED={A:[[0,.62],[60,.75],[102,.9]],B:[[102,.95],[130,1.1],[165,1.15],[208,1]],C:[[208,.75],[300,.85],[408,.95]],D:[[409,.8],[470,.9],[518,.6],[545,.85],[580,1.15],[620,1.4],[655,1.5],[690,1.4],[784,1.25]],F:[[784,1.15],[900,1.3],[1000,1.3],[1078,1.2]],G:[[1079,.7],[1130,.75],[1230,.9],[1300,1.15],[1371,1]],
  H:[[2000,.7],[2112,.8],[2140,1.25],[2182,1.35],[2208,1.1]],I:[[2208,1.05],[2300,1.2],[2360,1.25],[2407,1.1]],J:[[2407,1],[2460,1.05],[2513,1.1]],K:[[2513,.85],[2680,1],[2821,.95]],L:[[2821,.95],[2940,1.15],[3071,1.05]],M:[[3071,.7],[3150,.85],[3227,.95]],N:[[3227,1.15],[3290,1.3],[3373,1.2]]};
 SPEED.T=[[7500,0],[7704,0],[7712,1.6],[7730,2.4],[7800,2.2],[7860,1.8]];   // she stands, floats up, then the blast
-SPEED.S=[[5000,1.1],[5060,.95],[5240,1],[5430,1],[5480,1.4]];SPEED.coast=[[6766,1.28],[6800,1.2],[6954,1.1],[7124,1.05],[7204,1.45]];   // a curve of its own: rows added to D would bend D's last stretch in the film with cuts
+SPEED.S=[[5000,1.1],[5060,.95],[5240,1],[5430,1],[5480,1.4]];SPEED.coast=[[COASTP.a,1.374],[COASTP.a+34,1.25],[6954,1.1],[7124,1.05],[7204,1.45]];   // a curve of its own: rows added to D would bend D's last stretch in the film with cuts
 SPEED.E=[[3840,1],[3900,1.35],[3970,1.1],[4040,.4],[4090,.04],[4195,.04],[4235,.3],[4300,.4],[4390,.12],[4460,.12],[4520,.35],[4580,.15],[4655,.15],[4720,1],[4800,1.3]];
 SPEED.V=[[8200,1.1],[8240,1.3],[8276,1.4],[8310,1.05],[8345,.6],[8380,.45],[8404,.75],[8420,.95]];
 SPEED.Z=[[9000,.35],[9060,.35],[9200,0],[9480,0]];   // the landing: calm air
@@ -19,7 +19,7 @@ const buffet=f=>{const s=speedAt(f),a=.55*s*s*(.75+.45*noise1(f*.045+9)),n=(k,r)
 // how much of it is seen, fitted to the clips: they show speed by the blur of the surroundings alone, without lines in the air. streak: number of streaks, trail: vapour trails, rush: smear towards the rim, blur: extra motion blur
 let AIRK={streak:0,trail:0,rush:.2,blur:0};
 // the dive goes beyond the clip: the faster she falls, the more the air shows it
-const AIRS={Z:f=>({streak:0,trail:0,rush:0,blur:0}),T:f=>{const k=sstep(7705,7716,f);return{streak:.6*k,trail:.9*k,wide:3.2,soft:.55,rush:.05+.6*k,blur:0};},D:f=>{const k=onCoast(f)?sstep(.55,1.75,1.34)*(1-COASTP.open(f)):sstep(.55,1.75,diveV(f));return{streak:.55*k,trail:.9*k,wide:3.2,soft:.55,rush:.2+.45*k,blur:0};}},airk=f=>{const k=shotAt(f)[0],j=JOURNEY&&AIRJ[k];return j?j(f):(AIRS[k]||(()=>AIRK))(f);};
+const AIRS={Z:f=>({streak:0,trail:0,rush:0,blur:0}),T:f=>{const k=sstep(7705,7716,f);return{streak:.6*k,trail:.9*k,wide:3.2,soft:.55,rush:.05+.6*k,blur:0};},D:f=>{const k=onCoast(f)?sstep(.55,1.75,1.603)*(1-COASTP.open(f)):sstep(.55,1.75,diveV(f));return{streak:.55*k,trail:.9*k,wide:3.2,soft:.55,rush:.2+.45*k,blur:0};}},airk=f=>{const k=shotAt(f)[0],j=JOURNEY&&AIRJ[k];return j?j(f):(AIRS[k]||(()=>AIRK))(f);};
 // the one flight: every world shows its air. pal: what flies in it (light of a streak, share), for the rest AIRC. The near end of the city and the start of the race are quiet, she touches things there
 // 1 at the two places where the city goes over into the race and back: there it has the air and the blur of the race
 // the first pictures under the clouds: air, blur and the light on her go on as they were above them
