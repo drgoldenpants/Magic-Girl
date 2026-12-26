@@ -27,10 +27,5 @@ FILMSKIP.push([COASTSKIP.s,COASTSKIP.e]);
  // the softened table of the way over the water begins at COASTP.A0, as before
  RIDEFEEL.part=J=>J.a===COASTSKIP.e?{...J,a:b,N:J.N-(b-J.a),v:J.v.slice(b-J.a)}:J;
  RIDEFEEL.at=n=>RIDEFEEL.join(n,own(n));RIDEFEEL.was=n=>n>=COASTSKIP.e&&n<b?old(n,own(n)):RIDEFEEL.at(n);/* the cat keeps to it: it goes by the numbers before the reach (lead, above) */}
-// the storm: it begins to show itself behind the ships as before, and comes up in six seconds instead of nine; from x = to on (picture 2594) it is exactly the one it was. x: pictures from the change of the worlds
-const STORMSOON=(()=>{const L=LINKS.find(l=>l.front),S={from:null,to:-170,x0:-446};let in_=0;
- S.at=x=>{S.from??=COASTSKIP.b-JT().cut[L.j];if(x>=S.to)return x;const u=clamp((x-S.from)/(S.to-S.from));return x-(S.from-S.x0)*Math.pow(1-u,1.7);};
- for(const k of['dist','light','best','shade','under','over']){const own=FRONT[k];FRONT[k]=function(x,...r){if(in_||x>=S.to)return own.call(this,x,...r);in_++;const y=S.at(x),bf=LIVESKY.before;if(k==='under')LIVESKY.before=v=>bf(v==null?v:x);try{return own.call(this,y,...r);}finally{in_--;LIVESKY.before=bf;}};}
- const on=L.on;L.on=x=>on(S.at(x));return S;})();
 // gulls that ride the same wind beside her when she comes out over the open water: [picture, right, up, ahead]; to the left of her, the ship lies on the right
 BIRDS.BESIDE=[[[[6872,-9,4.4,-3],[6894,-5.4,2.7,6],[6916,-4.6,2.2,8.5],[6940,-5.4,2.9,10],[6971,-28,12,4]],2],[[[6886,-11,5.4,-3],[6908,-7.4,3.6,8],[6932,-6.6,3.3,11],[6956,-8,4.4,13],[6982,-32,13,5]],6]];
