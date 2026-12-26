@@ -17999,7 +17999,7 @@ SCENES.E={first:CITY.E0,init(){GAP.mist=CITY.mist;CITY.plan();CITY.maps();for(co
   this.rt.bind([0,0,0,1]);const X=this.world(f,cam,pc,'main',this.mr.tex[0]);this.rt.resolve();
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.rt.fb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,P.env.fb);for(const i of[0,1]){gl.readBuffer(gl.COLOR_ATTACHMENT0+i);gl.drawBuffers(P.env.at.map((a,j)=>j===i?a:gl.NONE));gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);}gl.drawBuffers(P.env.at);GAP.under(f,cam);RROAD.draw(cam,pc,[GRID.Y,GRID.ZC,0,0],f<4811.5?sstep(4740,4770,f):1-sstep(4830,4880,f),null,f);
   P.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);drawObjects([it],cam,pc,L,t);const life=CITY.part.life;life.near(X,it,L);
-  const calm=CITYCALM.on(f);return{rt:composite(CITYCALM.lens(P.env,calm),P.fg,{dot:1,k:mix(mix(.5,1,sstep(4672,4735,f)),.5,cityDown(f))*(1+.9*sstep(4740,4758,f)*sstep(4811,4792,f))*(JOURNEY&&f>4811.5?1-mix(.5,.72,sstep(4812,4842,f))*sstep(4950,4910,f):1)/* as she turns away over the bay the town keeps its houses: a third of the smear, from the last pictures of the race on (35_track.js) */*(JOURNEY?1-.4*sstep(3988,4004,f)*sstep(4036,4020,f):1)/* sinking past the round house: its windows stay whole */,seed:floor(f),n:32,fuzz:f>4811.5?2.4*min(1,(3.4/V.len(V.sub(M.pt(it.m,[0,.2,0]),cam.pos)))**1.5):2.4,over:rt=>{if(JOURNEY)LAP.city(rt,X);GRID.stars(rt,f);life.over(X,it,L,rt);}}),grade:{bloom:.085,th:1.05,vig:.22,con:.03,sat:1.0,sharp:mix(.5,CITYCALM.sharp,calm)}};}};
+  const calm=CITYCALM.on(f);return{rt:composite(STREETCALM.pass(CITYCALM.lens(P.env,calm),f),P.fg,{dot:1,k:mix(mix(.5,1,sstep(4672,4735,f)),.5,cityDown(f))*(1+.9*sstep(4740,4758,f)*sstep(4811,4792,f))*(JOURNEY&&f>4811.5?1-mix(.5,.72,sstep(4812,4842,f))*sstep(4950,4910,f):1)/* as she turns away over the bay the town keeps its houses: a third of the smear, from the last pictures of the race on (35_track.js) */*(JOURNEY?1-.4*sstep(3988,4004,f)*sstep(4036,4020,f):1)/* sinking past the round house: its windows stay whole */,seed:floor(f),n:32,fuzz:f>4811.5?2.4*min(1,(3.4/V.len(V.sub(M.pt(it.m,[0,.2,0]),cam.pos)))**1.5):2.4,over:rt=>{if(JOURNEY)LAP.city(rt,X);GRID.stars(rt,f);life.over(X,it,L,rt);}}),grade:{bloom:.085,th:1.05,vig:.22,con:.03,sat:1.0,sharp:mix(.5,CITYCALM.sharp,calm)}};}};
 
 // ---------- the sea front south of the harbour, seen from above: a stadium on made ground (nobody in it): the pitch under its floodlights, tiers of seats, a roof of white cloth with the light coming through; a promenade with
 // palms and lamps, the beach with its rows of parasols and the slow edge of the water, a pier with a round house at its end ----------
@@ -25506,6 +25506,22 @@ const CITYCALM={
  // what is narrower than about two pixels (w: its width in pixels) must not be much brighter than its surroundings: one of the four samples of a pixel more or less would be a flash. Its light is in the soft discs round the lamps
  GLSL:`vec3 calmed(vec3 c,float w){float m=max(c.r,max(c.g,c.b)),a=.14+1.05*smoothstep(.5,2.4,w)+9.*smoothstep(5.,14.,w);return c*min(1.,a/max(m,1e-3));}
 `
+};
+
+// ---------- the lit street before the balloons (the one flight, film pictures 3630-3710): what passes her close and fast does not flicker ----------
+// Bright windows, balconies and bulbs on both sides cross a place of the picture four to six times a second there. The faster and nearer a thing passes, the softer its contrast: it keeps every window and flower,
+// but they stand out less from the mean of their own row, and they are smeared a little further along their way;
+// what is far or slow, the sky and she herself stay as sharp as they were. It is a function of the picture alone: every light stays on, nothing changes its colour on the spot.
+const STREETCALM={LEN:5,TOP:.34,V0:.012,V1:.045,UP:.54,DN:.76,   // the row: how many pictures of the way, at most how much of the picture's height; from which speed on (heights a picture) and from which on fully; what is left of the contrast of the bright and of the dark
+ on(f){return JOURNEY&&f<4300?sstep(3996,4022,f)*(1-sstep(4142,4166,f)):0;},
+ pass(env,f){const k=this.on(f);if(!(k>0))return env;const P=POST;let m=P.street;if(!m||m.w!==W||m.h!==H){if(m)m.alloc(W,H);else m=P.street=new RT(W,H,1);}
+  this.p||=new Prog('cstreetcalm',`in vec2 uv;uniform sampler2D uC,uV;uniform vec4 uS;uniform vec3 uA;out vec4 o;vec3 y(vec3 c){c=max(c,0.);return c/(c+.35);}
+   void main(){vec4 c=texture(uC,uv);vec2 h=vec2(${ASP},1.),v=texture(uV,uv).xy/.36;if(!(dot(v,v)<1e6)){o=c;return;}float s=length(v*h),a=smoothstep(uS.z,uS.w,s)*uA.x;if(a<=.003){o=c;return;}
+   vec2 g=v*min(uS.x*a,uS.y/max(s,1e-5));vec3 q=vec3(0.),n=vec3(0.);float w=0.,z=0.;
+   for(int i=0;i<40;i++){float t=(float(i)+.5)/40.-.5;vec2 p=uv+g*t;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)continue;vec2 e=texture(uV,p).xy/.36;/* only what moves alike: neither the sky nor the far street runs into it */float d=length((e-v)*h)/s,k=(1.-smoothstep(.35,.9,d))*(1.-3.2*t*t)+1e-4;vec3 x=y(texture(uC,p).rgb);q+=x*k;w+=k;}
+   for(int i=0;i<8;i++){float t=(float(i)+.5)/8.-.5;vec2 p=uv+v*t*.5*a;vec2 e=texture(uV,p).xy/.36;float k=1.-smoothstep(.35,.9,length((e-v)*h)/s)+1e-3;n+=y(texture(uC,p).rgb)*k;z+=k;}
+   q/=w;n/=z;vec3 d=n-q,b=mix(y(c.rgb),q+max(d,0.)*uA.y+min(d,0.)*uA.z,a);b=min(b,.995);o=vec4(.35*b/(1.-b),c.a);}`);
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);m.bind();fsq(this.p,{uC:env.tex[0],uV:env.tex[1],uS:[this.LEN,this.TOP,this.V0,this.V1],uA:[k,this.UP,this.DN]});return{...env,tex:[m.tex[0],env.tex[1]],dep:env.dep};}
 };
 
 // ---------- the city draws in less time: what stands in front comes first, so that the ground under and behind the houses is never worked out (journey only; the picture stays the same) ----------
