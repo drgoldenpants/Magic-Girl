@@ -76,8 +76,6 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   const F=this.F=H.F.filter(b=>b[0]<-100).map(b=>b.slice()),Q=rng(33);let k=F.at(-1)[1]+90,sd=1;
   while(k<KR-90){const l=130+90*Q(),r=1.5+1.7*Q(),e=min(k+l,KR-40);F.push(sd>0?[k,e,r,15.5,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,-11,15,1]:[k,e,-15.5,-r,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,11,15,1]);k+=l*(.72+.5*Q())+34;sd=Q()<.72?-sd:sd;}
   F.push([KR,E+30,-9.8,9.7,-.54,-.46,-1.08,.52,.84,1.7,7,-18,34,1]);
-  // the closed floor the airliner lies hidden in and rises out of: it slides in under her from the right and goes over into the last one
-  F.push([this.k(3742),KR+170,-10.5,12,-.55,-.50,-1.08,.52,.84,1.7,7,14,40,1]);
   this.B=[H.B.find(b=>b[0]===-376),[E-165,E+146,-17,17,-.46,-.34,-1.35,.62,.84,2.4,7,-35,76]];},
  // [picture at which she is in it, to the right, up, size, how thick]
  WISP:[[3322,.25,.02,1.5,.8],[3384,-.3,-.05,1.6,.9],[3532,.3,-.1,1.6,.8],[3716,-.35,.0,1.7,.9],[3778,.3,-.05,1.8,1],[3842,-.2,-.05,1.5,.8]],
@@ -108,9 +106,8 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  free(c){const n=this.n(c.k),A=(a,b)=>n>a&&n<b;
   if(A(3575,3690)&&c.la<0&&c.la>-3.2&&c.y>-1.6&&c.s>.5)return false;   // the gull at her left hand
   if(A(3404,3468)&&Math.abs(c.la)<6&&c.s>.6&&(c.y+c.sy*.9)>-.2)return false;   // the roll: everything turns there, a great heap close by would make it flicker
-  if(A(3735,4215)&&c.la>-1.5&&c.la<14&&(c.y+c.sy*.9)>(n>4060?.3:-.35))return false;    // the airliner beside her and ahead of her
-  if(A(3822,3892)&&c.la>-9&&c.la<0&&c.s<3)return false;   // and at her left while it breaks through: one after the other they would jump past the eye
-  if(A(3738,3968)&&Math.abs(c.la)<16&&(c.y+c.sy*.9)<=-.35)return false;   // low heaps half sunk in the floor under it: from above they would flash by as pale spots
+  if(A(3835,4000)&&c.la<0&&c.la>-15&&(c.y+c.sy*.9)>-.1)return false;    // open air at her left while the airliner is beside her
+  if(A(4060,4215)&&c.la>0&&c.la<14&&(c.y+c.sy*.9)>.3)return false;      // and at her right where it goes away
   return true;},
  // how much of the great speed there is, 0 .. 1
  rush:n=>n==null||n<=3215||n>=4245?0:glide5(3218,3312,n)*(1-glide5(4150,4244,n)),
