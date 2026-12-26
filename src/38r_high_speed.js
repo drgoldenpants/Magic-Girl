@@ -4,7 +4,7 @@
 // great towers beside her that she shoots past, heaps close to her line, torn clouds over her, and now and then a thin wisp right on it that she tears through.
 // All of it stands still in the world. The great sheets keep their share of her speed (HIGH.DR): they are a lower, wider layer, so the heaps stand before them.
 // ---- the film shows this stretch in 290 pictures less. What happens (camera, her pose, the moments, the evening) goes by a clock of its own, the picture n of the long version: it runs at nearly its natural pace at the roll, the gull,
-// the rocket, more slowly while she overtakes the airliner and when it grows dusk, and faster where she only flies from one to the next. Her way through the clouds goes by the pictures of the film, so she is not faster for it; so do cloth and hair: their clock (CITY.cloth) comes round every 70 pictures,
+// the great airliner, more slowly when it grows dusk, and faster where she only flies from one to the next. Her way through the clouds goes by the pictures of the film, so she is not faster for it; so do cloth and hair: their clock (CITY.cloth) comes round every 70 pictures,
 // and gains TURN pictures on the way, so that it stands at the end where it stood before (290-10 is four times 70). Nothing is cut: the picture after a gap in the numbers (HSHORT.SKIP, left out by FILMSKIP) is simply the next one.
 const HSHORT={A:3215,B:4262,LESS:290,TURN:10,off:0,
  w:(n,a,b,c,d)=>glide5(a,b,n)*(1-glide5(c,d,n)),
@@ -17,7 +17,7 @@ const HSHORT={A:3215,B:4262,LESS:290,TURN:10,off:0,
  rate(n){if(this.off)return 1;this.tab();return this.pace(n,this.x);},
  // the clock of cloth and hair, in whole rounds of 70 the same as the picture's number before and behind
  cloth(n){return this.A+this.at(n)+(this.off?0:this.TURN*glide5(this.A+20,this.B-20,n));},
- // numbers left out of the film [first, first one shown again]: before the roll, before the airliner and before the rocket, so that those keep (nearly) the numbers they had
+ // numbers left out of the film [first, first one shown again]: before the roll and twice in the open sky, so that those keep (nearly) the numbers they had
  SKIP:[[3281,3381],[3665,3805],[3967,4017]],
  // picture n of the film -> the clock
  now(n){if(this.off||n<=this.A||n>=this.B)return n;let m=n-this.A;for(const[a,b]of this.SKIP)m-=clamp(n-(a-1),0,b-a);const t=this.tab(),i=clamp(floor(m),0,t.length-2);return mix(t[i],t[i+1],m-i);}};
@@ -63,7 +63,7 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
    put(k,la,top,s,min((top-b)/T[t],s*1.25),t,{d:1.4,pr:0,g:.02+.1*(R()-.5)});if(R()<.55){const q=s*(.45+.25*R()),w=.6+R()*.9;put(k+(R()-.5)*s*2,la+sd*s*(.7+.4*R()),w,q,q*(.8+.3*R()),pick(R(),.5,'cu1',.8,'cu2',1,'bank'),{d:1.6,pr:0});}}
   // heaps close to her line, their crowns under her or just beside her
   for(let k=-190;k<KR-50;k+=30+44*R()){const s=.55+.8*R(),top=.28+.62*R()*R(),sd=R()<.5?-1:1,la=lane(sd*(s*.6+.3+2.6*R()*R()),s,top),t=pick(R(),.4,'cu1',.7,'cu2',.9,'bank',1,'frac');put(k,la,top,s,s*(.7+.35*R()),t,{d:1.6,pr:1,g:.05*(R()-.5)});}
-  // what lies in the way of the moments is taken out: nothing passes between the eye and the gull, the airliner or the rocket
+  // what lies in the way of the moments is taken out: nothing passes between the eye and her left hand or the airliner
   const L=this.cl_=this.calm(N.filter(c=>this.free(c)),T);for(const c of L)if(c.pp)P.push([c.x,c.z,c.pp]);
   // the end: under the dive the heaps lie beneath the sheet she goes down into
   for(const c of L)c.lo=c.k>E-175?1:0;
@@ -104,10 +104,10 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
    for(const[i,b]of was)bad[i]=b;out.push(c);}
   this.set=[N.length,out.length];return out.sort((a,b)=>a.k-b.k);},
  free(c){const n=this.n(c.k),A=(a,b)=>n>a&&n<b;
-  if(A(3575,3690)&&c.la<0&&c.la>-3.2&&c.y>-1.6&&c.s>.5)return false;   // the gull at her left hand
+  if(A(3575,3690)&&c.la<0&&c.la>-3.2&&c.y>-1.6&&c.s>.5)return false;   // at her left hand (the clouds that follow hang on this choice)
   if(A(3404,3468)&&Math.abs(c.la)<6&&c.s>.6&&(c.y+c.sy*.9)>-.2)return false;   // the roll: everything turns there, a great heap close by would make it flicker
-  if(A(3835,4000)&&c.la<0&&c.la>-15&&(c.y+c.sy*.9)>-.1)return false;    // the airliner
-  if(A(4060,4215)&&c.la>0&&c.la<14&&(c.y+c.sy*.9)>.3)return false;      // the rocket
+  if(A(3835,4000)&&c.la<0&&c.la>-15&&(c.y+c.sy*.9)>-.1)return false;    // open air at her left while the airliner is beside her
+  if(A(4060,4215)&&c.la>0&&c.la<14&&(c.y+c.sy*.9)>.3)return false;      // and at her right where it goes away
   return true;},
  // how much of the great speed there is, 0 .. 1
  rush:n=>n==null||n<=3215||n>=4245?0:glide5(3218,3312,n)*(1-glide5(4150,4244,n)),

@@ -21,19 +21,20 @@ vec3 glow(float od,float fold,float up,float v,float mu,float a){float f=pow(max
  c+=uSunL*v*pw*li*(.62+.75*f*(1.-.5*a));
  // the sun behind it: thin rims shine like silver, thicker parts glow softly
  c+=uSunL*v*(exp(-od*2.2)*(.55*f+2.2*g)*(1.-.55*a)+exp(-od*.45)*f*.22);
- return c+uRose*pow(max(mu,0.),9.)*(.35+.65*fold);}
+ return c+uRose*pow(max(mu,0.),6.)*(.30+.70*fold)*(.35+.65*up);}
 `,
+ // what the airliner does to the closed sheet, its shadow and the rolls of its wake: taken word for word from the sheet of 38q_high_sky.js
+ wake(){const t=HIGH.txt.hibank,a=t.indexOf('float sdPl('),b=t.indexOf('layout(',a);if(a<0||b<0)throw new Error('cloud volume: wake');return t.slice(a,b);},
  // ---- the sheets: ray through the two maps, as FS_SKYBANK reads them (top, foot, light)
- sheet(probe){return G_NOISE+G_DL+G_DEC+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform sampler2D tMap,tFlo;uniform vec4 uMap,uMapF,uBv,uWay,uFur,uFire;uniform vec3 uDri;uniform mat4 uVPc,uPVPc;uniform vec3 uShift,uSun,uHzA,uHzB;uniform vec2 uOrg;uniform float uSeed,uUp;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
-`+this.G+`vec2 gD=vec2(0.);float gB=0.;
-void furrow(vec2 w,inout vec4 k){vec2 a=w-uOrg-uFur.xy,b=uFur.zw-uFur.xy;float n=textureLod(uNoise,vec3(a*.55+.3,.37),1.).b-.5,h=clamp(dot(a,b)/max(dot(b,b),1e-4),0.,1.),o=h*length(b),r=.18+.05*min(o,2.)+.30*n,l=length(a-b*h),c=smoothstep(r*2.1,r*.1,l)*exp(-o*1.3),m=exp(-pow((l-r*2.)/(r*.9+.08),2.))*exp(-o*.9);
- float bu=uFire.z*exp(-dot(a,a)*11.);gB=bu+uFire.y*.8*exp(-dot(a,a)*5.);k.x+=.17*bu*(1.+1.2*n);k.y-=.2*bu;k.z+=.12*bu;k.x+=(.10*m*(1.+1.4*n)-.07*c)*uFire.x;k.z+=(.12*m-.05*c)*uFire.x;vec2 s=-normalize(uSun.xz);float t=clamp(dot(a,s),0.,3.4),q=length(a-s*t);k.z-=.40*smoothstep(.34+.10*t,.06,q+.10*n)*smoothstep(3.4,.6,t)*uFire.x;}
-vec4 mp(vec2 w){vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uFire.x+uFire.z>0.)furrow(w,k);return k;}
+ sheet(probe){return G_NOISE+G_DL+G_DEC+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform sampler2D tMap,tFlo;uniform vec4 uMap,uMapF,uBv,uWay,uPl,uPw;uniform float uPy;uniform vec3 uDri;uniform mat4 uVPc,uPVPc;uniform vec3 uShift,uSun,uHzA,uHzB;uniform vec2 uOrg;uniform float uSeed,uUp;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+`+this.G+`vec2 gD=vec2(0.);
+`+this.wake()+`
+vec4 mp(vec2 w){vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uPw.w>0.)furrow(w,k);return k;}
 uniform float uLow,uFlo;   // 1 where she skims the sheet: no crown stands higher than the old outline, else she would fly in white
 vec4 K;float fold=.6;
 // how deep the place lies in the plain shape (below 0: outside)
 float K0=1.;
-float plain(vec3 p){K=mp(p.xz+uOrg);K0=K.x-K.y;K.xy+=vec2(.07-.09*uLow,-.32)*uFlo*(1.-smoothstep(4.,9.,length(p)));return min(K.x-p.y,(p.y-K.y)*1.6);}
+float plain(vec3 p){K=mp(p.xz+uOrg);K0=K.x-K.y;K.xy+=vec2(.07-.09*uLow,-.32)*uFlo*(1.-smoothstep(9.,20.,length(p)));return min(K.x-p.y,(p.y-K.y)*1.6);}
 // with the heads on it. fp: how wide a point is there; fine: the small ones as well. The crowns reach the old outline, the folds are cut into it
 float body(vec3 p,float fp,bool fine){float d=plain(p);if(d<-.40)return d+.20;vec3 q=RT1*vec3(p.x+uOrg.x+gD.x,p.y-uUp-uLife*.010,p.z+uOrg.y+gD.y);
  vec3 a=(textureLod(uBil,q*.176+.13,0.).rgb-BM)*vec3(oct(1.42,fp),oct(.71,fp),oct(.355,fp));
@@ -46,12 +47,14 @@ float body(vec3 p,float fp,bool fine){float d=plain(p);if(d<-.40)return d+.20;ve
   d-=(e.a-.38)*.26*(1.-th)*oct(.3,fp);}
  // right under her, where round heads would be gone from one picture to the next, they are drawn out along her way as the wind does it: these stay in sight
  float rush=smoothstep(.27,.75,length(uMot)/max(length(p),.05));if(rush>0.&&d>-.3){vec2 g=p.xz;vec3 z=(textureLod(uBil,vec3(dot(g,vec2(-uWay.y,uWay.x))*1.05,(p.y-uUp)*.9,(dot(g,uWay.xy)+uWay.z)*.085)+.31,0.).rgb-BM)*vec3(1.,1.,oct(.06,length(p)*uPix));d+=dot(z,vec3(.26,.13,.06))*rush;fold+=dot(z,vec3(1.3,1.,.6))*rush;}
+ // the closed floor: folds go only so deep, below them lies the shaded ground of the valley and never the sea
+ if(uFlo>0.){float H=K.x-K.y;d=max(d,min(K.x-min(.50,H*.5)-p.y,(p.y-K.y)*1.6)-2.*(1.-uFlo)-smoothstep(.40,.12,H));}
  fold=clamp(fold,0.,1.15);return d;}
 // where a sheet runs out thin there is nothing, as it always was; only the closed floor near her has no gaps
-float thick(float t){return mix(smoothstep(.02,.34,K0),1.,uFlo*(1.-smoothstep(5.,10.,t)));}
+float thick(float t){return mix(smoothstep(.02,.34,K0),1.,uFlo*(1.-smoothstep(9.,20.,t)));}
 `+(probe?`uniform vec3 uAt;void main(){float d=body(uAt,max(length(uAt)*uPix,.002),true),th=clamp((K.x-K.y)*1.1,0.,1.),a=clamp(d/mix(.34,.10,th*th),0.,1.);oC=vec4(a*a*(3.-2.*a)*thick(length(uAt)),d,K.x,K.y);oV=oC;}`:`void main(){vec3 d=camRay(uv);oC=vec4(0.);oV=vec4(0.);float yt=1.65+uUp,yb=-1.42+uUp,t=.05,tm=46.;if(d.y<-.002){tm=min(tm,yb/d.y);if(yt<0.)t=max(t,yt/d.y);}else{if(yt<=0.)return;tm=min(tm,yt/max(d.y,.001));}if(t>=tm)return;
  float mu=dot(d,uSun),ga=degrees(acos(clamp(mu,-1.,1.))),T=1.,dd=0.,vz=length(uMot-d*dot(uMot,d));vec3 C=vec3(0.);float tl=t,sl=-1.;bool in_=false;
- float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ float dkP=hull(d),jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  for(int i=0;i<420;i++){if(t>=tm||T<.02)break;vec3 p=d*t;float fp=max(t*uPix,vz*.06),h=max(.040,t*.0085)*(1.+1.5*(1.-T));float s=body(p,fp,T>.25);
   if(s<=0.){tl=t;sl=s;in_=false;t+=max(h*1.2,min(-s*.62,t*.22+.1));continue;}
   // back to the skin, so that no stride shows as a step
@@ -61,7 +64,7 @@ float thick(float t){return mix(smoothstep(.02,.34,K0),1.,uFlo*(1.-smoothstep(5.
    float s1=body(p+uSun*e,fp,true),s2=body(p+uSun*e*2.8,fp*1.6,false),s3=body(p+uSun*e*7.5,fp*3.,false),s4=plain(p+uSun*max(e*18.,1.3)),s5=plain(p+uSun*max(e*42.,3.2)),su=body(p+vec3(0.,e*4.,0.),fp*1.7,false);
    float od=(clamp(s1/sf,0.,1.)*1.6+clamp(s2/sf,0.,1.)*3.2)*e*4.6+clamp(s3/.4,0.,1.)*e*22.+clamp(s4/.4,0.,1.)*3.0+clamp(s5/.5,0.,1.)*3.2;
    float lean=clamp((s-s1)/e*.5+(s-s2)/(e*2.8)*.5,-1.,1.),up=clamp(1.-(tp-p.y)*.62,0.,1.)*.62+.38*clamp((s-su)/(e*4.)*.5+.5,0.,1.);
-   vec3 c=glow(od+max(0.,.35-lean)*.8,f0,up,castAt(p),mu,a)+vec3(1.8,1.12,.66)*gB*fold;C+=T*al*c;dd+=T*al*t;T*=1.-al;}
+   vec3 c=glow(od+max(0.,.35-lean)*.8,f0,up,castAt(p),mu,a);C+=T*al*c*mix(vec3(1.),vec3(.40,.44,.62),min(1.,dkP*1.7));dd+=T*al*t;T*=1.-al;}
   t+=h;}
  float a=1.-T;if(a<.004)return;dd/=a;C/=a;a=min(1.,a*1.02);vec3 k=enc(C);
  float hz=.90*(1.-exp(-max(0.,dd-5.)*.040));k=mix(k,mix(uHzA,uHzB,exp(-pow(ga/40.,1.6)))/255.,hz);a*=smoothstep(46.,30.,dd);
@@ -126,21 +129,21 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in v
   for(const e of list){const h=TOP[e.t]*(e.sy||e.s),yt=e.p[1]+h,s=WD[e.t]*e.s,k=(yt-Y)*ct;if(Math.hypot(e.p[0],e.p[2])>R+s)continue;a.push(e.p[0]-u[0]*(e.p[1]+h*.5-Y)*ct,e.p[2]-u[1]*(e.p[1]+h*.5-Y)*ct,s,s*.85+h*.5*ct,0,0,.72*(e.a??1)*Math.min(1,(e.d??1)*.7)*(1-sstep(R*.6,R,Math.hypot(e.p[0],e.p[2]))),yt);}
   const U={uCastR:[0,0,1/(2*R),Y],uDir:u};rt.bind([0,-99,0,1]);if(a.length){this.pc||=new Prog('cvcast',this.FC,this.VC);gl.enable(gl.BLEND);gl.blendEquation(gl.MAX);gl.blendFunc(gl.ONE,gl.ONE);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);this.pc.use(U);const m=new Mesh([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1],[2],null,a,[4,4]);m.draw();gl.bindVertexArray(null);gl.deleteVertexArray(m.vao);gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);}return{uCast:rt.tex[0],uCastR:U.uCastR};},
  // all heaps round her at picture n, as HIGH.draw picks them
- list(n,cam){const H=HIGH,up=H.sink(n,cam),L=[],M=[];if(HSPD.on(n))HSPD.near(n,H.at(HSPD.k(n),HSPD.dp),up,L,M);else{const o=H.at(H.k(n));for(const e of H.cl){const x=e.x-o[0],z=e.z-o[1];if(Math.hypot(x,z)<46)L.push({...e,p:[x,e.y+up,z]});}}return[...L,...M];},
+ list(n,cam){const H=HIGH,up=H.sink(n,cam),L=[],M=[];if(HSPD.on(n))HSPD.near(n,H.aside(n,H.at(HSPD.k(n),HSPD.dp),0),up,L,M);else{const o=H.aside(n,H.at(H.k(n)),0);for(const e of H.cl){const x=e.x-o[0],z=e.z-o[1];if(Math.hypot(x,z)<46)L.push({...e,p:[x,e.y+up,z]});}}return[...L,...M];},
  heaps(n,cam,sun){return this.cast(this.list(n,cam),sun,HIGH.sink(n,cam));},
- uni(){const s=this.shs,e=s.ev||0;return{uBil:ABCLOUD.bil,uLife:s.t,uPix:4/H/s.F*1.1,uSunL:V.mix([1.50,1.00,.84],[2.15,.98,.78],e),uSkyL:V.mix([.150,.143,.40],[.17,.145,.38],e),uRose:V.mul([.62,.10,.13],e),uLowL:V.mix([.052,.047,.19],[.055,.040,.20],e)};},
+ uni(){const s=this.shs,e=s.ev||0;return{uBil:ABCLOUD.bil,uLife:s.t,uPix:4/H/s.F*1.1,uSunL:V.mix([1.60,1.01,.80],[2.15,.98,.78],e),uSkyL:V.mix([.168,.142,.385],[.17,.145,.38],e),uRose:V.add(V.mul([.62,.10,.13],e),V.mul([3.0,.26,.34],sstep(4150,4192,s.n))),uLowL:V.mix([.052,.047,.19],[.055,.040,.20],e)};},
  init(){this.pb=new Prog('cvsheet',this.sheet());this.ph=new Prog('cvheap',this.heap(),VS_CVOL);this.pf=new Prog('cvrags',this.frag());this.pw=new Prog('cvwisps',this.smoke());this.pe=new Prog('cvsky',this.sky());},
  // for whoever flies through them. density(p,n): how much cloud is at the place p at picture n of the flight (JNOW): 0 clear air .. 1 inside. p: seen from the eye, axes and units of the sky (toSky makes them out of a place of scene S)
  // where(p,n): {d: 0..1, sheet: depth under the skin of the sheet there (units, below 0 outside), top, foot: the sheet's upper and lower side there (or -9)}. Both ask the graphics card with the very shape that is drawn: ask for few places, and keep the answer
  toSky(p,cam,n){const h=HIGH.cam(cam,n),z=w=>w.map((v,i)=>i>11?+(i>14):v),s=(.5-min(0,HIGH.sink(n,cam)))/max(cam.pos[1]-52,20);return V.mul(M.dir(M.mul(z(h.w),M.invRigid(z(cam.w))),V.sub(p,cam.pos)),s);},
  density(p,n){return this.where(p,n).d;},
- where(p,n){if(!HIGH.ready)HIGH.init();const g=gl,was=[g.getParameter(g.FRAMEBUFFER_BINDING),g.getParameter(g.VIEWPORT)],hs=HSPD.on(n),Q=hs?HSPD.maps(n):HIGH,o=HIGH.at(hs?HSPD.k(n):HIGH.k(n),Q.dp),of=HIGH.atF(n),up=HIGH.sink(n),t=this.rp||=new RT(1,1,2,{fmt:g.RGBA32F}),b=new Float32Array(4);
-  this.shs||={t:n/24,F:1.4};const u={...this.uni(),uNoise:NOISE3,uAt:p,uOrg:o.slice(0,2),uUp:up,tMap:Q.tMap,uMap:Q.mapR,uWay:[...(hs?HSPD.way(n):HIGH.way(HIGH.k(n))).slice(0,3),sstep(3222,3236,n)*(1-sstep(4130,4165,n))],uMot:[0,0,0],uLow:this.low(n),uFlo:this.floor(n),tFlo:Q.tFlo,uMapF:Q.mapF,uDri:[of[0]-o[0],of[1]-o[1],n<4182?1:0],...HIGH.fire(n),uVol:cloudTex()},ask=(q,v)=>{t.bind();g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fsq(q,{...u,...v});g.readPixels(0,0,1,1,g.RGBA,g.FLOAT,b);return[...b];};
+ where(p,n){if(!HIGH.ready)HIGH.init();const g=gl,was=[g.getParameter(g.FRAMEBUFFER_BINDING),g.getParameter(g.VIEWPORT)],hs=HSPD.on(n),Q=hs?HSPD.maps(n):HIGH,o=HIGH.aside(n,HIGH.at(hs?HSPD.k(n):HIGH.k(n),Q.dp),0),of=HIGH.aside(n,HIGH.atF(n),0),up=HIGH.sink(n),t=this.rp||=new RT(1,1,2,{fmt:g.RGBA32F}),b=new Float32Array(4);
+  this.shs||={n,t:n/24,F:1.4};const u={...this.uni(),uNoise:NOISE3,uAt:p,uOrg:o.slice(0,2),uUp:up,tMap:Q.tMap,uMap:Q.mapR,uWay:[...(hs?HSPD.way(n):HIGH.way(HIGH.k(n))).slice(0,3),sstep(3222,3236,n)*(1-sstep(4130,4165,n))],uMot:[0,0,0],uLow:this.low(n),uFlo:this.floor(n),tFlo:Q.tFlo,uMapF:Q.mapF,uDri:[of[0]-o[0],of[1]-o[1],n<4182?1:0],...PWAY.sheet(n),uVol:cloudTex()},ask=(q,v)=>{t.bind();g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fsq(q,{...u,...v});g.readPixels(0,0,1,1,g.RGBA,g.FLOAT,b);return[...b];};
   const q=ask(this.qb||=new Prog('cvsheetat',this.sheet(1))),out={d:q[0],sheet:q[1],top:q[2],foot:q[3]};
   for(const c of this.list(n)){const l=[(p[0]-c.p[0])/c.s,(p[1]-c.p[1])/(c.sy||c.s),(p[2]-c.p[2])/c.s];if(Math.abs(l[0])>1.3||Math.abs(l[2])>1.14||l[1]<-.08||l[1]>1.5)continue;const v=CVOL[c.t];out.d=max(out.d,ask(this.qh||=new Prog('cvheapat',this.heap(1)),{v0:[...c.p,c.s],v1:[c.sy||c.s,c.m||1,min(1,c.d??1),c.a??1],v2:[v[0],v[1],c.r||0,c.g||0]})[0]);}
   g.bindFramebuffer(g.FRAMEBUFFER,was[0]);g.viewport(...was[1]);return out;},
  // what HIGH.draw asks for, given with our programs
- swap(cam,n,t){const H0=HIGH,A=H0.A,me=this,o={env:H0.env,frag:H0.frag,bank:H0.bank,vol:A.vol,cbl:A.cbl,lay:H0.lay},c=H0.cam(cam,n);if(!this.pb)this.init();this.shs={t,F:c.F,ev:H0.evening(n)};
+ swap(cam,n,t){const H0=HIGH,A=H0.A,me=this,o={env:H0.env,frag:H0.frag,bank:H0.bank,vol:A.vol,cbl:A.cbl,lay:H0.lay},c=H0.cam(cam,n);if(!this.pb)this.init();this.shs={n,t,F:c.F,ev:H0.evening(n)};
   const drawn=o.vol;let cs=null;const ps=HSPD.ps;
   H0.env={use(u){me.pe.use({...u,...me.uni()});}};
   H0.frag={use(u){cs||=me.heaps(n,cam,A.sun);H0.rC.bind();blendPre();me.pf.use({...u,...me.uni(),...cs,uMot:u.uShift});}};HSPD.ps={use(u){me.pw.use({...u,...me.uni(),...cs,uMot:u.uShift});}};

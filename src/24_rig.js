@@ -1,6 +1,6 @@
 // ---------- rider skeleton: pose parameters -> one rigid matrix per bone (rest space -> rider space) ----------
 // Rider space: metres, x = her right, y up, -z forward, broom stick on the z axis. Joints J come from RIGDATA (23_rig_data.js).
-const BONE={root:0,torso:1,neck:2,head:3,uaL:4,uaR:5,faL:6,faR:7,twL:8,twR:9,haL:10,haR:11,thL:12,thR:13,shL:14,shR:15,ftL:16,ftR:17,broom:18,knL:19,knR:20,elL:21,elR:22},NBONE=23;   // kn, el: half-way bones that keep bent knees and elbows round
+const BONE={root:0,torso:1,neck:2,head:3,uaL:4,uaR:5,faL:6,faR:7,twL:8,twR:9,haL:10,haR:11,thL:12,thR:13,shL:14,shR:15,ftL:16,ftR:17,broom:18,knL:19,knR:20,elL:21,elR:22,bag:23},NBONE=24;   // kn, el: half-way bones that keep bent knees and elbows round
 const RIG=(()=>{
  const N=V.norm,D=V.dot,X=V.cross,about=(R,p,q)=>{q=q||p;const d=M.dir(R,p),o=R.slice();o[12]=q[0]-d[0];o[13]=q[1]-d[1];o[14]=q[2]-d[2];return o;};
  const frame=(u,n)=>{u=N(u);n=N(V.mad(n,u,-D(u,n)));return M.basis(u,n,X(u,n));},T3=m=>[m[0],m[4],m[8],0,m[1],m[5],m[9],0,m[2],m[6],m[10],0,0,0,0,1],rot=m=>{const o=m.slice();o[12]=o[13]=o[14]=0;return o;};
@@ -20,7 +20,7 @@ const RIG=(()=>{
    const f=N(V.sub(W,E)),hb=[ha[4],ha[5],ha[6]];let x=M.dir(Rf,hb),y=M.dir(R,hb);x=V.mad(x,f,-D(x,f));y=V.mad(y,f,-D(y,f));const tw=Math.atan2(D(f,X(x,y)),D(x,y)),W_=M.pt(O[6+i],W0),t=M.mul(about(axis(f,tw*.55),W_),O[6+i]);for(let k=0;k<3;k++)t[12+k]+=(W[k]-W_[k])*.6;O[8+i]=t;O[10+i]=about(R,W0,W);
    const G0=J['hip'+s],H0=M.pt(O[0],G0),K0=J['kn'+s],A0=J['an'+s],h1=V.len(V.sub(K0,G0)),h2=V.len(V.sub(A0,K0)),[K,A,m]=ik(H0,M.dir(Q,p['ank'+s]),h1,h2,M.dir(Q,[g*p.kneeOut,-.05,-1]),1.12);{const d0=N(V.sub(A0,G0)),z=[0,0,-1],e0=N(V.mad(z,d0,-D(d0,z))),n0=X(d0,e0);
     O[12+i]=about(M.mul(frame(V.sub(K,H0),m),T3(frame(V.sub(K0,G0),n0))),G0,H0);const Rs=M.mul(frame(V.sub(A,K),m),T3(frame(V.sub(A0,K0),n0)));O[14+i]=about(Rs,K0,K);O[19+i]=about(M.mul(frame(V.add(N(V.sub(K,H0)),N(V.sub(A,K))),m),T3(frame(V.add(N(V.sub(K0,G0)),N(V.sub(A0,K0))),n0))),K0,K);O[16+i]=about(M.mul(axis(N(X(V.sub(A,K),M.dir(Rs,z))),-p.toe),Rs),A0,A);if(p['foot'+s])O[16+i]=about(p['foot'+s],A0,A);}}   // footL/R: how the shoe itself is turned (it stands on the ground, 27z)
-  if(p.broomM)O[18]=p.broomM;   // the broom apart from her (27z)
+  if(p.bagX)O[23]=p.bagX.M;/* her backpack apart from her (39pa) */if(p.broomM)O[18]=p.broomM;   // the broom apart from her (27z)
   return O;}
  return{pose,about,axis,DEF};})();
 // what single moments of the journey add to the movement of the cat (used in 28_cat.js): list of (movement, frame, item) -> movement
