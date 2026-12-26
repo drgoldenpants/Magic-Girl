@@ -89,7 +89,7 @@ float squall(vec2 M){vec2 w=vec2(M.x*.97+M.y*.24,M.y*.97-M.x*.24);w.y+=11.*uSqA.
 `;
 const OSEA={
  // the picture numbers are those of the scene (6766 at picture 2320 of the flight)
- a:6770,b:6826,
+ a:COASTP.a+4,b:COASTP.a+60,
  take(f){return globalThis.OSEAOFF?0:sstep(this.a,this.b,f);},full(f){return this.take(f)>=1;},
  WIND:14,   // degrees from +x to +z: the way the clouds drift
  // the sea by picture: height of the long waves, of the middle and small ones, white caps, streaks, roughness. Rougher step by step towards the storm

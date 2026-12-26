@@ -7,7 +7,7 @@ const CALMSKY={A:3215,IN:3236,B:3885,
  fall(D,P,O,w,t){const{l,a,v}=DRESSFOLD.at(D),c=M.pt(O[0],[0,.2,0]),x=M.dir(O[0],[1,0,0]);
   for(let u=0;u<l.length;u++){const j=3*l[u],s=clamp(v[u],0,1),h=w*s*s,b=.5+.5*Math.cos(a[u]),q=(P[j]-c[0])*x[0]+(P[j+1]-c[1])*x[1]+(P[j+2]-c[2])*x[2],y=h*(.13*q+.007*sin(.17*t-4*s+2*a[u]));
    for(let i=0;i<3;i++)P[j+i]+=x[i]*y;P[j+1]-=h*.030*(.4+.6*b);P[j+2]+=h*(.10+.90*b)*(.085+.010*sin(.13*t-4*s+2*a[u])+.005*sin(.29*t-6*s-3*a[u]));}},
- to(it){if(it.cs)return;it.cs=1;const n=JNOW,k=glide5(this.A,this.IN,n),c=CITY.cloth(n+225),old=it.f;
+ to(it){if(it.cs)return;it.cs=1;const n=JNOW,k=glide5(this.A,this.IN,n),c=CITY.cloth(HSHORT.cloth(n)+225),old=it.f;
   // while it comes in the cloth is in its middle part (c.mix is empty there)
   it.f=c.f;it.f0=c.f-.5;it.mix=c.mix||(k<1?{b:old,t:1-k}:null);
   const C=this.body(c),legs=P=>{const o={...P},s=P.seat;for(const q of['ankL','ankR'])o[q]=V.mix(P[q],V.add(s,V.sub(C[q],C.seat)),k);o.kneeOut=mix(P.kneeOut??RIG.DEF.kneeOut,C.kneeOut-.06,k);o.toe=mix(P.toe??RIG.DEF.toe,C.toe??RIG.DEF.toe,k);return o;};

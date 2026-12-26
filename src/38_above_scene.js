@@ -161,16 +161,16 @@ SCENES.S={
  item(f,cam,pc,t){const at=g=>{const k=spline([[5000,0,.02],[5060,0,0],[5300,.0,.0],[5480,0,0]],g),p=ABOVE.her(g),turn=-.35*sstep(5318,5340,g)*(1-sstep(5362,5384,g)),up=sstep(5300,5340,g)*(1-sstep(5395,5425,g));
     const c=ABOVE.cam(g),way=(v=>{const a=ABOVE.att(g);if(!a)return v;const y=Math.atan2(v[0],-v[2]),e=mix(Math.asin(v[1]),a.her,a.w);return[sin(y)*cos(e),sin(e),-cos(y)*cos(e)];})(V.norm(V.sub(ABOVE.her(g+1),ABOVE.her(g-1)))),d=M.dir(M.invRigid(c.w),way),q=M.pt(M.invRigid(c.w),p);
     const pu=typeof ROCKET!=='undefined'?ROCKET.push(g):{p:[0,0,0],r:0};return{p:[q[0]*2+pu.p[0]+.008*noise1(g*.09),q[1]*2+pu.p[1]+.012*noise1(g*.11+7),q[2]*2],ypr:[Math.atan2(-d[0],-d[2]),Math.asin(clamp(d[1],-1,1)),-rad(26)*turn+pu.r],up};};
-   const c=CITY.cloth(f-1000),it=riderItem(c.f,cam,pc,t),a=at(f),b=at(f-.5);
+   const c=CITY.cloth(HSHORT.cloth(f-1225)+225),it=riderItem(c.f,cam,pc,t),a=at(f),b=at(f-.5);
    const lp=(a,b,t)=>Array.isArray(a)&&Array.isArray(b)?a.map((v,i)=>lp(v,b[i],t)):typeof a==='number'&&typeof b==='number'?mix(a,b,t):t<.5?a:b,
-    body=g=>{const k=CITY.cloth(g-1000),A=riderParams(k.f);if(!k.mix)return A;const B=riderParams(k.mix.b),o={};for(const n in A)o[n]=lp(A[n],B[n],k.mix.t);return o;};   // the body of the same picture as the cloth: the knees stay under the dress
+    body=g=>{const k=CITY.cloth(HSHORT.cloth(g-1225)+225),A=riderParams(k.f);if(!k.mix)return A;const B=riderParams(k.mix.b),o={};for(const n in A)o[n]=lp(A[n],B[n],k.mix.t);return o;};   // the body of the same picture as the cloth: the knees stay under the dress
    const P=g=>{const base=body(g),br=Math.sin(g*.085)*.012,up=at(g).up;return{...base,lean:base.lean+br,kneeOut:base.kneeOut-.06,hpitch:base.hpitch+.02*Math.sin(g*.06)+.30*up,hyaw:.05*Math.sin(g*.031)-.35*up,side:.015*Math.sin(g*.05)};};
    it.P=P(f);it.P0=P(f-.5);it.m=M.mul(cam.w,poseM(a));it.pm=M.mul(pc.w,poseM(b));it.air=f;it.t=t;if(typeof ROCKET!=='undefined')it.cat=q=>ROCKET.cat(f+q-it.f);if(c.mix)it.mix=c.mix;return it;},
  frame(f,t,k_,over){this.targets(over?0:f);const P=POST,cam=over?over.cam:ABOVE.cam(f),pc=over?over.pc:ABOVE.cam(f-.36),L=HIGH.above(ABOVE.light(f),JNOW??f),sk=this.sky(f),U={...camU(cam,pc,t),...L,uFr:f};
   gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);
   this.half.bind([0,0,0,1]);if(TORN.hides())this.rt.bind([0,0,0,1]);/* 63d: nothing of it is seen any more */else HIGH.draw(this.rt,cam,pc,JNOW??f,t);
   gl.depthFunc(gl.LEQUAL);
-  if(typeof PLANE!=='undefined'&&!over){PLANE.draw(f,U,ABOVE.plane(f).m);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}
+  const pf=over?5070+(JNOW??0)-3845:f;/* it is there before this world begins */if(typeof PLANE!=='undefined'&&(!over||pf>4850)&&pf<5262){const u=over?{...U,uFr:pf}:U;PLANE.draw(pf,u,ABOVE.plane(pf).m);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}
   const rk=ABOVE.rocket(f);if(typeof ROCKET!=='undefined'){if(rk){ROCKET.draw(f,U,rk.m,rk.burn);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}
    if(ROCKET.smoke){gl.depthMask(false);ROCKET.smoke(f,cam,pc,U);gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);}}
   gl.bindVertexArray(null);this.rt.resolve();

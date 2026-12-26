@@ -281,6 +281,8 @@ void main(){float hl=uB.x,hw=uB.y,hh=uB.z,x=vL.x,az=abs(vL.y),ds=length(uEye-vP)
   float old=1.-uJy1*.88*(1.-smoothstep(20.,110.,ds))*smoothstep(30.,110.,back);   // the one flight: where she crosses an old wake it is thin, else it lies under the eye for four pictures as one pale area
   float cov=exp(-q*q*1.5)*exp(-t)*end*old*(1.-uJy1*.92*smoothstep(260.,520.,ds)),th=mix(.66,.20,min(1.,cov*1.15));foam=max(foam,on*smoothstep(th,th+.26,v+.10*(nz-.5))*sqrt(cov)*.95);
   foam=max(foam,on*exp(-pow((q-1.)*3.4,2.))*smoothstep(.50,.72,v)*exp(-t*1.4)*end*.5*old*(1.-uJy1*.92*smoothstep(260.,520.,ds)));pale=max(pale,on*exp(-q*q*1.1)*exp(-back/(hl*2.6+40.))*end*old*.62*(.7+.6*la));}
+ // the one flight: low over the water in the wake of the liner, patches of foam shot through under the eye as white flashes of one or two pictures
+ {float k=1.-uJy1*.93*smoothstep(7.,2.,uEye.y)*(1.-smoothstep(45.,190.,ds));foam*=k;pale*=k;lit*=k;dark*=k;}
  // shadow towards the sun
  vec3 o=vec3(dot(wp-uAt.xy,uAt.zw),0.,dot(wp-uAt.xy,uR)),sd=vec3(dot(uSun.xz,uAt.zw),uSun.y,dot(uSun.xz,uR))+1e-4;
  // soft at the rim and stirred by the swell: several rays a little apart
