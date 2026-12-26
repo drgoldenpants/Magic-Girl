@@ -95,3 +95,7 @@ const STORMCOME={SUN:[-.6407,.7431,.1930],
 {const L=LINKS.find(l=>l.front),from=COASTSKIP.b-JT().cut[L.j],at=x=>x>=-170?x:x-(from+446)*Math.pow(1-clamp((x-from)/(-170-from)),1.7),on=L.on,shade=FRONT.shade;L.on=x=>on(at(x));FRONT.shade=x=>shade(at(x));
  // the light in the far cloud and the first strikes: at the same moments as before, in the storm where it now stands
  for(const[a,x,d]of[[-372,-304,19],[-318,-274,16],[-266,-243,13.5],[-222,-213,11.5]]){const s=FRONT.STRIKES.find(s=>s.x===a);s.x=x;s.d=d;}}
+// She flies before its bright tops (pictures 2160 to 2300): their glow, and the light that creeps round her outline from behind, lay over hair, bow and bag like mist. Both step back as long as it lasts; the cloud itself keeps its light.
+{const k=n=>{const x=n-2764;return sstep(-225,-200,x)*(1-sstep(-105,-80,x));},of=SEAMGRADE.of,rim=SEAMGRADE.rim;
+ SEAMGRADE.of=function(q,leg,g){const r=of.call(this,q,leg,g),w=JX&&LEGS[leg].k==='D'?k(JX.n):0;return w>0?{...r,bloom:(r.bloom??GRADE0.bloom)*(1-.93*w)}:r;};
+ SEAMGRADE.rim=function(leg,n){return rim.call(this,leg,n)*(LEGS[leg].k==='D'?1-.8*k(n):1);};}
