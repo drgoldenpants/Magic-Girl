@@ -54,7 +54,7 @@ const FIVE=(()=>{
  const LID=[[5618,0],[5621,.12],[5626,.95],[5632,1.95],[5636,2.20],[5641,2.12],[5647,2.18],[5707,2.18],[5715.3,1.92],[5719.5,.55],[5722,.0]],lid=p=>p<=5618||p>=5722?0:max(0,key(LID,p)[0]);
  const lidM=t=>{const c=cos(t),s=sin(t),Y=SATCHEL.HY,Z=SATCHEL.HZ;return[1,0,0,0,0,c,-s,0,0,s,c,0,0,Y-c*Y-s*Z,Z+s*Y-c*Z,1];};
  // the letter in the bag, before she has it: upright on its short end, the seal towards her
- const INBAG=sheet([-.52,.85,0],[0,0,-1],[.004,.362,.164]);
+ const INBAG=sheet([-.52,.85,0],[0,0,-1],[.004,.362,.161]);
 
  // ================= her hands =================
  // bends of the fingers (39pd_hands.js): round the stick | at ease | open | laid on the bag | paper between thumb and first finger | the same, just let go
@@ -70,8 +70,8 @@ const FIVE=(()=>{
   // the palm on the outer side of the bag, to lead it round; the edge of the lid on the side of the first finger (k: along the hand, out of the palm, to the thumb)
   const side=[[-.062,.380,.288],[.87,-.32,.36],[.30,-.12,-.93]],side0=[[-.025,.462,.286],[.48,-.83,.28],[.16,-.22,-.96]],E=M.pt(M.mul(B,lidM(t)),[.012,.394,.262]),at=(q,a,b,k,c)=>{[a,b]=ortho(a,b);const w=V.cross(a,b);return{p:q,m:M.tr(...E),x:V.mad(V.mad(V.mul(a,-k[0]),b,-k[1]),w,-k[2]),r:M.basis(a,b,w,[0,0,0]),c};};
   const show=sheet([-.10,-.12,.98],[.50,.80,.34],[.225,.385,-.010]),out=sheet([.02,.58,.80],[-.75,.45,-.35],[.262,.345,.080]),up=(q,d)=>hand(q,B,M.mul(M.tr(...V.mul(INBAG.slice(0,3),d)),INBAG));
-  return flow([row(5560,I4,g.x,g.a,g.b,'s'),row(5585,I4,g.x,g.a,g.b,'s'),row(5592,I4,[.31,.21,.06],[-.05,-.42,-.90],[-.92,-.35,.10]),row(5600,B,...side0,'h'),row(5612,B,...side,'h'),at(5620,[.12,-.20,-.97],[-.97,-.10,-.10],[.102,.020,.037],'l'),at(5629.5,[-.12,-.24,-.96],[-.84,-.50,.22],[.102,.020,.037],'l'),
-   row(5636.5,B,[-.105,.560,.245],[.62,-.78,-.02],[-.78,-.62,.08]),hand(5643.5,B,INBAG,'e'),hand(5648,B,INBAG,'e'),up(5652,.095),hand(5656,I4,out),hand(5663,I4,show),hand(5669,I4,sheet([-.35,-.13,.93],[.36,.86,.36],[.280,.375,-.040])),hand(GIVE-2,C,M.mul(meet(p),HERS),'m'),hand(LET,C,M.mul(meet(p),HERS),'m'),
+  return flow([row(5560,I4,g.x,g.a,g.b,'s'),row(5585,I4,g.x,g.a,g.b,'s'),row(5592,I4,[.31,.21,.06],[-.05,-.42,-.90],[-.92,-.35,.10]),row(5600,B,...side0,'h'),row(5612,B,...side,'h'),at(5620,[.12,-.20,-.97],[-.97,-.10,-.10],[.102,.020,.037],'l'),at(5629.5,[-.03,-.23,-.97],[-.84,-.50,.22],[.102,.020,.037],'l'),
+   row(5636.5,B,[-.112,.590,.160],[.66,-.64,.40],[-.78,-.62,.08]),hand(5643.5,B,INBAG,'e'),hand(5648,B,INBAG,'e'),up(5652,.095),hand(5656,I4,out),hand(5663,I4,show),hand(5669,I4,sheet([-.35,-.13,.93],[.36,.86,.36],[.280,.375,-.040])),hand(GIVE-2,C,M.mul(meet(p),HERS),'m'),hand(LET,C,M.mul(meet(p),HERS),'m'),
    {...hand(LET+3.5,C,M.mul(M.mul(M.tr(-.012,.008,.004),meet(p)),HERS)),c:0},row(5709.5,I4,[.325,.325,.02],[.30,-.05,-.95],[-.70,-.45,-.45]),at(5716,[.16,-.16,-.97],[-.22,-.95,.10],[.128,.040,.0],'d'),at(5720.2,[.08,-.38,-.92],[-.70,-.68,.25],[.115,.034,.0],'d'),row(5724,B,...side,'h'),row(5726.8,B,...side0,'h'),row(5734,I4,[.27,.21,.06],[-.10,-.50,-.86],[-.90,-.40,.15]),row(5743,I4,g.x,g.a,g.b,'s'),row(5790,I4,g.x,g.a,g.b,'s')],p);};
  // her right elbow: where the hand goes on from the lower arm with the least bend at the wrist, not lifted above the shoulder, not inside her or the bag; worked out once for all pictures, and smooth from one to the next
  let bows=null;const elbow=p=>{bows||=(()=>{const a=5586,n=157,K=48,J=RIGDATA,l1=V.len(V.sub(J.elR,J.shR)),l2=V.len(V.sub(J.wrR,J.elR)),D=[],C=[];
