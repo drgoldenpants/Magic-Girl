@@ -3443,15 +3443,15 @@ function gull(mk,m,q){mk.m=m;const w4=(c,a=0)=>[...c,a],bw=(u,v)=>{const y=sin(v
 // point on the upper side of its right wing in its own frame, t along the wing, v across it
 const wingPt=(q,t,v)=>{const fl=q.fR??q.flap,fo=q.fold||0,A=[.040,.030,-.075],D1=V.norm([cos(fl),sin(fl),-.24-.30*fo]),B=V.mad(A,D1,.225*(1-.10*fo)),e=fl+(q.bR??q.bend),sw=q.sweep+.55*fo,D2=V.norm([cos(e)*cos(sw),sin(e)*cos(sw),sin(sw)]);const p=t<.55?V.mix(A,B,t/.55):V.mix(B,V.mad(B,D2,.2),(t-.55)/.45);return V.add(p,[0,.012,v]);};
 // ---- the gull in the evening sky (world G)
-const gullAt=f=>{ // place in the frame beside her [right, up, back], heading and bank to the right, pitch
+const gullAt=(f,soft)=>{ // place in the frame beside her [right, up, back], heading and bank to the right, pitch
  const p=S(f,[[1108,-2.90,-.10,1.75],[1118,-2.05,-.22,.70],[1128,-1.38,-.20,.02],[1138,-1.05,-.13,-.28],[1148,-.98,-.10,-.33],[1158,-.98,-.09,-.33],[1163,-1.06,-.02,-.37],[1169,-1.42,.24,-.70],[1178,-2.10,.80,-1.7],[1192,-3.20,1.65,-3.9],[1212,-4.9,2.7,-8.3]]);
  /* past the end of the clip, in the one flight, it turns off to the left and out of the picture */const x=max(0,f-1212),o=sstep(0,26,x);p[0]-=.085*x+.006*x*x;p[1]+=.05*x;p[2]-=.22*x;
- return{p,yaw:K(f,[[1108,.34],[1126,.20],[1142,.02],[1160,0],[1172,-.50],[1196,-.38]])-.75*o,bank:K(f,[[1108,.30],[1120,.24],[1134,-.10],[1144,-.06],[1160,-.08],[1168,-.80],[1182,-.50],[1202,-.25]])-.40*o,pitch:K(f,[[1108,.05],[1130,.22],[1160,.24],[1168,.42],[1195,.16]])};};
+ return{p,yaw:K(f,[[1108,.34],[1126,.20],[1142,.02],[1160,0],[soft?1184:1172,-.50],[soft?1204:1196,-.38]])-.75*o,bank:K(f,[[1108,.30],[1120,.24],[1134,-.10],[1144,-.06],[1160,-.08],...(soft?[[1182,-.58],[1194,-.48],[1212,-.25]]:[[1168,-.80],[1182,-.50],[1202,-.25]])])-.40*o,pitch:K(f,[[1108,.05],[1130,.22],[1160,.24],[1168,.42],[1195,.16]])};};
 const flapAt=(f,soft)=>{ // calm gliding with small corrections, then hard strokes
- /* soft (one flight): the first stroke swells up slowly from the glide */const z=max(0,f-1158),a=(soft?sstep(1158,1171,f):K(f,[[1160,0],[1164,1]]))*K(f,[[1190,1],[1210,.55]]),ph=soft?(z-3.2*(1-Math.exp(-z/3.2)))*TAU/9.5:(f-1160)*TAU/9.5,c=K(f,[[1106,0],[1108,1],[1122,1],[1127,0]]),p2=(f-1108)*TAU/11,str=a*sin(ph)*.72+c*sin(p2)*.42,lag=a*sin(ph-1.1)*.50+c*sin(p2-1.1)*.30,up=(a*max(0,cos(ph))+c*max(0,cos(p2))*.6);
+ /* soft (one flight): the first stroke swells up slowly from the glide */const z=max(0,f-1158),a=(soft?sstep(1158,1171,f):K(f,[[1160,0],[1164,1]]))*K(f,[[1190,1],[1210,.55]])*(soft?.8:1),ph=soft?(z-3.2*(1-Math.exp(-z/3.2)))*TAU/9.5:(f-1160)*TAU/9.5,c=K(f,[[1106,0],[1108,1],[1122,1],[1127,0]]),p2=(f-1108)*TAU/11,str=a*sin(ph)*.72+c*sin(p2)*.42,lag=a*sin(ph-1.1)*.50+c*sin(p2-1.1)*.30,up=(a*max(0,cos(ph))+c*max(0,cos(p2))*.6);
  return{flap:.17+.03*sin(f*.11)+str+.06*a,bend:-.20+.025*sin(f*.13+1)+lag-.18*up*a,fold:.12+.55*up*max(a,c*.8),sweep:.30};};
 T1.tools={Mk,gull,paint};   // for the white birds at the end of the flight (31c_skystorm.js)
-T1.scene={G(it,cam,L){const f=it.f;if(f<1108||f>(it.fEnd||1212))return;const b=beside(it),q=gullAt(f),w=flapAt(f,it.fEnd),mk=new Mk(),fl=new Mk(),near=K(f,[[1138,0],[1147,1],[1158,1],[1163,0]]),R=M.mul(M.ry(-q.yaw),M.mul(M.rx(q.pitch),M.rz(-q.bank))),w1={...w,bR:w.bend+.05*near,fR:w.flap-.05*near};let p=q.p;
+T1.scene={G(it,cam,L){const f=it.f;if(f<1108||f>(it.fEnd||1212))return;const b=beside(it),q=gullAt(f,it.fEnd),w=flapAt(f,it.fEnd),mk=new Mk(),fl=new Mk(),near=K(f,[[1138,0],[1147,1],[1158,1],[1163,0]]),R=M.mul(M.ry(-q.yaw),M.mul(M.rx(q.pitch),M.rz(-q.bank))),w1={...w,bR:w.bend+.05*near,fR:w.flap-.05*near};let p=q.p;
   // while she strokes it the wing lies under her fingertips, which move inwards along it
   if(near>0&&it.P.handL){const c=M.dir(R,wingPt(w1,K(f,[[1146,.80],[1160,.52]]),.035)),t=M.pt(M.invRigid(b),T1.tip(it,'L',.082));p=V.mix(p,V.sub(V.sub(t,c),[0,it.fEnd?.020:.004,0]),near);}
   gull(mk,M.mul(b,M.mul(M.tr(...p),R)),{...w1,tail:K(f,[[1130,.3],[1158,.5],[1165,1.5],[1180,.6]]),hyaw:K(f,[[1118,0],[1130,.75],[1158,.95],[1162,.2],[1170,-.1]]),hpitch:-.12});paint(mk,cam,L);
@@ -12806,7 +12806,7 @@ float dens(vec3 p){vec3 l=transpose(mat3(uM))*(p-uM[3].xyz);float s=max(l.z+1.4,
 void main(){vec3 d=normalize(vW-uEye),ax=normalize(uM[2].xyz),c=(uM*vec4(mid(vS),1.)).xyz,o=c-uEye;float b=dot(d,ax),g=max(1.-b*b,.02),t0=(dot(o,d)-b*dot(o,ax))/g,D=length(vW-uEye),hc=min(vR*1.35/sqrt(g),vR*6.);fp=max(D,1.)*2./(uF*uRes.y)/clamp(g*.55,.012,1.);   // seen along its length the puffs crowd together: they fade the sooner, or they stand there like a comb
  float age=mix(1.,.14,smoothstep(30.,330.,vS))*smoothstep(1.6,6.5,vS)*smoothstep(620.,380.,vS)*smoothstep(1.5,1.1,abs(vQ.x*1.5))*smoothstep(3.,26.,D)*mix(.55,1.,smoothstep(16.,80.,D))/* a fresh trail is thin: close to the eye one sees the clouds through it */,mu=max(dot(d,uSun),0.),T=1.,st=hc*.4,sg=1.7/vR*age;// near the engines it comes in swells, thick and thin by turns, not as one even ribbon
  {float pf=textureLod(uBil,vec3(vS*.021-uFr*.012,.3+vQ.x*.05,uSide*.21),0.).r+.6*textureLod(uBil,vec3(vS*.06-uFr*.03,.7+vQ.x*.12,.4),0.).r;age*=mix(1.,(.30+.95*smoothstep(.45,1.35,pf)),smoothstep(130.,50.,vS));}
- float go=(1.-smoothstep(5342.,5390.,uFr))*mix(1.,smoothstep(10.,300.,vS)*smoothstep(12.,110.,D),smoothstep(5330.,5374.,uFr));if(go<=0.)discard;/* works on the finished picture of the trail, not on how thick it is: along the line of sight even a breath of it is seen. Also close to the eye, where the band turns over and would show its folds */   // the airliner is gone: what it drew thins out from its far young end on and has dissolved before the eye turns, else that end stands in the air like a searchlight
+ float go=(1.-smoothstep(5342.,5390.,uFr))*mix(1.,smoothstep(10.,300.,vS)*smoothstep(12.,110.,D),smoothstep(5330.,5374.,uFr))*smoothstep(620.,170.,vS);/* its old end is so thin that it is not seen to come past the eye */if(go<=0.)discard;/* works on the finished picture of the trail, not on how thick it is: along the line of sight even a breath of it is seen. Also close to the eye, where the band turns over and would show its folds */   // the airliner is gone: what it drew thins out from its far young end on and has dissolved before the eye turns, else that end stands in the air like a searchlight
  if(age<.00001)discard;vec3 C=vec3(0.),am=uSky*.42+uHor*.30+uGnd*.14;
  float zc=textureLod(uCv,gl_FragCoord.xy/uRes,0.).z;
  for(int i=0;i<5;i++){float t=t0+hc*(float(i)*.4-.8);if(t<.5)continue;vec3 p=uEye+d*t;float e=dens(p);if(e<=0.)continue;float a=smoothstep(0.,1.2,e)*smoothstep(0.,1.2,e)*1.25*(zc>0.?smoothstep(0.,14.,zc-t):1.),al=1.-exp(-a*st*sg);if(al<.00005)continue;/* no higher: while the trail dissolves a threshold cuts hard blocks out of it */
@@ -12831,12 +12831,12 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aP;layout(location=2)in v
 void main(){vec4 w=uM*vec4(aP.xyz,1.);float D=distance(w.xyz,uEye),r=max(aP.w,3.*D/(uF*uRes.y*.5));vec3 f=normalize(uEye-w.xyz);float on=1.;if(aC.a>.5&&aC.a<1.5){float t=fract(uFr/48.+.25);on=smoothstep(0.,.10,t)*smoothstep(.34,.12,t);}   // the beacon: one soft swell in two seconds
  vC=vec4(aC.rgb*on*min(1.,aP.w/r*1.4)*(1.-smoothstep(5318.,5352.,uFr)),1.);/* so far off that nothing is seen of the airliner any more its lamps go out too */vQ=aQ;vW=w.xyz;vS=(uMq*vec4(aP.xyz,1.)).xyz-w.xyz;vec3 p=w.xyz+f*.12+(uCamM[0].xyz*aQ.x+uCamM[1].xyz*aQ.y)*r;gl_Position=uVP*vec4(p,1.);}`;
  const FSL=G_CAM+`in vec2 vQ;in vec4 vC;in vec3 vW,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){float r=length(vQ);if(r>1.)discard;float k=exp(-r*r*40.)*3.2+pow(1.-r,3.)*.30;oC=vec4(vC.rgb*k,0.);oV=vec4(0.);}`;
- // she is faster than it: it lies far ahead on her way, a speck behind her back at first, grows, she draws level with it, its wing slides through beneath her, the windows pass beside her, and it stays behind
+ // she is faster than it: it lies far ahead on her way, a speck at first, and grows; then the whole of it lies to the left below her, wings and all, and slides by slowly, from the fin to the nose, and stays behind
  // [picture, to the right, up, ahead of her]
- const REL=[[4850,-30,-14,1010],[4930,-27,-12,720],[5000,-24,-10,450],[5050,-19.5,-7.5,250],[5085,-14.6,-5.2,125],[5110,-11.2,-3.8,58],[5130,-9.2,-3.0,24],[5150,-8.4,-2.8,3],[5170,-8.6,-2.9,-16],[5190,-9.8,-3.4,-40],[5215,-13,-4.6,-80],[5260,-20,-7,-170]],FE=5236;
+ const REL=[[4850,-60,-26,1010],[4930,-52,-22,700],[4990,-40,-16,400],[5035,-31,-12.5,185],[5065,-26.5,-10.6,94],[5084,-24.5,-9.8,67],[5103,-23.4,-9.3,47],[5123,-22.7,-9,32],[5143,-22.3,-8.9,19],[5163,-22.3,-8.9,6],[5183,-23,-9.2,-8],[5203,-25,-10,-26],[5230,-30,-12,-60],[5260,-38,-15,-120]],FE=5236;
  const rel=f=>{const r=spline(REL,max(f,4850)),h=ABOVE.her(f),z=ABOVE.her(f)[2];return[h[0]+r[0]+.05*noise1(f*.03),h[1]+r[1]+.06*noise1(f*.037+5),z-r[2]];};
  let E0=null;const way=f=>{if(f<=FE)return rel(f);if(!E0){const a=rel(FE-2),b=rel(FE);E0={p:b,v:V.mul(V.sub(b,a),.5)};}const d=f-FE;return[E0.p[0]+E0.v[0]*d-.0006*d*d,E0.p[1]+E0.v[1]*(1-Math.exp(-d/60))*60+.035*d,E0.p[2]+E0.v[2]*d];};
- ABOVE.plane=f=>{const p=way(f),a=way(f-5),b=way(f+5),v=V.norm(V.sub(b,a)),bank=clamp((a[0]+b[0]-2*p[0])/25*2.2,-.12,.12);
+ ABOVE.plane=f=>{const p=way(f),a=way(f-5),b=way(f+5),H=g=>V.sub(ABOVE.her(g+5),ABOVE.her(g-5)),v=V.norm(V.add(V.sub(V.sub(b,a),f>FE-8?[0,0,0]:H(f)),V.mul(H(clamp(f,4996,FE-8)),f>FE-8?0:3.3)))/* above the clouds she really is that much faster than this world says (HSPD), and before 4990 it does not know her way at all: else it would fly backwards while she comes up to it */,bank=clamp((a[0]+b[0]-2*p[0])/25*2.2,-.12,.12);
   return{m:M.mul(M.tr(...p),M.mul(M.ry(-Math.atan2(v[0],-v[2])),M.mul(M.rx(Math.asin(clamp(v[1],-1,1))*.8+.02),M.rz(-bank))))};};
  return{GLY,
   init(){if(this.pb)return;this.pb=new Prog('plbody',FSP,VSP);this.pt=new Prog('pltrail',FST,VST);this.pl=new Prog('pllamp',FSL,VSL);this.pc=new Prog('plmist',FSC,VSC);
@@ -12858,7 +12858,6 @@ void main(){vec4 w=uM*vec4(aP.xyz,1.);float D=distance(w.xyz,uEye),r=max(aP.w,3.
     for(const x of[3.1,6.6,9.2,11.6]){const y=wy(x)-.16,z=wl(x)+wc(x)*.80,l=wc(x)*.34+.25;grid(v,I,(u,q)=>{const e=Math.sqrt(max(0,1-Math.pow(2*q-1,2))),a=u*TAU;return[s*x+Math.sin(a)*.085*e,y+Math.cos(a)*.17*e,z+(2*q-1)*l];},12,14,10,1);}}
    const w0=v.length/9,w1=I.length,fv=[];wing(v,I,1,[[.9,0,8.15,4.9,.10,0],[1.6,0,8.95,4.35,.10,0],[4,0,11.1,2.95,.095,0],[6.2,0,13.05,1.80,.09,0],[6.42,0,13.35,1.45,.08,0]],7);for(let i=w0;i<v.length/9;i++){const k=i*9,x=v[k],y=v[k+1],a=v[k+3],b=v[k+4];v[k]=-y;v[k+1]=x;v[k+3]=-b;v[k+4]=a;}
    for(const[z,y,h]of[[-9.4,1,.42],[-6.2,1,.30],[2.6,1,.36],[7.4,1,.26],[-7.8,-1,.34],[6.0,-1,.28]]){const[r,cy]=body(z);grid(v,I,(u,q)=>{const a=u*TAU,c=.42*(1-.55*q);return[Math.sin(a)*.030*(1-q*.6),cy+y*(r-.05+h*q),z+Math.cos(a)*c*.5+q*.20];},12,3,2,y>0);}
-   for(const s of[1,-1])for(let k=0;k<9;k++){const x=8.2+k*.78,y=wy(x),z=wl(x)+wc(x)-.04;grid(v,I,(u,q)=>{const a=u*TAU;return[s*x+Math.sin(a)*.011,y+Math.cos(a)*.011,z+q*.34];},6,1,10,s>0);}
    this.body=new Mesh(v,[3,3,3],I);
    const tq=[],ti=[];for(let j=0;j<=220;j++)for(let i=0;i<=6;i++)tq.push(i/3-1,j/220);for(let j=0;j<220;j++)for(let i=0;i<6;i++){const o=j*7+i;ti.push(o,o+1,o+8,o,o+8,o+7);}this.trail=new Mesh(tq,[2],ti);
    const ty=wy(15)+.2,tz=wl(15)+.25;this.lamps=new Mesh([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1],[2],null,[15.5,ty,tz,.55,.05,2.2,.55,0,-15.5,ty,tz,.55,2.4,.08,.04,0,0,1.15,15.1,.5,1.6,1.6,1.7,0,0,1.50,-1.5,.9,2.6,.10,.05,1,0,-1.62,-.5,.9,2.6,.10,.05,1,1.75,-.60,-4.3,.5,2.6,2.2,1.6,0,-1.75,-.60,-4.3,.5,2.6,2.2,1.6,0],[4,4]);},
@@ -12866,7 +12865,7 @@ void main(){vec4 w=uM*vec4(aP.xyz,1.);float D=distance(w.xyz,uEye),r=max(aP.w,3.
    // out of sight: nothing to do
    gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
    // while it is close nothing stands in front of it, but thin wisps of the cloud pass leave a near depth that would punch holes into it
-   if(f>5108&&f<5200)gl.clear(gl.DEPTH_BUFFER_BIT);
+   if(f>5100&&f<5200)gl.clear(gl.DEPTH_BUFFER_BIT);
    this.pb.use(u);this.body.draw();
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);this.pt.use({...u,uBil:ABCLOUD.bil,uCv:SCENES.S.half.tex[1]});for(const s of[-1,1]){this.pt.set('uSide',s);this.trail.draw();}
    // the hot air behind the two engines
@@ -12880,11 +12879,11 @@ void main(){vec4 w=uM*vec4(aP.xyz,1.);float D=distance(w.xyz,uEye),r=max(aP.w,3.
  const to=(m,f)=>{const P=ABOVE.plane(f).m,h=ABOVE.her(f),z=M.pt(M.invRigid(P),h)[2],k=sstep(5196,5212,f);return M.pt(M.invRigid(m),V.mul(M.pt(P,[1.42*(1-k),.3+.6*k,mix(clamp(z-1.5,-9,8),8,k)]),2));};
  // the same place as the eye sees it: the eye that draws her stands higher than the one of the airliner (HIGH), so the way goes over the eye itself
  const seen=(it,f)=>{const P=ABOVE.plane(f).m,z=M.pt(M.invRigid(P),ABOVE.her(f))[2],k=sstep(5196,5212,f);return M.pt(M.invRigid(it.m),M.pt(it.cam.w,V.mul(M.pt(M.invRigid(ABOVE.cam(f).w),M.pt(P,[1.42*(1-k),.3+.6*k,mix(clamp(z-1.5,-9,8),8,k)])),2)));};
- const act=(f,P,it)=>{if(f<5090||f>5290)return P;const d=it.cam?seen(it,f):to(it.m,f),look=glide5(5098,5122,f)*(1-glide5(5158,5182,f)),o={...P};if(look>0)Object.assign(o,lookAt(P,d,look*.92,1.25));return o;};
+ const act=(f,P,it)=>{if(f<5090||f>5290)return P;const d=it.cam?seen(it,f):to(it.m,f),look=glide5(5088,5116,f)*(1-glide5(5162,5186,f)),o={...P};if(look>0)Object.assign(o,lookAt(P,d,look*.92,1.25));return o;};
  // the wash: two soft pushes when the wing has gone and when the trail passes
- const rock=f=>{const x=f-5146,e=sstep(5138,5150,f)*(1-sstep(5168,5208,f));return e>0?M.mul(M.tr(.035*e*Math.sin(x*.21),.045*e*Math.sin(x*.27+.6),0),M.rz(.10*e*Math.sin(x*.19+.4))):null;};
+ const rock=f=>{const x=f-5158,e=.6*sstep(5150,5162,f)*(1-sstep(5180,5220,f));return e>0?M.mul(M.tr(.035*e*Math.sin(x*.21),.045*e*Math.sin(x*.27+.6),0),M.rz(.10*e*Math.sin(x*.19+.4))):null;};
  S.item=function(f,cam,pc,t){const it=item.call(this,f,cam,pc,t);it.P=act(f,it.P,it);it.P0=act(f-.5,it.P0,{cam:pc,m:it.pm});const a=rock(f),b=rock(f-.5);if(a)it.m=M.mul(it.m,a);if(b)it.pm=M.mul(it.pm,b);if(f>5110&&f<5300){it.plane=f;}return it;};
- CATACT.push((mv,g,it)=>{if(!it||!it.plane)return mv;const f=it.plane+g-it.f,duck=glide5(5128,5140,f)*(1-glide5(5160,5178,f)),see=glide5(5092,5116,f)*(1-glide5(5156,5180,f));if(duck<=0&&see<=0)return mv;const o={...mv},s=lifeT(f),L=catLook(it.P,it.cam?seen(it,f):to(it.m,f),see),x=(a,b,k)=>mix(a,b,k);
+ CATACT.push((mv,g,it)=>{if(!it||!it.plane)return mv;const f=it.plane+g-it.f,duck=.7*glide5(5134,5148,f)*(1-glide5(5166,5184,f)),see=glide5(5084,5110,f)*(1-glide5(5160,5184,f));if(duck<=0&&see<=0)return mv;const o={...mv},s=lifeT(f),L=catLook(it.P,it.cam?seen(it,f):to(it.m,f),see),x=(a,b,k)=>mix(a,b,k);
   o.cr=x(mv.cr,.95,duck);o.eR=x(mv.eR,1+.10*Math.sin(s*23),duck);o.eL=x(mv.eL,1+.10*Math.sin(s*21+1),duck);o.hp=x(mv.hp,.20,duck);o.lx=mv.lx+.03*Math.sin(s*11)*duck-.26*see*(1-glide5(5150,5180,f));o.hy=x(mv.hy,L.hy/max(see,1e-3),see);o.hp=x(o.hp,L.hp/max(see,1e-3),see);o.ex=x(mv.ex,L.ex/max(see,1e-3),see);return o;});}
 
 // ---------- the one flight only: the rocket that comes out of the deck of cloud (scene S, 38_above.js). Everything about it is invented. ----------
@@ -16571,7 +16570,7 @@ const HIGH={N0:3543,K0:-420,K1:800,TURN:3.9,FAR:4,
  // her way along the course; when she turns down into the sheet the way forward runs out (4182-4210), else the cloud close under her would flash by
  k:n=>{const x=n-4182,L=28,u=clamp(x/L,0,1);
   return n-HIGH.N0-.965*(L*(u*u*u-u*u*u*u/2)+max(0,x-L));},
- evening:n=>sstep(3960,4235,n),
+ evening:n=>sstep(3925,4238,n),
  // the great sheets drift along with her: they pass at a good third of her speed, else their heads would flash by. They lie along a course of their own (dpF), as much shorter; at the end it is her own speed again
  DR:.64,
  // she sinks towards the sheets at the end (heights over the deck)
@@ -16710,22 +16709,22 @@ void main(){vec4 v=texture(uV,uv),c=texture(uL,uv);vec2 p=1.1/vec2(textureSize(u
 // up to picture A it is the old one, then it runs faster (gas) and slows into the dive at the end. The course is therefore longer, and what lies along it from K on is new: heaps and sheets of the same kinds in the same light,
 // great towers beside her that she shoots past, heaps close to her line, torn clouds over her, and now and then a thin wisp right on it that she tears through.
 // All of it stands still in the world. The great sheets keep their share of her speed (HIGH.DR): they are a lower, wider layer, so the heaps stand before them.
-// ---- the film shows this stretch in 350 pictures less. What happens (camera, her pose, the moments, the evening) goes by a clock of its own, the picture n of the long version: it runs at nearly its natural pace at the roll, the gull,
-// the airliner and the rocket, and faster where she only flies from one to the next. Her way through the clouds goes by the pictures of the film, so she is not faster for it; so do cloth and hair: their clock (CITY.cloth) comes round every 70 pictures,
-// and 350 is five times that. Nothing is cut: the picture after a gap in the numbers (HSHORT.SKIP, left out by FILMSKIP) is simply the next one.
-const HSHORT={A:3215,B:4262,LESS:350,off:0,
+// ---- the film shows this stretch in 290 pictures less. What happens (camera, her pose, the moments, the evening) goes by a clock of its own, the picture n of the long version: it runs at nearly its natural pace at the roll, the gull,
+// the rocket, more slowly while she overtakes the airliner and when it grows dusk, and faster where she only flies from one to the next. Her way through the clouds goes by the pictures of the film, so she is not faster for it; so do cloth and hair: their clock (CITY.cloth) comes round every 70 pictures,
+// and gains TURN pictures on the way, so that it stands at the end where it stood before (290-10 is four times 70). Nothing is cut: the picture after a gap in the numbers (HSHORT.SKIP, left out by FILMSKIP) is simply the next one.
+const HSHORT={A:3215,B:4262,LESS:290,TURN:10,off:0,
  w:(n,a,b,c,d)=>glide5(a,b,n)*(1-glide5(c,d,n)),
  // pictures of the clock for one of the film; x: how much more between the moments
- pace(n,x){const w=this.w;return n<=this.A||n>=this.B?1:1+.25*w(n,3222,3245,4168,4225)-.13*w(n,3862,3878,3935,3946)-.10*w(n,3580,3592,3632,3646)+x*(w(n,3226,3264,3366,3408)+w(n,3486,3516,3540,3570)+w(n,3664,3698,3834,3872)+w(n,3938,3964,4034,4070));},
+ pace(n,x){const w=this.w;return n<=this.A||n>=this.B?1:1+.25*w(n,3222,3245,4205,4240)-.36*w(n,3812,3842,3936,3962)-.10*w(n,3580,3592,3632,3646)-.42*w(n,4112,4150,4204,4238)+x*(w(n,3226,3264,3366,3408)+w(n,3486,3516,3540,3570)+w(n,3664,3698,3796,3836)+w(n,3950,3978,4034,4070));},
  // film pictures from A -> the clock
  tab(){if(this.t_)return this.t_;const N=this.B-this.A-this.LESS,run=x=>{const t=[this.A];for(let i=0;i<N;i++){let v=t[i];for(let j=0;j<8;j++)v+=this.pace(v,x)/8;t.push(v);}return t;};let a=0,b=4;for(let i=0;i<40;i++){const m=(a+b)/2;if(run(m)[N]<this.B)a=m;else b=m;}this.x=a;const t=run(a);t[N]=this.B;return this.t_=t;},
  // how many film pictures after A the clock shows n, and how fast it runs there
  at(n){if(n<=this.A||this.off)return n-this.A;const t=this.tab();if(n>=this.B)return n-this.A-this.LESS;let a=0,b=t.length-1;while(b-a>1){const c=(a+b)>>1;if(t[c]<=n)a=c;else b=c;}return a+(n-t[a])/(t[b]-t[a]);},
  rate(n){if(this.off)return 1;this.tab();return this.pace(n,this.x);},
  // the clock of cloth and hair, in whole rounds of 70 the same as the picture's number before and behind
- cloth(n){return this.A+this.at(n);},
+ cloth(n){return this.A+this.at(n)+(this.off?0:this.TURN*glide5(this.A+20,this.B-20,n));},
  // numbers left out of the film [first, first one shown again]: before the roll, before the airliner and before the rocket, so that those keep (nearly) the numbers they had
- SKIP:[[3281,3377],[3661,3824],[3967,4058]],
+ SKIP:[[3281,3381],[3665,3805],[3967,4017]],
  // picture n of the film -> the clock
  now(n){if(this.off||n<=this.A||n>=this.B)return n;let m=n-this.A;for(const[a,b]of this.SKIP)m-=clamp(n-(a-1),0,b-a);const t=this.tab(),i=clamp(floor(m),0,t.length-2);return mix(t[i],t[i+1],m-i);}};
 const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
@@ -16806,13 +16805,14 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
    const i0=max(1,lo),i1=min(M-1,hi+31),was=[];
    // how many fields change too often within a second, before and after this cloud is there
    const over=(g,i)=>{let s=0;for(let j=max(1,i-29);j<=i;j++)s+=(cov[j*C+g]>0)!==(cov[(j-1)*C+g]>0)?1:0;return s>most?1:0;};
-   let no=false;for(let i=i0;i<=i1;i+=3){let b=0;for(let g=0;g<C;g++)b+=over(g,i);if(b/C>share*(c.pr===0?2:1)*(nn(i)>3412&&nn(i)<3492?.1:1)/* in the roll everything turns as well */&&b>(bad[i]||0)){no=true;break;}was.push([i,b]);}
+   let no=false;for(let i=i0;i<=i1;i+=3){let b=0;for(let g=0;g<C;g++)b+=over(g,i);if(b/C>share*(c.pr===0?2:1)*(nn(i)>3402&&nn(i)<3500?.03:1)/* in the roll everything turns as well */&&b>(bad[i]||0)){no=true;break;}was.push([i,b]);}
    if(no){for(const h of hit)cov[h]--;continue;}
    for(const[i,b]of was)bad[i]=b;out.push(c);}
   this.set=[N.length,out.length];return out.sort((a,b)=>a.k-b.k);},
  free(c){const n=this.n(c.k),A=(a,b)=>n>a&&n<b;
   if(A(3575,3690)&&c.la<0&&c.la>-3.2&&c.y>-1.6&&c.s>.5)return false;   // the gull at her left hand
-  if(A(3880,4040)&&c.la<0&&c.la>-12&&(c.y+c.sy*.9)>.35)return false;    // the airliner
+  if(A(3404,3468)&&Math.abs(c.la)<6&&c.s>.6&&(c.y+c.sy*.9)>-.2)return false;   // the roll: everything turns there, a great heap close by would make it flicker
+  if(A(3835,4000)&&c.la<0&&c.la>-15&&(c.y+c.sy*.9)>-.1)return false;    // the airliner
   if(A(4060,4215)&&c.la>0&&c.la<14&&(c.y+c.sy*.9)>.3)return false;      // the rocket
   return true;},
  // how much of the great speed there is, 0 .. 1
@@ -16821,8 +16821,6 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  more(n){return n>this.A&&n<4265?this.k(min(n,this.END))-HIGH.k(min(n,this.END)):0;},
  // the shutter for sea and land
  sea:n=>1-.62*glide5(3222,3300,n)*(1-glide5(4120,4200,n)),
- // the wisp she is in lies before her as well, for a few pictures and thin
- veil(n){let m=0;for(const w of this.WISP)m+=.075*w[4]*Math.exp(-(((n-w[0]+.4)/2.1/HSHORT.rate(n))**2));return min(m,.09);},
  // how far one sees the heaps: they come out of the haze farther away, the faster she is
  sight:n=>46+58*glide5(3216,3296,n)*(1-.35*glide5(4110,4190,n)),
  near(n,o,up,L,L2){const R=this.sight(n),w=HIGH.way(this.k(n),this.dp),k=this.k(n);for(const e of this.cl){if(e.q>-900&&(e.q<k-40||e.q>k+R*2.4))continue;const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d>=R||x*w[0]+z*w[1]<-1.5*e.s-1)continue;(e.lo?L:L2).push({...e,p:[x,e.y+up,z],a:(e.a??1)*(1-sstep(R*.66,R,d))});}},
@@ -29396,10 +29394,7 @@ void main(){vec2 c=(uv-.5)*vec2(uAsp,1.);float T=uN-2838.;vec3 C=vec3(0.);float 
 
 // ---------- the one flight, above the clouds: what the great speed (HSPD, 38r_high_speed.js) does to her and to the air round her ----------
 {// more in the air, longer streaks, thicker vapour off the tips of the brush and off her sleeves
- for(const k of['S','A','N','H','G']){const own=AIRJ[k];AIRJ[k]=f=>{const r=own(f),q=HSPD.off?0:HSPD.rush(JNOW);return q>0?{...r,streak:r.streak*(1+1.2*q),trail:r.trail*(1+.9*q),go:1+1.7*q}:r;};}
- const own=composite;composite=function(env,fg,o){const n=JNOW,m=JOURNEY&&fg&&HSPD.on(n)&&n<4245&&!(JX&&JX.peek)?HSPD.veil(n):0;
-  if(m>.004){fg.bind();gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.DST_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);const e=HIGH.evening(n);fsq(HSPD.pv||=new Prog('hiveil','uniform vec4 uM;out vec4 o;void main(){o=vec4(uM.rgb*uM.a,uM.a);}'),{uM:[...V.mix([.84,.70,.76],[.34,.22,.46],e),m]});gl.disable(gl.BLEND);gl.drawBuffers(fg.at);}
-  return own(env,fg,o);};}
+ for(const k of['S','A','N','H','G']){const own=AIRJ[k];AIRJ[k]=f=>{const r=own(f),q=HSPD.off?0:HSPD.rush(JNOW);return q>0?{...r,streak:r.streak*(1+1.2*q),trail:r.trail*(1+.9*q),go:1+1.7*q}:r;};}}
 // hair, bow and hem lie back in the wind and flutter quickly; the dress stays long and hangs down as before, nothing of it is lifted
 const HWIND={
  hair(G,k,t){for(let g=0;g<G.length/45;g++){const o=g*45,c=(g*.618)%1*6.28;for(let i=1;i<15;i++){const j=o+3*i,q=Math.pow(i/14,1.5)*k,dx=G[j]-G[o];G[j]-=dx*.22*q-.004*q*Math.sin(t*.83-i*.45+c);G[j+1]+=q*(.010+.006*Math.sin(t*.71-i*.42+c*1.7));G[j+2]+=q*(.050+.010*Math.sin(t*.47-i*.3+c));}}},
