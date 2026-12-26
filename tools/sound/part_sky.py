@@ -21,7 +21,7 @@ def new(n): return float(np.interp(n,*zip(*CLOCK)))
 ROLL=[(3380,-3),(3390,3),(3396,11),(3402,25),(3408,42),(3414,65),(3420,90),(3426,120),(3432,149),(3438,181),(3444,212),(3450,241),(3456,268),(3462,292),(3468,311),(3474,326),(3480,336),(3492,343)]
 # The airliner (PWAY in src/68lb_plane_way.js): it comes up from deep over the sea at her right, a cloud sweeps over it, she flies on over its wing and along it, it opens up and draws away. u: pictures of the film since its picture 3030, which is 3629 here;
 # pictures are left out twice on the way. REL is the one there: units of 2 m to the right, up, ahead of her, its middle. The engines hang 4.75 to each side, 1.7 below and 3.5 before the middle
-REL=[(20,440,-54,135),(44,221,-43.6,106),(56,116,-37.7,91),(68,66,-31.9,73.5),(80,38.6,-26.6,58),(92,26,-21.3,45.4),(104,20.4,-16.6,37),(115,17.8,-13,32),(140,12.2,-7.2,21),(165,9,-3.9,12.6),(190,7.2,-2.4,5),(212,6.9,-2,-.5),(235,7,-1.9,-3.2),(255,7.4,-1.9,-1.5),(270,8,-2.15,3.2),(282,8.6,-1.5,7.4),(296,9.1,.1,13.5),(312,9.8,1.8,26),(340,12,5,64),(374,16,14,128),(420,25,30,235)]
+REL=[(20,440,-54,135),(44,221,-43.6,106),(56,116,-37.7,91),(68,66,-31.9,73.5),(80,38.6,-26.6,58),(92,26,-21.3,45.4),(104,20.4,-16.6,37),(115,17.8,-13,32),(140,12.2,-7.2,21),(165,9,-3.9,12.6),(190,7.2,-2.4,5),(212,6.9,-2,-.5),(235,7,-1.9,-3.2),(255,7.4,-1.9,-1.5),(270,8,-2.15,3.2),(282,8.6,-1.5,7.4),(296,9.1,.1,13.5),(312,9.8,1.8,26),(340,12,5,64),(358,13.5,7.6,102),(374,15.5,9.6,158),(390,18,11,240),(410,22,12.5,380),(430,27,14,560)]
 U0=3629; UP=[(3180,3180-U0),(3734,105),(3736,-33),(3991,222),(3993,174),(4330,511)]     # what is heard over the gaps goes over from the one side to the other there (mix.py)
 def soft(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 def smooth(x,seconds): k=int(seconds*SR); w=np.hanning(k+2)[1:-1]; w/=w.sum(); p=np.pad(x,(k//2,k-1-k//2),'edge'); from_=np.fft.irfft(np.fft.rfft(p,2*len(p))*np.fft.rfft(w,2*len(p)))[k-1:k-1+len(x)]; return from_
@@ -44,8 +44,8 @@ def make():
     # ---- the roll: sea and clouds, and with them the thick air, go once round her: right, over her, left, back below
     r=np.radians(c(ROLL,.3)); g=on(3388,3412)*(1-on(3462,3490)); low,thin=(unit(sweep(noise(n,s_,0.)[:,0],f*(1-.35*np.cos(r)),1.5,8)) for s_,f in ((350,330),(351,1250)))
     add(place(band(low,0,2500),.95*np.sin(r))*(.80+.20*np.cos(r))[:,None],g*db(-28.5)); add(place(band(thin,0,4500),.95*np.sin(r-.6)),g*db(-34))
-    # ---- her right hand skims the edge of the two great sheets of cloud (39ed_cloud_hands.js), film pictures 2929-2938 and 2980-2994: fine and soft, the fingers flutter in it
-    for q,side,a,b,c_,d_ in ((360,.5,3573,3577,3586,3592),(370,.55,3632,3637,3650,3656)):
+    # ---- her right hand skims the closed floor of cloud (39ed_cloud_hands.js), film pictures 3336-3390: fine and soft, the fingers flutter in it
+    for q,side,a,b,c_,d_ in ((360,.55,4138,4148,4176,4187),):
         g=on(a,b)*(1-on(c_,d_)); x=sweep(noise(n,q,0.)[:,0],1500+500*wander(n,2.,q+1),1.6,6); fl=.6+.4*np.sin(2*np.pi*np.cumsum(13+5*wander(n,2.,q+2))/SR)*wander(n,3.,q+3); add(place(unit(x)*fl,side),g*db(-34)); add(place(unit(band(noise(n,q+4,0.)[:,0],180,520))*wander(n,5.,q+5,.4,1),side*.9),g*db(-35))
     # ---- the airliner. First only a deep hum inside the bank of cloud, dull, one feels it more than one hears it; then it breaks out of its side (3104), is swallowed once more (3111) and is there, wide and heavy; past the wing to the engine: the fans whine, behind them the jets roar
     u=T.curve(UP); way=CubicSpline([q[0] for q in REL],[q[1:] for q in REL],bc_type='natural'); at=way(np.clip(u,20,420)); at[:,2]+=3.5; at[:,1]-=1.7

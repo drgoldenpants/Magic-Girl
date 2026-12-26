@@ -271,7 +271,7 @@ void main(){vec3 n=normalize(vN),vw=normalize(uEye-vW),v=vw*mat3(uM);if(dot(n,v)
  if(m==0.||m==3.){vec3 A=normalize(uM[2].xyz);float hz=dot(H,A);vec3 Np=normalize(N-A*dot(N,A)),Hp=normalize(H-A*hz);float g=exp(-hz*hz/.045),q=max(dot(Np,Hp),0.);c+=uSunC*g*(pow(q,700.)*3.2+pow(q,60.)*.055)*(1.-glass)*smoothstep(-.05,.10,dot(N,uSun))*ao*sun;}
  // the bright sheet below lights the belly and the undersides: its blue does not melt into the sea
  if(m==0.||m==3.||m==10.||m==1.||m==8.){float dn=smoothstep(.25,-.65,N.y);c+=uGnd*ROSE*dn*ao*(al*.70+.035+.20*pow(1.-nv,2.2))*(1.-glass)*(m==1.||m==8.?.55:1.);}
- c+=em;c=mix(c,uHor*.92,1.-exp(-D*.00036));
+ c+=em;c=mix(c,uHor*.92,airH(D));
  // a rim seen edge-on or far off may not be brighter than white: smoothed against the dark sky it would stand as a row of dots or as teeth
  float cp=mix(.74,m==1.||m==8.?5.:12.,smoothstep(.10,.45,nv)*smoothstep(.10,.03,px)*cv),mx=max(c.r,max(c.g,c.b));c*=min(1.,cp/max(mx,1e-3));float fv=fgV(D);oC=vec4(c,1.)*fv;oV=vec4(velOf(vW,vS),D,1.)*fv;}`;
  return{EX,EY,HG,wy,wl,wc,skin,TOP,BOT,WID,MID,curve,build,G_BEND,VS,FS};})();
