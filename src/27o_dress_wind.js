@@ -11,13 +11,13 @@ const DRESSWIND={
  // share: only inside the pictures that were worked out
  share(v,S){return S.h.shots.some(([,a,n])=>v>a-.6&&v<a+n-.4)?1:0;},
  add(D,P,Q,it,n){const S=this.on&&this.sim();if(!S)return;const v=DRESSSEAT.clock(n),sh=DRESSSEAT.share(it)*this.share(v,S);if(sh<=0)return;const L=3*D.nf,A=this.A&&this.A.length===L?this.A:this.A=new Float32Array(L);this.far(D,v,A);
-  const o=new Float32Array(7),B=DRESSSEAT.table(it,n),g=DRESSSEAT.GAP,l=DRESSFOLD.at(D).l;for(let i=0;i<L;i++)P[i]+=sh*A[i];
+  const o=new Float32Array(7),B=DRESSSEAT.table(it,n),g=DRESSSEAT.GAP,l=DRESSFOLD.at(D).l,z0=.40+(BROOMBACK.at(it)||0);for(let i=0;i<L;i++)P[i]+=sh*A[i];
   // between the points of the coarse mesh the cloth may still dip into the straw: out of it
-  for(let u=0;u<l.length;u++){const j=3*l[u],z=P[j+2];if(z<.40||A[j]===0&&A[j+1]===0)continue;B.read(z,o);const r=o[3]+g,H=o[4]+g,ex=(P[j]-o[1])/r,ey=(P[j+1]-o[2])/H,d=Math.sqrt(ex*ex+ey*ey)+1e-6;if(d<1.02&&d>.3){P[j]=o[1]+ex/d*1.02*r;P[j+1]=o[2]+ey/d*1.02*H;}}},
+  for(let u=0;u<l.length;u++){const j=3*l[u],z=P[j+2];if(z<z0||A[j]===0&&A[j+1]===0)continue;B.read(z,o);const r=o[3]+g,H=o[4]+g,ex=(P[j]-o[1])/r,ey=(P[j+1]-o[2])/H,d=Math.sqrt(ex*ex+ey*ey)+1e-6;if(d<1.02&&d>.3){P[j]=o[1]+ex/d*1.02*r;P[j+1]=o[2]+ey/d*1.02*H;}}},
 };
-// ---- the garment of the one flight is a little shorter than the skirt that was sewn: hem at the middle of her calves. In the wind (above) that is in the cloth already; where another cloth is worn (start, landing) every point
-// takes the place that lies a little higher in the same cloth, so it falls and folds as before. The same measure as SHORT in tools/rider/windsim.mjs
-const DRESSSHORT={k:.90,v0:.10,
+// ---- the garment of the one flight is a little shorter than the skirt that was sewn: hem a little under her knees. In the wind (above) that is in the cloth already; where another cloth is worn (start, landing) every point
+// takes the place that lies a little higher in the same cloth, so it falls and folds as before. The same length as LONG in tools/rider/windsim.mjs
+const DRESSSHORT={k:.775,v0:.10,
  net(D){if(D.sho)return D.sho;const F=[],n=D.n0,R=D.RF,W=D.WF,m=RID.dress===D?parseMesh('rider_dress.bm').idx:[],B=Array.from({length:72},()=>[]),a=new Float32Array(n),v=new Float32Array(n),ok=new Uint8Array(n),bn=x=>((floor((x/TAU+.5)*72)%72)+72)%72;
   for(let i=0;i<n;i++){a[i]=Math.atan2(R[3*i],R[3*i+2]);v[i]=(.255-R[3*i+1])/.415;ok[i]=R[3*i+1]<.245&&W[6*i+2]+W[6*i+3]+W[6*i+4]+W[6*i+5]<.3?1:0;}
   for(let t=0;t<m.length;t+=3){if(!ok[m[t]]||!ok[m[t+1]]||!ok[m[t+2]])continue;const s=new Set();for(let c=0;c<3;c++){const b=bn(a[m[t+c]]);s.add(b);s.add((b+1)%72);s.add((b+71)%72);}for(const b of s)B[b].push(t);}
