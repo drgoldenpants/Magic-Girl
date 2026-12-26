@@ -28877,6 +28877,7 @@ const FRONT={
 // She sits up, lets go of the stick with her right hand and draws, with an open arm, one slow round in the air: her finger tips leave a line of light. In step with her hand single signs light up in a great circle ahead of her;
 // when the line closes, light runs from sign to sign and the whole circle unfolds. She draws the hand back, thrusts it out, the circle flies to the fireworks and their sparks obey (68e_spell_dust.js); then she takes hold of the stick again and bends forward.
 const SPELL=(()=>{
+ const SIGNS=0; // the owner wants no magic signs: no great circle, no signs flying to it, no closed ring. Her hand's light and sparks alone call the dust of the fireworks
  const T=SPELLT,G=glide5,shR=RIGDATA.shR,A0=-1.2,NR=9;
  const i2=()=>LEGS.findIndex(l=>l.id==='E2'),now=()=>4812+CATNOW-JT().leg[i2()].from,cut=()=>JT().cut[i2()]??1e9;
  // is there anything of it in this picture
@@ -28931,7 +28932,7 @@ const SPELL=(()=>{
   const g=glow(f),z=near(f),S=sig(f),a=[],c=[],put=(p,s,k,w)=>{a.push(...M.pt(it.m,p),s);c.push(...V.mul(k,max(w,0)));},hand_=g>.002;
   // three lamps, each with its hours: at her hand, then the disc on the left; the great circle, then the disc on the right; along her shoulder, then the disc from ahead
   if(f<T.held)put(V.add(tip(min(f,T.held)),[0,.03,-.05]),.05,GOLD,hand_?.34*g*(.95+.05*sin(f*.21))*(1-.80*G(T.c+4,T.out+4,f)):0);else put([-.95,1.15,-1.15],.35,[1,.50,.22],1.0*z*sstep(T.held,T.held+16,f));
-  if(f<T.grip+20)put([.12,.75,-1.25],.7,[1,.62,.30],S?2.0*(1-.62*G(T.c+4,T.out+4,f))*S.I*(.10+.90*S.on)*sstep(T.b,T.b+20,f):0);else put([1.05,1.25,-1.1],.35,[1,.62,.34],1.1*z*sstep(T.grip+20,T.grip+36,f));
+  if(f<T.grip+20)put([.12,.75,-1.25],.7,[1,.62,.30],S?(SIGNS?2.0:.7)*(1-.62*G(T.c+4,T.out+4,f))*S.I*(.10+.90*S.on)*sstep(T.b,T.b+20,f):0);else put([1.05,1.25,-1.1],.35,[1,.62,.34],1.1*z*sstep(T.grip+20,T.grip+36,f));
   if(f<T.held)put([.42,1.02,-.42],.16,[1,.56,.20],.62*g*(.35+.65*G(T.b,T.c,f))*(1-.5*G(T.c+4,T.out+4,f)));else put([.1,1.1,-1.8],1.0,[1,.70,.42],1.3*z*sstep(T.held,T.held+16,f));
   o.uPt=a;o.uPtC=c;return o;};
  // ---- the line at her hand (uMode 0) and the great circle (uMode 1: three layers, the farther ones a little deeper)
@@ -28993,7 +28994,7 @@ layout(location=0)in vec4 aP;layout(location=1)in float aA;uniform mat4 uVP;out 
  const band=(q,cam)=>{if(q.length<3)return;const o=[];q.forEach(([p,w,A],i)=>{const d=V.norm(V.sub(q[min(q.length-1,i+1)][0],q[max(0,i-1)][0])),s=V.norm(V.cross(d,V.norm(V.sub(p,cam.pos))));for(const g of[-1,1])o.push(...V.mad(p,s,g*w),g,A);});
   gl.bindBuffer(gl.ARRAY_BUFFER,trB.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(o),gl.DYNAMIC_DRAW);P.tr.use({uVP:cam.vp});gl.bindVertexArray(trB.v);gl.drawArrays(gl.TRIANGLE_STRIP,0,q.length*2);gl.bindVertexArray(null);};
  // the fresh light right behind her finger tips. It and the sparks gather their light only as they leave the hand (uYg): so one sees her spread fingers
- const trail=(f,it,cam)=>{if(f<T.b-12||f>T.held)return;const n=100,life=26,q=[],on_=(1+1.2*early(f))*G(T.b-12,T.b-2,f)*(1-.72*G(T.back,T.out,f))*(1-G(T.grip-4,T.held-6,f));for(let i=0;i<=n;i++){const g=f-i/n*life;if(g<T.b-14)break;const k=i/n;q.push([M.pt(it.m,V.add(tip(g),[0,0,.02*k])),.017*(1-k)**.7+.003,/* where the hand rests the pieces lie on one another: their light goes by the way they cover */min(1,V.len(V.sub(tip(g+.13),tip(g-.13)))/.0036)*on_*(1-k)**1.5*.8*(.40+.60*sstep(0,.16,k))]);}q.forEach((e,i)=>e[2]*=min(1,(q.length-1-i)/6));band(q,cam);};
+ const trail=(f,it,cam)=>{if(f<T.b-12||f>T.held)return;const n=100,life=SIGNS?26:36,q=[],on_=(1+1.2*early(f))*G(T.b-12,T.b-2,f)*(1-.72*G(T.back,T.out,f))*(1-G(T.grip-4,T.held-6,f));for(let i=0;i<=n;i++){const g=f-i/n*life;if(g<T.b-14)break;const k=i/n;q.push([M.pt(it.m,V.add(tip(g),[0,0,.02*k])),.017*(1-k)**.7+.003,/* where the hand rests the pieces lie on one another: their light goes by the way they cover */min(1,V.len(V.sub(tip(g+.13),tip(g-.13)))/.0036)*on_*(1-k)**1.5*.8*(.40+.60*sstep(0,.16,k))]);}q.forEach((e,i)=>e[2]*=min(1,(q.length-1-i)/6));band(q,cam);};
  // from her finger tips a spark flies out to the place of every sign and becomes it
  const flights=(f,it,cam,S)=>{if(!S)return;lit().forEach((t1,i)=>{const t=(f-t1+11)/11;if(t<=0||t>=1.5)return;const g=t1-9,th=A0+(i+.5)/NR*TAU,p0=M.pt(it.m,tip(g)),p1=V.add(S.pos,V.add(V.mul(S.x,cos(th)*.872*S.r),V.mul(S.y,sin(th)*.872*S.r))),v=M.dir(it.m,V.sub(tip(g+2),tip(g-2))),d=V.len(V.sub(p1,p0)),pc=V.add(V.mix(p0,p1,.35),V.mul(V.norm(v),.16*d)),at=u=>V.add(V.add(V.mul(p0,(1-u)*(1-u)),V.mul(pc,2*u*(1-u))),V.mul(p1,u*u)),e=u=>{u=clamp(u);return u*u*(3-2*u);},q=[];
   for(let k=0;k<=30;k++){const u=e(t-k/30*.45),p=at(u),w=V.len(V.sub(p,cam.pos));q.push([p,.0046*w*(1-k/30)**.8+.0006*w,1.5*(1-k/30)**1.6*sstep(0,.2,t)*(1-sstep(1.05,1.5,t))]);}band(q,cam);});};
@@ -29007,7 +29008,7 @@ layout(location=0)in vec4 aP;layout(location=1)in float aA;uniform mat4 uVP;out 
  const extra=[];   // (f, it, cam, pcam) => {}: for what flies past her
  const dr=drawRider;drawRider=function(it,cam,pcam,L,t,velK){dr(it,cam,pcam,L,t,velK);if(!on()||!JOURNEY||JX&&JX.peek||NORIDER||it.kind!=='rider2')return;init();const f=now();
   gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);
-  if(JLIGHT.k==='E'&&f<T.held+50){const S=sigM(f,it,cam);great(f,cam,S);flights(f,it,cam,S);line(f,it,cam,S);trail(f,it,cam);
+  if(JLIGHT.k==='E'&&f<T.held+50){const S=sigM(f,it,cam);if(SIGNS){great(f,cam,S);flights(f,it,cam,S);line(f,it,cam,S);}trail(f,it,cam);
    P.spk.use({uVP:cam.vp,uPVP:pcam.vp,uM:it.m,uPM:it.pm||it.m,uF:f,uK:2.2,uG:.55,uW:[.10,.05,.30],uPx:2/(H*FGK),uAsp:ASP,uSwirl:.035,uTw:1,uYg:.72,uOcc:0,uDep:POST.black,uRes:[W,H]});P.hand.draw();}
   for(const e of extra)e(f,it,cam,pcam);
   gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.disable(gl.BLEND);gl.depthMask(true);};
