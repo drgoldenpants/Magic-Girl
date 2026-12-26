@@ -23,7 +23,7 @@ float glyph(int c,vec2 p){p-=vec2(.04,.04);const float W_=.36,H_=.38,M_=.19;
  return min(S_(0.,H_,W_,H_),S_(W_,H_,.10,0.));}
 `;
  // what the heaps of 38q_high_sky.js that are nearer than the airliner leave of it (uFg: how near they are and how thick)
- const G_FG=`uniform sampler2D uFg;uniform float uFgk;float fgV(float D){if(uFgk<=0.)return 1.;vec2 q=textureLod(uFg,gl_FragCoord.xy/uRes,0.).xy;return 1.-uFgk*q.y*smoothstep(.75,1.25,D*q.x);}
+ const G_FG=`uniform sampler2D uFg;uniform float uFgk;float fgV(float D){if(uFgk<=0.)return 1.;vec2 q=textureLod(uFg,gl_FragCoord.xy/uRes,0.).xy;return 1.-uFgk*q.y*smoothstep(.97,1.10,D*q.x);}
 `;
  // the trails of the engines: water vapour that turns to ice a few lengths behind them, winds itself up, grows and catches the sun
  const VST=`#version 300 es
