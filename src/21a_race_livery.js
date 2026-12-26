@@ -14,7 +14,7 @@ const RLIV={
  // the uniforms of car k; without the flight the shaders go their old way
  uni(k){const c=this.cars[k];return{uLv:[c[3],k,1],uNum:this.tex||=this.numbers(),uTeam:[...D(...c[0]),...D(...c[1]),...D(...c[2])]};},
  // the signs on flank and rear wing: the firms of the boards along the track (35_track.js) and others, all made up
- signs:['NORLIGHT','TUMBRA','SEABRIGHT','ZELLIN','AURORA TEA','PELLIX','KOPPA COLA','HULVA','VELLA TYRES','OSTRIN'],
+ signs:['QUENDRAL','DRUVEL','BRELVANDO','ZELLIN','TULVEDRA TEA','GRONDIL','YOLVERDIN','HOVRIN','VELLA TYRES','OSTRIN'],
  // the start numbers, and under them the signs: red = the figure, green = the figure with a rim
  numbers(){const c=document.createElement('canvas'),w=256,h=192;c.width=w*5;c.height=h*4+320;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.font='italic bold 150px Arial, sans-serif';
   this.cars.forEach((q,i)=>{const X=(i%5+.5)*w,Y=((i/5|0)+.54)*h;x.strokeStyle=x.fillStyle='#0f0';x.lineWidth=24;x.strokeText(q[4],X,Y,200);x.fillStyle='#ff0';x.fillText(q[4],X,Y,200);});
