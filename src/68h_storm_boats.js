@@ -5,7 +5,7 @@ const STORMBOAT={A:2540,B:2960,ST:2,
  // how a kind answers: length and width under water, seconds of its own swing up and down, along, across; how fast each calms; how far the wind lays it over (degrees); thrown spray; how much of the slope it takes
  KIND:{tanker:{w:[13,11,14],z:[.45,.40,.16],gust:0,sp:3.6,k:1,th:1.6},tug:{w:[2.4,2.5,3.5],z:[.45,.38,.22],gust:3,sp:1.0,k:.95,th:.45,hits:[[2604,.45],[2640,.7]]},sail:{w:[2.1,2.3,4.0],z:[.45,.38,.28],gust:11,sp:.7,k:.70,th:.6},fisher:{w:[2.1,2.2,3.3],z:[.45,.38,.25],gust:4,sp:1.1,k:.95,th:1.4}},
  // the boats inside the storm: kind, place, heading (degrees from +z towards +x), size (metres a unit of the kit)
- NEAR:[['fisher',46,62,58,1.62],['sail',74,236,-62,1.55]],
+ NEAR:[['fisher',46,62,58,1.62]],
  // height of the water for a hull: that of the storm; before it, where the sea is still drawn flat, a low swell that begins gently
  H(x,z,n){const S=STORMSEA,t=n/30,E=S.env([x,z]);if(E<.004)return 0;let q=[x,z];for(let i=0;i<5;i++){const d=S.disp(q,t,E);q=[mix(q[0],x-d[0],.8),mix(q[1],z-d[2],.8)];}return S.disp(q,t,E)[1];},
  // the sea of the world D before the storm: its long waves, read once out of the spectrum it is drawn from (worked out and checked against the drawn sea by the helper of the exit, 38n_j_ride.js on claude/film-exit). Metres there; x, z in units of the world D

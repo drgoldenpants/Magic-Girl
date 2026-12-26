@@ -14,4 +14,4 @@ void main(){float D=texture(uV,uv).z;vec3 c=texture(uS,uv).rgb;if(D<=0.){oC=vec4
   const sk=S.sky(f);S.rt.resolve();S.rt.bind();gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
   const l=Math.max(...sk.uShade,1e-3),tint=V.mix([1,1,1],V.mul(sk.uShade,1/l),.45);
   fsq(this.p,{...U,uS:S.rt.tex[0],uV:S.rt.tex[1],uNoi:NOISE3,uSun:sk.uSun,uSunC:sk.uSunC,uShade:tint,uK:k,uRes:[W,H]});gl.drawBuffers(S.rt.at);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}};
-{const draw=PLANE.draw;PLANE.draw=function(f,U,m){BILLOW.draw(f,U);draw.call(this,f,U,m);};}
+{const draw=PLANE.draw;PLANE.draw=function(f,U,m,o){BILLOW.draw(f,U);draw.call(this,f,U,m,o);};}

@@ -27,7 +27,7 @@ class Spray{
  // kind: only drops or only mist; part: 0 all, 1 far half, 2 near half (split at distance z0 from the camera)
  draw(f,cam,pcam,o){const L=this.L,g=.0109,D=this.d;let lo=0,hi=L.length;while(lo<hi){const m=(lo+hi)>>1;if(L[m][0]<f-this.max)lo=m+1;else hi=m;}let n=0;
   const at=(q,t)=>{const k=q[8],e=1-exp(-k*t);return[q[2]+q[5]*e/k,q[3]+(q[6]+g/k)*e/k-g*t/k,q[4]+q[7]*e/k];};
-  for(let i=lo;i<L.length&&L[i][0]<=f&&n<4096;i++){const q=L[i],a=f-q[0];if(a>=q[1]||o.k!=null&&o.k!==q[11])continue;const p=at(q,a),r=at(q,max(0,a-1));if(q[11]<.5&&p[1]<(o.y0||0)-.06)continue;
+  for(let i=lo;i<L.length&&L[i][0]<=f&&n<4096;i++){const q=L[i],a=f-q[0];if(a>=q[1]||o.k!=null&&o.k!==q[11])continue;const p=at(q,a),r=at(q,max(0,a-1));if(o.born&&a<1){const k=o.born*(1-a);for(let j=0;j<3;j++)r[j]-=k*(cam.pos[j]-pcam.pos[j]);}if(q[11]<.5&&p[1]<(o.y0||0)-.06)continue;
    if(o.part){const z=(p[0]-cam.pos[0])*-cam.w[8]+(p[1]-cam.pos[1])*-cam.w[9]+(p[2]-cam.pos[2])*-cam.w[10];if((z<o.z0)!==(o.part===2))continue;}
    const u=a/q[1],al=q[10]*(q[11]>.5?sstep(0,.18,u)*Math.pow(1-u,1.3):sstep(1,.55,u));D.set([p[0],p[1],p[2],q[9]+q[14]*a,r[0],r[1],r[2],0,al*(o.a==null?1:o.a),q[11],q[12],q[13]],n*12);n++;}
   if(!n)return 0;gl.disable(gl.DEPTH_TEST);blendPre();this.prog.use({uVP:cam.vp,uPVP:pcam.vp,uScr:[W/2,H/2,cam.F*H/2,.62*H/720],uShut:o.shut==null?.5:o.shut,uPuf:sprayPuff(),uSdS:sprayDir(cam,o.sun),uSpS:o.shade||o.amb.map(v=>v*.55),uEye:cam.pos,uSun:o.sun,uSpA:o.amb,uSpL:o.lit,uSpP:o.ph||[.35,1.4]});
