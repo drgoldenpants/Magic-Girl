@@ -17,15 +17,17 @@ const PWAY=(()=>{
  const PIT=cub([[-40,0],[30,0],[62,2],[88,5.2],[118,5.6],[150,2.9],[185,1.3],[240,1.2],[270,2.0],[310,4.2],[340,5.6],[374,5.4]]);
  // the roll: degrees a picture, builds up and dies out; the heading follows it, the path follows the heading
  const RR=t=>.20*glide5(238,292,t)*(1-glide5(306,368,t));
- let T=null;const tab=()=>{if(T)return T;const L=[],s=.5;let r=0,h=0,x=0,fl=.35,fv=0,fd=0,dv=0;const y=t=>REL(t)[1];
+ let T=null;const tab=()=>{if(T)return T;const L=[],s=.5;let r=0,h=0,x=0,fl=.35,fv=0,fd=0,dv=0,fa=0;const y=t=>REL(t)[1];
   for(let t=-40;t<=END+20;t+=s){r+=RR(t)*s;h+=.026*r*s;x+=3.0*sin(rad(h))*s;
    // the wings: a slow spring that carries the load; lift when it climbs harder, the left and the right one apart when it rolls, and the rough air of the cloud
-   const ay=y(t+2)-2*y(t)+y(t-2),lo=.62+13*ay+.012*r+.10*sstep(238,275,t),w=2*PI/34;fv+=((lo-fl)*w*w-2*.22*w*fv)*s;fl+=fv*s;const di=-2.6*RR(t);dv+=((di-fd)*w*w-2*.25*w*dv)*s;fd+=dv*s;L.push([r,h,x,fl,fd]);}
+   const ay=y(t+2)-2*y(t)+y(t-2),lo=.62+13*ay+.012*r+.10*sstep(238,275,t),w=2*PI/34;fv+=((lo-fl)*w*w-2*.22*w*fv)*s;fl+=fv*s;const di=-2.6*RR(t);dv+=((di-fd)*w*w-2*.25*w*dv)*s;fd+=dv*s;fa+=(.128+.040*thr(t))*s;L.push([r,h,x,fl,fd,fa]);}
   return T=L;};
  const sim=t=>{const L=tab(),x=clamp((t+40)*2,0,L.length-1.001),i=floor(x);return L[i].map((v,j)=>mix(v,L[i+1][j],x-i));};
  // rough air: small, quick, in the cloud and in the turn
  const rough=t=>.9*glide5(78,105,t)*(1-glide5(150,200,t))+.55*glide5(268,300,t),
   flex=t=>{const q=sim(t),r=.035+.075*rough(t);return[q[3]+r*(sin(t*.93)+.6*sin(t*1.37+1)),q[4]+r*.7*sin(t*1.11+2)];};
+ // the ailerons begin the roll and end it, a moment before it is seen; radians, back edge down: right, left
+ const ail=t=>{const a=clamp(.75*RR(t+4)+3.2*(RR(t+6)-RR(t+2)),-.22,.22)+rough(t)*.02*sin(t*.41),b=.012*sin(t*.23);return[b-a,b+a];},wet=t=>glide5(84,100,t)*(1-.8*glide5(150,225,t));
  // ---- the eye against her course: to the right, down (-), lean; how far she is before it (its own axes, metres); how she lies against her course: turned to the right, nose up, lean
  const EYE=cubs([[0,4,-13,0],[40,10,-17,0],[70,16,-17.5,1],[100,21,-14,2],[130,24,-9,3],[160,25,-6.5,3],[195,28,-6,2],[225,31,-6.5,1],[250,29,-6,0],[280,22,-3.5,-1],[310,16,-2.5,-2],[340,13,-4,-1],[374,14,-9,0]]),
   HER=cubs([[0,-.35,-.40,-2.6],[45,-.9,-.45,-3.6],[85,-1.9,-.35,-5.2],[125,-2.5,-.45,-6.3],[165,-2.3,-.80,-6.6],[200,-1.9,-.95,-6.4],[235,-1.7,-.95,-6.2],[270,-1.7,-.75,-5.6],[305,-1.5,-.60,-4.6],[340,-1.0,-.50,-3.2],[374,-.6,-.42,-2.4]]),
@@ -60,7 +62,7 @@ const PWAY=(()=>{
     U={...camU(c,p,t_),...L,uSun:azel(0,mix(16.2,8,ev))},g=gl;
    const fg=this.fg||=new RT(W>>2,H>>2,1,{});if(fg.w!==W>>2||fg.h!==H>>2)fg.alloc(W>>2,H>>2);g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fg.bind([0,0,0,0]);
    fsq(this.pf||=new Prog('pwnear',FS_PWNEAR),{uL:H_.rD.tex[0],uZ:H_.rC.tex[1],uSc:SC*.87/* it must be well above the cloud before it is seen: through the skin it only darkens it */,uGone:gone(t)});S.rt.bind();
-   PLANE.draw(n,U,m,{q,flex:flex(t),flq:flex(t-.36),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
+   PLANE.draw(n,U,m,{q,flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
    this.cloud(n,t,U,m,q,flex(t),fg);g.disable(g.BLEND);g.enable(g.DEPTH_TEST);g.depthMask(true);},
   // the cloud that pours off it, the steam at the place where it comes through, the rolls of its wake: marched at half size, laid over it
   cloud(n,t,U,m,q,fl,fg){const A=pour(t),D=flap(t),B=steam(t),C=roll(t)*(1-gone(t));if(A+B+C+D<=.002)return;const S=SCENES.S,g=gl,r=this.rt||=new RT(W>>1,H>>1,2,{});if(r.w!==W>>1||r.h!==H>>1)r.alloc(W>>1,H>>1);const s=S.rt.resolve();
