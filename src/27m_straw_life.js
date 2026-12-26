@@ -49,7 +49,7 @@ const STRAWLIFE=(()=>{
   // she crosses the wind the airliner rides in, and the trail of its engines (38j_jet.js)
   [3840,3970,(n,o)=>{const f=n+1225,k=JET.in_(f);o.x-=k*(.045+.030*Math.sin(f*.33)+.016*gust(n,25,5));o.y+=k*(.022*Math.sin(f*.41+.5)+.026*gust(n,26,5));o.S+=k*.10*gust(n,27,8);o.q+=.006*k;}],
   // the airliner draws ahead (68lb_plane_way.js): a push of pressed air from below as its wing goes by under her, then its wake
-  [3960,4262,(n,o)=>{const t=PWAY.u(n),x=t-PWAY.HIT,a=push(t-259,7),b=x<=0?0:g5(0,9,x)*Math.exp(-max(0,x-9)/22);if(a+b<.004)return;o.y+=.045*a+b*(.030*Math.sin(x*.29+.6)+.030*gust(n,53,5));o.x-=b*(.050*Math.sin(x*.27)+.026*gust(n,54,5));o.S+=.10*a+.14*b*gust(n,55,6);o.q+=.003*a+.0085*b;}],
+  [3960,4262,(n,o)=>{const t=PWAY.u(n),x=t-PWAY.HIT,a=push(t-259,7),b=x<=0?0:g5(0,9,x)*Math.exp(-max(0,x-9)/22);if(a+b<.004)return;o.y+=.045*a+b*(.012*Math.sin(x*.29+.6)+.014*gust(n,53,7));o.x-=b*(.018*Math.sin(x*.27)+.012*gust(n,54,7));o.S+=.10*a+.10*b*gust(n,55,7);o.q+=.003*a+.004*b;/* most of it comes from her own shaking */}],
   // between the houses: at every corner another gust
   [4265,5236,(n,o)=>{const k=env(4300,4380,5190,5236,n),g=gust(n,31,11);o.x+=k*.034*g*abs(g)*2;o.y+=k*.022*gust(n,32,10);o.q+=.0012*k;}],
   // the race: hot air behind the cars, from below, in thick puffs; wheels throw water
@@ -73,7 +73,7 @@ const STRAWLIFE=(()=>{
  let W_=null;const way=()=>{if(W_)return W_;const buf=ASSET['straw_way.bin'];if(!buf)return W_={n:null};const hl=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl)));let o=4+hl;o+=(4-o%4)%4;const N=h.N,C=h.ch.length,d=new Int16Array(buf,o,N*C),T=new Float32Array(N*C);
   for(let c=0;c<C;c++){let a=0;for(let i=0;i<N;i++){a=(a+d[c*N+i])<<16>>16;T[i*C+c]=a*h.q[c];}}const n=new Float64Array(N);let k=0;for(const[a,m]of h.runs)for(let i=0;i<m;i++)n[k++]=a+i;let B=null;if(h.b){const[bn,bc]=h.b,e=new Int16Array(buf,o+2*N*C,bn*bc);B=new Float32Array(bn*bc);for(let c=0;c<bc;c++){let a=0;for(let i=0;i<bn;i++){a=(a+e[c*bn+i])<<16>>16;B[i*bc+c]=a*h.b[3];}}}return W_={n,T,C,N,B,b:h.b};};
  // the resting shape of the bundle (it.broom) for the picture being drawn: evened out over the whole way (pack.mjs), so that nothing but the springs moves the straw. How far it sways by itself (bq[2]) stays as the picture says
- const calm=(b=BROOM0)=>{const w=way();if(!w.B)return b;const[bn,C,st]=w.b,x=clamp(film(NOW)/st,0,bn-1.001),i=Math.floor(x),t=x-i,v=c=>w.B[i*C+c]*(1-t)+w.B[(i+1)*C+c]*t;return{...b,br:[v(0),v(1),v(2),v(3)],bq:[min(.12,v(4))/* the straws lie side by side, or from behind they look like tangled hay */,v(5),b.bq[2],.6*v(7)],bs:[v(8),v(9),v(10),v(11)],soft:v(12),n:v(13)};};
+ const calm=(b=BROOM0)=>{const w=way();if(!w.B)return b;const[bn,C,st]=w.b,x=clamp(film(NOW)/st,0,bn-1.001),i=Math.floor(x),t=x-i,v=c=>w.B[i*C+c]*(1-t)+w.B[(i+1)*C+c]*t;return{...b,br:[v(0),v(1),v(2),v(3)],bq:[min(.12,v(4))/* the straws lie side by side, or from behind they look like tangled hay */,v(5),b.bq[2],.6*v(7)],bs:[v(8),v(9),v(10),v(11)],soft:max(v(12),.95-.45*wetAt(NOW))/* less, and single straws glitter as she flies */,n:v(13)};};
  // the order of the film: at[m] the picture of the flight that is film picture m; its row in the way
  let O_=null;const order=()=>{if(O_)return O_;const M_=TEMPO.length(),at=new Float64Array(M_),row=new Int32Array(M_),w=way(),R=new Map();if(w.n)w.n.forEach((n,i)=>R.set(n,i));let last=0;for(let m=0;m<M_;m++){at[m]=TEMPO.at(m);const r=R.get(at[m]);
    if(r!==undefined)last=r;else if(w.n){let b=last,bd=1e9;for(let i=max(0,last-400);i<min(w.N,last+400);i++){const e=abs(w.n[i]-at[m]);if(e<bd){bd=e;b=i;}}if(bd>1e8)b=last;last=b;}row[m]=last;}
@@ -130,13 +130,13 @@ int gI=-1,gJ;float gF,gO;
 float lc1(float t){return t<=1.?t*t*(3.-t)*.5:1.+1.5*(t-1.);}float lc2(float t){return t<=1.?4.*t*t*(t-.75):1.+3.*(t-1.);}
 // aS: angle, place, aU: lock. Neighbours of one lock hold together; wet straw keeps to one guide alone and hangs in strands
 vec3 live_(vec3 p,float t,float id){if(gI<0){float x=fract(mix(aS.x,aU.x,.6)/6.2831853)*20.-.5,i=floor(x),f=x-i,k=mix(.32,.06,uGl.z);f=smoothstep(.5-k-.18,.5+k+.18,f);gI=int(mod(i,20.));gJ=int(mod(i+1.,20.));gF=f;gO=smoothstep(.40,.95,aU.y);}
- float own=.80+.42*hs(id,31.)+.35*step(.1,aU.w),late=hs(id,32.)*mix(.95,.4,uGl.z);t=max(t,0.);
+ float own=.80+.42*hs(id,31.),late=hs(id,32.)*mix(.95,.4,uGl.z);t=max(t,0.);
  vec4 a=mix(mix(uGa[gI+20],uGa[gJ+20],gF),mix(uGa[gI],uGa[gJ],gF),gO),b=mix(mix(uGb[gI+20],uGb[gJ+20],gF),mix(uGb[gI],uGb[gJ],gF),gO),g=mix(a,b,late)*own;
  p.xy*=mix(1.,uGl.x*(1.+.10*(hs(id,33.)-.5)),smoothstep(.10,.55,t));if(p.z>.46)p.z=.46+(p.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));
  // wet: the outer straws are drawn to the middle of their strand
  if(uGl.z>0.){float w=uGl.z*smoothstep(.22,.90,t)*.86*(1.-step(.1,aU.w)),m=(float(gI)+(gF>.5?1.5:.5))/20.*6.2831853,r=length(p.xy);p.xy=mix(p.xy,vec2(cos(m),sin(m))*r*mix(.78,1.04,hs(id,34.)),w*smoothstep(.2,.7,aU.y));}
  if(uGl.z>0.&&p.z>.46)p.z=.46+(p.z-.46)*(1.-uGl.z*smoothstep(.25,.9,t)*(.24*hs(float(gF>.5?gJ:gI),35.)+.05*hs(id,36.)));/* strands of different length */
- vec2 d=g.xy*lc1(t)+g.zw*lc2(t);p.z-=.6*dot(d,d)/max(p.z-.42,.12);p.xy+=d;
+ if(aU.w>.1)p.z=min(p.z,1.10+.30*(p.z-1.10));/* the few long ones that stand off stay near the others */vec2 d=g.xy*lc1(t)+g.zw*lc2(t);p.z-=.6*dot(d,d)/max(p.z-.42,.12);p.xy+=d;
  for(int i=0;i<4;i++){vec2 e=p.xz-uDt[i].xy;float w=uDt[i].w,h=uDt[i].z*smoothstep(-.03,.05,p.y),k=exp(-dot(e,e)/(w*w));if(w>.06){float s=e.x/w,b=smoothstep(.64,.74,p.z)*exp(-e.y*e.y/(w*w*2.2));p.x+=h*1.7*s*exp(-.55*s*s)*b;p.y+=h*1.5*s*s*exp(-.8*s*s)*b;}p.y-=h*k;}
  return p;}
 `;
