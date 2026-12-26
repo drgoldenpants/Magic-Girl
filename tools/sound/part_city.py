@@ -174,7 +174,7 @@ def make():
     for k,(a,b,no,s) in enumerate(HITS): T.put(scrape((b-a+3)/30,260+k),a,-30.5-15*np.log10(max(dist(no,(a+b)/2),4)/4),s)
     for k,(q,no) in enumerate(LIFT): T.put(room(pops(280+k,2+k%3),.5,.3,281,150,2500),q,-26.5-14*np.log10(max(dist(no,q),4)/4),side(no,q))
     # ---------- joins its neighbours: one second in, one second out behind the last picture; what has burst before that rings out
-    # the letter for the driver (39p_letter.js; its numbers are pictures of the film): the lid of the backpack, paper drawn out and fluttering in the wind of the ride, the seal snaps, golden sparks ring away upwards
+    # the letter for the driver (39p_letter.js; its numbers are pictures of the film): the backpack swings round into her lap, its lid, paper drawn out and fluttering in the wind of the ride, the seal snaps, golden sparks ring away upwards, the backpack swings back on
     pic=lambda p:p if p<=5400 else 7000+p-5401 if p<=5700 else p-300; r=rng(301)
     def crackle(sec,seed,lo,hi,rate):                      # paper: many tiny folds, each a dry tick, over a thin rustle
         n=int(sec*SR); g=rng(seed); y=np.zeros(n)
@@ -182,12 +182,15 @@ def make():
             a=int(g.random()*n*.96); m=min(n-a,int(SR*g.uniform(.002,.009))); y[a:a+m]+=g.standard_normal(m)*np.exp(-np.arange(m)/m*4)*g.random()**2
         return (band(y,lo,hi,1)+.10*band(g.standard_normal(n),lo,hi,1)*np.abs(band(g.standard_normal(n),3,14,1))*9)*np.sin(np.pi*np.linspace(0,1,n))**.6
     def tick(seed,lo,hi,d,f,b): m=int(.16*SR); q=np.arange(m)/SR; return band(rng(seed).standard_normal(m),lo,hi,1)*np.exp(-q/d)+b*np.sin(2*np.pi*f*q)*np.exp(-q/(d*2.2))
-    T.put(crackle(.42,302,250,1500,60),pic(5660),-30,-.35); T.put(room(tick(303,1800,5200,.006,2350,.25),.5,.10,304,400,6000),pic(5667),-27,-.35)      # leather and the buckle
-    T.put(crackle(.62,305,1500,7500,190),pic(5671),-22,-.3); T.put(whoosh(.30,306,900,4200,.6,1.4),pic(5678),-32,-.25)                                   # out it comes
-    for k,p in enumerate((5688,5695,5701)): T.put(crackle(.30,307+k,1200,6000,120),pic(p),-31+k,-.2+.05*k)                                                # it flutters
-    T.put(crackle(.20,311,1300,6500,240),pic(5705),-25,0)                                                                                                  # his glove closes round it
-    T.put(room(tick(312,1500,6500,.0045,820,.5)+np.roll(.6*tick(313,2200,7500,.003,1300,.3),int(.022*SR)),.5,.14,314,300,7000),pic(5724),-18,0)            # wax breaks
-    T.put(crackle(.32,315,1500,7000,200),pic(5726),-28,0)
+    T.put(crackle(.95,319,200,1300,45),pic(5583),-31,-.35); T.put(whoosh(.55,320,220,1100,.6,1.4),pic(5596),-34,-.3)                                    # the backpack comes round
+    n=int(.22*SR); q=np.arange(n)/SR; T.put(band(rng(321).standard_normal(n),70,420,1)*np.exp(-q/.045)*np.minimum(1,q/.004),pic(5612),-30,-.3)               # and settles on her lap
+    T.put(crackle(.42,302,250,1500,60),pic(5621),-30,-.35); T.put(room(tick(303,1800,5200,.006,2350,.25),.5,.10,304,400,6000),pic(5620),-27,-.35)      # leather and the buckle
+    T.put(crackle(.62,305,1500,7500,190),pic(5647),-22,-.3); T.put(whoosh(.30,306,900,4200,.6,1.4),pic(5655),-32,-.25)                                   # out it comes
+    for k,p in enumerate((5664,5674,5684)): T.put(crackle(.30,307+k,1200,6000,120),pic(p),-31+k,-.2+.05*k)                                                # it flutters
+    T.put(crackle(.20,311,1300,6500,240),pic(5693),-25,0)                                                                                                  # his glove closes round it
+    T.put(room(tick(312,1500,6500,.0045,820,.5)+np.roll(.6*tick(313,2200,7500,.003,1300,.3),int(.022*SR)),.5,.14,314,300,7000),pic(5718),-18,0)            # wax breaks
+    T.put(room(tick(322,1500,4200,.006,2100,.2),.5,.10,323,400,5000),pic(5716),-34,-.4); T.put(crackle(.75,324,200,1300,45),pic(5725),-35,-.4)            # lid shut, backpack on her back again
+    T.put(crackle(.32,315,1500,7000,200),pic(5720),-28,0)
     n=int(2.6*SR); q=np.arange(n)/SR; y=np.zeros((n,2)); g=rng(316)                                                                                        # the sparks: a swarm of very small bells, dense at first, rising and going round from ear to ear
     for k in range(120):
         a=.03+2.0*g.random()**1.7; f=g.uniform(2300,4200)*(1+.42*a)*g.choice((1,1.5,2),p=(.5,.3,.2)); m=int(min(.5,.08+.3*g.random())*SR); i0=int(a*SR); m=min(m,n-i0); u=np.arange(m)/SR
