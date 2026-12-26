@@ -147,10 +147,10 @@ const FS_GSTRAW=FS_RSTRAW.replace('uniform vec2 uJx;','uniform vec2 uJx;uniform 
  .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.)alb*=mix(vec3(1.),vec3(.36,.30,.25),uGl.z);\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.045*uGl.z)*sp*');
 if(!FS_GSTRAW.includes('.045*uGl.z')||!FS_GSTRAW.includes('vec3(.36,.30,.25)'))console.log('straw: the light of the straw has changed, 27m does not fit');
 // the dark core between the straws goes with the middle of them
-const VS_GSKIN=VS_SKIN.replace('vec3 core(vec3 r){','uniform vec4 uGl,uGm;vec3 core(vec3 r){').replace('float z=r.z-.46;vec3 o=','r.xy*=mix(1.,uGl.x,smoothstep(.10,.55,t));if(r.z>.46)r.z=.46+(r.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));{float q=min(max(t,0.),1.);r.xy+=uGm.xy*q*q*(3.-q)*.5+uGm.zw*4.*q*q*(q-.75);}float z=r.z-.46;vec3 o=');
-if(!VS_GSKIN.includes('uGm.zw*4.'))console.log('straw: the skin shader has changed, 27m does not fit');
+const VS_STRAWSKIN=VS_SKIN.replace('vec3 core(vec3 r){','uniform vec4 uGl,uGm;vec3 core(vec3 r){').replace('float z=r.z-.46;vec3 o=','r.xy*=mix(1.,uGl.x,smoothstep(.10,.55,t));if(r.z>.46)r.z=.46+(r.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));{float q=min(max(t,0.),1.);r.xy+=uGm.xy*q*q*(3.-q)*.5+uGm.zw*4.*q*q*(q-.75);}float z=r.z-.46;vec3 o=');
+if(!VS_STRAWSKIN.includes('uGm.zw*4.'))console.log('straw: the skin shader has changed, 27m does not fit');
 // the programs of the flight, made when they are first asked for (27_rider.js): straw, its shadow, skin
-STRAWLIFE.prog=(R,k)=>k==='skin'?R.skinG||=skinProg(VS_GSKIN):k==='straw'?R.p.strawG||=new Prog('gstraw',FS_GSTRAW,VS_GSTRAW):R.p.strawGD||=new Prog('gstrawd',FS_RDEP,VS_GSTRAWD);
+STRAWLIFE.prog=(R,k)=>k==='skin'?R.skinG||=skinProg(VS_STRAWSKIN):k==='straw'?R.p.strawG||=new Prog('gstraw',FS_GSTRAW,VS_GSTRAW):R.p.strawGD||=new Prog('gstrawd',FS_RDEP,VS_GSTRAWD);
 // what the shaders get for the picture being drawn, null outside the flight
 STRAWLIFE.uniforms=b=>{if(!STRAWLIFE.on())return null;const s=STRAWLIFE.state();return{...s.U,flutter:s.q[3],uHT:s.m/FPS};};
 
