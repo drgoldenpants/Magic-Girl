@@ -86,7 +86,7 @@ The flower bed between wood and cliff is in `src/33a_flower_bed.js` (what blooms
     node tools/render_part.mjs <work folder> V:0-5540
     tools/join_parts.sh <folder with all pieces> <film.wav> <film.mp4> 5540
 
-The sound: `tools/song.py <song> --plan flight --dry --wav song.wav` shortens the full song to one verse and one last chorus, with two joins on the beat, at its original speed; `tools/sound/mix.py song.wav film.wav` puts the sound effects under it, which are computed as well (`tools/sound/part_*.py`), and lets them go on alone after the last chord. The full song is not in this folder.
+The sound: `tools/song.py <song> --plan flight --dry --wav song.wav` shortens the full song to one verse and one last chorus, with three joins on the beat, at its original speed; `tools/sound/mix.py song.wav film.wav` puts the sound effects under it, which are computed as well (`tools/sound/part_*.py`), and lets them go on alone after the last chord. The full song is not in this folder.
 
 ## Check the film
 

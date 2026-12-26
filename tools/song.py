@@ -54,8 +54,10 @@ def plan_verse():
     beat -129.25: the held chord stops where the voice sets in). Left out: the short instrumental part and the second verse, 48 beats. One splice; its seconds are measured on the M4A of the song, which runs about 9 ms late against the MP3; length 218.2 s (python3 tools/song.py <song> --plan verse --dry --wav out.wav)."""
     j=76.512; d=30.9264; return [Clip('to the first chorus',0,[(0.,0.),(j,j)]),Clip('second pre-chorus to the end',j,[(j+d,j),(248.6,248.6-d)],fade=dict(lo=(10,20),lm=(0,40),hm=(0,40),hi=(0,40)),ring=(.7,-10))]
 def plan_flight():
-    """plan_verse, and the last chorus sung once instead of twice: from its beat 17 straight on to beat 65, 48 beats left out where both times are the same music. Length 187.2 s."""
-    v=plan_verse(); e=30.9264; j=201.754; d=30.9749; v[1]=Clip(v[1].name,v[1].start,[v[1].pins[0],(j,j-e)],fade=v[1].fade,ring=v[1].ring); return v+[Clip('last chorus, last time, to the end',j-e,[(j+d,j-e),(248.6,248.6-d-e)],fade=dict(ATTACK,side=(-8,16)))]
+    """plan_verse, shortened where the song says the same music twice: 16 beats before the break (from beat -40 straight on to -24) and the last chorus sung once instead of twice (from its beat 17 on to 65). Three joins on the beat,
+    each moved by the milliseconds that let the basses of both sides meet; original speed throughout. The final chord comes at 170.2 s, length 176.9 s."""
+    v=plan_verse(); f=v[1]; e=30.9264; a,da=165.009,10.3132; b,db_=201.754,30.9749; ed=dict(ATTACK,side=(-8,16))
+    return [v[0],Clip(f.name,f.start,[f.pins[0],(a,a-e)],fade=f.fade,ring=f.ring),Clip('sixteen beats on',a-e,[(a+da,a-e),(b,b-e-da)],fade=ed),Clip('last chorus, last time, to the end',b-e-da,[(b+db_,b-e-da),(248.6,248.6-e-da-db_)],fade=ed)]
 PLANS=dict(flight=plan_flight,film=plan_film,single=plan_single,bridge=plan_bridge,verse=plan_verse); HOLD=23             # frames the last chord rings on after the last picture (the film should hold it so long)
 # moments worth a reaction of the picture: song second -> kind
 HITS=[(1.1055,'fill'),(at(-292),'drop'),(at(-276),'part'),(at(-264),'fill'),(22.5365,'stop'),(at(0),'drop'),(at(-80),'part'),(at(-64),'part'),(at(-52),'fill'),(at(-48),'part'),(at(-32),'part'),(at(-20),'fill'),(at(-16),'break'),(at(64),'drop'),(at(78),'fill'),(242.400,'final'),(247.57,'end')]
@@ -146,7 +148,7 @@ def main():
     ap=argparse.ArgumentParser(); root=Path(__file__).resolve().parent.parent; ap.add_argument('song'); ap.add_argument('--plan',default='film',choices=PLANS); ap.add_argument('--wav'); ap.add_argument('--mp3',default=str(root/'assets/song.mp3')); ap.add_argument('--js',default=str(root/'src/49_song_data.js')); ap.add_argument('--rate',default='160k'); ap.add_argument('--dry',action='store_true',help='write the WAV only')
     A=ap.parse_args(); x=decode(A.song); 
     for s in (at(0),at(64),242.4): d=attack(x,s)-s; assert abs(d)<(.02 if A.plan in('verse','flight') else .008),'the decoder shifts the song by %.1f ms'%(d*1000)
-    plan=PLANS[A.plan](); y,log=render(x,plan,dict(verse=218.2,flight=187.2).get(A.plan,F['end']+HOLD/FPS))
+    plan=PLANS[A.plan](); y,log=render(x,plan,dict(verse=218.2,flight=176.9).get(A.plan,F['end']+HOLD/FPS))
     n=int(.22*SR); y[-n:]*=(.5+.5*np.cos(np.linspace(0,np.pi,n)))[:,None]
     for c,rho in log: print('splice %7.3f s -> song %8.3f  %-22s speed %+.2f %%  correlation of both sides %s'%(c.start,*(lambda q:(q[0],c.name,(q[1]-q[0]-1)*100))(song_pos(c,np.array([c.start,c.start+1.]))),' '.join('%s %.2f'%q for q in rho.items())))
     if A.plan not in('verse','flight'): table(plan)
