@@ -175,6 +175,9 @@ def make():
     for k,(a,b,no,s) in enumerate(HITS): T.put(scrape((b-a+3)/30,260+k),a,-30.5-15*np.log10(max(dist(no,(a+b)/2),4)/4),s)
     for k,(q,no) in enumerate(LIFT): T.put(room(pops(280+k,2+k%3),.5,.3,281,150,2500),q,-26.5-14*np.log10(max(dist(no,q),4)/4),side(no,q))
     # ---------- joins its neighbours: one second in, one second out behind the last picture; what has burst before that rings out
+    # the high five with the driver (39p_high_five.js, contact at picture 5406): two gloves, a dry smack with a little body, close and clear for a moment
+    m=int(.22*SR); q=np.arange(m)/SR; x=rng(301).standard_normal(m); y=band(x,900,3400,1)*np.exp(-q/.011)+.55*band(rng(302).standard_normal(m),350,1100,1)*np.exp(-q/.028)+.30*np.sin(2*np.pi*(150*q-160*q*q))*np.exp(-q/.040)
+    T.put(room(y,.5,.16,303,300,5000),5406,-14.5,0); T.put(whoosh(.24,304,400,2600,.6,1.6),5400,-31,-.15)
     t=T.t(); a,b=float(film_second(FROM)),float(film_second(TO)); T.y*=(np.sin(np.pi/2*np.clip(t-a,0,1))*np.cos(np.pi/2*np.clip(t-b,0,1)))[:,None]
     # ---------- shells: over the city far off, over the bay nearer
     for k,(q,d,s,kind) in enumerate(CITY_SHELLS+BAY_SHELLS):

@@ -17,7 +17,7 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
  const near=(a,b)=>a+360*Math.round((b-a)/360),ypr=w=>[Math.atan2(-w[8],w[10])*D,Math.asin(clamp(-w[9],-1,1))*D,Math.atan2(w[1],w[5])*D],rot=(y,p,r)=>M.mul(M.ry(-rad(y)),M.mul(M.rx(rad(p)),M.rz(rad(r))));
  // from p0 (slope m0) to p1 (slope m1) while u goes from 0 to 1, no change of slope at either end
  const go=(p0,m0,p1,m1,u)=>{const v=u*u,w=v*u,x=w*u,y=x*u;return p0+(p1-p0)*(10*w-15*x+6*y)+m0*(u-6*w+8*x-3*y)+m1*(-4*w+7*x-3*y);};
- const li=id=>LEGS.findIndex(l=>l.id===id),leg=id=>LEGS[li(id)],key=id=>leg(id).k,on=()=>L_.is??=IDS.every((d,i)=>li(d)>=0&&(!i||li(d)===li(IDS[i-1])+1));
+ const li=id=>LEGS.findIndex(l=>l.id===id),leg=id=>id==='K'?(L_.kl||=(l=>({...l,b:l.b-HILLSKIP.n}))(LEGS[li(id)])):LEGS[li(id)],key=id=>leg(id).k,on=()=>L_.is??=IDS.every((d,i)=>li(d)>=0&&(!i||li(d)===li(IDS[i-1])+1));
  L_.on=on;L_.IDS=IDS;L_.go=go;L_.ypr=ypr;L_.rot=rot;L_.leg=leg;L_.key=key;
  const quiet=(fn,J=0)=>{const k=[JX,CAMX,CAMO,SWING,JOURNEY,L_.now];JX=CAMX=CAMO=SWING=L_.now=null;JOURNEY=J;try{return fn();}finally{[JX,CAMX,CAMO,SWING,JOURNEY,L_.now]=k;}};L_.quiet=quiet;
  // the camera of a scene as the short film has it: turn, place, lens, metres per unit
@@ -43,10 +43,10 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
   const turn=(y,v)=>M.dir(M.ry(-rad(y)),v);
   if(i>1){const A=place(IDS[i-1]),q=bridge(i-1),y0=q.a.h+A.y,pe=V.add(V.add(A.o,V.mul(turn(A.y,q.a.p),A.s)),turn(y0,q.X.at(-1))),y=y0+q.hd(1)-q.b.h,s=q.b.s;q.y0=y0;q.p0=V.add(A.o,V.mul(turn(A.y,q.a.p),A.s));return P[id]={y,s,o:V.sub(pe,V.mul(turn(y,q.b.p),s))};}
   const q=bridge(0),y0=q.b.h-q.hd(1),p0=V.sub(q.b.p,turn(y0,q.X.at(-1)));q.y0=y0;q.p0=p0;const y=y0-q.a.h,s=q.a.s;return P[id]={y,s,o:V.sub(p0,V.mul(turn(y,q.a.p),s))};};L_.place=place;L_.bridge=j=>{place(IDS[j]);place(IDS[j+1]);return bridge(j);};
- L_.reset=()=>{for(const k in P)delete P[k];for(const k in B)delete B[k];L_.x_=null;for(const k in lows)delete lows[k];for(const k in E)delete E[k];for(const k in gr)delete gr[k];for(const k in states)delete states[k];};
+ L_.reset=()=>{L_.kl=null;for(const k in P)delete P[k];for(const k in B)delete B[k];L_.x_=null;for(const k in lows)delete lows[k];for(const k in E)delete E[k];for(const k in gr)delete gr[k];for(const k in states)delete states[k];};
  const toLand=(id,w,p)=>{const T=place(id),R=M.ry(-rad(T.y));return{w:M.mul(R,[...w.slice(0,12),0,0,0,1]),p:V.add(T.o,V.mul(M.dir(R,p),T.s))};},toOwn=(id,w,p)=>{const T=place(id),R=M.ry(rad(T.y));return{w:M.mul(R,[...w.slice(0,12),0,0,0,1]),p:V.mul(M.dir(R,V.sub(p,T.o)),1/T.s)};};L_.toLand=toLand;L_.toOwn=toOwn;L_.dirOwn=(id,d)=>M.dir(M.ry(rad(place(id).y)),d);
  // which stretch picture n lies in: {id,f} on the way of a scene, {j,i} in the bridge after IDS[j]
- const range=()=>L_.x_||=IDS.map(d=>JT().leg[li(d)]);
+ const range=()=>L_.x_||=IDS.map((d,j)=>{const l=JT().leg[li(d)],n=HILLSKIP.n;return j>1?l:{from:l.from+n,to:l.to+(j?0:n)};});   // the numbers of these legs run on through what is left out (33g_short_hills.js)
  const at=n=>{const R=range();for(let j=0;j<IDS.length;j++){if(n<R[j].to||j===IDS.length-1)return{id:IDS[j],j,f:leg(IDS[j]).a+n-R[j].from};if(n<R[j+1].from)return{j,i:n-R[j].to};}};L_.at=at;L_.range=range;
  const table=(T,x)=>{const k=clamp(floor(x),0,T.length-2),u=x-k,b=T[k],c=T[k+1],a=T[k-1]||b.map((v,i)=>2*v-c[i]),d=T[k+2]||c.map((v,i)=>2*v-b[i]);return b.map((v,i)=>v+.5*u*(c[i]-a[i]+u*(2*a[i]-5*v+4*c[i]-d[i]+u*(3*(v-c[i])+d[i]-a[i]))));};
  // the eye in the land at picture n
@@ -81,21 +81,23 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
   const sp=(a,b,k)=>{const t=7*(1-exp(-k/7)),o=a.map((v,m)=>v+(v-b[m])*t),l=Math.hypot(...o);return o.map(v=>v/l);},fl=(a,b)=>a.reduce((v,x,m)=>v+x*b[m],0)<0?b.map(x=>-x):b;q.r=slerp(sp(s[0].r,fl(s[0].r,s[1].r),i),sp(s[2].r,fl(s[2].r,s[3].r),N-i),glide5(0,1,i/N));
   let m=unquat(q.r,q.p);const c=[0,.12,.2];m=M.mul(m,M.mul(M.tr(...c),M.mul(M.rz(rad(w.roll)),M.tr(-c[0],-c[1],-c[2]))));q.p=[m[12]+w.x,m[13],m[14]];q.r=quat(m);
   const P=q.P;P.lean+=w.lean;P.hyaw=(P.hyaw||0)+w.look;P.side=(P.side||0)+w.side;P.hroll=(P.hroll||0)-w.side;return q;};
+ // where she is in the land at picture n, and the axes of the eye there
+ L_.herAt=n=>{const s=at(n),e=eye(n),p=s.id?her(s.id,clamp(s.f,leg(s.id).a,leg(s.id).b-.01)).p:ride(s.j,s.i).p;return{p:V.add(e.p,M.dir(e.w,V.add(p,[0,.05,.10]))),eye:e};};
  // what the bend and the change of pace do with her: she looks into the bend, lies into it a little more than the eye, bows forward as she gathers speed
  const bend=(j,i)=>{const q=L_.bridge(j),N=q.N,e=glide5(0,22,i)*glide5(0,22,N-i),h=x=>q.hd(clamp(x/N,0,1)),r=(h(i+4)-h(i-4))/8,a=(h(i+18)-h(i+6))/12,s=x=>q.sp(clamp(x/N,0,1)),g=Math.log(s(i+6)/s(i-6))/12*30;return{roll:-7*Math.tanh(r*.8)*e,x:.10*Math.tanh(r*.8)*e,look:.30*Math.tanh(a*.7)*e,side:.07*Math.tanh(r*.8)*e,lean:(.10*Math.tanh(g*1.5)+.012*sin(i*.11))*e};};
  // the cat: from its place in the one scene to that in the next, tail and ears by the clock meanwhile
- const catAt=(j,i)=>{const N=L_.bridge(j).N,x=clamp(i,0,N),a=leg(IDS[j]),b=leg(IDS[j+1]),A=catMove({k:a.k},a.b-1),B=catMove({k:b.k},b.a),w=glide5(0,N,x),e=glide5(0,20,x)*glide5(0,20,N-x),t=(range()[j].to+i)/FPS,o={};for(const c in A)o[c]=mix(A[c],B[c],w);
+ const catAt=(j,i)=>{const N=L_.bridge(j).N,x=clamp(i,0,N),a=leg(IDS[j]),b=leg(IDS[j+1]),A=catMove({k:a.k},a.b-1),B=catMove({k:b.k},b.a),w=glide5(0,N,x),e=glide5(0,20,x)*glide5(0,20,N-x),t=HILLSKIP.clock(range()[j].to+i)/FPS,o={};for(const c in A)o[c]=mix(A[c],B[c],w);
   const p={lx:.05*sin(t*1.7),lz:.02*sin(t*1.1),hy:.30*sin(t*.55),hp:.06*sin(t*.83),ex:.3*sin(t*.55+.5),tx:.40*sin(t*1.3),tz:.28*sin(t*.9+1),bl:max(0,sin(t*1.9))**40};for(const c in p)o[c]+=p[c]*e;return o;},
   catLook=(j,i)=>{const N=L_.bridge(j).N,a=leg(IDS[j]),b=leg(IDS[j+1]),A=RCAT.shots[a.k],B=RCAT.shots[b.k],w=glide5(0,N,i);return{yaw:A.yaw,tilt:mix(A.tilt||0,B.tilt||0,w),look:[[0,...spline(A.look,a.b).map((v,m)=>mix(v,spline(B.look,b.a)[m],w))]]};};
  // which pictures of cloth and hair: {f, mix}
- const cloth=(j,i)=>{const N=L_.bridge(j).N,a=leg(IDS[j]).b-1,b=leg(IDS[j+1]).a+1,h=14,m=N/2,w=min(12,m-h-1),A=a-N/2-h-w-4+i,B_=b+6+(i-m+w);   // A, B: running on in the last pictures of the one scene and in the first of the next
-  if(i<h)return{f:a-(Math.hypot(i,3)-3)*.4,mix:{b:A,t:sstep(0,h,i)}};if(i<m-w)return{f:A};if(i<m+w)return i<m?{f:A,mix:{b:B_,t:sstep(m-w,m+w,i)}}:{f:B_,mix:{b:A,t:1-sstep(m-w,m+w,i)}};if(i<N-h||IDS[j+1]==='D0')return{f:B_};return{f:b+(Math.hypot(N-i,3)-3)*.4,mix:{b:B_,t:1-sstep(N-h,N,i)}};};L_.cloth=cloth;
+ const cloth=(j,i)=>{const N=L_.bridge(j).N,a=leg(IDS[j]).b-1,b=leg(IDS[j+1]).a+1,h=14,m=N/2,w=min(12,m-h-1),on=IDS[j]==='K',A=on?a+1+i:a-N/2-h-w-4+i,B_=b+6+(i-m+w);   // A, B: running on in the last pictures of the one scene and in the first of the next
+  if(i<h&&!on)return{f:a-(Math.hypot(i,3)-3)*.4,mix:{b:A,t:sstep(0,h,i)}};if(i<m-w)return{f:A};if(i<m+w)return i<m?{f:A,mix:{b:B_,t:sstep(m-w,m+w,i)}}:{f:B_,mix:{b:A,t:1-sstep(m-w,m+w,i)}};if(i<N-h||IDS[j+1]==='D0')return{f:B_};return{f:b+(Math.hypot(N-i,3)-3)*.4,mix:{b:B_,t:1-sstep(N-h,N,i)}};};L_.cloth=cloth;
  // called by qRider (62d_joined.js) for the rider item of every scene
  L_.rider=it=>{const W_=L_.now;
   // out of that bridge her dress and hair run on forward and go over into the dive's own in its first pictures: they never stand or step back
   if(W_&&W_.j==null&&W_.id==='D0'){const k=W_.f-leg('D0').a,j=IDS.indexOf('D0')-1;if(k<30){const b=cloth(j,L_.bridge(j).N).f+k;it.mix={b,t:1-glide5(0,30,k)};}return it;}
   if(!W_||W_.j==null)return it;const now=ride(W_.j,W_.i),pre=ride(W_.j,max(0,W_.i-.5)),c=cloth(W_.j,W_.i),k=W_.k,id=W_.id,l=leg(id),f=W_.side?l.a:l.b-.01;
-  it.m=M.mul(it.cam.w,unquat(now.r,now.p));it.pm=M.mul(it.pcam.w,unquat(pre.r,pre.p));it.P=now.P;it.P0=pre.P;it.broom=now.broom;it.f=c.f;it.f0=c.f-.5;if(c.mix)it.mix=c.mix;it.air=f;it.t=W_.n/FPS;it.feel=1;it.q={...quiet(()=>flyPose(f),k==='L'?1:0),catAt:g=>catAt(W_.j,W_.i+g-it.f)};it.look=quiet(()=>{const q=flyPose(f);return{...(RLOOK[q.k]?RLOOK[q.k](f,q):{}),cat:catLook(W_.j,W_.i)};},k==='L'?1:0);return it;};
+  it.m=M.mul(it.cam.w,unquat(now.r,now.p));it.pm=M.mul(it.pcam.w,unquat(pre.r,pre.p));it.P=now.P;it.P0=pre.P;it.broom=now.broom;it.f=c.f;it.f0=c.f-.5;if(c.mix)it.mix=c.mix;it.air=f;it.t=W_.at/FPS;it.feel=1;it.q={...quiet(()=>flyPose(f),k==='L'?1:0),catAt:g=>catAt(W_.j,W_.i+g-it.f)};it.look=quiet(()=>{const q=flyPose(f);return{...(RLOOK[q.k]?RLOOK[q.k](f,q):{}),cat:catLook(W_.j,W_.i)};},k==='L'?1:0);return it;};
  // ---- the door of the wood: what stands beyond it, seen through the mist that lies before it. The mist grows thin over the last metres ----
  const doorOf=(j,n)=>{const e=edge(j),T=place(IDS[j]),S=LINKDEF[IDS[j]+'>'+IDS[j+1]].lay,q=eye(n),w=S.clear||14,D=e.d-V.dot(e.n,q.p),m=L_.dirOwn(IDS[j],e.n);return{D:D/T.s,n:m,mist:{uRm:[-m[0],0,-m[2],.94/w],uRs:D-w}};};
  L_.door=(S,src,i,cam)=>{const d=L_.now.door,ar=S.airs&&S.airs[i]||S.room(i),rt=src||Land.rt.resolve(),o=S.keep(2),g={...L_.grade.L(),tone:toneAt(L_.now.f,'L')},N=M.dir(cam.view,d.n);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);o.bind();
@@ -108,7 +110,7 @@ void main(){vec3 r=vec3((uv*2.-1.)*uK,-1.);float a=dot(uN,r),z=a>1e-5?uD/a:1e9;v
  // the picture of scene id that stands in the flight at n. o: back: finished picture in place of its sky, only: nothing but that and her, bare: the picture without her is kept as well (rt 'bare'), sky: nothing but its sky,
  // cut: plane beyond which its land is not drawn, clean: without glow, dark corners and grain, target
  const world=(id,n,o={})=>{const j=IDS.indexOf(id),l=leg(id),R=range()[j],k=l.k,f=l.a+n-R.from,s=at(n),keep=[JX,CAMX,CAMO,SWING,JOURNEY,AIR,JLIGHT.k,JLIGHT.F,JONLY,NORIDER,L_.now,L_.back,L_.only,L_.bare,QOV],S=SCENES[k];
-  JX=CAMX=CAMO=SWING=AIR=null;JOURNEY=k==='L'?1:0;JONLY=NORIDER=o.girl===false?1:0;JLIGHT.k=k==='L'?'L':null;L_.now={id,k,n,f,door:o.door!=null?doorOf(o.door,n):null,cut:o.cut||[0,0,0,0],sky:o.sky,sink:o.sink||[0,0,0,0],...(s.id?{}:{j:s.j,i:s.i,side:id===IDS[s.j]?0:1})};L_.back=o.back||null;L_.only=o.only||null;L_.bare=o.bare?1:null;QOV=s.id?null:{lay:1};
+  JX=CAMX=CAMO=SWING=AIR=null;JOURNEY=k==='L'?1:0;JONLY=NORIDER=o.girl===false?1:0;JLIGHT.k=k==='L'?'L':null;L_.now={id,k,n,at:HILLSKIP.clock(n),f,door:o.door!=null?doorOf(o.door,n):null,cut:o.cut||[0,0,0,0],sky:o.sky,sink:o.sink||[0,0,0,0],...(s.id?{}:{j:s.j,i:s.i,side:id===IDS[s.j]?0:1})};L_.back=o.back||null;L_.only=o.only||null;L_.bare=o.bare?1:null;QOV=s.id?null:{lay:1};
   try{const t=k==='L'?lifeT(clamp(f,l.a,l.b),'L'):f/FPS,out=o.sky?{rt:S.laySky(f,t),grade:S.layGrade?S.layGrade(f):L_.grade[k](f)}:k==='K'?S.draw(f,t):S.frame(f,t,k),g={...out.grade,tone:out.tone||(k==='D'?TONE.D||TONE1:toneAt(f,k))};
    if(o.bare){finishFrame(L_.bareRT,{...g,...plain},0,RTT('bare').fb);}
    finishFrame(out.rt,o.clean?{...g,...plain}:g,o.clean?0:o.seed??0,o.target===undefined?RTT(o.name||'w').fb:o.target);return g;}
@@ -127,15 +129,15 @@ void main(){vec3 r=vec3((uv*2.-1.)*uK,-1.);float a=dot(uN,r),z=a>1e-5?uD/a:1e9;v
  const seen=n=>{const e=eye(n);let a=1e9,b=-1e9;const m=ypr(e.w)[0];for(const x of[-1,0,1])for(const y of[-1,0,1]){const d=M.dir(e.w,V.norm([x*ASP/e.F,y/e.F,-1])),z=near(Math.atan2(d[0],-d[2])*D,m);a=min(a,z);b=max(b,z);}return[a,b];};L_.seen=seen;
  // ---- the flight ----
  // pictures drawn here: from the moment the first door can be seen to the end of the last scene
- L_.takes=n=>on()&&n>=range()[0].to-(LINKDEF[IDS[0]+'>'+IDS[1]].lay.lead??100)&&n<range().at(-1).to;
- L_.draw=(n,opt={})=>{for(const d of IDS)journeyScene(key(d));const target=opt.target||null,seed=(opt.seed??floor(n*7))%997;let c=0;while(c<IDS.length-1&&n>=edge(c).m)c++;   // c: the world the eye is in
+ L_.takes=n=>on()&&HILLSKIP.of(n)>=range()[0].to-(LINKDEF[IDS[0]+'>'+IDS[1]].lay.lead??100)&&n<range().at(-1).to;
+ L_.draw=(n,opt={})=>{for(const d of IDS)journeyScene(key(d));const target=opt.target||null,seed=(opt.seed??floor(n*7))%997;n=HILLSKIP.of(n);JNOW=HILLSKIP.clock(n);let c=0;while(c<IDS.length-1&&n>=edge(c).m)c++;   // c: the world the eye is in
   const id=IDS[c],S=c<IDS.length-1?LINKDEF[id+'>'+IDS[c+1]].lay:null,nx=c<IDS.length-1?IDS[c+1]:null;let back=null;
   // two open lands beside each other: the one goes over into the other by itself (38m_meld.js)
   if((melds(c)||melds(c-1))&&MELD.draw(n,target,seed))return;if(melds(c)){world(id,n,{target,seed});return;}
   // the sky: that of this world, unless one sees into the part of it that belongs to a neighbour
   const dm=j=>{const q=LINKDEF[IDS[j]+'>'+IDS[j+1]]?.lay;if(!q||!q.sky||melds(j))return null;if(q.sky.open)return MELD.opens(j,n);if(n<range()[j].to+(q.sky.on??0)||n>range()[j].to+(q.sky.off??1e9))return null;const az=q.sky.az,[a,b]=seen(n),m=(az[0]+az[1])/2,x=near(a,m),y=x+b-a;return j===c?(y>az[0]-14?dome(j,n,az):null):(x<az[1]+14?dome(j,n,az):null);};
   const sky=(c<IDS.length-1?dm(c):null)||(c>0?dm(c-1):null),plainSky=()=>{if(!S.sky)return null;world(id,n,{sky:1,clean:1,name:'skA',girl:false});return RTT('skA').tex[0];};
-  if(nx&&n>edge(c).m-(S.lead??1e9)){world(nx,n,{back:sky||plainSky(),girl:false,clean:1,cut:S.free?null:L_.cut(nx,c,-1).map((v,i)=>i===2?v+(S.under||0):v),name:'next'});back=RTT('next').tex[0];}
+  if(nx&&n>edge(c).m-(S.lead??1e9)){MELD.both=melds(c+1)&&MELD.two(n);try{world(nx,n,{back:sky||plainSky(),girl:false,clean:1,cut:S.free?null:L_.cut(nx,c,-1).map((v,i)=>i===2?v+(S.under||0):v),name:'next'});}finally{MELD.both=false;}back=RTT('next').tex[0];}
   const u=nx?sstep(edge(c).m-(S.lit??40),edge(c).m-1,n):0,base={back:back||sky,cut:back&&id!=='L'?L_.cut(id,c,1):null,door:id==='L'&&back?c:null,seed};
   if(u<=0){world(id,n,{...base,target});return;}
   world(id,n,{...base,bare:1,name:'p1'});world(nx,n,{only:RTT('bare').tex[0],name:'p2',seed});

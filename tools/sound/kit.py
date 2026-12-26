@@ -2,6 +2,7 @@
 """kit.py - tools for the sound effects of the one flight. Everything is made here from noise and tones, no recordings.
 
 A stretch is a file part_<name>.py in this folder with FROM, TO (pictures as drawJourney counts them) and make() -> Track. mix.py lays all of them under the song.
+SKIPS are the pictures the film leaves out (FILMSKIP in src, the same numbers); mix.py takes them out at the very end, so every stretch is made as if nothing were left out.
 Times are given in pictures of the flight; film_second() knows the longer race (7000-7299 lie between 5400 and 5401).
 
 Levels: a bed (wind, sea, engine far away) lies at -36 to -30 dB rms, a thing that passes at -26 to -20 dB for a moment, only the blast, thunder, the rocket and the hole may reach -16 dB.
@@ -11,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter,sosfilt,sosfiltfilt,fftconvolve
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
-SR=44100; FPS=30; LAST=6336; PICTURES=6637; LAPX,LAPN=5400,300
+SR=44100; FPS=30; LAST=6336; PICTURES=6637; SKIPS=((1212,1502),(3060,3180)); LAPX,LAPN=5400,300
 def film(n):                                                   # picture of the flight -> picture of the film
     n=np.asarray(n,float); return np.where(n>=6999.5,n-7000+LAPX+1,np.where(n>LAPX,n+LAPN*np.clip(n-LAPX,0,1),n))
 def film_second(n): return film(n)/FPS

@@ -159,9 +159,9 @@ void main(){vec3 d=normalize(mat3(uW)*vec3((uv*2.-1.)*uK,-1.));o=vec4(0.);if(d.y
  // SHO: where they fall. Found by trying: along her way it stays sunny (her own light knows no clouds), and to the left and right of it sun and shadow take turns
  const SHD=4.6,SHO={A:[.604,.573],K:[.557,.005],C:[.807,.786],D:[.651,.958]};L_.SHO=SHO;
  const w0=i=>SIZE*floor(L_.t0*WIND[i]/SIZE),none=()=>({uLvD:POST.black,uLvW:[0,0,0,0],uLvR:[1,0,0,1]});
- L_.shade=(id,n,k=1,mt=null)=>{if(!(JOURNEY||LAY.now)||n==null||k<=0||Object.prototype.hasOwnProperty.call(gl,'drawArrays'))return none();const l=LOOK[id],T=n/FPS+L_.t0,s=dir(l.sun[0]+l.y,l.sun[1]),pl=id!=='A'&&LAY.on()?LAY.place(id==='D'?'D0':id):null,m=mt||M.mul(M.tr(...(pl?pl.o:[0,0,0])),M.ry(-rad(l.y))),q=.001*SHD/SIZE,h=SHO[id],tx=gl.getParameter(gl.ACTIVE_TEXTURE);volume(n,id,s);gl.activeTexture(tx);
+ L_.shade=(id,n,k=1,mt=null)=>{if(!(JOURNEY||LAY.now)||n==null||k<=0||Object.prototype.hasOwnProperty.call(gl,'drawArrays'))return none();const l=LOOK[id],T=n/FPS+L_.t0,s=dir(l.sun[0]+l.y,l.sun[1]),pl=id!=='A'&&LAY.on()?LAY.place(id==='D'?'D0':id):null,m=mt||M.mul(M.tr(...(pl?HILLSKIP.shadeAt(id,pl.o):[0,0,0])),M.ry(-rad(l.y))),q=.001*SHD/SIZE,h=SHO[id],tx=gl.getParameter(gl.ACTIVE_TEXTURE);volume(n,id,s);gl.activeTexture(tx);
   return{uLvD:L_.st[id],uLvW:[h[0]+m[12]*q+(s[0]/s[1]*BASE-T*WIND[0]+w0(0))/SIZE,h[1]+m[14]*q+(s[2]/s[1]*BASE-T*WIND[1]+w0(1))/SIZE,q,k],uLvR:[m[0],m[8],m[2],m[10]]};};
  // the picture of the flight that is being drawn
- L_.n=()=>LAY.now?LAY.now.n:JNOW;
+ L_.n=()=>LAY.now?LAY.now.at:JNOW;
  return L_;})();
 let JNOW=null;
