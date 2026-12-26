@@ -7,7 +7,7 @@ const SHIPPART={
  radar(M_,F,x,y,z,l,w,c=[232,232,228]){F.cyl(x,z,y,y+.42,.24,.18,0,[200,204,204],{seg:10});const b=[[-.12,-l],[.12,-l],[.12,l],[-.12,l]],u=Array(4).fill([x,z]);for(let i=0;i<4;i++){const p=b[i],q=b[(i+1)%4];M_.quad([x+p[0],y+.46,z+p[1]],[x+q[0],y+.46,z+q[1]],[x+q[0],y+.74,z+q[1]],[x+p[0],y+.74,z+p[1]],16,c,u,[w,0]);}M_.quad(...b.map(p=>[x+p[0],y+.74,z+p[1]]),16,c,u,[w,0]);},
  flag(M_,p,l,h,cs,ph,w=1){const n=12;cs.forEach((c,k)=>{const y=p[1]-h*(k+1)/cs.length,e=h/cs.length;for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n;M_.quad([p[0]-l*a,y,p[2]],[p[0]-l*b,y,p[2]],[p[0]-l*b,y+e,p[2]],[p[0]-l*a,y+e,p[2]],13,c,[[a,ph],[b,ph],[b,ph],[a,ph]],[0,w]);}});},
  // closed boat in its davits, g: side of the ship
- boat(G,F,x,y,z,g,k=1,c=[206,84,30]){G.ball(x,y,z,2.1*k,.72*k,.80*k,14,c,-1,.05,18,6);G.ball(x,y+.02,z,2.0*k,.78*k,.74*k,14,c,0,1,18,6);G.ball(x,y+.03,z,2.18*k,.07,.86*k,0,[40,42,46],-1,1,18,4);G.ball(x-1.1*k,y+.62*k,z,.42*k,.34*k,.36*k,4,[60,70,76],-.3,1,10,4,[.5,.4]);
+ boat(G,F,x,y,z,g,k=1,c=[206,84,30]){G.ball(x,y,z,2.1*k,.72*k,.80*k,14,c,-1,.05,18,6);G.ball(x,y+.02,z,2.0*k,.78*k,.74*k,14,c,0,1,18,6);G.ball(x,y+.03,z,2.18*k,.07,.86*k,0,[40,42,46],-1,1,18,4,[y+.03,92]);G.ball(x-1.1*k,y+.62*k,z,.42*k,.34*k,.36*k,4,[60,70,76],-.3,1,10,4,[.5,.4]);
   for(const s of[-1.35*k,1.35*k]){F.bar([x+s,y-1.0,z-g*1.3],[x+s,y+1.5,z-g*.2],.16,.20,0,[214,216,212]);F.bar([x+s,y+1.5,z-g*.25],[x+s,y+1.45,z+g*.1],.14,.14,0,[214,216,212]);F.line([[x+s,y+.5*k,z],[x+s,y+1.45,z]],.02,[70,72,74]);}},
  // windlass with its drum, bollards in pairs
  winch(F,x,y,z,c=[74,104,98]){F.tube([[x,y+.62,z-1.0],[x,y+.62,z+1.0]],.46,14,c,12);F.box(x-.7,x+.7,y,y+.34,z-1.35,z+1.35,0,c);for(const s of[-1.1,1.1])F.box(x-.5,x+.5,y+.2,y+1.15,z+s-.09,z+s+.09,0,c);},
@@ -42,7 +42,7 @@ SHIPKIT.boxship=function(){const G=this.geo(),F=this.geo(),Mv=this.geo(),X_=this
  mid.forEach((t,i)=>{const x=-46.4+i*PX;r=bay(x,t);frame(x-.62,r.w,r.b,i===4||i===9?4:3);});frame(-46.4+12*PX-.62,r.w,r.b);
  fore.forEach((t,i)=>{const x=50.6+i*PX;r=bay(x,t);frame(x-.62,r.w,r.b,i>1?2:3);});frame(50.6+4*PX-.62,r.w,r.b,2);
  // the edge of the deck: a rail, below it a thin edge along the whole hull; a step in the side for the pilot
- both(g=>{const e=(a,b,d,y_)=>Array.from({length:41},(_,i)=>{const x=mix(a,b,i/40);return[x,y_??H+sh(x),g*(wd(x)+d)];});F.rail(e(-98,80,-.08),{h:.56,step:1.2,n:3,c:[196,198,192]});let p=null;for(const q of e(-97,62,0,7.25).map(q=>[q[0],q[1],g*this.side(f,q[0],7.25)])){if(p)for(const[a,b]of[[[0,-.12],[.12,-.07]],[[.12,-.07],[.12,.07]],[[.12,.07],[0,.12]]])G.quad([p[0],p[1]+a[1],p[2]+g*a[0]],[q[0],q[1]+a[1],q[2]+g*a[0]],[q[0],q[1]+b[1],q[2]+g*b[0]],[p[0],p[1]+b[1],p[2]+g*b[0]],0,HU);p=q;}
+ both(g=>{const e=(a,b,d,y_)=>Array.from({length:41},(_,i)=>{const x=mix(a,b,i/40);return[x,y_??H+sh(x),g*(wd(x)+d)];});F.rail(e(-98,80,-.08),{h:.56,step:1.2,n:3,c:[196,198,192]});this.edge(G,f,e(-97,62,0,7.25).map(q=>[q[0],q[1],this.side(f,q[0],7.25)]),g,.12,.07,.12,HU);
   // the way up for the pilot: a stair of light metal along the side, a rope ladder below it
   const q=x=>g*(this.side(f,x,5)+.2);F.bar([28.5,H-.1,q(28.5)],[36.5,3.6,q(36.5)],.42,.10,0,[196,198,196]);F.rail([[28.5,H,q(28.5)+g*.2],[36.5,3.7,q(36.5)+g*.2]],{h:.5,step:.8,n:2});for(const s of[-.12,.12])F.line([[36.9+s,3.7,q(37)],[36.9+s,.7,q(37)]],.018,[170,150,110]);for(let i=0;i<9;i++)F.line([[36.74,.9+i*.31,q(37)],[37.06,.9+i*.31,q(37)]],.022,[170,150,110]);});
  // ---- the house with the bridge, right across the ship, slender and high
