@@ -4314,7 +4314,8 @@ const DRESSSEAT={
   for(let k=0;k<N;k++){const j=3*l[k],z=X[j+2];if(z<=.40)continue;B.read(z,o);const r=o[3]+this.GAP,H=o[4]+this.GAP,ex=(X[j]-o[1])/r,ey=(X[j+1]-o[2])/H,d=Math.sqrt(ex*ex+ey*ey)+1e-6;
    // near the hem the folds settle on the straw instead of standing over it like a roof
    if(d>1&&d<1.6){const g=1-(d-1)/d*.68*(1-sstep(1.12,1.6,d))*sstep(.55,.95,u[k])*sstep(-.55,.1,ey/d)*w[k]*sh;X[j]=o[1]+ex*g*r;X[j+1]=o[2]+ey*g*H;}
-   if(d<1){const g=mix(1,1/d,w[k]*sh*sstep(.40,.44,z));X[j]=o[1]+ex*g*r;X[j+1]=o[2]+ey*g*H;}}},
+   // out of the straw all the way, also at the sides where the seat fades; a little more room at the hem, where single straws stand higher
+   const d1=1+.045*sstep(.6,1,u[k])*sstep(.52,.62,z);if(d<d1){const g=mix(1,d1/d,min(1,4*w[k])*sh*sstep(.40,.44,z));X[j]=o[1]+ex*g*r;X[j+1]=o[2]+ey*g*H;}}},
  // where the hem lies on the straw, 32 steps round the bundle: how far back (metres behind her), 0: no cloth there. For the shade on the straw (uSeatH)
  line(D,X,it,n){const o=this.H||=new Float32Array(32),w=this.Hw||=new Float32Array(32);o.fill(0);w.fill(0);this.live=0;const sh=this.share(it);if(sh<=0||!this.on)return;const B=this.table(it,n),q=new Float32Array(7);for(const i of D.T.find(t=>t.k==='hem').L){const j=3*i,z=X[j+2];if(z<.45)continue;B.read(z,q);const x=(X[j]-q[1])/(q[3]+this.GAP),y=(X[j+1]-q[2])/(q[4]+this.GAP),d=Math.hypot(x,y);if(d>1.6)continue;const f=(Math.atan2(y,x)/TAU+.5)*32,g=1-sstep(1.25,1.6,d);for(let k=-2;k<=2;k++){const b=floor(f)+k,c=g*exp(-1.2*(b+.5-f)**2);o[(b+32)&31]+=c*z;w[(b+32)&31]+=c;}}
   for(let k=0;k<32;k++)o[k]=w[k]>.05?o[k]/w[k]:0;B.read(.66,q);this.live=sh;this.C=[q[1],q[2]];},
