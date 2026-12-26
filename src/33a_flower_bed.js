@@ -26,8 +26,14 @@ const BED=(()=>{const B_={},I_=M.id(),nz=(X,y,Z,s,o)=>noise3(X*s+o,y+o*.37+.3,Z*
 // the ground of both lands under the flowers. bed(): over the grass (c) the blossoms one does not see singly any more: tufts of them on green, closer the flatter one looks over them. gr: grain of the turf, up: how steeply one looks onto it
 const G_BED=`uniform sampler2D uBedT;uniform vec4 uBedR;
 float bspk(vec2 g,float d,float l){float o=log2(max(d,4.)/4.),i=floor(o),f=o-i,s=.21*exp2(-i);l+=log2(s);vec2 r=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y);return mix(textureLod(uNz,r*s,l).a+textureLod(uNz,g*s*.37+.3,l-1.43).g,textureLod(uNz,r*s*.5,l-1.).a+textureLod(uNz,g*s*.185+.3,l-2.43).g,f)-1.;}
-vec3 bed(vec3 c,vec2 g,float d,float gr,float up,float l0,vec3 li){vec4 cv=texture(uBedT,(g-uBedR.xy)*uBedR.zw);vec2 e=abs((g-uBedR.xy)*uBedR.zw-.5);float am=cv.a*smoothstep(.5,.49,max(e.x,e.y)),st=smoothstep(.16,.50,up)*smoothstep(8.,15.,d),nr=max(smoothstep(9.,34.,d),st);l0-=.9*st;if(am<.02||nr<=0.)return c;
+// single blossoms on the middle ground: a point in every square of size s, a share am of them in bloom; they stand up, so seen flat they are as high as they are wide. x: cover, y: which of its colours
+vec4 bh4(vec2 p){vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
+vec2 bdot(vec2 g,float s,float am,vec2 v,float up,float px){vec2 p=g/s,c=floor(p),o=vec2(0.);float w=.6*px/s+.03,z=mix(1.,up,.85);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 q=c+vec2(i,j);vec4 h=bh4(q+413.);if(h.z>am)continue;vec2 e=q+.12+.76*h.xy-p;e-=v*dot(e,v)*(1.-z);float r=.21+.13*h.w,k=smoothstep(r+w,r-w,length(e))*min(1.,r/w);if(k>o.x)o=vec2(k,fract(h.w*7.3+h.x));}return o;}
+vec3 bed(vec3 c,vec2 g,float d,float gr,float up,float l0,vec3 li){vec4 cv=texture(uBedT,(g-uBedR.xy)*uBedR.zw);vec2 e=abs((g-uBedR.xy)*uBedR.zw-.5);float am=cv.a*smoothstep(.5,.49,max(e.x,e.y)),st=smoothstep(.16,.50,up)*smoothstep(8.,15.,d),nr=max(smoothstep(9.,34.,d),st);l0-=.9*st;float px=min(length(dFdx(g)),length(dFdy(g)));if(am<.02||nr<=0.)return c;
  float fd=bspk(g*2.3+7.,d*.8,l0+1.2)+.5,dn=bspk(g*1.7+31.,d*1.25,l0+.77)+.5,t=mix(1.04-.86*am,1.10-.66*am,smoothstep(.10,.6,up)),w=mix(.10,.20,smoothstep(60.,200.,d)),k=smoothstep(t-w,t+w,fd*.60+dn*.40+.10)*smoothstep(.02,.20,am);
  vec3 P=pow(cv.rgb,vec3(2.2));float hue=bspk(g*.9+3.,d*.6,l0+.2);P=mix(P,mix(P*vec3(.92,.62,.80),vec3(.86,.80,.82),step(0.,hue)),clamp(abs(hue)*1.1,0.,.38));
- return mix(c*mix(vec3(1.),vec3(.86,.90,.80),am),li*P*(.86+.62*clamp(gr+.35,0.,1.)),k*max(mix(.50,.94,smoothstep(18.,90.,d)),.92*st)*nr);}
+ float nd=1.-smoothstep(85.,190.,d);vec3 G=c*mix(vec3(1.),vec3(.86,.90,.80),am),B=mix(G,li*P*(.86+.62*clamp(gr+.35,0.,1.)),k*max(mix(.50,.94,smoothstep(18.,90.,d)),.92*st)*nr*(1.-.52*nd));if(nd<=0.)return B;
+ float o=log2(max(d,20.)/20.),i=floor(o),f=smoothstep(.25,.75,o-i),s=.21*exp2(i);vec2 v=normalize(g-uEye.xz),a=bdot(g,s,am*.92,v,max(up,.34),px),b=f>0.?bdot(g+31.7,s*2.,am*.92,v,max(up,.34),px):a;
+ vec3 A=P*(a.y<.30?vec3(1.02,.62,.86):a.y<.62?vec3(1.12):vec3(1.)),C=P*(b.y<.30?vec3(1.02,.62,.86):b.y<.62?vec3(1.12):vec3(1.));A=mix(A,vec3(.94,.88,.90),step(.80,a.y)*.8);C=mix(C,vec3(.94,.88,.90),step(.80,b.y)*.8);
+ return mix(mix(B,li*A*1.12,a.x*.95*nd*nr),mix(B,li*C*1.12,b.x*.95*nd*nr),f);}
 `;

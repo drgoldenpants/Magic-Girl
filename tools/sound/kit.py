@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter,sosfilt,sosfiltfilt,fftconvolve
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
-SR=44100; FPS=30; LAST=6336; PICTURES=6637; SKIPS=((1212,1502),(3060,3180),(3281,3377),(3661,3824),(3967,4058)); LAPX,LAPN=5400,300
+SR=44100; FPS=30; LAST=6336; PICTURES=6637; SKIPS=((1212,1502),(2258,2422),(3060,3180),(3281,3377),(3661,3824),(3967,4058)); LAPX,LAPN=5400,300
 def film(n):                                                   # picture of the flight -> picture of the film
     n=np.asarray(n,float); return np.where(n>=6999.5,n-7000+LAPX+1,np.where(n>LAPX,n+LAPN*np.clip(n-LAPX,0,1),n))
 def film_second(n): return film(n)/FPS
