@@ -111,9 +111,9 @@ Object.assign(BIRDS,{
  AIR:[['gull',5,169,36,5,4,6,41],['gull',-2,158,51,5,5,7,43],['gull',-11,149,65,5,5,7,57],['gull',-60,58,123,6,8,9,45],['gannet',78,23,341,7,5,7,51],['gull',83,21,388,6,6,9,53],['gannet',143,26,386,7,5,8,55]],
  // gulls that ride the same wind beside her on the way out to the ships: [picture 6000 + clock, right, up, ahead] from the eye; they come from behind the picture and leave it sideways
  BESIDE:[[[[6796,8,3.8,-3],[6816,4.6,1.9,5],[6840,3.7,1.3,8],[6866,4.2,1.8,9],[6892,8,3.4,12],[6916,30,13,5]],1],[[[6806,-9,4.4,-3],[6828,-5.4,2.7,6],[6850,-4.6,2.2,8.5],[6874,-5.4,2.9,10],[6905,-28,12,4]],2],[[[6816,11,5,-3],[6838,7,3.2,8],[6862,6.4,3.0,11],[6886,8,4,13],[6912,32,13,5]],6]],
- air(T,U,fog,cam){this.init();const o={gull:[],gannet:[],puffin:[],drop:[]},f=T*30,e=cam.pos,far=.36*gl.drawingBufferHeight*cam.F,L=this.air_||=[...this.AIR.map(([kind,x,y,n,r,up,m,seed])=>({t:'soar',kind,o:[x,y,-n],r,up,n:m,seed,at:0,done:1})),...this.BESIDE.map(([way,seed])=>({t:'beside',kind:'gull',way,seed}))];
+ air(T,U,fog,cam,which){this.init();const o={gull:[],gannet:[],puffin:[],drop:[]},f=T*30,e=cam.pos,far=.36*gl.drawingBufferHeight*cam.F,L=this.air_||=[...this.AIR.map(([kind,x,y,n,r,up,m,seed])=>({t:'soar',kind,o:[x,y,-n],r,up,n:m,seed,at:0,done:1})),...this.BESIDE.map(([way,seed])=>({t:'beside',kind:'gull',way,seed}))];
   // no bird under four pixels: it grows out of nothing there
   const big=p=>{const d=Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2])/far;return sstep(.25,.19,d)*sstep(1.6,3.2,d*far);};
-  for(const G of L){if(G.way&&(f+6000<G.way[0][0]||f+6000>G.way.at(-1)[0]))continue;list[G.t](G,G.way?f+6000:f,(p,d,s,B,C,t0)=>{const k=big(p);if(k>.01)o[G.kind].push(...p,s*k,...B,...C,...d,t0);},(p,d,s,B)=>{const k=big(p);if(k>.01)o.drop.push(...p,s*k,B[3]?B[0]:0,B[3]?PI/2:0,0,0,0,0,0,0,...d,0);});}
+  for(const G of L){if(which&&!which(G))continue;if(G.way&&(f+6000<G.way[0][0]||f+6000>G.way.at(-1)[0]))continue;list[G.t](G,G.way?f+6000:f,(p,d,s,B,C,t0)=>{const k=big(p);if(k>.01)o[G.kind].push(...p,s*k,...B,...C,...d,t0);},(p,d,s,B)=>{const k=big(p);if(k>.01)o.drop.push(...p,s*k,B[3]?B[0]:0,B[3]?PI/2:0,0,0,0,0,0,0,...d,0);});}
   this.put_(o,U,fog);}});
 }
