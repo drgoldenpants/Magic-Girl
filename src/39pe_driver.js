@@ -28,6 +28,7 @@ const DRIVER=(()=>{
   // hand with its cuff: a along it, b out of the palm, e towards the little finger
   {const L=[[3,Bx([.050,-.001,0],[.049,.0165,.0435],.015)],[3,E([.034,.011,-.022],[.030,.012,.017]),.010],[3,E([.034,.010,.026],[.034,.010,.014]),.010],[3,C([-.010,0,0],[.016,0,0],.0315,.029),.016]],T=[];
    FING.forEach((f,i)=>{const s=f.s*DEG,d=[cos(s),0,sin(s)],o=[f.o[0],0,f.o[1]],J=[o,V.mad(o,d,f.l[0]),V.mad(o,d,f.l[0]+f.l[1]),V.mad(o,d,f.l[0]+f.l[1]+f.l[2]-f.r*.8)];T.push({o,d,l:f.l,i});L.push([3,C(V.mad(o,d,-.012),J[1],f.r*1.06,f.r*1.02),.006],[3,C(J[1],J[2],f.r*1.02,f.r*.97),.003],[3,C(J[2],J[3],f.r*.97,f.r*.86),.003]);});
+   FING.forEach(f=>L.push([3,E([f.o[0]-.003,-.0075,f.o[1]],[.0135,.0105,.0100]),.005]));/* knuckles */
    const td=n_([.62,.10,-.78]),to=[.022,.004,-.030],t1=V.mad(to,td,.046);L.push([3,C(to,t1,.0165,.0148),.012],[3,C(t1,V.mad(to,td,.083),.0148,.0125),.004]);
    part(L,[-.055,-.05,-.118],[.20,.05,.078],160,.006,p=>{let best=null,bd=.002;const dt=cap(p,V.mad(to,td,.012),V.mad(to,td,.083),.015,.013);
     for(const t of T){const q=V.sub(p,t.o),x=V.dot(q,t.d),e=abs(-q[0]*t.d[2]+q[2]*t.d[0]);if(x<-.012)continue;const m=e-.0118;if(!best||m<best.m)best={t,x,m};}
@@ -48,7 +49,7 @@ void main(){int a=int(aA.z+.5),b=int(aA.w+.5);// bones of the arm: the lower one
  vec3 red=uTeam[0],al;float ro=.8,f0=.02,coat=0.,cloth=1.;const float ARMEND=${(L1+L2).toFixed(4)};
  if(m==0)al=red*.62;else if(m==1)al=vec3(.020,.021,.027);else if(m==7){// dark stripe down the outside, light band, then the cuff
   float w=max(fw,.0008),b=q.y-(ARMEND);al=mix(red*.62,vec3(.020,.021,.027),smoothstep(w,-w,abs(atan(q.z,q.x)*.045-.0)-.017));al=mix(al,vec3(.50,.49,.46),smoothstep(w,-w,abs(b+.094)-.0085));al=mix(al,vec3(.43,.425,.42),smoothstep(-w,w,b+.076));al=mix(al,vec3(.020,.021,.027),smoothstep(w,-w,abs(b+.072)-.0035));}
- else if(m==3){al=vec3(.43,.425,.42);ro=.6;float w=max(fw,.0008);/* padded back of the glove in the colour of the car, seams between the palm and it */if(q.x>-.5){float k=smoothstep(w,-w,q.y+.0068)*smoothstep(-w,w,q.x-.018)*smoothstep(w,-w,q.x-.128);al=mix(al,red*.72,k);al*=1.-.45*smoothstep(w+.0012,.0,abs(q.y+.0055))*step(.018,q.x);}}else if(m==6){al=vec3(.012);ro=.5;f0=.04;cloth=0.;}
+ else if(m==3){al=vec3(.43,.425,.42);ro=.6;float w=max(fw,.0008);/* padded back of the glove in the colour of the car, seams between the palm and it */if(q.x>-.5){/* across the hand: 0 in the middle of a finger, .5 between two */float dz=max(q.x-.09,0.),zf=q.z/(1.+5.2*dz),gz=abs(fract((zf+.0447)/.0223)-.5),gr=smoothstep(.26,.5,gz)*smoothstep(.070,.094,q.x)*step(-.040,zf)*step(zf,.040);float k=smoothstep(w,-w,q.y+.0068)*smoothstep(-w,w,q.x-.018)*smoothstep(w,-w,q.x-.076+1.6*gz*gz*.02)*smoothstep(-.0365,-.0325,q.z);al=mix(al,red*.72,k);al*=1.-.45*smoothstep(w+.0012,.0,abs(q.y+.0055))*step(.018,q.x);al*=1.-.78*gr;ao*=1.-.5*gr;}}else if(m==6){al=vec3(.012);ro=.5;f0=.04;cloth=0.;}
  else{// helmet: paint of the car, a white band round it, black below; the visor is dark glass with a rim
   cloth=0.;al=red*.9;ro=.3;f0=.04;coat=1.;float w=max(fw,.0015),a=atan(q.x,-q.z),y=q.y;
   al=mix(al,vec3(.60,.58,.55),smoothstep(-w,w,.0085-abs(y-.150-.012*cos(a)))*smoothstep(-w*8.,w*8.,abs(a)-.0));al=mix(al,vec3(.014,.014,.018),smoothstep(-w,w,.018-abs(q.x))*step(.10,y));al=mix(al,vec3(.014,.014,.018),smoothstep(w,-w,y-.012+.03*cos(a)));
