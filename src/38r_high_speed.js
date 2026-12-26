@@ -3,22 +3,22 @@
 // up to picture A it is the old one, then it runs faster (gas) and slows into the dive at the end. The course is therefore longer, and what lies along it from K on is new: heaps and sheets of the same kinds in the same light,
 // great towers beside her that she shoots past, heaps close to her line, torn clouds over her, and now and then a thin wisp right on it that she tears through.
 // All of it stands still in the world. The great sheets keep their share of her speed (HIGH.DR): they are a lower, wider layer, so the heaps stand before them.
-// ---- the film shows this stretch in 350 pictures less. What happens (camera, her pose, the moments, the evening) goes by a clock of its own, the picture n of the long version: it runs at nearly its natural pace at the roll, the gull,
-// the airliner and the rocket, and faster where she only flies from one to the next. Her way through the clouds goes by the pictures of the film, so she is not faster for it; so do cloth and hair: their clock (CITY.cloth) comes round every 70 pictures,
-// and 350 is five times that. Nothing is cut: the picture after a gap in the numbers (HSHORT.SKIP, left out by FILMSKIP) is simply the next one.
-const HSHORT={A:3215,B:4262,LESS:350,off:0,
+// ---- the film shows this stretch in 290 pictures less. What happens (camera, her pose, the moments, the evening) goes by a clock of its own, the picture n of the long version: it runs at nearly its natural pace at the roll, the gull,
+// the rocket, more slowly while she overtakes the airliner and when it grows dusk, and faster where she only flies from one to the next. Her way through the clouds goes by the pictures of the film, so she is not faster for it; so do cloth and hair: their clock (CITY.cloth) comes round every 70 pictures,
+// and gains TURN pictures on the way, so that it stands at the end where it stood before (290-10 is four times 70). Nothing is cut: the picture after a gap in the numbers (HSHORT.SKIP, left out by FILMSKIP) is simply the next one.
+const HSHORT={A:3215,B:4262,LESS:290,TURN:10,off:0,
  w:(n,a,b,c,d)=>glide5(a,b,n)*(1-glide5(c,d,n)),
  // pictures of the clock for one of the film; x: how much more between the moments
- pace(n,x){const w=this.w;return n<=this.A||n>=this.B?1:1+.25*w(n,3222,3245,4168,4225)-.13*w(n,3862,3878,3935,3946)-.10*w(n,3580,3592,3632,3646)+x*(w(n,3226,3264,3366,3408)+w(n,3486,3516,3540,3570)+w(n,3664,3698,3834,3872)+w(n,3938,3964,4034,4070));},
+ pace(n,x){const w=this.w;return n<=this.A||n>=this.B?1:1+.25*w(n,3222,3245,4205,4240)-.36*w(n,3812,3842,3936,3962)-.10*w(n,3580,3592,3632,3646)-.42*w(n,4112,4150,4204,4238)+x*(w(n,3226,3264,3366,3408)+w(n,3486,3516,3540,3570)+w(n,3664,3698,3796,3836)+w(n,3950,3978,4034,4070));},
  // film pictures from A -> the clock
  tab(){if(this.t_)return this.t_;const N=this.B-this.A-this.LESS,run=x=>{const t=[this.A];for(let i=0;i<N;i++){let v=t[i];for(let j=0;j<8;j++)v+=this.pace(v,x)/8;t.push(v);}return t;};let a=0,b=4;for(let i=0;i<40;i++){const m=(a+b)/2;if(run(m)[N]<this.B)a=m;else b=m;}this.x=a;const t=run(a);t[N]=this.B;return this.t_=t;},
  // how many film pictures after A the clock shows n, and how fast it runs there
  at(n){if(n<=this.A||this.off)return n-this.A;const t=this.tab();if(n>=this.B)return n-this.A-this.LESS;let a=0,b=t.length-1;while(b-a>1){const c=(a+b)>>1;if(t[c]<=n)a=c;else b=c;}return a+(n-t[a])/(t[b]-t[a]);},
  rate(n){if(this.off)return 1;this.tab();return this.pace(n,this.x);},
  // the clock of cloth and hair, in whole rounds of 70 the same as the picture's number before and behind
- cloth(n){return this.A+this.at(n);},
+ cloth(n){return this.A+this.at(n)+(this.off?0:this.TURN*glide5(this.A+20,this.B-20,n));},
  // numbers left out of the film [first, first one shown again]: before the roll, before the airliner and before the rocket, so that those keep (nearly) the numbers they had
- SKIP:[[3281,3377],[3661,3824],[3967,4058]],
+ SKIP:[[3281,3381],[3665,3805],[3967,4017]],
  // picture n of the film -> the clock
  now(n){if(this.off||n<=this.A||n>=this.B)return n;let m=n-this.A;for(const[a,b]of this.SKIP)m-=clamp(n-(a-1),0,b-a);const t=this.tab(),i=clamp(floor(m),0,t.length-2);return mix(t[i],t[i+1],m-i);}};
 const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
@@ -99,13 +99,14 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
    const i0=max(1,lo),i1=min(M-1,hi+31),was=[];
    // how many fields change too often within a second, before and after this cloud is there
    const over=(g,i)=>{let s=0;for(let j=max(1,i-29);j<=i;j++)s+=(cov[j*C+g]>0)!==(cov[(j-1)*C+g]>0)?1:0;return s>most?1:0;};
-   let no=false;for(let i=i0;i<=i1;i+=3){let b=0;for(let g=0;g<C;g++)b+=over(g,i);if(b/C>share*(c.pr===0?2:1)*(nn(i)>3412&&nn(i)<3492?.1:1)/* in the roll everything turns as well */&&b>(bad[i]||0)){no=true;break;}was.push([i,b]);}
+   let no=false;for(let i=i0;i<=i1;i+=3){let b=0;for(let g=0;g<C;g++)b+=over(g,i);if(b/C>share*(c.pr===0?2:1)*(nn(i)>3402&&nn(i)<3500?.03:1)/* in the roll everything turns as well */&&b>(bad[i]||0)){no=true;break;}was.push([i,b]);}
    if(no){for(const h of hit)cov[h]--;continue;}
    for(const[i,b]of was)bad[i]=b;out.push(c);}
   this.set=[N.length,out.length];return out.sort((a,b)=>a.k-b.k);},
  free(c){const n=this.n(c.k),A=(a,b)=>n>a&&n<b;
   if(A(3575,3690)&&c.la<0&&c.la>-3.2&&c.y>-1.6&&c.s>.5)return false;   // the gull at her left hand
-  if(A(3880,4040)&&c.la<0&&c.la>-12&&(c.y+c.sy*.9)>.35)return false;    // the airliner
+  if(A(3404,3468)&&Math.abs(c.la)<6&&c.s>.6&&(c.y+c.sy*.9)>-.2)return false;   // the roll: everything turns there, a great heap close by would make it flicker
+  if(A(3835,4000)&&c.la<0&&c.la>-15&&(c.y+c.sy*.9)>-.1)return false;    // the airliner
   if(A(4060,4215)&&c.la>0&&c.la<14&&(c.y+c.sy*.9)>.3)return false;      // the rocket
   return true;},
  // how much of the great speed there is, 0 .. 1
@@ -114,8 +115,6 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  more(n){return n>this.A&&n<4265?this.k(min(n,this.END))-HIGH.k(min(n,this.END)):0;},
  // the shutter for sea and land
  sea:n=>1-.62*glide5(3222,3300,n)*(1-glide5(4120,4200,n)),
- // the wisp she is in lies before her as well, for a few pictures and thin
- veil(n){let m=0;for(const w of this.WISP)m+=.075*w[4]*Math.exp(-(((n-w[0]+.4)/2.1/HSHORT.rate(n))**2));return min(m,.09);},
  // how far one sees the heaps: they come out of the haze farther away, the faster she is
  sight:n=>46+58*glide5(3216,3296,n)*(1-.35*glide5(4110,4190,n)),
  near(n,o,up,L,L2){const R=this.sight(n),w=HIGH.way(this.k(n),this.dp),k=this.k(n);for(const e of this.cl){if(e.q>-900&&(e.q<k-40||e.q>k+R*2.4))continue;const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d>=R||x*w[0]+z*w[1]<-1.5*e.s-1)continue;(e.lo?L:L2).push({...e,p:[x,e.y+up,z],a:(e.a??1)*(1-sstep(R*.66,R,d))});}},
