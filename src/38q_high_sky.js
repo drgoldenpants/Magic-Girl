@@ -6,7 +6,7 @@ const HIGH={N0:3543,K0:-420,K1:800,TURN:3.9,FAR:4,
  // her way along the course; when she turns down into the sheet the way forward runs out (4182-4210), else the cloud close under her would flash by
  k:n=>{const x=n-4182,L=28,u=clamp(x/L,0,1);
   return n-HIGH.N0-.965*(L*(u*u*u-u*u*u*u/2)+max(0,x-L));},
- evening:n=>sstep(3960,4235,n),
+ evening:n=>sstep(3925,4238,n),
  // the great sheets drift along with her: they pass at a good third of her speed, else their heads would flash by. They lie along a course of their own (dpF), as much shorter; at the end it is her own speed again
  DR:.64,
  // she sinks towards the sheets at the end (heights over the deck)
