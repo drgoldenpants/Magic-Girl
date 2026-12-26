@@ -15,8 +15,8 @@ void main(){float a=(uv.x-.5)*uEw,e=max(uv.y*1.5708,.012);vec2 h=uEr.xy*sin(a)+u
  else c=pano(d,2.);
  c=mix(c,mix(uFogC,D(150.,186.,210.),.5),.66*exp(-abs(d.y+.004)/.018));o=vec4(min(c,vec3(9.)),1.);}`;
 // sky over the open sea, as FS_DSEA in 34_cliff.js paints it
-const FS_OSKY=G_NOISE+G_D+G_CAM+G_PANO+G_LIVE+`in vec2 uv;uniform vec3 uFogC,uFogL;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
-void main(){vec3 d=camRay(uv),c=pano(d,0.);if(uLvK.z>0.&&d.y>-.0006)c=lvAll(d);if(d.y<-.0006)c=uFogC;c=mix(c,mix(uFogC,D(150.,186.,210.),.5),.66*exp(-abs(d.y+.004)/.018));oC=vec4(c,1.);oV=vec4(velDir(d),0.,1.);gl_FragDepth=.99999;}`;
+const FS_OSKY=G_NOISE+G_D+G_CAM+G_PANO+G_LIVE+`in vec2 uv;uniform vec3 uFogC,uFogL;uniform float uStH;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+void main(){vec3 d=camRay(uv),c=pano(d,0.);float hz=.66;if(uStH>0.)hz*=1.-uStH*lvCloud(d).a;/* no pale haze before the storm when it is near */if(uLvK.z>0.&&d.y>-.0006)c=lvAll(d);if(d.y<-.0006)c=uFogC;c=mix(c,mix(uFogC,D(150.,186.,210.),.5),hz*exp(-abs(d.y+.004)/.018));oC=vec4(c,1.);oV=vec4(velDir(d),0.,1.);gl_FragDepth=.99999;}`;
 const VS_OSEA=`#version 300 es
 precision highp float;precision highp sampler2D;layout(location=0)in vec2 aG;uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uAz;uniform float uLift,uWOn;uniform vec4 uSnk;uniform vec2 uSnE;uniform sampler2D uWb;out vec2 vX;out vec3 vW;`+G_SEA+`
 void main(){float az=uAz.x+aG.x*uAz.y,v=max(aG.y,1e-4),th=uAz.z*pow(v,uAz.w),h=uEye.y*2.,r=min(h/tan(th),3e4);if(aG.y<=0.)r=3e4;vec2 x=uEye.xz*2.+r*vec2(sin(az),-cos(az));float dt=uAz.z*uAz.w*pow(v,uAz.w-1.)/${SEA_NY}.,cl=max(dt*(h*h+r*r)/h*.8,r*uAz.y/${SEA_NX}.);
@@ -111,7 +111,7 @@ const OSEA={
   for(let m=m1-OSEA_K+1;m<=m1;m++){const q=((m%OSEA_K)+OSEA_K)%OSEA_K;age[q]=T-m*OSEA_DT;if(this.at[q]===m)continue;this.at[q]=m;let[a,b]=S.tmp;a.bind();fsq(P.spec,{uH:c.h,uT:m*OSEA_DT,uL:c.L});for(const hz of[1,0])for(let s=4;s<=SEA_N;s*=4){b.bind();fsq(P.fft,{uA:a.tex[0],uB:a.tex[1],uS:s,uHz:hz});[a,b]=[b,a];}
    gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb);gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,this.sl,0,q);gl.viewport(0,0,SEA_N,SEA_N);fsq(this.pb,{uA:a.tex[0],uB:a.tex[1],uC:S.o.chop[0],uJ:this.Js,uAm:this.state(m*OSEA_DT*30).A[0]});}
   this.left.bind();fsq(this.pl,{uSl:this.sl,uAge:age});gl.bindTexture(gl.TEXTURE_2D,this.left.tex[0]);gl.generateMipmap(gl.TEXTURE_2D);},
- sky(o){this.init();fsq(this.ps,{...o.U,...o.live,...o.pan,...o.fog});},
+ sky(o){this.init();fsq(this.ps,{...o.U,...o.live,...o.pan,...o.fog,uStH:typeof STORMCOME==='undefined'||LIVESKY.n()==null?0:STORMCOME.haze(LIVESKY.n())});},
  // the sky all round, small: what the water and the ships mirror
  look(o){if(this.seen===o.f)return;this.init();this.seen=o.f;const cam=o.cam,h=Math.atan2(-cam.w[8],cam.w[10]),Er=[cos(h),sin(h),sin(h),-cos(h)],Ew=3.9;this.Er=Er;this.Ew=Ew;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
   this.env.bind();fsq(this.pe,{...o.live,...o.pan,...o.fog,uEr:Er,uEw:Ew});gl.bindTexture(gl.TEXTURE_2D,this.env.tex[0]);gl.generateMipmap(gl.TEXTURE_2D);},

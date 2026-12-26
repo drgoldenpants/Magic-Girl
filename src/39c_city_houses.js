@@ -481,13 +481,30 @@ vec3 curtain(vec3 n,vec3 V,vec3 al,vec3 li,float gw){float seed=vS.x*977.,fh=vS.
    vec3 pane=behind*(1.-F)*mix(vec3(1.),tone,.6)+refl*tone*F;
    c=mix(pane,refl*tone*F*.85+D(24.,30.,46.)*.35+vec3(1.,.8,.56)*lum*.012,sp);
    vec3 metalc=D(150.,160.,178.)*(li*.95+.02)+envAt(rb,3.5)*.12*step(.5,uEnvOn);c=mix(c,metalc,clamp(max(tran,tr2*.7)+mul*(1.-tran),0.,1.)*.92);c=mix(c,metalc*1.3,fin);if(v<0.){vec3 top,low;vec4 m=cmap(vP.xz);float hg=vP.y-m.x;lights(n,m.w,hg,top,low);c=podium(u,v,hg,top,low,seed,px,py);}return c;}
+// the same wall while she flies along it (39is_calm_glide.js): glass in a frame that stays to be seen. Every floor has its dark sill panel between two bright rails, slender posts every 3.2 m, a broad pier every fourth; behind the panes lie the offices with their
+// ceilings and lamps, and the evening opposite is only a faint picture over them, shifted a little from floor to floor. What stands upright is drawn as its mean over the way of one picture: posts slide by as soft shades and nothing flashes; the long lines of the floors stand still
+uniform float uPane;
+vec3 paneWall(vec3 n,vec3 V,vec3 al,vec3 li,float dist){float seed=vS.x*977.+3.,fh=vS.y,g0=vG,v=vU.y,u=vU.x,px=fwidth(u),py=fwidth(v),j=1.+floor((v-g0)/fh),fy=v-g0-(j-1.)*fh;vec3 T=vec3(n.z,0.,-n.x),s=uEye-uPEye,d=vec3(dot(V,T),V.y,max(-dot(V,n),.07));
+  float way=abs(dot(s,T)+dot(s,n)*d.x/d.z),pw=px+min(way,3.)*1.3,lum;vec3 e=normalize(vec3(d.xy,max(d.z,.30)));float deep=max(pw,fwidth(e.x/e.z)*5.);
+  vec3 room=office(u,fy,j,fh,3.2,e,seed,.62,deep,py,lum);float near=smoothstep(2.,16.,dist);
+  // from pier to pier one office: most are lit, warm or pale, the others have the light of the corridor. Within reach they all draw together to one low light, or it would change with every pier that slides past
+  float bi=u/12.8,b0=floor(bi+.5),a0=clamp((bi-b0)*12.8/max(pw,.05)+.5,0.,1.);
+  #define ROOMLIT(q) (hh(q,j,seed+61.)<.58?.50+.55*hh(q,j,seed+62.):.13+.08*hh(q,j,seed+63.))
+  float Lb=mix(ROOMLIT(b0-1.),ROOMLIT(b0),a0);Lb=mix(.36,Lb,mix(.30,1.,near));vec3 warm=mix(vec3(1.,.74,.45),vec3(1.,.90,.72),hh(floor(j*.5),5.,seed));warm=mix(vec3(.96,.90,.88),warm,mix(.35,1.,near));
+  room*=Lb/max(lum,.022)*.85;room=mix(vec3(dot(room,vec3(.333))),room,.35)*warm;float Y=dot(room,vec3(.3,.55,.15)),top_=mix(.062,.34,near);room*=top_*(1.-exp(-Y/top_))/max(Y,1e-3);room+=D(18.,26.,46.)*.35;
+  vec2 q=vec2((hh(j,1.,seed)-.5)*.016,(hh(j,2.,seed)-.5)*.010);vec3 sky=envAt(reflect(V,n),2.),refl=mix(sky,max(texture(uGl,clamp(gl_FragCoord.xy/uRes+q,.001,.999)).rgb,0.)*vec3(.80,.90,1.04),uGlOn);refl*=min(1.,.42/max(dot(refl,vec3(.3,.55,.15)),1e-3));
+  float F=mix(.20,.30,pow(1.-min(d.z,1.),3.));vec3 c=room*(1.-F)*vec3(.92,.98,1.04)+refl*F;
+  // sill panel, rails, posts, piers; metal takes a little of the evening and of the light of the rooms beside it
+  float sp=lines(v-g0,fh,.80,py),ra=lines(v-g0+.06,fh,.13,py)+lines(v-g0-.76,fh,.11,py),mu=lines(u+.06,3.2,.12,pw),pi_=lines(u+.30,12.8,.60,pw);vec3 E=li*.85+envAt(n,4.)*.22+vec3(.020,.022,.030),me=D(150.,160.,178.)*E,da=D(58.,66.,84.)*E;
+  c=mix(c,da+refl*.10,sp);c=mix(c,me,clamp(mu*.9,0.,1.));c=mix(c,me*1.12+vec3(.012,.010,.007),clamp(ra,0.,1.));return mix(c,me*.80,clamp(pi_,0.,1.)*.92);}
 void main(){if(vP.y<uClip)discard;vec3 n=normalize(vN),V=vP-uEye;float dist=length(V);V/=dist;if(dot(n,V)>0.)n=-n;
  vec4 m=cmap(vP.xz);float hg=vP.y-m.x,mat=floor(vC.a+.5),party=step(19.5,mat),grand=step(39.5,mat);mat-=20.*(party+grand);party-=grand;vec3 al=mat==6.||mat==8.||mat==10.?D(vC.r,vC.g,vC.b):paint(vC.rgb),li=hlight(n,m.w,hg),c=al*li;
  if(mat==0.||mat==4.){float gw=mat==0.?decode(vS.w).gw:0.,gn=gw>.5?(n.x>.9?1.-smoothstep(55.,125.,dist):0.)*(1.-clamp(log2(max(fwidth(vU.x)/vS.z,fwidth(vU.y)/vS.y)*3.4),0.,1.)):1.;
   if(mat==4.||gn<1.)c=curtain(n,V,al,li,gw);
   if(mat==0.&&gn>0.)c=mix(c,front(n,V,dist,hg,m,al,gw),gn);
+  if(uPane>.001&&gw>.5&&n.x>.9&&vU.y>vG)c=mix(c,paneWall(n,V,al,li,dist),uPane);
   // the lit end of the glass house grows darker the nearer she comes to its corner: when it slips past, the dark mirror behind the corner takes its place without a jump
-  if(uJ>.5&&gw>.5&&n.z>.9)c*=mix(vec3(.24,.29,.40),vec3(1.),smoothstep(1.,34.,uEye.z-vP.z));}
+  if(uJ>.5&&gw>.5&&n.z>.9)c*=mix(vec3(.24,.29,.40),vec3(1.),max(smoothstep(1.,34.,uEye.z-vP.z),.55*uPane));}
  else if(mat==2.){c+=al*D(180.,184.,204.)*.28*max(n.y,0.);float s=fwidth(vU.x*3.3)+fwidth(vU.y*2.6);float t=(.75+.25*abs(sin(vU.x*10.4)))*(.82+.18*fract(vU.y*2.6));c*=mix(t,.79,smoothstep(.3,.9,s))*(.8+.4*n2(vU*.7));}
  else if(mat==3.){c+=al*D(180.,184.,204.)*.28*max(n.y,0.);float s=fwidth(vU.y*3.);c*=mix(.86+.14*step(.2,fract(vU.y*3.)),.95,smoothstep(.3,.9,s))*(.85+.3*n2(vU*.9));c+=mirrored(reflect(V,n))*.06;}
  else if(mat==6.){if(al.g>.12)al.r=min(al.r,al.g*1.75);float sz=vS.y>0.&&vS.x<1.5&&vS.x>.01&&vS.z==3.?vS.x:9.,k=clamp(sz/(length(fwidth(vP))*2.),0.,1.);c=mix(al*.3,al*2.3,k*k);}
@@ -541,7 +558,7 @@ void main(){if(vP.y<uClip)discard;vec3 n=normalize(vN),V=vP-uEye;float dist=leng
  if(uPass>.5&&mat==6.)c=min(c,vec3(.26,.19,.12));   // in the water a string of small lamps runs together into one bar: faint, or it lies there burnt white and the waves make a zigzag of it
  o=vec4(clamp(cair(c,vP),0.,64.),1.);vel=velo(vA,vB);
  // in the glass wall it is the mirrored things that move, not the pane: moon and fireworks stand nearly still, near houses smear as they pass. The upright joints are drawn as their mean already (swept)
- if(uJ>.5&&uGlOn>.002&&mat==0.&&n.x>.9&&decode(vS.w).gw>.5)vel.xy=mix(vel.xy,textureLod(uGlV,gl_FragCoord.xy/uRes,0.).xy,uGlOn);}`;   // the graphics card also asks for points a little outside of small shapes: no negative or endless light from there
+ if(uJ>.5&&uGlOn>.002&&mat==0.&&n.x>.9&&decode(vS.w).gw>.5)vel.xy=mix(vel.xy,textureLod(uGlV,gl_FragCoord.xy/uRes,0.).xy,uGlOn*(1.-uPane));}`;   // the graphics card also asks for points a little outside of small shapes: no negative or endless light from there
 // glass of the balcony rails: blended over everything
 const FSG=CITYFS+ENVGL+`in vec3 vN;in vec2 vU;in vec4 vA,vB;flat in vec4 vC,vS;flat in float vG;
 // glass of rails and porches: clear, each pane a little turned, mirrors the evening the more the flatter one looks at it; a pale rim on top, a breath of dust in the light
@@ -619,8 +636,8 @@ CITY.part.houses={
   SCENES.E.world(X.f,flip(X.cam),flip(X.pcam),'glass',this.dim);if(J)T.resolve();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(vp[0],vp[1],vp[2],vp[3]);gl.bindVertexArray(null);},
  draw(X){if(!this.en&&JOURNEY&&!(JX&&JX.peek))this.env();const eo=this.en&&this.en!==1,ev=this.ev={uWin:this.win,uEnvOn:eo?this.envW/(2*PI):0,uEnvC:this.ENV,...(eo?{uEnv:this.en}:{})},cp=X.cam.pos,flight=JOURNEY&&X.f>4400&&X.f<4680,
    /* in the one flight the exact image is there from far off, so that the house opposite slides in with the angle and does not come up on the spot */on=X.pass==='main'&&cp[0]>CITY.GLASS_X&&cp[2]>100&&cp[2]<(flight?450:270)?flight?sstep(150,116,cp[0]):sstep(-36,-58,cp[0]):0;if(on)this.reflect(X);   // on: share of the exact mirror image in the glass wall she flies along; farther off the panorama
-  const u={...X.u,...ev,uSign:this.sign,uGlOn:on,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:0,uGl:on?this.gl.tex[0]:this.win,uGlV:on?this.gl.tex[1]:this.win};this.p.use(u);   // without the mirror another texture must be bound, or WebGL drops the houses while their mirror image is being drawn (feedback)
-  const see=this.seen(X);for(const c of see)if(c.m&&c.k!=='far')c.m.draw();this.p.set('uFarB',1);for(const c of see)if(c.m&&c.k==='far')c.m.draw();this.pf.use({...X.u,...ev,uSign:this.sign,uGlOn:0,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:1,uGl:this.win,uGlV:this.win});(X.pass==='mirror'?this.low:this.far).draw();
+  const u={...X.u,...ev,uSign:this.sign,uPane:flight?GLIDE.pane(X.w??CSHORT.w(X.f)):0,uGlOn:on,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:0,uGl:on?this.gl.tex[0]:this.win,uGlV:on?this.gl.tex[1]:this.win};this.p.use(u);   // without the mirror another texture must be bound, or WebGL drops the houses while their mirror image is being drawn (feedback)
+  const see=this.seen(X);for(const c of see)if(c.m&&c.k!=='far')c.m.draw();this.p.set('uFarB',1);for(const c of see)if(c.m&&c.k==='far')c.m.draw();this.pf.use({...X.u,...ev,uSign:this.sign,uPane:0,uGlOn:0,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:1,uGl:this.win,uGlV:this.win});(X.pass==='mirror'?this.low:this.far).draw();
   // the plants: the edges of their leaves are shares of the samples of a pixel
   const ms=gl.getParameter(gl.SAMPLES)>1;if(ms)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(true,true,true,false);this.pv.use({...X.u,...ev,uLeaf:this.leaves,uMs:ms?1:0,uJ:JOURNEY?1:0});for(const c of see)if(c.l)c.l.draw();gl.colorMask(true,true,true,true);if(ms)gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);},
  glow(X){if(X.pass!=='main'&&X.pass!=='env'&&!GRID.baking)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);this.pg.use({...X.u,...this.ev});for(const c of this.seen(X))if(c.g)c.g.draw();if(this.steams){this.ps.use(X.u);this.steams.draw();}if(this.lamps){this.pl.use(X.u);this.lamps.draw();}gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.disable(gl.BLEND);}};
