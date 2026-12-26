@@ -1,43 +1,41 @@
-// ---------- the one flight above the clouds: she skims her hands through the top of a cloud (pictures 2880-3030 of the film, clock 3480-3718) ----------
-// A long bright bank of cloud lies on her course. It stands in the world of the sky (one unit of the deck is SKIM.U metres here), comes nearer from far ahead with the perspective and has a trough along her line between two soft crests.
-// She sinks to it, leans to her left and lets that hand run through the crest, has both arms out for a moment, then the other side; then she rises again. The broom she holds with her knees.
+// ---------- the one flight above the clouds: she skims her hand over the top of the clouds that lie at her right (pictures 2880-3031 of the film) ----------
+// No cloud is added, moved or changed. In the sea of clouds two great sheets of 38r_high_speed.js pass at her right (their near edge at pictures 2922-2940 and 2970-2992), some 3 units beside her old way and 1.1 under it; her right hand is in them at 2929-2938 and 2980-2994. A small heap
+// goes by under her left hand at 2994. So the way itself bends a little: she and the eye drift over to that edge and back. Her fingers go into it; the cloud lies before them as deep as it really is there (the layer of clouds keeps the distance of every point),
+// a fine furrow and a few threads run back from them. Nothing is drawn where a hand meets no cloud.
 // t: pictures of the film from the roll on, HSHORT.at(clock); film picture = t + 2716. Everything here is a pure function of t.
 const SKIM=(()=>{
- const T0=164,T1_=316,U=.40,g5=(a,b,t)=>glide5(a,b,t),hump=(a,b,c,d,t)=>g5(a,b,t)*(1-g5(c,d,t));
- // [t]: how long each hand is out (hand leaves the stick, is there, goes back, is back)
- const LH=[209,227,251,269],RH=[241,260,287,304],DAB=277;
+ const T0=164,T1_=316,LU=1.5/* units of the sky in one metre of hers, near by */,g5=(a,b,t)=>glide5(a,b,t),hump=(a,b,c,d,t)=>g5(a,b,t)*(1-g5(c,d,t));
+ // [t]: how long each arm is out (hand leaves the stick, is there, goes back, is back)
+ const RH=[196,212,274,292],LH=[246,264,281,298];
  const at=n=>HSHORT.at(n),on=n=>JOURNEY&&n!=null&&n>3440&&n<3745&&!(JX&&JX.peek),wL=t=>hump(...LH,t),wR=t=>hump(...RH,t);
- // height of the cloud's crest under the eye (metres): she sinks to it and leaves it again
- const EYE=[[150,1.75],[186,1.62],[204,1.25],[218,.82],[230,.60],[247,.61],[258,.66],[268,.70],[288,.72],[298,.92],[311,1.7],[326,2.8]],eye=t=>spline(EYE,t)[0];
- // way of the cloud (metres) since the beginning of the bank passed her
- let K0=null;const way=n=>(HSPD.k(n)-(K0??=HSPD.k(clockOf(211))))*SKYV*U,clockOf=t=>{let a=3300,b=3900;for(let i=0;i<40;i++){const m=(a+b)/2;if(at(m)<t)a=m;else b=m;}return a;},LEN=80;
- // the deck itself comes a little nearer too
- const sink=n=>n>3480&&n<3745?.42*hump(188,232,286,318,at(n)):0;
- // heaps of the deck that would pass between the eye and the bank are not there while it passes
- const clear=(n,l)=>{const t=at(n);if(t<T0||t>T1_)return;for(let i=l.length-1;i>=0;i--){const c=l[i];if(c.la==null||c.k==null)continue;const p=at(HSPD.n(c.k)),w=sstep(203,212,p)*(1-sstep(302,311,p))*sstep(10.5,8,Math.abs(c.la))*sstep(T0,T0+18,t);if(w>=1)l.splice(i,1);else if(w>0)c.a*=1-w;}};
+ // the way: how far to the right of the old one and how far under it (units). It goes round the single heaps at 2941 and 2994, and no nearer to the sheets than the light in the picture stays calm (main: 23 % of it changes more than three times a second, here 24 %)
+ const row=(K,t)=>t<=T0||t>=T1_?0:spline(K,t)[0],SIDE=[[150,0],[T0,0],[190,.3],[204,1.3],[212,2.05],[218,1.85],[223,2.0],[234,2.75],[250,2.65],[263,2.1],[271,2.15],[279,3.0],[288,2.1],[303,.4],[T1_,0],[330,0]],DOWN=[[150,0],[T0,0],[190,.3],[208,.95],[224,.95],[240,.55],[258,.85],[272,.92],[279,.45],[288,.25],[303,.05],[T1_,0],[330,0]];
+ const side=t=>row(SIDE,t),down=t=>row(DOWN,t),sink=n=>on(n)?down(at(n)):0,aside=(n,o,dt=0)=>{if(!on(n))return o;const a=side(at(n)+dt);if(!a)return o;const w=HSPD.way(n);return[o[0]-w[1]*a,o[1]+w[0]*a,...o.slice(2)];};
 
  // ---- axes at her: R right of her course, up, F the way she flies; her place is given from the eye [right, up, ahead]
  const frame=n=>{const w=HSPD.way(n),F=V.norm([w[0],0,w[1]]);return{F,R:V.norm(V.cross(F,[0,1,0]))};},to=(f,cam,p)=>{const q=V.sub(p,cam.pos);return[V.dot(q,f.R),q[1],V.dot(q,f.F)];},from=(f,cam,v)=>[0,1,2].map(i=>cam.pos[i]+f.R[i]*v[0]+(i===1?v[1]:0)+f.F[i]*v[2]);
- // the course ahead bends: sideways way at s metres = a s^2 + b s^3
- const bend=(n,f)=>{const k=HSPD.k(n),p=HIGH.at(k,HSPD.dp),q=s=>{const e=HIGH.at(k+s/(SKYV*U),HSPD.dp),d=[(e[0]-p[0])*U,0,(e[1]-p[1])*U];return[V.dot(d,f.R),V.dot(d,f.F)];},[a1,s1]=q(18),[a2,s2]=q(44),x=a1/(s1*s1),y=a2/(s2*s2),b=(y-x)/(s2-s1);return[x-b*s1,b];};
 
  // ================= her body =================
- // the whole of her: down to the cloud, the broom level, leaning over to the side of the hand
- const LEAN=[[205,0],[228,-1],[246,-.95],[266,1],[286,.95],[307,0]],lean=t=>t<=205||t>=307?0:spline(LEAN,t)[0],low=t=>hump(200,230,288,314,t);
- const body=(m,t)=>{const w=low(t),r=lean(t);if(w<=0&&!r)return m;const c=[0,.10,.15],y=[m[1],m[5],m[9]],k=M.mul(M.tr(...c),M.mul(M.mul(M.rx(-rad(9.5)*w-rad(4)*hump(256,274,288,314,t)),M.rz(-rad(r>0?13:9)*r)),M.tr(-c[0],-c[1],-c[2]))),o=M.mul(m,k);o[13]-=.045*w-.012*w*sin(t*.23);return o;};
- const bow=(it,n)=>{if(!on(n)||it.takeoff||it.land)return;const t=at(n);if(t<=200||t>=314)return;it.m=body(it.m,t);it.pm=body(it.pm||it.m,t-.5);if(it.mr)it.mr=body(it.mr,t);};
+ // how far she is from the eye: the old film lets her come close within twenty pictures, here she takes her time (factor on that distance)
+ const DIST=[2.603,2.590,2.596,2.618,2.596,2.450,2.229,2.001,1.830,1.660,1.489,1.382,1.317,1.274,1.264,1.275,1.293,1.314].map((d,i)=>[160+4*i,d]),near=t=>t<=T0||t>=228?1:mix(1,2.590*Math.exp(-.700*(u=>u*u*(3-2*u)*.55+.45*u*u*u*(u*(u*6-15)+10))((t-T0)/62))/spline(DIST,t)[0],sstep(T0,T0+5,t)*sstep(228,220,t));
+ const lean=t=>.9*hump(194,214,262,284,t),low=t=>hump(190,214,274,300,t);
+ // she herself goes a little further over than the eye
+ const over=t=>.30*hump(196,214,272,300,t);
+ const body=(m,t,cam,f)=>{const w=low(t),r=lean(t),c=[0,.10,.15],y=M.mul(m,M.mul(M.tr(...c),M.mul(M.mul(M.rx(-rad(5)*w),M.rz(-rad(12)*r)),M.tr(-c[0],-c[1],-c[2])))),q=near(t)-1,p=V.sub(M.pt(m,[0,.25,.1]),cam.pos);const u=over(t);for(let i=0;i<3;i++)y[12+i]+=p[i]*q+f.R[i]*u-(i===1?.10*u:0);return y;};
+ const bow=(it,n)=>{if(!on(n)||it.takeoff||it.land||!it.cam)return;const t=at(n);if(t<=T0||t>=T1_)return;const c=it.cam,c0=it.pcam||c,f=frame(n);it.m=body(it.m,t,c,f);it.pm=body(it.pm||it.m,t-.5,c0,f);if(it.mr)it.mr=body(it.mr,t,c,f);};
  // small unrest of the air on hand s: slow give, quick trembling
  const give=(s,t)=>{const o=s==='L'?0:2.6;return .011*sin(t*.31+o)+.007*sin(t*.53+1.7*o+1);},trem=(s,t,k=0)=>{const o=(s==='L'?0:3.1)+k*1.9;return .6*sin(t*1.33+o)+.4*sin(t*2.17+2.3*o);};
- // her pose at t, from the one she has (P: with both hands on the stick)
- const pose=(P,t,m,cam,f)=>{const l=wL(t),r=wR(t),a=max(l,r);if(a<=0)return P;const o={...P},J=RIGDATA,e=hump(LH[0]-6,LH[1]-2,RH[2]-2,RH[3]+2,t),sd=lean(t+3),mi=M.invRigid(m);
-  o.side=(P.side||0)+(sd>0?.31:.23)*sd;o.proll=(P.proll||0)+.05*sd;o.twist=(P.twist||0)*(1-e)+(-.10*sd)*e;o.lean=mix(P.lean,.80,e);o.shrug=(P.shrug||0)+.006*e;
-  // she looks down along the arm to her hand, from one to the other
+ // height of the wrist under the eye (metres) while the hand skims
+ const TOP=[[196,-.42],[210,-.50],[222,-.50],[236,-.40],[250,-.40],[258,-.50],[274,-.52],[292,-.48]];
+ const pose=(P,t,m,cam,f)=>{const l=wL(t),r=wR(t),a=max(l,r);if(a<=0)return P;const o={...P},J=RIGDATA,e=hump(RH[0]-6,RH[1],RH[2]-2,RH[3]+2,t),sd=lean(t+3),mi=M.invRigid(m);
+  o.side=(P.side||0)+.28*sd;o.proll=(P.proll||0)+.05*sd;o.twist=(P.twist||0)*(1-e)-.10*sd*e;o.lean=mix(P.lean,.80,e);o.shrug=(P.shrug||0)+.006*e;
+  // she looks down along the arm to her hand
   o.hyaw=mix(P.hyaw||0,.50*sd,e);o.hpitch=mix(P.hpitch??P.lean*.62,.34+.05*sin(t*.09),e);o.hroll=mix(P.hroll||0,.13*sd,e);
-  for(const s of'LR'){const w=s==='L'?l:r;if(w<=.002)continue;const g=s==='L'?-1:1,O=RIG.pose({...o,handL:null,handR:null}),S=to(f,cam,M.pt(m,M.pt(O[1],V.add(J['sh'+s],[0,o.shrug,0])))),y=-eye(t)+.006+give(s,t),A=s==='L'?LH:RH;
-   // the wrist: as far out as the arm reaches with the elbow a little bent; it comes down on the cloud from above and leaves it upwards
-   const in_=g5(A[1]-9,A[1]+1,t)*(1-g5(A[2]-2,A[2]+9,t)),wy=y+.060+.13*(1-in_),dy=wy-S[1],ds=.03+.02*sin(t*.17+g),L=.372,ou=sqrt(max(.014,L*L-dy*dy-ds*ds)),p=[S[0]+g*ou,S[1]+(L*L-dy*dy-ds*ds<.014?-sqrt(L*L-.014-ds*ds):dy),S[2]+ds];
-   // where the fingers point and the palm looks: the hand follows the arm late; the air presses it back and up
-   const q=g5(A[1]-14,A[1]+1,t)*(1-g5(A[2]+1,A[2]+13,t)),v=.05*trem(s,t*.8,1),dn=mix(-.86,-.40+.9*give(s,t-3)/.018*.10,q),aim=[g*mix(.45,.80,q),dn,mix(.20,-.30,q)+v*.5],pa=[-g*mix(.55,.34,q),mix(-.42,-.92,q),mix(.30,.12,q)],d=u=>M.dir(mi,[0,1,2].map(i=>f.R[i]*u[0]+(i===1?u[1]:0)+f.F[i]*u[2]));
+  for(const s of'LR'){const w=s==='L'?l:r;if(w<=.002)continue;const g=s==='L'?-1:1,O=RIG.pose({...o,handL:null,handR:null}),S=to(f,cam,M.pt(m,M.pt(O[1],V.add(J['sh'+s],[0,o.shrug,0])))),A=s==='L'?LH:RH,d=u=>M.dir(mi,[0,1,2].map(i=>f.R[i]*u[0]+(i===1?u[1]:0)+f.F[i]*u[2]));let p,aim,pa;
+   // the skimming hand: as far out as the arm reaches with the elbow a little bent, down on the cloud; the free one spread into the wind. The hand follows the arm late; the air presses it back and up
+   const q=g5(A[1]-14,A[1]+1,t)*(1-g5(A[2]+1,A[2]+13,t)),v=.05*trem(s,t*.8,1),L=.372,ds=.03+.02*sin(t*.17+g);
+   if(s==='R'){const wy=spline(TOP,t)[0]+give(s,t),dy=clamp(wy-S[1],-.33,.1),ou=sqrt(L*L-dy*dy-ds*ds);p=[S[0]+g*ou,S[1]+dy,S[2]+ds];aim=[g*mix(.45,.80,q),mix(-.86,-.44+.9*give(s,t-3)/.018*.10,q),mix(.20,-.30,q)+v*.5];pa=[-g*mix(.55,.34,q),mix(-.42,-.92,q),mix(.30,.12,q)];}
+   else{const dy=mix(-.02,-.17,hump(266,275,279,288,t))+1.2*give(s,t);p=[S[0]+g*sqrt(L*L-dy*dy-.0036),S[1]+dy,S[2]-.06];aim=[g*.90,mix(-.5,-.10+5*give(s,t-3),q),-.36+v*.6];pa=[-g*.12,-.96,.16];}
    const h={p:M.pt(mi,from(f,cam,p)),a:V.norm(d(aim)),b:V.norm(d(pa))},k=HAND.lift({...o,handL:null,handR:null},s,h,w,[.17,.05,-.03]);if(k){k.skim=[s,clamp((w-.25)/.6),t];o['hand'+s]=k;}}
   return o;};
  const both=(it,n)=>{const f=frame(n),t=at(n),c=it.cam,c0=it.pcam||c;it.P=pose({...it.P,handL:null,handR:null},t,it.m,c,f);it.P0=pose({...(it.P0||it.P),handL:null,handR:null},t-.5,it.pm||it.m,c0,f);};
@@ -58,110 +56,34 @@ const SKIM=(()=>{
    const i=15*v.i;v.q=[a/1e3,b/1e3,c/1e3];const[a1,b1,c1]=v.q;for(let e=0;e<3;e++){D[i+e]=W[e]+h[e]*a1+h[4+e]*b1+h[8+e]*c1;D[i+3+e]=h[e]*x+h[4+e]*y+h[8+e]*z;}}
   gl.bindBuffer(gl.ARRAY_BUFFER,S.mesh.sk);gl.bufferSubData(gl.ARRAY_BUFFER,0,D);gl.bindBuffer(gl.ARRAY_BUFFER,null);return S.mesh;};
 
- // ================= the cat =================
- // while she is over on her right it leans out on the left, looks at the cloud, dabs at it once and shakes the paw
- const cat=(o,n)=>{if(n==null||!(n>3560&&n<3720))return;const t=at(n),w=hump(DAB-15,DAB-5,DAB+13,DAB+25,t);if(w<=0)return;const hit=hump(DAB-6,DAB,DAB+3,DAB+8,t),up=hump(DAB+4,DAB+8,DAB+16,DAB+22,t),sh=sin((t-DAB-8)*TAU/3.6)*hump(DAB+6,DAB+9,DAB+14,DAB+18,t);
-  o.lx=mix(o.lx,-.46-.08*hit,w);o.lz=mix(o.lz,-.05,w);o.cr=mix(o.cr,.34+.30*hit,w);o.hy=mix(o.hy,-.62-.10*hit,w);o.hp=mix(o.hp,-.42+.22*up,w);o.ex=mix(o.ex,-.25,w);o.ey=mix(o.ey,-.35,w);o.eR=mix(o.eR,-.05+.25*hit,w);o.eL=mix(o.eL,-.10+.30*hit,w);o.bl=max(o.bl||0,.7*hump(DAB,DAB+2,DAB+3,DAB+6,t));o.tx=mix(o.tx,.5*sin(t*.33),w);
-  const go=max(hit,up,hump(DAB-9,DAB-3,DAB+12,DAB+20,t));o.reach=[-1,go,V.add(V.mix([-.95,-.10,-.15],[-1.00,-.62,.10],hit),V.mul([.10*sh,.42+.45*sh,.10],up))];};
+ // the cat looks over to the hand in the cloud
+ const cat=(o,n)=>{if(n==null||!(n>3560&&n<3720))return;const w=hump(198,210,260,274,at(n));if(w<=0)return;o.hy=mix(o.hy,.60,w);o.hp=mix(o.hp,-.12,w);o.lx=mix(o.lx,.06,w);};
 
- // ================= the cloud =================
- // drawn as a volume into her layer at half size: the light and cover gathered up to seven depths are kept, so that every point of her takes just the cloud that lies before it
- const CUT=[.62,.86,1.10,1.34,1.60,1.92],FS=G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform vec3 uR,uF_,uSun,uC0,uC1,uC2,uC3,uHz;uniform vec4 uG;uniform vec2 uBe;uniform vec4 uLa,uCr;uniform vec4 uP[5],uQ[5];uniform vec4 uW[16],uV[16];uniform int uNW;uniform vec4 uS0[6],uS1[6];uniform vec3 uSa,uSb;uniform float uSh;
-layout(location=0)out vec4 o0;layout(location=1)out vec4 o1;layout(location=2)out vec4 o2;layout(location=3)out vec4 o3;layout(location=4)out vec4 o4;layout(location=5)out vec4 o5;layout(location=6)out vec4 o6;
-// uG: way flown, height of the crest under the eye, length of the bank, picture | uLa: middle of the trough, crest left, crest right (right of her course) | uCr: how high the crests are, how high the heads beside
-// uP: what ploughs through it: right, how far ahead, width, depth; uQ: height, rolls, spread, turn | uW: torn shreds: place, thickness; uV: width, length, turn, seed
-float N(vec3 p,float l){return textureLod(uNoise,p,l).b;}float B(vec3 p,float l){return textureLod(uNoise,p,l).r;}
-float nr;   // 1 close to her: there everything lies in threads along her way, for whatever stands across it would be past in one picture
-float ev;   // how much of the bank there is here: it runs out in torn heads at both ends and to the sides
-float top(vec2 q,float s){float S=s+uG.x,a=q.x-uLa.x,far=smoothstep(3.,9.,s),t1=N(vec3(q.x*.07,.21,S*.022),0.)-.5,t2=N(vec3(q.x*.16,.71,S*.05),0.)-.5;
- float e0=smoothstep(-1.,13.,S+16.*t1+5.*t2),e1=smoothstep(uG.z+3.,uG.z-13.,S+16.*t1+5.*t2),w1=N(vec3(.13,.37,S*.016),0.)-.5,w2=N(vec3(.63,.17,S*.016),0.)-.5,L=-3.7+5.*w1+2.6*t2,Rr=3.9+5.*w2+2.6*t2,ed=smoothstep(L-.5,L+1.7,a)*smoothstep(Rr+.5,Rr-1.7,a);ev=min(e0*e1,ed);
- float h=-.31+uCr.x*.33*exp(-pow((q.x-uLa.y)/.40,2.))+uCr.y*.33*exp(-pow((q.x-uLa.z)/.40,2.));
- // round heads beside her lane, larger further out; in it they are low
- float o=smoothstep(.75,2.1,abs(a)),b=B(vec3(q.x*.095+.3,.53,S*.052),0.)-.44,c=B(vec3(q.x*.24+.1,.27,S*.115),0.)-.45;h+=o*(uCr.z*2.3*b+.50*c*mix(.45,1.,far))+(1.-o)*(.34*b+.16*c*far)+.04*(N(vec3(q.x*.5,.9,S*.05),0.)-.5);
- return h-.9*(1.-ev)*(1.-ev);}
-float fu,ro,rw,pk,rs;
-// 0 in the open furrow round a hand and behind it towards the eye
-float pocket(vec3 p){float k=1.;for(int i=0;i<2;i++)if(uQ[i].w<0.){vec3 h=vec3(uP[i].x,uQ[i].w+.02,uP[i].y-.07),o=p-h,m=-normalize(h);float a=clamp(dot(o,m),0.,.95);o-=m*a;k*=1.-.97*smoothstep(mix(.155,.10,a),mix(.085,.045,a),length(o))*smoothstep(-.085,-.02,o.y+a*.16);}return k;}
-float dens(vec3 p,float H,float lod){float S=p.z+uG.x,h=H;fu=0.;ro=0.;rs=0.;
- // furrows
- if(p.z<2.4)for(int i=0;i<5;i++){vec4 P=uP[i],Q=uQ[i];if(P.w<=0.)continue;float b=P.y-p.z;if(b<-.10)continue;float bb=max(b,0.),w=P.z+Q.z*bb,x=(p.x-P.x-.018*sin(S*1.1+float(i))*min(bb*2.,1.))/w,on=smoothstep(-.09,.05,b)*exp(-bb*.30);h+=on*P.w*(-exp(-x*x*x*x)+.42*exp(-pow((abs(x)-1.75)/.62,2.)));fu-=on*exp(-x*x*x*x*.8)*min(1.,P.w*11.);fu+=on*.55*exp(-pow((abs(x)-1.7)/.6,2.))*min(1.,P.w*11.);
-  // two rolls: the vapour turns outwards over the rims, in a spiral that winds on with the way
-  if(Q.y>0.&&b>0.){float R_=w*.90,sg=x>0.?1.:-1.;vec2 d=vec2(abs(p.x-P.x)-w*1.75,p.y+uG.y-Q.x-.55*w-.012)/R_;float r=length(d);if(r<1.8){float an=atan(d.y,d.x),ph=an+4.*r+8.5*log(1.+bb*8.)-uG.w*.62+(sg>0.?0.:2.4)+2.5*(N(vec3(sg*.3,.4,bb*.8-uG.w*.05),0.)-.5),sp=.5+.5*cos(ph),n=N(vec3(d*.20+sg*.3,bb*.9-uG.w*.045),0.),v=Q.y*smoothstep(.0,.10,b)*exp(-bb*.55)*(1.-smoothstep(.55,1.45,r+(n-.5)*2.2-.35*sp));ro=max(ro,v*(.25+.75*sp));rs+=v*(sp-.45);}}}
- float u=h-(p.y+uG.y);if(ev<=.0)return 0.;
- // the vapour itself
- float n;{vec3 a=vec3(p.x*.33,p.y*.33,S*.034),b=vec3(p.x*.34,p.y*.34,S*.30);float na=B(a+.2,lod)*.46+N(a*vec3(2.7,2.7,2.)+.4,lod)*.34+N(a*vec3(7.,7.,3.)+.1,lod)*.20,nb=nr<1.?B(b,lod)*.55+B(b*2.9+.37,lod)*.30+N(b*7.+.6,lod)*.15:0.;n=mix(nb,na,nr);}
- rw=u/mix(.24,.115,nr)+(n-.475)*mix(4.2,3.4,nr);float e=clamp(rw,0.,1.);e*=1.-.9*clamp(-fu*1.4-.25,0.,1.)*smoothstep(.09,-.03,u);
- // in the air round her hands it is thin, so that they are seen
- e*=pk;
- ro*=mix(.12,1.,pk);rw+=ro*2.;e=max(e,clamp(ro*1.35,0.,1.));
- return e*smoothstep(0.,.22,ev+.5*(n-.5));}
-float shred(vec3 p){float e=0.;for(int i=0;i<16;i++){if(i>=uNW)break;vec4 T=uW[i];if(T.w<.01)continue;vec4 v=uV[i];vec3 o=(p-T.xyz)/vec3(v.x,v.x*.8,v.y);float q=dot(o,o);if(q>1.5)continue;float c=cos(v.z),z=sin(v.z);vec2 g=mat2(c,-z,z,c)*o.xy;g+=.5*vec2(g.y,-g.x)*q;float f=N(vec3(g*.30,o.z*.13)+v.w,0.)*.55+N(vec3(g*.95,o.z*.36)+v.w,0.)*.45;e=max(e,T.w*smoothstep(.12,.50,(1.-q*.8)*.44+(f-.5)*4.6-.10));}return e;}
-// her shadow: bars across the light
-float shade(vec3 w){vec2 p=vec2(dot(w,uSa),dot(w,uSb));float z=dot(w,uSun),k=1.;for(int i=0;i<6;i++){vec4 a=uS0[i],b=uS1[i];if(a.w<=0.)continue;vec2 d=b.xy-a.xy,q=p-a.xy;float t=clamp(dot(q,d)/max(dot(d,d),1e-5),0.,1.),up=mix(a.z,b.z,t)-z;if(up<.0)continue;float r=mix(a.w,b.w,t),so=.035+.10*up;k*=1.-smoothstep(r+so,max(r-so,0.),length(q-d*t))*smoothstep(3.6,1.2,up);}return k;}
-void main(){vec3 d=camRay(uv);vec3 r=vec3(dot(d,uR),d.y,dot(d,uF_));float cz=dot(d,-vec3(uCamM[2]));o0=o1=o2=o3=o4=o5=o6=vec4(0.);
- float hi=.45+.75*uCr.z-uG.y,lo=-1.75-uG.y,t0=.30,t1=62.;if(hi<0.){if(r.y>=-.002)discard;t0=max(t0,hi/r.y);}if(r.y<0.)t1=min(t1,lo/r.y);if(t0>=t1)discard;
- float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),t=t0+.05*j*(1.+t0*.4),T=1.;vec3 C=vec3(0.);vec4 S=vec4(0.);float pz=0.;int kk=0;vec3 su=vec3(dot(uSun,uR),uSun.y,dot(uSun,uF_));float mu=max(dot(d,uSun),0.),fw=pow(mu,5.),pw=pow(mu,22.);
- for(int i=0;i<140;i++){vec3 q=r*t;q.x-=(uBe.x+uBe.y*max(q.z,0.))*q.z*max(q.z,0.);float s=q.z,dz=t*cz;nr=smoothstep(10.,4.,t);
-  float H=top(vec2(q.x,0.),s),y=q.y+uG.y,gap=y-H,lm=s<2.6?.34:.24,st;float e=0.,z=0.;
-  if(gap<lm+.12){float lod=max(0.,log2(t*.05));pk=s<2.6?pocket(q):1.;e=dens(q,H,lod);if(s<2.6&&uNW>0)z=shred(q)*mix(.10,1.,pocket(q));st=.028+.0135*t;if(t<2.6)st=fu!=0.||z>0.?.021:.034;}else st=max(.04,min((gap-lm)*.8/(abs(r.y)+.45),.20*t+.12));
-  float al=1.-exp(-(e*(t<3.?24.:14.)+z*9.)*st);al*=smoothstep(.55,1.15,t)*smoothstep(62.,30.,t)*uCr.w;
-  if(al>.002){float g0=fu,r0=ro,w0=rw,s0=rs,v0=ev,H2=top(vec2(q.x+su.x*.55,0.),s+su.z*.55),H3=top(vec2(q.x+su.x*1.8,0.),s+su.z*1.8);ev=v0;float e2=dens(q+su*.16,mix(H,H2,.28),0.),rl=clamp((w0-rw)*.36,-.45,.5),m=clamp((H-H2)*1.05+(H-H3)*.42,-.42,.45);
-   float dp=clamp(-gap,0.,1.),l=clamp(.07+.20*smoothstep(4.,13.,t)+rl+m-.35*dp+(g0<0.?.52:.30)*g0+.26*smoothstep(-.45,.45,H)+1.5*s0,0.,1.),k=uSh>0.&&t<5.5?shade(d*t):1.;l*=mix(.30,1.,k);
-   l*=1.-.80*clamp(-g0,0.,1.)*smoothstep(.03,-.09,q.y+uG.y-H);vec3 c=l<.5?mix(uC0,uC1,l*2.):mix(uC1,uC2,l*2.-1.);
-   // the sun behind it: thin edges, rolls and shreds glow
-   float th=(1.-smoothstep(.10,.75,e))*(1.-dp);c+=uC3*k*(.30*fw+.75*pw)*(.35*th+.9*min(r0,1.)+.8*z);c=mix(c,uC2*(1.04+.35*fw)*mix(.72,1.,k)*mix(vec3(.52,.47,.74),vec3(1.),clamp(.55+1.1*s0+z*.5,0.,1.)),min(1.,z*1.3+r0*.8)*.85);
-   c=mix(c,uHz,smoothstep(14.,70.,t)*.70);C+=T*al*c;T*=1.-al;}
-  for(int n=0;n<6;n++){if(kk<6&&dz>float[6](${CUT.map(v=>v.toFixed(2)).join()})[kk]){vec4 v=mix(S,vec4(C,1.-T),clamp((float[6](${CUT.map(v=>v.toFixed(2)).join()})[kk]-pz)/max(dz-pz,1e-4),0.,1.));if(kk==0)o0=v;else if(kk==1)o1=v;else if(kk==2)o2=v;else if(kk==3)o3=v;else if(kk==4)o4=v;else o5=v;kk++;}else break;}
-  S=vec4(C,1.-T);pz=dz;t+=st;if(T<.012||t>t1)break;}
- vec4 v=vec4(C,1.-T);if(T<.012)v/=max(v.a,.5);if(kk<1)o0=v;if(kk<2)o1=v;if(kk<3)o2=v;if(kk<4)o3=v;if(kk<5)o4=v;if(kk<6)o5=v;o6=v;}`;
- // laid over her layer: where nothing of her stands the whole cloud, on her the part before her (uD: her depth)
- const FSL=`in vec2 uv;uniform sampler2D u0,u1,u2,u3,u4,u5,u6,uD;uniform vec2 uZN;uniform float uMe;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
-vec4 so(sampler2D t){vec2 p=.5/vec2(textureSize(t,0));return .25*(texture(t,uv+p)+texture(t,uv-p)+texture(t,uv+vec2(p.x,-p.y))+texture(t,uv+vec2(-p.x,p.y)));}
-void main(){oV=vec4(0.);if(uMe<.5){oC=so(u6);if(oC.a<.002)discard;return;}
- ivec2 c=ivec2(gl_FragCoord.xy),m=textureSize(uD,0)-1;float z=texelFetch(uD,c,0).r;if(z>.99999)for(int i=0;i<9;i++)z=min(z,texelFetch(uD,clamp(c+ivec2(i%3-1,i/3-1),ivec2(0),m),0).r);if(z>.99999)discard;
- float d=uZN.y/((z*2.-1.)-uZN.x),C[7]=float[7](0.,${CUT.map(v=>v.toFixed(2)).join()});vec4 a=vec4(0.),b=so(u0);int k=0;if(d>C[1]){a=b;b=so(u1);k=1;}if(d>C[2]){a=b;b=so(u2);k=2;}if(d>C[3]){a=b;b=so(u3);k=3;}if(d>C[4]){a=b;b=so(u4);k=4;}if(d>C[5]){a=b;b=so(u5);k=5;}if(d>C[6]){oC=b;return;}
- oC=mix(a,b,clamp((d-C[k])/(C[k+1]-C[k]),0.,1.));if(oC.a<.002)discard;}`;
- // drops: small stars of light on fingers and sleeve, and some that fly off
- const VSD=`#version 300 es
-precision highp float;uniform mat4 uVPo;uniform vec4 uA[96];uniform float uAsp;out vec2 q;flat out float k;void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec4 a=uA[gl_InstanceID],p=uVPo*vec4(a.xyz,1.);float s=floor(abs(a.w))*.0001;k=fract(abs(a.w))*1.02;p.xy+=q*s*vec2(1./uAsp,1.)*p.w;p.z-=.012*p.w*.06;gl_Position=k<.01?vec4(2.,2.,2.,1.):p;}`,
-  FSD=`in vec2 q;flat in float k;uniform vec3 uC;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){float r=dot(q,q);if(r>1.)discard;float c=exp(-r*15.),x=exp(-abs(q.x)*26.)*exp(-abs(q.y)*3.4)+exp(-abs(q.y)*26.)*exp(-abs(q.x)*3.4);oC=vec4(uC*k*(c*1.5+.35*x*(1.-r)),0.);oV=vec4(0.);}`;
- const hs=(n,s)=>{const v=sin(n*127.1+s*311.7+4.7)*43758.5453;return v-floor(v);};
+ // ================= hand and cloud =================
+ // uCl: the layer of clouds as the sky drew it (speed, distance in units, cover). What of it lies between the eye and her hand hides the hand by as much as it is deep there; nothing else of her is touched
+ const G_=G_CAM+`in vec2 uv;uniform sampler2D uCl,uCo,uD;uniform sampler3D uNoise;uniform vec2 uZN;uniform vec3 uR,uF_;uniform vec4 uH;uniform vec2 uHu;uniform vec3 uTip;uniform float uLU,uTi,uGo;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+// distance of the cloud (metres of hers) and its cover, smoothed
+vec2 cl(vec2 u,float r){vec2 p=r/vec2(textureSize(uCl,0));vec4 s=vec4(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)s+=texture(uCl,u+vec2(i,j)*p)*float((2-abs(i))*(2-abs(j)))/16.;return vec2(s.z/max(s.w,1e-3)/uLU,s.w);}
+// how far the hand is in the cloud: 0 none
+float meet(){float c=0.;for(int i=0;i<5;i++){vec2 v=cl(uHu+vec2[5](vec2(0.),vec2(.012,0.),vec2(-.012,0.),vec2(0.,.02),vec2(0.,-.02))[i],2.5);c+=v.y*smoothstep(-.42,-.02,uH.w-v.x)*.2;}return c*uGo;}
+`,FSM=G_+`void main(){oV=vec4(0.);ivec2 c=ivec2(gl_FragCoord.xy);float z=texelFetch(uD,c,0).r;if(z>.99999)for(int i=0;i<9;i++)z=min(z,texelFetch(uD,clamp(c+ivec2(i%3-1,i/3-1),ivec2(0),textureSize(uD,0)-1),0).r);if(z>.99999)discard;float e=uZN.y/((z*2.-1.)-uZN.x);vec3 d=camRay(uv);float k=e/dot(d,-vec3(uCamM[2]));vec3 p=d*k;vec3 q=vec3(dot(p,uR),p.y,dot(p,uF_))-uH.xyz;vec3 q2=vec3(dot(p,uR),p.y,dot(p,uF_))-uTip;float in_=smoothstep(.19,.13,length(q))*(.25+.75*smoothstep(.145,.06,length(q2)))*uGo;if(in_<=0.)discard;vec2 v=cl(uv,5.);
+ float a=v.y*smoothstep(-.20,.12,k-v.x+.05*(textureLod(uNoise,vec3(uv*9.,uTi*.07),0.).b-.5))*in_;if(a<.003)discard;oC=vec4(0.,0.,0.,a*.82);}`,
+ // the furrow: fine, along her way from the fingers back, soft; the threads: drawn out of the cloud by the fingers, thin, gone again before they reach the eye. Only where there is cloud, on its own surface
+ FSF=G_+G_DL+`void main(){oV=vec4(0.);vec3 d=camRay(uv);vec3 r=vec3(dot(d,uR),d.y,dot(d,uF_));float go=meet();if(go<.02)discard;vec2 v=cl(uv,4.);float flat_=smoothstep(.10,.015,fwidth(v.x));vec4 S=vec4(0.),co=texture(uCo,uv);vec3 own=co.a>.05?co.rgb/co.a:D(236.,222.,232.),lit=mix(own,D(255.,236.,236.),.30);
+ if(v.y>.05){vec3 q=r*v.x;float b=uH.z-q.z,w=.020+.040*min(max(b,0.),.5),x=(q.x-uH.x-.010*sin(q.z*13.+uTi*1.1)*min(b*4.,1.))/w,on=smoothstep(-.03,.05,b)*smoothstep(.75,.0,b)*smoothstep(.26,.10,abs(q.y-uH.y))*go*v.y*flat_;float g=exp(-x*x*1.6)*on;S=vec4(own*vec3(.10,.11,.20),1.)*g*.24;}
+ // threads: on the plane through the hand, a little over the cloud, torn by the wind
+ for(int i=0;i<4;i++){float fi=float(i),y=uH.y-.006+.012*fi;if(abs(r.y)<1e-3)break;float t=y/r.y;if(t<=0.)continue;vec3 q=r*t;float b=uH.z+.01-.012*fi-q.z;if(b<0.||b>.62)continue;float N1=textureLod(uNoise,vec3(fi*.31,b*1.5-uTi*.31,.6),0.).b-.5,s=uH.x+(fi-1.5)*(.020+.022*b)+(.05*N1+.012*sin(b*17.-uTi*1.3+fi*2.1))*min(b*4.,1.),w=.008+.070*b,x=(q.x-s)/w,n=textureLod(uNoise,vec3(x*.05+fi*.37,b*.55-uTi*.13,.2),0.).b,a=exp(-x*x)*smoothstep(0.,.05,b)*smoothstep(.60,.06,b)*smoothstep(.25,.70,n)*go*(.60-.5*b);S=S*(1.-a)+vec4(lit,1.)*a;}
+ if(S.a<.003)discard;oC=S;}`;
+ const VSF=`#version 300 es
+precision highp float;out vec2 uv;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;uv=p*.5+.5;gl_Position=vec4(p,1.,1.);}`;
  const depth=()=>{const F=POST.fg,g=gl;let q=SKIM.dt;if(!q||q.w!==F.w||q.h!==F.h){if(q){g.deleteTexture(q.t);g.deleteFramebuffer(q.fb);}const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texStorage2D(g.TEXTURE_2D,1,g.DEPTH_COMPONENT24,F.w,F.h);for(const[a,b]of[[g.TEXTURE_MIN_FILTER,g.NEAREST],[g.TEXTURE_MAG_FILTER,g.NEAREST],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,b);const fb=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,fb);g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,t,0);g.drawBuffers([g.NONE]);g.readBuffer(g.NONE);q=SKIM.dt={t,fb,w:F.w,h:F.h};}
   g.bindFramebuffer(g.READ_FRAMEBUFFER,F.ms?F.mfb:F.fb);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,q.fb);g.blitFramebuffer(0,0,F.w,F.h,0,0,F.w,F.h,g.DEPTH_BUFFER_BIT,g.NEAREST);return q.t;};
- const draw=(it,cam,L)=>{const n=JNOW,t=at(n);if(t<T0||t>T1_||!POST.fg)return;const g=gl,f=frame(n),e=eye(t),O=RIG.pose(it.P),J=RIGDATA,X=p=>to(f,cam,M.pt(it.m,p)),hw=s=>it.P['hand'+s]?(s==='L'?wL(t):wR(t)):0;
-  // where what is
-  const tail=X(M.pt(O[BONE.broom],[0,-.03,1.02])),hem=X([0,-.10,.62]),lane=X([0,0,.3]),hd=s=>to(f,cam,T1.tip(it,s,.085)),P=[],Q=[],W=[],Vv=[];
-  const inC=y=>sstep(.13,.02,y+e);   // how far something is in the cloud
-  for(const s of'LR'){const w=hw(s);if(w<.05){P.push(0,0,1,0);Q.push(0,0,0,0);continue;}const h=hd(s),k=inC(h[1]);P.push(h[0],h[2]+.09,.058,.20*k);Q.push(0,1.0*k,.070,h[1]);
-   // shreds: one torn loose every 1.6 pictures; the air behind the hand takes it along at first, then it stays back, rolls, rises, thins out and goes by the eye
-   const A=s==='L'?LH:RH;for(let i=0;i<6;i++){const m=floor(t/1.6)-i,a=t-m*1.6,o=m+(s==='L'?0:500),sd=o&1?1:-1,on=hump(A[1]-4,A[1]+2,A[2]-2,A[2]+6,m*1.6),r=.030+.010*a+.022*hs(o,1);W.push(h[0]+sd*(.115+.030*a)+.05*(hs(o,2)-.5),-e+.045+.055*a*(.5+.8*hs(o,3))*exp(-a*.06),h[2]-.02-.030*a-.030*a*a,on*.85*sstep(0,1.4,a)*sstep(9.6,5,a));Vv.push(r,r*(1.9+.35*a),sd*a*.42,hs(o,4)*7);}}
-  {const k=inC(tail[1]-.04);P.push(tail[0],tail[2]+.35,.13,.17*k);Q.push(0,.18*k,.07,0);const h=inC(hem[1]-.06);P.push(hem[0],hem[2],.20,.035*h);Q.push(0,0,.05,0);}
-  // the paw
-  const cs=RID.cat&&RID.cat.s,pw=cs&&cs.paw&&t>DAB-8&&t<DAB+22?X(cs.paw.to):null;if(pw){const k=hump(DAB-3,DAB,DAB+2,DAB+6,t);P.push(pw[0],pw[2],.030,.05*k);Q.push(0,.6*k,.05,0);for(let i=0;i<4;i++){const a=t-DAB-i*.9,sd=i&1?1:-1;W.push(pw[0]-.03*sd*a*.5-.03,-e+.05+.030*a,pw[2]-.05-.025*a*a*.7,.75*sstep(0,1.5,a)*sstep(9,4,a));Vv.push(.030+.008*a,.05+.02*a,sd*a*.4,3.1+i);}}else{P.push(0,0,1,0);Q.push(0,0,0,0);}
-  const nw=W.length/4;while(W.length<64){W.push(0,0,0,0);Vv.push(1,1,0,0);}
-  // her shadow
-  const su=V.norm(L.uSun),sa=V.norm(V.cross([0,1,0],su)),sb=V.cross(su,sa),bar=[],bar1=[],seg=(a,b,r0,r1)=>{for(const[p,r,l]of[[a,r0,bar],[b,r1,bar1]]){const q=V.sub(M.pt(it.m,p),cam.pos);l.push(V.dot(q,sa),V.dot(q,sb),V.dot(q,su),r);}};
-  seg(M.pt(O[1],[0,.12,0]),M.pt(O[3],[0,.76,0]),.13,.10);seg([0,-.02,.15],[0,-.16,.75],.15,.20);seg(M.pt(O[BONE.broom],[0,0,.40]),M.pt(O[BONE.broom],[0,0,1.2]),.06,.13);seg(M.pt(O[BONE.broom],[0,0,-.55]),M.pt(O[BONE.broom],[0,.10,.1]),.03,.05);for(const[s,i]of[['L',0],['R',1]])seg(M.pt(O[4+i],J['sh'+s]),M.pt(O[BONE['ha'+s]],J['wr'+s]),.055,.03);
-  const fb=g.getParameter(g.FRAMEBUFFER_BINDING),vp=g.getParameter(g.VIEWPORT),w=POST.fg.w>>1,h=POST.fg.h>>1,R=SKIM.rt||=new RT(w,h,7,{});if(R.w!==w||R.h!==h)R.alloc(w,h);const dt=depth();
-  g.disable(g.DEPTH_TEST);g.disable(g.BLEND);g.disable(g.CULL_FACE);R.bind([0,0,0,0]);const b=bend(n,f),li=wL(t),ri=wR(t);
-  fsq(SKIM.pv||=new Prog('skim',FS),{...camU(cam,cam,0),uNoise:NOISE3,uR:f.R,uF_:f.F,uSun:su,uG:[way(n),e,LEN,t],uBe:b,uLa:[lane[0],CR(t)[0],CR(t)[1],0],uCr:[1,1,.42,sstep(T0,T0+20,t)*sstep(T1_-.5,T1_-6,t)],uP:P,uQ:Q,uW:W,uV:Vv,uNW:nw,uS0:bar,uS1:bar1,uSa:sa,uSb:sb,uSh:1,uC0:D(92,86,160),uC1:D(164,146,202),uC2:D(238,216,222),uC3:V.mul(D(255,232,206),.55),uHz:D(170,154,212)});
-  g.bindFramebuffer(g.FRAMEBUFFER,fb);g.viewport(...vp);const v=cam.vp,ax=[cam.w[8],cam.w[9],cam.w[10]],z=d=>{const p=V.mad(cam.pos,ax,-d);return(v[2]*p[0]+v[6]*p[1]+v[10]*p[2]+v[14])/(v[3]*p[0]+v[7]*p[1]+v[11]*p[2]+v[15]);},zB=(z(1)-z(5))/(1-.2),zA=z(1)-zB;
-  g.enable(g.DEPTH_TEST);g.depthMask(false);blendPre();const pl=SKIM.pl||=new Prog('skiml',FSL,`#version 300 es
-precision highp float;out vec2 uv;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;uv=p*.5+.5;gl_Position=vec4(p,1.,1.);}`),tx={uD:dt,uZN:[zA,zB]};R.tex.forEach((q,i)=>tx['u'+i]=q);
-  g.depthFunc(g.EQUAL);fsq(pl,{...tx,uMe:0});g.depthFunc(g.GREATER);fsq(pl,{...tx,uMe:1});g.depthFunc(g.LESS);
-  drops(it,cam,O,t,f,e);g.depthMask(true);g.disable(g.BLEND);g.bindVertexArray(null);};
- // middle of the left and the right crest (right of her course): where her hands reach it
- const CRL=[[150,-.30],[212,-.36],[232,-.43],[240,-.39],[250,-.18],[264,-.04],[276,.12],[288,.02],[322,-.1]],CRR=[[150,.95],[232,.72],[252,.80],[270,.92],[280,.86],[290,.72],[322,.6]],CR=t=>[spline(CRL,t)[0],spline(CRR,t)[0]];
- const X_=(it,p)=>M.pt(it.m,p),drops=(it,cam,O,t,f,e)=>{const A=[],J=RIGDATA;for(const s of'LR'){const H=HANDS[s],h=it.P['hand'+s],B=s==='L'?LH:RH,wet=g5(B[1]-3,B[1]+6,t)*(1-g5(B[3]-4,B[3]+12,t));if(!H||!h||wet<=0)continue;const o=s==='L'?0:100,m=O[BONE['ha'+s]],L=H.L;
-   for(let i=0;i<22;i++){const c=floor(t/9+hs(i+o,1)),a=(t/9+hs(i+o,1)-c),v=L[floor(hs(i+o,c*.37+2)*L.length)];if(v.p[0]<45||!v.q)continue;const q=v.i*15,D_=H.D,p=M.pt(it.m,M.pt(m,[D_[q]+D_[q+3]*.0022,D_[q+1]+D_[q+4]*.0022,D_[q+2]+D_[q+5]*.0022])),tw=.35+.65*Math.max(0,sin(t*(.5+.5*hs(i,5))+i*2.4))**2;A.push(...p,floor(46+70*hs(i+o,3)**2)+.93*wet*sstep(0,.15,a)*sstep(1,.7,a)*tw);}
-   const fa=O[6+(s==='L'?0:1)],E=J['el'+s],Z=J['wr'+s];for(let i=0;i<9;i++){const u=.25+.75*hs(i+o,7),an=hs(i+o,8)*TAU,r=.045+.012*u,p0=V.mix(E,Z,u),p=M.pt(it.m,M.pt(fa,[p0[0]+cos(an)*r,p0[1]+sin(an)*r*.8,p0[2]+sin(an)*r*.4])),tw=.25+.75*Math.max(0,sin(t*(.35+.4*hs(i,6))+i*1.7))**2;A.push(...p,floor(40+44*hs(i+o,9))+.75*wet*tw);}
-   // those that fly off the fingertips
-   const c0=to(f,cam,T1.tip(it,s,.12));for(let i=0;i<9;i++){const k=floor(t/1.1)-i,a=t-k*1.1,z=k+o*7,on=hump(B[1]-1,B[1]+4,B[2]-3,B[2]+3,k*1.1);if(on<.02)continue;const g_=(s==='L'?-1:1);A.push(...from(f,cam,[c0[0]+(hs(z,1)-.5)*.16+g_*.012*a,-e+.03+(.030+.030*hs(z,2))*a-.0042*a*a,c0[2]-.05*a-.030*a*a]),floor(34+52*hs(z,3))+.85*on*sstep(9.5,4,a)*sstep(0,.8,a));}}
-  const cs=RID.cat&&RID.cat.s;if(cs&&cs.paw&&cs.paw.s>.3&&t>DAB&&t<DAB+24){const c0=X_(it,cs.paw.to);for(let i=0;i<12;i++){const a=t-DAB-1-i*1.25;if(a<0||a>9)continue;const g_=i&1?1:-1;A.push(...from(f,cam,(q=>[q[0]+g_*(.010+.012*hs(i,31))*a-.01*a,q[1]+(.014+.012*hs(i,32))*a-.004*a*a,q[2]-.03*a-.022*a*a])(to(f,cam,c0))),floor(40+50*hs(i,33))+.85*sstep(9,4,a)*sstep(0,.8,a));}}
-  const N=min(96,A.length/4);if(!N)return;while(A.length<384)A.push(0,0,0,0);A.length=384;const p=SKIM.pd||=new Prog('skimd',FSD,VSD);SKIM.va||=gl.createVertexArray();blendAdd();gl.depthFunc(gl.LEQUAL);p.use({uVPo:cam.vp,uA:A,uAsp:ASP,uC:[7,6.2,5.4]});gl.bindVertexArray(SKIM.va);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,N);gl.depthFunc(gl.LESS);};
- return{at,on,wL,wR,sink,clear,bow,cat,pose:both,hand,draw,eye,way,LH,RH,DAB,U,sleeve:n=>{const t=at(n);return[wL(t),wR(t)];}};})();
+ const draw=(it,cam)=>{const n=JNOW,t=at(n);if(!(it.P.handR&&it.P.handR.skim||it.P.handL&&it.P.handL.skim)||!POST.fg||!HIGH.rC)return;const g=gl,f=frame(n),fb=g.getParameter(g.FRAMEBUFFER_BINDING),vp=g.getParameter(g.VIEWPORT),dt=depth();g.bindFramebuffer(g.FRAMEBUFFER,fb);g.viewport(...vp);
+  const v=cam.vp,ax=[cam.w[8],cam.w[9],cam.w[10]],z=d=>{const p=V.mad(cam.pos,ax,-d);return(v[2]*p[0]+v[6]*p[1]+v[10]*p[2]+v[14])/(v[3]*p[0]+v[7]*p[1]+v[11]*p[2]+v[15]);},zB=(z(1)-z(5))/(1-.2),zA=z(1)-zB,U={...camU(cam,cam,0),uCl:HIGH.rC.tex[1],uCo:HIGH.rC.tex[0],uD:dt,uNoise:NOISE3,uZN:[zA,zB],uR:f.R,uF_:f.F,uLU:LU,uTi:t};
+  g.disable(g.CULL_FACE);g.enable(g.DEPTH_TEST);g.depthMask(false);g.enable(g.BLEND);for(const s of'RL'){const q=it.P['hand'+s],k=sstep(.55,.95,s==='R'?wR(t):wL(t));if(!q||!q.skim||k<=0)continue;const w=T1.tip(it,s,.085),h=to(f,cam,w),e=[0,1,2,3].map(i=>v[i]*w[0]+v[4+i]*w[1]+v[8+i]*w[2]+v[12+i]);Object.assign(U,{uH:[...h,V.len(h)],uHu:[e[0]/e[3]*.5+.5,e[1]/e[3]*.5+.5],uGo:k,uTip:to(f,cam,T1.tip(it,s,.135))});g.blendFunc(g.ZERO,g.ONE_MINUS_SRC_ALPHA);g.depthFunc(g.GREATER);fsq(SKIM.pm||=new Prog('skimm',FSM,VSF),U);blendPre();g.depthFunc(g.EQUAL);fsq(SKIM.pf||=new Prog('skimf',FSF,VSF),U);}g.depthFunc(g.LESS);g.depthMask(true);g.disable(g.BLEND);g.bindVertexArray(null);};
+ return{at,on,wL,wR,sink,aside,bow,cat,pose:both,hand,draw,RH,LH,side,down,near,sleeve:n=>{const t=at(n);return[wL(t),wR(t)];}};})();
 {const own=HIGH.sink;HIGH.sink=function(n,...r){return own.call(this,n,...r)+SKIM.sink(n);};}
-{const own=HSPD.near;HSPD.near=function(n,o,up,L,L2){own.call(this,n,o,up,L,L2);SKIM.clear(n,L);SKIM.clear(n,L2);};}
+HIGH.aside=(n,o,dt)=>SKIM.aside(n,o,dt);
 {const own=RIDEFEEL.apply;RIDEFEEL.apply=function(it,...r){const f=it.feel;own.call(this,it,...r);if(!f&&it.feel)SKIM.bow(it,JNOW);};}
 CATX.skim=(o,f,k,n)=>SKIM.cat(o,n);
-{const own=drawRider;drawRider=function(it,cam,pcam,L,t,velK){own(it,cam,pcam,L,t,velK);if(SKIM.on(JNOW)&&it.kind==='rider2'&&!it.land&&!it.takeoff&&!cam.armIn&&!(typeof NORIDER!=='undefined'&&NORIDER))SKIM.draw(it,cam,riderLight(it,L));};}
+{const own=drawRider;drawRider=function(it,cam,pcam,L,t,velK){own(it,cam,pcam,L,t,velK);if(SKIM.on(JNOW)&&it.kind==='rider2'&&!it.land&&!it.takeoff&&!cam.armIn&&!(typeof NORIDER!=='undefined'&&NORIDER))SKIM.draw(it,cam);};}
