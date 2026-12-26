@@ -14,7 +14,8 @@ const STORMBOAT={A:2540,B:2960,ST:2,
   const T=f/30;let h=0;for(const w of this.wv)h+=w[3]*Math.cos(w[0]*x*2+w[1]*z*2+w[2]*T+w[4]);return h*OSEA.state(f).A[0];},
  gust:n=>clamp(.55+.55*noise1(n*.021+3)+.25*noise1(n*.063+11),.1,1.25),
  // the table of one hull. o: kind, p(n) -> [x,z], d forward and r to starboard (level), L, B in metres
- table(o){const K=this.KIND[o.kind],N=floor(((o.end||this.B)-this.A)/this.ST)+1,T=new Float32Array(N*8),dt=this.ST/30,sub=3,U=[-.46,-.23,0,.23,.46],V_=[-.42,0,.42],w=K.w.map(s=>TAU/s);STORMSEA.way();
+ table(o){const K=this.KIND[o.kind],N=floor(((o.end||this.B)-this.A)/this.ST)+1,T=new Float32Array(N*8),dt=this.ST/30,sub=3,U=[-.46,-.23,0,.23,.46],V_=[-.42,0,.42],w=K.w.map(s=>TAU/s);STORMSEA.way();const bq=BARREL.q,bl=bq[2];bq[2]=o.wd?1:.35;   // how far the sea lies down round the great breaker: one fixed value for the whole table, else it would hang on the picture that happened to be drawn first
+ 
   let y=null,v=0,a=0,va=0,b=0,vb=0,l=0,vl=0;const tg=[];
   for(let i=0;i<N;i++){const n=this.A+i*this.ST,[x,z]=o.p(n);let m=0,sa=0,sb=0,ua=0,ub=0,bow=0;for(const e of U)for(const g of V_){const X=e*o.L,Z=g*o.B,h=o.wd?o.wd(n,X,Z,()=>this.H(x+o.d[0]*X+o.r[0]*Z,z+o.d[1]*X+o.r[1]*Z,n)):this.H(x+o.d[0]*X+o.r[0]*Z,z+o.d[1]*X+o.r[1]*Z,n);m+=h/15;sa+=h*X;ua+=X*X;sb+=h*Z;ub+=Z*Z;if(e>.4&&!g)bow=h;}
    const soft=(v,l)=>l*Math.tanh(v*K.k*(o.kk||1)/l);tg.push([m,soft(Math.atan(sa/ua),.42),soft(-Math.atan(sb/ub)*(o.L>100?.35:1),o.kind==='sail'?.36:.50),bow]);}
@@ -23,7 +24,7 @@ const STORMBOAT={A:2540,B:2960,ST:2,
     T.set([y+.9*nod,A_,b,l,c[3]-(y+.9*nod+Math.sin(A_)*o.L*.46),0,c[0],0],i*8);}const G=rad(K.gust)*this.gust(n)*(.35+.65*cal)*(o.lee||1);
    for(let s=0;s<sub;s++){const u=(s+.5)/sub,h=dt/sub,f=(q,p_,x,vx,W,z_)=>W*W*(mix(q,p_,u)-x)-2*z_*W*vx;v+=h*f(c[0],e[0],y,v,w[0],K.z[0]);y+=h*v;va+=h*f(c[1],e[1],a,va,w[1],K.z[1]);a+=h*va;vb+=h*f(c[2]+G,e[2]+G,b,vb,w[2],K.z[2]);b+=h*vb;const wl=TAU/1.7;vl+=h*(wl*wl*(-b-l)-2*.07*wl*vl);l+=h*vl;}}
   // where the bow drives into the water: how fast it goes under. Each such moment throws a sheet of spray
-  const ev=[],R=i=>T[clamp(i,0,N-1)*8+4],rate=i=>(R(i+2)-R(i-2))/(4*dt);let last=-99;for(let i=3;i<N-3;i++){const s=rate(i);T[i*8+5]=s;if(s>rate(i-1)&&s>=rate(i+1)&&s>K.th&&i-last>9){last=i;ev.push({n:this.A+(i+1)*this.ST,s:min(1,s/(K.th*3.6))});}}
+  const ev=[],R=i=>T[clamp(i,0,N-1)*8+4],rate=i=>(R(i+2)-R(i-2))/(4*dt);let last=-99;for(let i=3;i<N-3;i++){const s=rate(i);T[i*8+5]=s;if(s>rate(i-1)&&s>=rate(i+1)&&s>K.th&&i-last>9){last=i;ev.push({n:this.A+(i+1)*this.ST,s:min(1,s/(K.th*3.6))});}}bq[2]=bl;
   if(K.hits){for(const[n,s]of K.hits)ev.push({n,s});ev.sort((p,q)=>p.n-q.n);}   // set by hand: short waves the hull is too long to feel burst at the bow of the tug while its bow comes down
   return{T,N,ev,o,K};},
  read(t,n){const u=clamp((n-this.A)/this.ST,0,t.N-1.001),i=floor(u),k=u-i;return[0,1,2,3,4,5].map(c=>mix(t.T[i*8+c],t.T[i*8+8+c],k));},
