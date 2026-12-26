@@ -16945,7 +16945,7 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   // heaps close to her line, their crowns under her or just beside her
   for(let k=-190;k<KR-50;k+=30+44*R()){const s=.55+.8*R(),top=.28+.62*R()*R(),sd=R()<.5?-1:1,la=lane(sd*(s*.6+.3+2.6*R()*R()),s,top),t=pick(R(),.4,'cu1',.7,'cu2',.9,'bank',1,'frac');put(k,la,top,s,s*(.7+.35*R()),t,{d:1.6,pr:1,g:.05*(R()-.5)});}
   // what lies in the way of the moments is taken out: nothing passes between the eye and her left hand or the airliner
-  const L=this.cl_=this.calm(N.filter(c=>this.free(c)),T);for(const c of L)for(const[a,b,to,dn]of this.ASIDE)if(c.k>this.k(a)&&c.k<this.k(b)&&c.la>0&&c.la<2.4&&c.y<0){const q=this.dp[clamp(floor(c.k-H.K0),0,this.dp.length-1)];c.x-=q[3]*to;c.z+=q[2]*to;c.la+=to;c.y-=dn;}
+  const L=this.cl_=this.calm(N.filter(c=>this.free(c)),T);this.aside(L);
   for(const c of L)if(c.pp)P.push([c.x,c.z,c.pp]);
   // the end: under the dive the heaps lie beneath the sheet she goes down into
   for(const c of L)c.lo=c.k>E-175?1:0;
@@ -16959,8 +16959,13 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   while(k<KR-90){const l=130+90*Q(),r=1.5+1.7*Q(),e=min(k+l,KR-40);F.push(sd>0?[k,e,r,15.5,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,-11,15,1]:[k,e,-15.5,-r,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,11,15,1]);k+=l*(.72+.5*Q())+34;sd=Q()<.72?-sd:sd;}
   F.push([KR,E+30,-9.8,9.7,-.54,-.46,-1.08,.52,.84,1.7,7,-18,34,1]);
   this.B=[H.B.find(b=>b[0]===-376),[E-165,E+146,-17,17,-.46,-.34,-1.35,.62,.84,2.4,7,-35,76]];},
- // small clouds that lay so close beside her line that they swished past under her in three pictures: [passed between these pictures, so much farther to the right, so much lower]
- ASIDE:[[3602,3605,4.2,.25],[3652,3656,3.8,.35],[3670,3678,4.2,.25]],
+ // nothing small lies close beside her line: at this speed it would swish past in two or three pictures. What does is moved out to its own side, a cluster as one, so that it comes up from ahead and goes by at the side.
+ // OUT: the nearest a single cloud may lie. FAR: great heaps moved by hand: [passed at about this picture, larger than, so much farther out]: this one stood before the airliner when it had just come out of the long bank
+ OUT:5.6,FAR:[[3858,5,5.6]],
+ aside(L){const H=HIGH,near=c=>{const n=this.n(c.k);return n>3290&&n<4125&&c.pr!==0&&c.s<2.5&&Math.hypot(c.la,c.y-.9+c.sy*.4)<this.OUT;},mv=(c,to)=>{const q=this.dp[clamp(floor(c.k-H.K0),0,this.dp.length-1)];c.x-=q[3]*to;c.z+=q[2]*to;c.la+=to;};
+  for(const[n,s,to]of this.FAR)for(const c of L)if(c.s>s&&Math.abs(this.n(c.k)-n)<6)mv(c,Math.sign(c.la)*to);
+  const N=L.filter(near).sort((a,b)=>a.k-b.k);for(const sd of[-1,1]){let g=[];const end=()=>{if(!g.length)return;const m=min(...g.map(c=>Math.abs(c.la))),r=g[0].r*7.31,to=Math.hypot(m,this.OUT)-m+1.8*(r-floor(r));for(const c of g)mv(c,sd*to);g=[];};
+   for(const c of N)if((c.la<0?-1:1)===sd){if(g.length&&(c.k-g.at(-1).k>5||!c.pp))end();g.push(c);if(!c.pp)end();}end();}},
  // [picture at which she is in it, to the right, up, size, how thick]
  WISP:[[3322,.25,.02,1.5,.8],[3384,-.3,-.05,1.6,.9],[3532,.3,-.1,1.6,.8],[3716,-.35,.0,1.7,.9],[3778,.3,-.05,1.8,1],[3842,-.2,-.05,1.5,.8]],
  // the wisps, marched one by one: smoke that stands still in the world, bright where the sun gets through. Before the heaps, behind her
@@ -17000,7 +17005,7 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  // the shutter for sea and land
  sea:n=>1-.62*glide5(3222,3300,n)*(1-glide5(4120,4200,n)),
  // how far one sees the heaps: they come out of the haze farther away, the faster she is
- sight:n=>46+58*glide5(3216,3296,n)*(1-.35*glide5(4110,4190,n)),
+ sight:n=>46+58*glide5(3216,3296,n)*(1-.35*glide5(4110,4190,n))+76*glide5(3228,3300,n)*(1-glide5(4035,4110,n))/* a great heap that came out of the haze at a hundred units grew on the spot, scrap by scrap: now it is a speck when it comes in sight */,
  near(n,o,up,L,L2){const R=this.sight(n),w=HIGH.way(this.k(n),this.dp),k=this.k(n);for(const e of this.cl){if(e.q>-900&&(e.q<k-40||e.q>k+R*2.4))continue;const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d>=R||x*w[0]+z*w[1]<-1.5*e.s-1)continue;(e.lo?L:L2).push({...e,p:[x,e.y+up,z],a:(e.a??1)*(1-sstep(R*.66,R,d))});}},
  // the long maps in pieces: each holds all that is seen from its stretch of the way
  tiles(H){const cut=(D,l,pre,post,flo)=>{const t=[];for(let a=this.A_K??=H.k(this.A);a<this.k(this.END);a+=l)t.push({a,b:a+l,m:null,make:()=>H.map(flo?this.F:this.B,flo,{D,k0:Math.floor(a-pre),k1:Math.ceil(a+l+post),X0:H.grid[flo],KR:this.KR-8,sc:1.85,tile:1,pat:this.pat})});return t;};
