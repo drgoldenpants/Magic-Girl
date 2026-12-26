@@ -1,12 +1,21 @@
 // ---------- the swirling singularity: a dark middle that bends the light of stars, city and bay round it, a bright disc of dust that turns and falls in; she is drawn into it, bent and stretched along the spiral; the eye is pulled after her, and in the dark the farm by night opens from a point to the whole picture, she flying on in it ----------
 // The light is followed through the bent space (one light path for every pixel near the middle; lengths in units of the dark body's radius). Clock, sizes: HOLE (39h_hole.js).
-const FS_HOLE=`in vec2 uv;out vec4 o;uniform sampler2D uC,uC1,uC2,uNx,uN1,uN2,uInv;uniform sampler3D uNoi;uniform vec3 uH,uU,uV,uNd,uAx;uniform vec3 uZ;uniform float uLin,uF,uAsp,uRs,uK,uT,uIn,uOutR,uLo,uSh;uniform vec4 uW;uniform float uCi;
+const FS_HOLE=`in vec2 uv;out vec4 o;uniform sampler2D uC,uC1,uC2,uNx,uN1,uN2,uInv;uniform sampler3D uNoi;uniform vec3 uH,uU,uV,uNd,uAx;uniform vec3 uZ;uniform float uLin,uF,uAsp,uRs,uK,uT,uIn,uOutR,uLo,uSh;uniform vec4 uW;uniform float uCi;uniform vec3 uMi;
 // uLin: 1: uNx.. are light of the scene that is being drawn, not finished pictures
 // uSh: half width of the dark (tangent)
 // uW: half width of the way out now, half a picture before, of the whole picture; is there anything of it
 const float P2=6.2831853;
 vec3 iv(vec3 c){c=clamp(c,0.,1.)*(255./256.)+.5/256.;return vec3(texture(uInv,vec2(c.r,.5)).r,texture(uInv,vec2(c.g,.5)).g,texture(uInv,vec2(c.b,.5)).b);}
 vec2 mir(vec2 v){return 1.-abs(1.-mod(v,2.));}
+// uMi: where the other end of the singularity stands in the picture of the farm, and the lens of that picture: all its light runs in circles round it. Beyond the edge of that picture a circle runs on as it came, from the place where it leaves the picture:
+// both ends of it, q.xy and q.zw, w the share of the second one. t: -1..1 on the picture
+vec2 turn_(vec2 q,vec2 c,float g){vec3 d=vec3(q/uMi.z,-1.),z=normalize(vec3(c/uMi.z,-1.));d=d*cos(g)+cross(z,d)*sin(g)+z*dot(z,d)*(1.-cos(g));return d.xy/max(-d.z,.05)*uMi.z;}
+vec4 run_(vec2 t,out float w){vec2 as_=vec2(uAsp,1.),c=uMi.xy*as_,p=t*as_-c;w=0.;if(max(abs(t.x),abs(t.y))<=1.)return t.xyxy;
+ float r=length(p),R=length((step(vec2(0.),t)*2.-1.)*as_-c),a=atan(p.y,p.x),u=9.,v=9.;if(r>R)r=max(2.*R-r,.1);
+ for(int i=0;i<4;i++){int k=i&1;float e=(i<2?1.:-1.)*as_[k]-c[k];if(abs(e)>=r)continue;float f=acos(e/r);for(int j=0;j<2;j++){float g=j>0?f:-f;if(k==1)g=1.5707963-g;vec2 h=c+r*vec2(cos(g),sin(g));if(abs(h[1-k])>as_[1-k]+1e-4)continue;float d=mod(g-a,P2);u=min(u,d);v=min(v,P2-d);}}
+ if(u>8.)return clamp(c+p/max(length(p),1e-4)*r,-as_,as_).xyxy/as_.xyxy;
+ w=smoothstep(0.,1.,u/max(u+v,1e-5));p=c+p/max(length(p),1e-4)*r;return clamp(vec4(turn_(p,c,-2.*u),turn_(p,c,2.*v)),-as_.xyxy,as_.xyxy)/as_.xyxy;}
+vec3 far_(vec2 t,float fp){t=t*.5+.5;return fp<1.8?texture(uNx,t).rgb:fp<9.?mix(texture(uNx,t).rgb,texture(uN1,t).rgb,smoothstep(1.8,4.,fp)):mix(texture(uN1,t).rgb,texture(uN2,t).rgb,smoothstep(9.,20.,fp));}
 // lo: how much finer the grain of the dust is than a pixel (steps of the noise's smaller pictures)
 vec4 disc(vec3 q,vec3 v){float r=length(q);if(r<1.05||r>uOutR*1.25)return vec4(0.);float a=atan(dot(q,uV),dot(q,uU)),lr=log(r),b=a+1.55*lr-uT*.060;
  // dust in bent streams, all sliding inward: large ones, and fine ones between them
@@ -46,7 +55,7 @@ void main(){float py_=abs(dFdy(uv.y))*2./uF;vec2 s=(uv*2.-1.)*vec2(uAsp,1.)/uF;v
   vec2 q=s-uAx.xy;float r=length(q),W=uW.x;
   float th;c=throat(q,py_,th);vec3 far=vec3(0.);float fa=0.;
   if(uW.w>0.){float g=r/W,e=1.-smoothstep(.62,1.,g),e_=e;if(e>0.){float fp=uW.z/W,k0=W/uW.y;vec3 f=vec3(0.);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-    float bd=1.+.25*g*g*g*g*g*g*smoothstep(1.05,1.6,fp);for(int i=0;i<8;i++){float u=(float(i)+j)/8.;vec2 z=uAx.xy+q*fp*bd*mix(1.,k0,u);vec2 t=z*uF/vec2(uAsp,1.),t6=t*t*t;t=mir(mix(t,t/pow(1.+t6*t6,vec2(1./6.)),smoothstep(1.,1.2,fp))*.5+.5);f+=fp<1.8?texture(uNx,t).rgb:fp<9.?mix(texture(uNx,t).rgb,texture(uN1,t).rgb,smoothstep(1.8,4.,fp)):mix(texture(uN1,t).rgb,texture(uN2,t).rgb,smoothstep(9.,20.,fp));}
+    float bd=1.+.25*g*g*g*g*g*g*smoothstep(1.05,1.6,fp);for(int i=0;i<8;i++){float u=(float(i)+j)/8.;vec2 z=uAx.xy+q*fp*bd*mix(1.,k0,u);float w_;vec4 t=run_(z*uF/vec2(uAsp,1.),w_);vec3 l=far_(t.xy,fp);if(w_>.002)l=mix(l,far_(t.zw,fp),w_);f+=l;}
     far=f/8.;fa=e;}
    c+=vec3(1.,.55,.22)*.22*exp(-pow((g-.86)/.20,2.))*th*uW.w*(1.-e_);}
   // the threads are told in colours of the finished picture: they are the same on both sides of the change of the legs
@@ -66,10 +75,10 @@ VEILS.spell={
  eye(x,L){return{f:LEGS[L.j+1].a+x-.5,X:null,O:null};},
   small(t,k='a'){const a=this[k]||=[new RT(max(2,W>>2),max(2,H>>2),1),new RT(max(2,W>>4),max(2,H>>4),1)],p=this.dn||=new Prog('hdown',FS_HOLEDOWN);a[0].bind();fsq(p,{uC:t,uD:[1/W,1/H]});a[1].bind();fsq(p,{uC:a[0].tex[0],uD:[1/a[0].w,1/a[0].h]});return a;},
  draw(x,L,J){const f=this.f(x),rs=HOLE.rs(f);if(J.leg!==L.j||x>=0||rs<.02)return null;return{pass:(cur,nxt)=>{const cam=CITY.view(f),im=M.invRigid(cam.w),C=M.pt(im,HOLE.C),D=HOLE.near(f),A=V.norm(V.mix(V.norm(C),M.dir(im,SPELLP.N),sstep(5118,5122,f))),gate=f>=HOLE.GATE&&this.real,s=gate?this.small(this.real):null,sc=this.small(cur.tex[0],'b');gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);nxt.bind();
-  fsq(this.p||=new Prog('hole',FS_HOLE),{uC:cur.tex[0],uC1:sc[0].tex[0],uC2:sc[1].tex[0],uNx:gate?this.real:POST.black,uN1:s?s[0].tex[0]:POST.black,uN2:s?s[1].tex[0]:POST.black,uInv:J.inv,uNoi:cloudTile(),uH:V.mul(A,D),uU:M.dir(im,HOLE.U),uV:M.dir(im,HOLE.V),uNd:M.dir(im,HOLE.N),uAx:[A[0]/-A[2],A[1]/-A[2],0],uF:cam.F,uAsp:ASP,uRs:rs,uLin:0,uZ:[A[0]/-A[2]*cam.F/ASP*.5+.5,A[1]/-A[2]*cam.F*.5+.5,min(.12,1.5*Math.log(HOLE.near(f-1)/D))*sstep(5088,5100,f)],uK:HOLE.glow(f)*(1-.62*sstep(5086,5108,f)),uT:f,uIn:D<1.6*rs?1:0,uOutR:HOLE.OUT,uSh:D<1.75*rs?9:Math.tan(Math.asin(min(.999,2.598*rs/D*Math.sqrt(1-rs/D)))),uLo:Math.log2(.95*64/TAU*max(D,rs)/rs*2/(cam.F*H)*2),uW:[HOLE.wide(f),HOLE.wide(f)*HOLE.part(f)/HOLE.part(f-.5),HOLE.wide(f)*HOLE.part(f),gate?sstep(HOLE.GATE,HOLE.GATE+7,f):0],uCi:1});}};},
+  fsq(this.p||=new Prog('hole',FS_HOLE),{uC:cur.tex[0],uC1:sc[0].tex[0],uC2:sc[1].tex[0],uNx:gate?this.real:POST.black,uN1:s?s[0].tex[0]:POST.black,uN2:s?s[1].tex[0]:POST.black,uInv:J.inv,uNoi:cloudTile(),uH:V.mul(A,D),uU:M.dir(im,HOLE.U),uV:M.dir(im,HOLE.V),uNd:M.dir(im,HOLE.N),uAx:[A[0]/-A[2],A[1]/-A[2],0],uF:cam.F,uAsp:ASP,uRs:rs,uLin:0,uZ:[A[0]/-A[2]*cam.F/ASP*.5+.5,A[1]/-A[2]*cam.F*.5+.5,min(.12,1.5*Math.log(HOLE.near(f-1)/D))*sstep(5088,5100,f)],uK:HOLE.glow(f)*(1-.62*sstep(5086,5108,f)),uT:f,uIn:D<1.6*rs?1:0,uOutR:HOLE.OUT,uSh:D<1.75*rs?9:Math.tan(Math.asin(min(.999,2.598*rs/D*Math.sqrt(1-rs/D)))),uLo:Math.log2(.95*64/TAU*max(D,rs)/rs*2/(cam.F*H)*2),uW:[HOLE.wide(f),HOLE.wide(f)*HOLE.part(f)/HOLE.part(f-.5),HOLE.wide(f)*HOLE.part(f),gate?sstep(HOLE.GATE,HOLE.GATE+7,f):0],uCi:1,uMi:HOLEX.mid});}};},
  // after the change of the legs: the same dark with its threads round the picture of the farm, which now is the real one, she in it. rt: the whole picture before its colours are finished
  whole(x,rt,F,inv){const f=this.f(x);if(x<0||f>=HOLE.OPEN||!inv)return rt;const m=this.m||=new RT(W,H,1);if(m.w!==W||m.h!==H)m.alloc(W,H);const s=this.small(rt.tex[0]),v=CITY.view(f),A=V.norm(M.dir(M.invRigid(v.w),SPELLP.N)),k=1;/* the lens of the city on both sides of the change, or window and threads would twitch */gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);m.bind();
-  fsq(this.p||=new Prog('hole',FS_HOLE),{uC:POST.black,uC1:POST.black,uC2:POST.black,uNx:rt.tex[0],uN1:s[0].tex[0],uN2:s[1].tex[0],uInv:inv,uNoi:cloudTile(),uAx:[A[0]/-A[2]*k,A[1]/-A[2]*k,0],uLin:1,uF:v.F,uAsp:ASP,uRs:1,uK:0,uT:f,uIn:1,uOutR:1,uLo:0,uSh:9,uW:[HOLE.wide(f),HOLE.wide(f)*HOLE.part(f)/HOLE.part(f-.5),HOLE.wide(f)*HOLE.part(f),1],uCi:1,uZ:[0,0,0]});return m;}};
+  fsq(this.p||=new Prog('hole',FS_HOLE),{uC:POST.black,uC1:POST.black,uC2:POST.black,uNx:rt.tex[0],uN1:s[0].tex[0],uN2:s[1].tex[0],uInv:inv,uNoi:cloudTile(),uAx:[A[0]/-A[2]*k,A[1]/-A[2]*k,0],uLin:1,uF:v.F,uAsp:ASP,uRs:1,uK:0,uT:f,uIn:1,uOutR:1,uLo:0,uSh:9,uW:[HOLE.wide(f),HOLE.wide(f)*HOLE.part(f)/HOLE.part(f-.5),HOLE.wide(f)*HOLE.part(f),1],uCi:1,uMi:HOLEX.mid,uZ:[0,0,0]});return m;}};
 // ---------- she is drawn in: a real bending of all her points (cloth, hair, straws, fur, face). Every point is caught by its place along the broom, the tip first; from then on it runs down the same bent way into the middle, deeper by equal shares of the distance, so nothing folds over or tears ----------
 // the bending itself: SPELLBEND, 68g_spell_bend.js
 {const dr=drawRider;drawRider=function(...a){const f=JOURNEY&&JLIGHT.k==='E'&&a[0].kind==='rider2'&&!(JX&&JX.peek)?SPELL.now():0;return f>0?SPELLBEND.draw(dr,a,f):dr(...a);};}

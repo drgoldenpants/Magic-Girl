@@ -9,7 +9,7 @@ const HOLEX=(()=>{const OUT=8993,FIRST=8976,W_=CUP.WAIT,WHOLE=9025,EYE=9058,END=
  // It comes to rest a few steps behind the hole: hole, moon, she and the lit house stand in one picture. It rises to the hole for a moment while that closes, then it falls after her
  const T=[[8904,-34,1.6,3.4,0,12,-9,1.22],[8930,-22.5,.8,2.4,0,12,-9,1.22],[8944,-13.4,-2.8,.6,.1,14,-8,1.22],[8958,-9.6,-6.0,-.9,.6,18,-5,1.22],[8972,-7.4,-7.0,-1.6,1,23,-4,1.22],[8986,-6.2,-6.2,-1.45,1,24,-4,1.24],[8998,-4.2,-4.6,-1.05,1,24,-6,1.27],[9009,-2.2,-2.95,-.72,1,23,-8,1.29],[9018,-1.6,-2.35,-.72,1,20,-8,1.30],[9026,-1.8,-2.1,-.8,1,17,-8,1.26],[9034,-2.2,-1.9,-.8,1,14,-14,1.26],[9046,-1.,-1.8,-1.5,1,8,-25,1.32],[9070,1,-2,-2,1,5,-30,1.40]],
   way=NIGHTFALL.flow(f=>spline(T,f),3);
- return{OUT,FIRST,WHOLE,EYE,END,get C(){return base().C;},get U(){return base().U;},get V(){return base().V;},get N(){return base().N;},get h(){return base().h;},get r(){return base().r;},
+ return{mid:[0,0,1.22],OUT,FIRST,WHOLE,EYE,END,get C(){return base().C;},get U(){return base().U;},get V(){return base().V;},get N(){return base().N;},get h(){return base().h;},get r(){return base().r;},
  // how big its dark body is (metres), how bright its disc
  rs:f=>.42*g(8950-W_,8976-W_,f)*(1-.40*g(9004,9024,f)-.60*g(9011,9031,f)),glow:f=>g(8950-W_,8978-W_,f)*(1-g(9029,END,f)),
  on:f=>f>8950-W_&&f<9075,
