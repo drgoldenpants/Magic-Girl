@@ -77,7 +77,8 @@ const STORMCOME={SUN:[-.6407,.7431,.1930],
  // how much of the picture of the storm is drawn here (1) and in 68d (0)
  NEAR:[-72,15],on(x){return 1-sstep(...this.NEAR,x);},
  // the fair clouds before it: they reach up to its foot (km, by its distance), and the nearer to it they stand, the taller they are and the darker below (29_live_sky.js)
- clear(x){return mix(46,.85*this.far(x)-.5,sstep(-880,-780,x))-6*sstep(-90,-55,x);},grow:()=>0,
+ // From HOLD on (picture 2205) the edge of the clear air drifts with the clouds: it ran towards her faster than they do, and ate the small ones away in the open sky (2234 to 2267). Now they go out over the rim of the picture or behind the tops of the storm
+ HOLD:-180,clear(x){const own=x=>mix(46,.85*this.far(x)-.5,sstep(-880,-780,x))-6*sstep(-90,-55,x),h=this.HOLD;if(x<=h)return own(x);const n=x+2764,m=h+2764,R=LIVESKY.RUN,W=LIVESKY.WIND,go=v=>LIVESKY.run(v)-v/FPS*(W[0]*R[0]+W[1]*R[1]);return mix(own(h)-go(n)+go(m),own(x),sstep(-92,-72,x));},grow:()=>0,
  // the far water under it: no pale band, it is as grey as the rain that hangs there. [picture, as in STORMSEA.LOOK]; from 2729 on the old one
  SEA:[[2570,[.42,.50,.58],[.28,.36,.46],[.035,.115,.190],[.09,.26,.32],[.80,.85,.88],1100],[2650,[.37,.43,.50],[.25,.31,.39],[.033,.098,.152],[.11,.265,.31],[.81,.86,.89],900],[2700,[.38,.43,.48],[.25,.30,.37],[.032,.085,.125],[.12,.27,.30],[.82,.87,.90],680]],
  // the shadow of the cloud: it creeps over the water towards her, km from her to its edge; what stands beyond it is dark already, what stands before it still in the sun. how: 1 so long as this is seen
