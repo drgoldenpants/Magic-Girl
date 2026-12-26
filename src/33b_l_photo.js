@@ -39,7 +39,7 @@ void main(){vec4 a=textureLod(uV,uv,0.),A=textureLod(uA,uv,0.);vec3 c=textureLod
  // in the axes of scene k: do it as if that scene were being drawn
  const as=(k,fn)=>{const o=LAY.now;if(o.k===k)return fn(o.f);const l=LAY.leg(k),f=l.a+o.n-LAY.range()[LAY.IDS.indexOf(k)].from;LAY.now={...o,id:k,k,f,cut:[0,0,0,0]};try{return fn(f);}finally{LAY.now=o;}};
  const bank=i=>(i==='K'?[1490,1390,1298]:[1710,1710,1710]).flatMap((n,j)=>{const p=LAY.toOwn(i,M.id(),LAY.eye(n).p).p;return[p[0],p[2],34,LAY.only||i==='C'&&j?0:.26];});
- O_.draw=(k,S,f,t)=>{const o=k==='K'?'C':'K',me=MELD.both,no=LAY.only||JONLY,n=LAY.now.n,T=n/FPS,h=MELD.over(n),K=SCENES.K,N=LAY.only?1:J3.length,P=POST;land(k).ready(S);if(me)land(o).ready(SCENES[o]);
+ O_.draw=(k,S,f,t)=>{const o=k==='K'?'C':'K',me=MELD.both,no=LAY.only||JONLY,n=LAY.now.n,T=HILLSKIP.early(n)/FPS,h=MELD.over(n),K=SCENES.K,N=LAY.only?1:J3.length,P=POST;land(k).ready(S);if(me)land(o).ready(SCENES[o]);
   const cam=S.at(f),pc=S.at(f-(k==='K'?.5:.04),f-.5),her=c=>c.r||c,G={...lerp(GR.K,GR.C,h)},tone=lerp(toneAt(f,'K'),toneAt(f,'C'),h);
   const it=riderItem(f,her(cam),her(pc),t,{uFlare:.18,uMod:[1,.85,1,1],uHairK:.45,uHairD:.45,uDressT:lerp(DT.K,DT.C,h)}),q=it.q,z=cam.F/her(cam).F,im=k==='K'?(cam.r?LAY.wide(it,cam):it.m):QOV?LAY.wide(it,cam):M.mul(cam.w,poseM({...q,p:[q.p[0],q.p[1],q.p[2]*z]}));
   const lm=looks(it,k,h);
