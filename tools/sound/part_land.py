@@ -112,12 +112,10 @@ def bay(T,r):                                                    # 2216-2430
     s=1.5; centred(T,breath(r,s,.42,70,190,85,1.8,1.6),2221,.42,-22.5)                                # she pulls out: a low whoosh
     centred(T,breath(r,1.2,.35,400,1300,700,2.4,1.6),2231,.35,-28)                                    # the water is pressed apart
     T.bed(wind(T.n,141,120,520,.14,.45),[(735,-90),(2215,-60),(2240,-34),(2335,-34),(2362,-36),(2430,-36)])
-    z=band(noise(T.n,142,.8),600,3600,1)*(.45+.55*wander(T.n,9,143)*wander(T.n,1.7,144,.5,1))[:,None]; T.bed(z,[(735,-90),(2226,-60),(2236,-33),(2262,-34.5),(2318,-34),(2332,-39),(2342,-60),(2355,-90),(TO,-90)],T.curve([(735,0),(2240,-.25),(2260,-.45),(2285,-.15),(2310,.1),(2330,.2),(TO,.2)]))   # her trail of foam
-    for n in np.arange(2238,2330,4.): T.put(burst(r,.10,900,3600,.003,.016),n+r.uniform(-1.8,1.8),-41+r.uniform(-4,3),r.uniform(-.7,.7))        # drops
+    z=band(noise(T.n,142,.8),600,3600,1)*(.45+.55*wander(T.n,9,143)*wander(T.n,1.7,144,.5,1))[:,None]; T.bed(z,[(735,-90),(2226,-60),(2236,-33),(2262,-34.5),(2318,-34),(2398,-34),(2424,-41),(2430,-46)],T.curve([(735,0),(2240,-.25),(2260,-.45),(2335,-.4),(2372,-.3),(2396,-.2),(2420,-.45)]))   # her trail of foam, until she is at the ships
+    for n in np.arange(2238,2418,4.): T.put(burst(r,.10,900,3600,.003,.016),n+r.uniform(-1.8,1.8),-41+r.uniform(-4,3),r.uniform(-.7,.7))        # drops
     swells(r,T,[(735,-90),(2262,-60),(2300,-42),(2336,-33),(2352,-31),(2368,-36),(2430,-38)],5,(2.2,3.8),140,1700,(-.6,.6))
-    centred(T,breath(r,1.9,.38,260,900,1500,2.4,1.5),2349,.38,-27,np.linspace(.05,.55,int(1.9*SR)))     # surf at the foot of the rock, it slides away below
-    centred(T,breath(r,.8,.5,140,330,160,1.6),2352,.5,-30,.15)
-    x=burst(r,.9,250,1500,.012,.16)+.6*burst(r,.9,1200,4200,.03,.22); T.put(far(x,18),2388,-33,.45)     # a gannet hits the sea
+    centred(T,breath(r,1.9,.38,260,900,1500,2.4,1.5),2366,.38,-31,np.linspace(-.35,-.85,int(1.9*SR)))   # surf at the foot of the wall on her left
 
 def make():
     T=Track(FROM,TO,1.); r=np.random.default_rng(735)

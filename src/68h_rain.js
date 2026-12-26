@@ -51,7 +51,7 @@ precision highp float;layout(location=0)in vec2 aP;layout(location=1)in vec4 aK;
 ${G_STORMSEA}
 vec4 h4(vec2 p,float s){return fract(sin(vec4(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)),dot(p,vec2(419.2,371.9)),dot(p,vec2(77.3,157.1)))+s)*43758.5453);}
 void main(){vQ=aP;vA=0.;vK=vec4(0.);gl_Position=vec4(2.,2.,2.,1.);float cs=aK.w,ut=uN/30.;vec2 id=floor(uMid.xy/cs+uMid.zw*19.)+aK.xy;vec4 h=h4(id,cs*3.);vec3 c,X,Y;float al;
- {float far=step(2.,cs),T=3.+3.*h.w,p=uN/T+h.z,ep=floor(p),a=p-ep;vec4 k=h4(id+ep*7.13,cs);if(k.z>uAm*1.15)return;vec2 q=(id+k.xy)*cs;float E=stormE(q);vec3 d=stormD(q,ut,E,2.);c=vec3(q.x+d.x,d.y-uSea,q.y+d.z);vec3 e=c-uPos;float t=length(e),px=t*uPx,sz=mix(.8,1.8,far)*(.55+.9*k.w);
+ {float far=step(2.,cs),T=3.+3.*h.w,p=uN/T+h.z,ep=floor(p),a=p-ep;vec4 k=h4(id+ep*7.13,cs);if(k.z>uAm*1.15)return;vec2 q=(id+k.xy)*cs;float E=stormE(q);vec3 d=stormD(q,ut,E,2.);c=vec3(q.x+d.x,d.y-uSea,q.y+d.z);if(uBr.x>0.){float bx=barAt(q).x,bd=barDip(q);c.y+=(bd-min(bd,1.)*(1.-smoothstep(12.,20.,bx)))*smoothstep(9.,13.,bx);}/* before the great breaker its foot is the water they fall on */vec3 e=c-uPos;float t=length(e),px=t*uPx,sz=mix(.8,1.8,far)*(.55+.9*k.w);
   al=smoothstep(6.,13.,t)*smoothstep(mix(34.,96.,far),mix(20.,55.,far),t)*mix(1.,smoothstep(16.,30.,t),far)*(.35+.65*k.w)*max(uAm,uFi);vec3 rt=normalize(vec3(e.z,0.,-e.x));
   if(aK.z<.5){float w=max(.075*sz*(.6+.9*k.y),px*1.5);X=rt*w+vec3(0.,1.,0.)*w*(k.x-.5)*.9;Y=vec3(0.,1.,0.)*max(.24*sz*(.5+k.x)*sin(3.1416*min(a*1.35,1.)),px*1.6);c+=Y*.5;Y*=.5;al*=smoothstep(1.,.6,a);}
   else{float R=(.10+.42*a)*sz;if(R<px*2.5||t>40.)return;X=vec3(R,0.,0.);Y=vec3(0.,0.,R);c.y+=.03;al*=(1.-a)*(1.-a)*.8;}

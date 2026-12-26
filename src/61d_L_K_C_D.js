@@ -1,7 +1,7 @@
 // ---------- the scenes of the short film as one land (38m_lay.js): how her way runs from the one to the next, and where the one ends and the next begins ----------
 {const none=(hold,lay)=>({type:'none',inn:0,out:0,pose:0,one:1,hold,lay});
 // out of the glowing wood into the green field: level between the last trunks, the grass begins at the edge of the wood
-// under: the field begins so many metres before the edge; the floor of the wood thins out over it in tufts (floorE in 38l_d_edge.js)
+// under: the field begins so many metres before the edge; the floor of the wood goes over into it (coverE in 38l_d_edge.js)
 LINKDEF['L>K']=none(60,{under:13,turn:20,at:24,lead:100,lit:24,clear:16,lens:[.25,1],lean:8,up:u=>.6*glide5(0,.3,u)*glide5(.8,.35,u),
  ground:{K:(L,j)=>{const R=L.range()[j],N=L.range()[j+1].from-R.to,F=SCENES.K.fd,P=[];for(let i=8;i<=N+16;i+=2){const e=L.eye(R.to+i),p=L.toOwn('K',e.w,e.p).p,own=F.at(p[0],p[2]);P.push([p[0],i<N?p[1]-mix(2.4,1.63,sstep(20,N,i)):own,p[2],1-sstep(N,N+16,i)]);}return L.bed(P,16,70);}}});
 // over the green hilltop straight on into the flowers: one open land, one ground (38m_meld.js)

@@ -31,6 +31,8 @@ vec3 pale(vec2 p){if(uEd.z==0.&&uEd.w==0.)return vec3(1.);float q=dot(p-uEd.xy,u
 
 float fwind(vec2 p){vec2 q=p-uWi.xy;float a=textureLod(uNz,vec2(dot(q,uWi.zw)*.0125,dot(q,vec2(-uWi.w,uWi.z))*.0045),0.).r,b=textureLod(uNz,q*.031+.37,0.).g;return smoothstep(.30,.74,a*.72+b*.28);}
 vec3 shine(float s){return mix(vec3(.15,.21,.29),vec3(1.),s);}
+// from afar one looks over the grass and the blossoms are lost between its blades: a slope in the distance is green, the flowers come out as she draws near
+float bfar(float d){return smoothstep(42.,112.,d);}
 `;
  const VS=`#version 300 es
 precision highp float;precision highp int;layout(location=0)in vec2 aP;layout(location=1)in vec3 iP;layout(location=2)in vec4 iA;layout(location=3)in vec4 iB;layout(location=4)in vec4 iC;
@@ -50,7 +52,7 @@ void main(){float d=distance(iP,uEye),kp=min(1.,pow(uKp.x/max(d,.5),uKp.y)),k=sm
  const FS=G_F+LANDV+`in vec2 vT;in vec3 vC,vL,vW,vE;in vec4 vA,vB,vF;uniform sampler2D uAt;uniform vec3 uHz,uAl;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec4 t=texture(uAt,vT,uAl.y);float a=t.a*vF.x+uAl.x;if(a<mix(.12,.42,vF.y))discard;const vec3 Y=vec3(.3,.6,.1);vec3 c=t.rgb*2./max(t.a,.02);float l=dot(c,Y),gk=clamp((c.g-max(c.r*.86,c.b*1.08))/max(l,.02)*10.,0.,1.);
  if(vF.y>0.){vec4 q=textureLod(uAt,vT,4.6);float m=.30/max(dot(q.rgb,Y)*2./max(q.a,.02),.05);c*=mix(1.,m,gk*vF.y*.8);}   // afar, and on a steep bank that is seen from the front, the tufts lose their dark feet and merge into one stand
- c*=mix(vec3(1.),vC,gk);c=mix(c,dot(c,Y)*uGr,gk*vF.z)*vL*mix(vec3(1.),vE,gk);oC=vec4(mix(c,uHz,vF.w),min(a,1.));oV=velo(vA,vB);}`;
+ c*=mix(vec3(1.),vC,gk);{float o=(1.-gk)*bfar(distance(vW,uEye))*.96;c=mix(c,min(dot(c,Y),.42)*uGr*vC,o);}c=mix(c,dot(c,Y)*uGr,gk*vF.z)*vL*mix(vec3(1.),vE,gk);oC=vec4(mix(c,uHz,vF.w),min(a,1.));oV=velo(vA,vB);}`;
  // the ground: turf from above between the plants; further off the same field as a picture of itself: grain, drifts of single blossoms, waves of the wind
  const FS_G=G_D+G_F+LANDV+G_BED+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uCov;uniform vec3 uHz;uniform vec4 uHzK,uCr;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 float grain(vec2 g,float d){float o=log2(max(d,4.)/4.),i=floor(o),f=o-i,s=.21*exp2(-i);vec2 r=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y);return mix(texture(uNz,r*s).a+texture(uNz,g*s*.37+.3).g,texture(uNz,r*s*.5).a+texture(uNz,g*s*.185+.3).g,f)-1.;}

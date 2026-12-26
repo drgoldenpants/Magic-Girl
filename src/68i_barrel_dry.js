@@ -2,6 +2,8 @@
 // under the roof no rain falls on her, and the light is the green one of the water
 {const own=RAINX.paint;RAINX.paint=function(rt,o){return own.call(this,rt,{...o,a:o.a*(1-BARREL.in(this.n(o.X)))});};
  const t=VEILS.rain.tint;VEILS.rain.tint=function(x,L){const c=t.call(this,x,L),w=(L.front||L.storm)?BARREL.in(x+JT().cut[L.j]):0;return w>0?c.map((v,i)=>v*mix(1,[.80,1.10,1.08][i],w)):c;};}
+// the vapour that tears off the brush, her elbows and shoes (41_speed.js) would lie as straight grey lines before the dark water in there: it goes as she comes under the roof
+for(const k of['D','J','M']){const own=AIRJ[k];AIRJ[k]=f=>{const r=own(f),w=JX?BARREL.in(JX.n):0;return w>0?{...r,trail:r.trail*(1-.94*w)}:r;};}
 // she has gone through the curtain: for a moment water runs over the lens and hangs on it in drops, each of them a small lens of its own that shows the sea upside down; the wind drives them outwards and off
 const FS_LENSW=`in vec2 uv;out vec4 o;uniform sampler2D uS;uniform vec3 uHi,uLo;uniform float uN,uAsp;
 vec3 h3(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h3(i).x,h3(i+vec2(1,0)).x,f.x),mix(h3(i+vec2(0,1)).x,h3(i+1.).x,f.x),f.y);}

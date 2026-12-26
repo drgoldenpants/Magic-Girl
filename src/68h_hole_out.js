@@ -31,9 +31,10 @@ void main(){float i=float(gl_InstanceID),g1=h(i+1.),g2=h(i+2.3),g3=h(i+3.7),g4=h
  // the wave: when the hole has closed, a narrow ring runs out over sky, stars and land; it bends what it passes, as a ring on water does, and lets it shine for a moment
  const FSW=`in vec2 uv;out vec4 o;uniform sampler2D uC;uniform mat4 uW_;uniform vec3 uD_,uMo;uniform float uFk,uAsp,uA,uB_,uK;void main(){vec3 q=vec3((uv*2.-1.)*vec2(uAsp,1.)/uFk,-1.),c=uD_*mat3(uW_);vec3 d=normalize(q);float a=acos(clamp(dot(d,c),-1.,1.)),x=(a-uA)/uB_,e=exp(-x*x);if(e*uK<.004){o=vec4(texture(uC,uv).rgb,1.);return;}
  vec3 t=normalize(d-c*dot(c,d)+1e-6),n=normalize(d+t*x*e*uB_*1.5*uK*/* the moon stays round */smoothstep(.07,.24,acos(clamp(dot(d,uMo*mat3(uW_)),-1.,1.))));vec2 g=n.xy/-n.z*uFk/vec2(uAsp,1.)*.5+.5,k=(g-uv)*.05;g=1.-abs(1.-mod(g,2.));vec3 r=vec3(texture(uC,g+k).r,texture(uC,g).g,texture(uC,g-k).b);o=vec4(r*(1.+uK*vec3(1.,.80,.62)*(.95*e+.30*exp(-x*x*.12)*step(x,0.)))+vec3(.030,.021,.014)*e*uK,1.);}`;
- // the world puts itself together: over the finished picture of land and sky, with its depth. Every point has its share (HOLEX.at): first its light runs in long arcs round the hole, then it breaks into threads and grains, the grains slide to their places, grow and join
+ // the world puts itself together: over the finished picture of land and sky, with its depth. Every point has its share (HOLEX.at): first its light runs in long arcs round the hole, then the arcs part into fine threads, each slides to its place, grows short and lies still
  const FSJ=`in vec2 uv;out vec4 o;uniform sampler2D uC,uD;uniform vec3 uH;uniform vec3 uUp;uniform float uF,uAsp,uJ,uT;uniform vec2 uRes;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 vec2 mir(vec2 v){return 1.-abs(1.-mod(v,2.));}
 // a single broken pixel of the picture would be drawn out to a black ring
 vec3 tx(vec2 u){vec3 c=texture(uC,u).rgb;return dot(c,c)>=0.?clamp(c,0.,6.):vec3(0.);}
@@ -41,21 +42,23 @@ vec3 X,Y,Z;vec2 turned(vec3 d,float a,float k){float c=dot(d,Z),t=acos(clamp(c,-
 vec3 dir(vec2 u){return normalize(vec3((u*2.-1.)*vec2(uAsp,1.)/uF,-1.));}
 float share(vec2 u,vec3 d){float z=texture(uD,u).z,q;if(z>0.){vec3 p=d/-d.z*z;q=clamp(log2(max(distance(p,uH),10.)/10.)/7.,0.,1.);}else q=.55+.45*acos(clamp(dot(d,Z),-1.,1.))/3.1416;float x=clamp((uJ-q*.62)/.38,0.,1.);return x*x*(3.-2.*x);}
 void main(){Z=normalize(uH);X=normalize(cross(Z,abs(Z.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));Y=cross(Z,X);vec3 d=dir(uv);float s=share(uv,d),u=1.-s;if(u<.004){o=vec4(texture(uC,uv).rgb,1.);return;}
- float th=acos(clamp(dot(d,Z),-1.,1.)),near=1./(1.+1.1*th),tw=1.9*u*u*near,k=1.-.30*u*u,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
- // arcs: the light of a place drawn out round the hole; the threads in it are finer or coarser from ring to ring
- float ph=atan(dot(d,Y),dot(d,X)),n=h(vec2(floor(th*70.),3.)),n2=h(vec2(floor(th*23.),7.)),len=(.10+.95*u)*u*(.4+.9*mix(n,n2,.5));vec3 a=vec3(0.);float w=0.;for(int i=0;i<12;i++){float e=(float(i)+j)/12.;vec3 c=tx(turned(d,tw+len*(e-.5),k));float g=1.-.6*abs(2.*e-1.);a+=c*g;w+=g;}a/=w;a*=mix(1.,.86+.28*n,u);
+ float th=acos(clamp(dot(d,Z),-1.,1.)),near=1./(1.+1.1*th),land=0.,own=s,ph=atan(dot(d,Y),dot(d,X)),z0=texture(uD,uv).z,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ float tw=1.9*u*u*near,k=1.-.30*u*u;
+ // arcs: the light of a place drawn out round the hole; the threads in it are finer or coarser from ring to ring. As many steps as the arc has pixels
+ float n=h(vec2(floor(th*70.),3.)),n2=h(vec2(floor(th*23.),7.)),len=(.10+.95*u)*u*(.4+.9*mix(n,n2,.5));int nt=int(clamp(len*sin(min(th,1.57))*uF*uRes.y*.5/6.,12.,40.));vec3 a=vec3(0.);float w=0.;for(int i=0;i<nt;i++){float e=(float(i)+j)/float(nt);vec3 c=tx(turned(d,tw+len*(e-.5),k));float g=1.-.6*abs(2.*e-1.);a+=c*g;w+=g;}a/=w;a*=mix(1.,.86+.28*n,u);
  // fine threads in them: each is a much shorter arc, so that lights, tree tops and the shine of the water are seen in it already; beads of light run along some
  {float w2=th*150.+5.*sin(ph+.7)+2.5*sin(ph*2.+2.1),i2=floor(w2),f2=w2-i2,r3=h(vec2(mod(i2,997.),11.)),r4=h(vec2(mod(i2,991.),5.)),on=smoothstep(.0,.35,f2)*smoothstep(1.,.65,f2)*step(.40,r3)*smoothstep(.02,.22,u)*smoothstep(.05,.16,th);if(on>.01){vec3 b=vec3(0.);for(int i=0;i<4;i++)b+=tx(turned(d,tw+len*(.10*(float(i)+j-2.)/4.+.8*(r4-.5)),k));b*=.25;a=mix(a,b*(1.+.5*r4),on*.62);
   float nb=floor(3.+7.*r4),pp=mod(ph/6.2831853*nb*2.-uT*(.03+.03*r3)+r3*40.,nb*2.),ip=floor(pp),fp=fract(pp)-.5,z=h(vec2(mod(ip,97.),mod(i2,983.)));a+=mix(vec3(1.,.62,.26),vec3(.35,.75,.85),step(.7,r4))*.34*on*u*step(.90,z)*pow(max(1.-4.*fp*fp,0.),2.);}}
- // grains: each has its own moment, slides in along its arc and grows until it touches its neighbours
- float px=max(uRes.y/540.,1.)*mix(2.6,4.2,u);vec2 f=gl_FragCoord.xy/px;float od=mod(floor(f.y),2.);f.x+=od*.5;vec2 id=floor(f),q=fract(f)-.5;float r=h(id),r2=h(id+17.),own=clamp((s-.62*r)/.38,0.,1.);own=own*own*(3.-2.*own);vec2 mid=(id+.5-vec2(od*.5,0.))*px/uRes;vec3 dm=dir(mid);vec3 gr=tx(turned(dm,(1.-own)*(1.-own)*.55*near,1.));gr=mix(gr,tx(turned(d,(1.-own)*(1.-own)*.55*near,1.)),smoothstep(.35,.8,own));float R=mix(.12,.78,own),cov=smoothstep(R+.10,R-.10,length(q-(vec2(r2,r)-.5)*.35*(1.-own)))*smoothstep(0.,.12,own)*/* never single crumbs in the empty air: only where the land closes */smoothstep(.30,.55,s);
- // the sky has no grains: its arcs only grow shorter until every star stands in its place
- if(texture(uD,uv).z<=0.)cov=0.;/* nor has what stands above the horizon */cov*=1.-smoothstep(-.10,-.03,dot(d,uUp));/* and far away the grains would be dark specks before the sky: there only the arcs grow shorter */cov*=1.-smoothstep(260.,520.,texture(uD,uv).z/-d.z);
- vec3 c=mix(a*mix(cov>0.?.80:1.,1.,u),gr*(1.+.7*(1.-own)*r2),cov);
- // where the wave passes some of them glow like dust
- float fr=s*(1.-s)*4.;c+=vec3(1.,.55,.20)*.20*fr*fr*step(.90,r2)*cov*(1.-own);
+ vec3 c=a;
+ // the land settles over them: every fine thread of light has its own moment, comes out along its arc, grows shorter, clearer and lies still where it belongs. No thread is finer than the picture, none has a hard edge.
+ // Far away and above the horizon there are none, nor in the sky: there the arcs only grow shorter until every star stands in its place
+ if(z0>0.)land=1.-smoothstep(260.,520.,z0/-d.z);
+ if(land>0.){float fq=min(150.,uRes.y*uF*.5/3.2),q=.6*vn(vec2(th*fq,ph*3.))+.4*vn(vec2(th*fq*.31+7.,ph*4.));own=clamp((s-.40*smoothstep(.15,.85,q))/.60,0.,1.);own=own*own*(3.-2.*own);float v=1.-own,l=.40*v*v*near,vs=1.-smoothstep(.20,.92,s);/* all slide by the same way, or every outline would be a saw */
+  int m=int(clamp(l*sin(min(th,1.57))*uF*uRes.y*.5/5.,1.,24.));vec3 g=vec3(0.);float w=0.;if(own<.004)land=0.;else{for(int i=0;i<m;i++){float e=(float(i)+j)/float(m)-.5,x=1.-1.6*e*e;g+=tx(turned(d,vs*vs*.42*near+l*e*(m>1?1.:0.),1.))*x;w+=x;}c=mix(a,g/w,smoothstep(.10,.80,own)*land);}}
+ // where the wave passes a fine dust glows: soft points that run in with the threads and go out where they land
+ float fr=s*(1.-s)*4.;if(land>0.&&fr>.02&&z0>0.){float ir=floor(th*110.),fh=fract(th*110.)-.5,h1=h(vec2(ir,51.)),m=(ph+(.35+.5*h1)*(1.-s)*(1.-s)*near)*max(ir,1.)/110.*(9.+7.*h1)+h1*37.,im=floor(m),fm=fract(m)-.5,q=h(vec2(im,ir)),q2=h(vec2(im+9.,ir)),R=max(.07+.08*q2,110./(uF*uRes.y*.5)*.7),Lm=.04+.22*(1.-s);fh-=(q2-.5)*.4;c+=mix(vec3(1.,.48,.15),vec3(1.,.74,.42),q2)*.42*fr*fr*land*smoothstep(.84,1.,q)*exp(-fh*fh/(R*R)-fm*fm/(Lm*Lm)*1.5)*smoothstep(.5,.3,abs(fm));}
  vec3 here=texture(uC,uv).rgb;o=vec4(mix(c,here,smoothstep(.90,1.,s)),1.);}`;
- Object.assign(HOLEX,{draw(f,cam,env){if(!JOURNEY||!this.on(f))return;const rs=this.rs(f),K=this.glow(f),C=this.C,im=M.invRigid(cam.w),c=M.pt(im,C),D=V.len(c),dim=()=>{gl.drawBuffers(env.at.map((q,i)=>i?gl.NONE:q));};
+ Object.assign(HOLEX,{draw(f,cam,env){if(!JOURNEY||!this.on(f))return;const rs=this.rs(f),K=this.glow(f),C=this.C,im=M.invRigid(cam.w),c=M.pt(im,C),D=V.len(c),_=this.mid=c[2]<-.01?[c[0]/-c[2]*cam.F/ASP,c[1]/-c[2]*cam.F,cam.F]:[0,0,cam.F],dim=()=>{gl.drawBuffers(env.at.map((q,i)=>i?gl.NONE:q));};
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
   {const J=this.joined(f);if(J<1){const m=this.rt||=new RT(W,H,1);if(m.w!==W||m.h!==H)m.alloc(W,H);m.bind();fsq(this.j||=new Prog('reform',FSJ),{uC:env.tex[0],uD:env.tex[1],uH:c,uUp:M.dir(im,[0,1,0]),uF:cam.F,uAsp:ASP,uJ:J,uT:f,uRes:[W,H]});env.bind();dim();fsq(POST.copy,{uC:m.tex[0]});}}
   if(rs>.0004&&K>.002&&(c[2]<0||D<26*rs)){const m=this.rt||=new RT(W,H,1);if(m.w!==W||m.h!==H)m.alloc(W,H);const sm=VEILS.spell.small(env.tex[0],'c');m.bind();
