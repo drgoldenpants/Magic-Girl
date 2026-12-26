@@ -7,14 +7,16 @@ import numpy as np
 from kit import SR,Track,band,db,env,noise,place,rms,room,sweep,tone,wander,wind
 FROM,TO=3180,4290
 # clouds that pass close: comes, nearest, gone, side at the end, dB
-CLOUDS=[(3168,3186,3214,0,-27),(3244,3262,3276,.6,-30),(3284,3301,3315,.7,-32),(3294,3309,3323,-.5,-34),(3322,3346,3361,.65,-27),(3390,3400,3409,-.5,-31),(3430,3444,3456,.5,-28),(3454,3466,3484,-.5,-28),
- (3510,3526,3537,.6,-29),(3558,3576,3591,.7,-33),(3574,3591,3606,.7,-32),(3582,3614,3654,-.7,-28),(3632,3641,3651,.7,-33),(3668,3684,3697,.7,-32),(3684,3700,3715,-.6,-31),(3732,3745,3755,-.6,-33),
- (3752,3766,3779,-.6,-32),(3752,3777,3791,.65,-27),(3784,3794,3803,-.6,-33),(3842,3871,3889,-.65,-28),(3886,3900,3909,-.6,-32),(4176,4198,4216,0,-29),(4232,4247,4262,.1,-27)]
+CLOUDS=[(3168,3186,3214,0,-27),(3236,3246,3254,.6,-31),(3267,3275,3280,0,-26),(3377,3381,3387,-.6,-30),(3396,3402,3409,0,-26.5),(3424,3431,3438,.6,-31),(3452,3459,3466,-.6,-30),(3478,3485,3492,.65,-29),(3499,3506,3513,0,-26.5),
+ (3522,3530,3537,.7,-32),(3546,3563,3588,-.7,-28),(3594,3601,3607,.7,-30),(3616,3622,3628,-.6,-30),(3630,3636,3643,0,-26),(3646,3652,3658,.65,-29),(3824,3828,3834,0,-26),(3850,3856,3863,0,-27),(3872,3879,3886,.6,-30),(4176,4198,4216,0,-29),(4232,4247,4262,.1,-27)]
+# The film shows this stretch in 350 pictures less (HSHORT in src/38r_high_speed.js): what happens there goes by a clock of its own. The tables below and the numbers in make() are that clock, new() is the picture at which it stands there; only CLOUDS are pictures.
+CLOCK=[(3180,3180),(3215,3215),(3240,3238),(3280,3258),(3310,3270),(3330,3377),(3400,3412),(3432,3438),(3462,3462),(3490,3484),(3530,3505),(3580,3536),(3611,3563),(3633,3582),(3664,3607),(3700,3629),(3750,3651),(3775,3660),(3785,3824),(3800,3837),(3850,3860),(3885,3887),(3923,3921),(3945,3941),(3970,3954),(3994,3966),(3998,4058),(4030,4072),(4060,4088),(4078,4102),(4110,4128),(4128,4142),(4152,4161),(4175,4180),(4200,4201),(4215,4215),(4330,4330)]
+def new(n): return float(np.interp(n,*zip(*CLOCK)))
 # the picture turns once about her way: angle in degrees
 ROLL=[(3380,-3),(3390,3),(3396,11),(3402,25),(3408,42),(3414,65),(3420,90),(3426,120),(3432,149),(3438,181),(3444,212),(3450,241),(3456,268),(3462,292),(3468,311),(3474,326),(3480,336),(3492,343)]
-# airliner: metres away, share to the right (-1..1), metres ahead
-PLANE=[(3806,400,-.05,-390),(3844,283,.02,-270),(3852,240,.07,-229),(3860,192,.08,-183),(3868,148,.08,-140),(3876,110,.04,-104),(3884,81,-.04,-75),(3892,58,-.19,-52),(3900,41,-.39,-33),(3908,28,-.61,-19),(3916,23,-.78,-11),(3924,20,-.85,-5),
- (3932,18,-.94,0),(3940,18,-.83,5),(3948,18,-.78,9),(3956,19,-.68,12),(3964,21,-.57,17),(3972,25,-.48,22),(3980,32,-.38,29),(3988,44,-.34,41),(3996,60,-.35,57),(4008,88,-.39,80),(4020,114,-.45,100),(4040,162,-.43,142),(4060,238,-.33,219),(4080,341,-.33,318),(4110,508,-.40,470)]
+# airliner (she overtakes it): scene picture -> metres to the left, below, ahead of her as REL in src/38b_plane.js; level with her at 3921. Here: metres away, share to the right (-1..1), metres ahead
+REL=[(4930,27,12,720),(5000,24,10,450),(5050,19.5,7.5,250),(5085,14.6,5.2,125),(5110,11.2,3.8,58),(5130,9.2,3,24),(5150,8.4,2.8,3),(5170,8.6,2.9,-16),(5190,9.8,3.4,-40),(5215,13,4.6,-80),(5260,20,7,-170),(5330,30,12,-330)]
+PLANE=[(3921+(f-5152)/1.13,(x*x+y*y+(z+4)**2)**.5,-min(.9,x/(x*x+(z+4)**2)**.5),z+4) for f,x,y,z in REL]
 # rocket: metres away, share to the right
 ROCKET=[(3990,850,.30),(4008,746,.20),(4024,649,.13),(4040,555,.16),(4056,473,.22),(4072,406,.24),(4080,373,.24),(4088,340,.24),(4096,308,.23),(4104,276,.22),(4112,245,.25),(4120,217,.34),(4128,194,.46),(4136,180,.53),(4144,183,.54),(4152,202,.50),
  (4160,236,.44),(4168,282,.35),(4176,343,.25),(4184,418,.16),(4196,553,.15),(4208,720,.20),(4220,928,.18),(4232,1186,.14),(4248,1628,.09),(4264,2192,.06),(4290,3100,.05)]
@@ -23,11 +25,11 @@ def smooth(x,seconds): k=int(seconds*SR); w=np.hanning(k+2)[1:-1]; w/=w.sum(); p
 def unit(x): return x/(rms(x)+1e-12)
 def make():
     T=Track(FROM,TO+30,tail=.05); n=T.n
-    c=lambda pts,s=.25: smooth(T.curve(pts),s)                    # a value over time without corners
-    on=lambda a,b: soft(T.curve([(a,0),(b,1)]))
+    c=lambda pts,s=.25: smooth(T.curve([(new(p),v) for p,v in pts]),s)                    # a value over time without corners
+    on=lambda a,b: soft(T.curve([(new(a),0),(new(b),1)]))
     out=np.zeros((n,2)); add=lambda x,g: np.add(out,x*(np.asarray(g)[:,None] if np.ndim(g) else g),out=out)
     # ---- the wind up here: thin and high, little body; faster in the roll and on the way down
-    fast=c([(3180,.5),(3330,.35),(3391,.45),(3436,1),(3490,.4),(3700,.35),(3900,.3),(4170,.3),(4215,.6),(4250,1),(4290,.8)],1.)
+    fast=c([(3180,.5),(3230,.6),(3300,.95),(3391,1),(3436,1.25),(3490,1),(3700,1),(3900,.95),(4060,.8),(4170,.7),(4215,.8),(4250,1),(4290,.8)],1.)
     w=unit(wind(n,311,dark=230,bright=1100,air=.30,gust=.35)); add(w,db(-37+6*fast))
     high=np.stack([sweep(noise(n,320+k,0.)[:,0],760+520*fast+260*wander(n,.35,322+k)-130,.35) for k in (0,1)],1); add(unit(high)*wander(n,.5,325,.35,1)[:,None],db(-45+5*fast))     # a breath of a whistle, as in a gap; too wide for a note
     flap=unit(band(noise(n,330,.4),160,620)); ph=np.cumsum(7.5+4*wander(n,.8,331))/SR; add(flap*(np.maximum(0,np.sin(2*np.pi*ph))**3*wander(n,1.1,332,.15,1))[:,None],db(-45+9*fast))            # her dress
@@ -41,10 +43,10 @@ def make():
     add(place(band(low,0,2500),.95*np.sin(r))*(.80+.20*np.cos(r))[:,None],g*db(-28.5)); add(place(band(thin,0,4500),.95*np.sin(r-.6)),g*db(-34))
     # ---- her hand ploughs through the cloud at her left: fine and soft, the fingers flutter in it
     g=on(3598,3608)*(1-on(3630,3642)); x=sweep(noise(n,360,0.)[:,0],1500+500*wander(n,2.,361),1.6,6); fl=.6+.4*np.sin(2*np.pi*np.cumsum(13+5*wander(n,2.,362))/SR)*wander(n,3.,363); add(place(unit(x)*fl,-.55),g*db(-34)); add(place(unit(band(noise(n,364,0.)[:,0],180,520))*wander(n,5.,365,.4,1),-.5),g*db(-35))
-    # ---- the airliner: comes up from behind, eighteen metres off her left side, goes ahead
+    # ---- the airliner: lies ahead, she draws level with it nine metres off its wing, it stays behind
     d=c([(q[0],np.log(q[1])) for q in PLANE],.3); d=np.exp(d); side=c([(q[0],q[2]) for q in PLANE],.4); ahead=c([(q[0],q[3]) for q in PLANE],.4)
     v=np.gradient(d)*SR; dop=(340/(340+np.clip(v,-190,190)))**.6                                                       # the real step in pitch would be an octave: a comic effect
-    near=(18/d)**.85*on(3806,3850); clear=np.exp(-d/110); front=soft(.5-ahead/60)                             # front: she hears the fans, behind them the jets
+    near=(18/np.maximum(d,11))**.85*on(3850,3880)*(1-on(3975,3996)); clear=np.exp(-d/110); front=soft(.5-ahead/60)                             # front: she hears the fans, behind them the jets
     x=noise(n,500,.35); body=unit(band(x,55,420)); rush=unit(band(x,400,2600)); fine=unit(band(noise(n,501,.5),2600,7500)); pl=.75*body*(1.15-.35*front)[:,None]+.62*rush*(clear*(.6+.4*front))[:,None]+.16*fine*(clear**2)[:,None]
     pl*=(.85+.3*wander(n,5.,502)*wander(n,.9,503,.5,1))[:,None]
     def whine(f,seed,wide):                                                                                            # a tone of a fan blurred by the air: narrow noise that follows the pitch
@@ -52,7 +54,7 @@ def make():
     fan=whine(620*dop,510,16)+.8*whine(1240*dop,514,30)+.35*whine(2480*dop,518,70)+.5*whine(655*dop,522,20); buzz=sum(whine(104*k*dop,530+3*k,5)/k**.6 for k in range(2,9)); pl+=((.46*unit(fan)*clear**.5+.24*unit(buzz))*(.22+.78*front))[:,None]
     pan=np.clip(side,-.85,.85); L,R=place(np.ones(n),pan).T; pl=np.stack([pl[:,0]*L,pl[:,1]*R],1); add(pl,near*db(-20))
     # the wing and its wake: air pressed together as it slides past, then a slow heavy tumbling behind it
-    e=on(3918,3946)*(1-on(3972,3996)); add(place(unit(sweep(noise(n,540,0.)[:,0],240+160*wander(n,1.5,541),1.6,6)),-.5+.5*on(3950,3990)),e*db(-26)); e=on(3962,3994)*(1-on(4004,4076)); add(unit(band(noise(n,545,.6),38,170))*wander(n,3.2,546,.25,1)[:,None],e*db(-25))
+    e=on(3906,3922)*(1-on(3930,3950)); add(place(unit(sweep(noise(n,540,0.)[:,0],240+160*wander(n,1.5,541),1.6,6)),-.5),e*db(-26)); e=on(3926,3946)*(1-on(3960,3996)); add(unit(band(noise(n,545,.6),38,170))*wander(n,3.2,546,.25,1)[:,None],e*db(-25))
     # ---- the deck of cloud close under her: a wide, dull rush
     add(unit(band(noise(n,560,.9),130,520))*wander(n,1.2,561,.6,1)[:,None],on(3976,4010)*(1-on(4130,4176))*db(-36))
     # ---- the rocket: first a rumble below the clouds, then it breaks through, roar and crackle, passes at the right and dies away high up
@@ -62,7 +64,7 @@ def make():
     cr=np.stack([np.convolve(hits*q.choice([.6,1.],n),edge)[:n] for _ in (0,1)],1); cr=unit(band(cr,170,4200)); cr=np.tanh(cr*.9)/.9; swell=wander(n,6.,611,.25,1)*wander(n,1.3,612,.6,1); clear=np.exp(-d/420)
     ro=deep*(.62+.38*free)[:,None]+mid*(.80*free)[:,None]+(top*.17+cr*(.62*swell)[:,None])*(free*clear*(.55+.45*out_))[:,None]
     ro=ro*(near*(1.25-.25*free)*(.85+.15*out_))[:,None]; pan=np.clip(1.25*side,-.7,.7)*free; L,R=place(np.ones(n),pan).T; ro=np.stack([ro[:,0]*L,ro[:,1]*R],1); ro=room(ro,3.4,.45,seed=620,lo=45,hi=900)[:n]; ro*=db(-15); add(.42*np.tanh(ro/.42),1.)
-    k=int(1.8*SR); T.y*=0; T.put(band(noise(k,630,.2),30,95)*env(k,.30,.45)[:,None],4078,-25); out+=T.y                                       # the push of air as the engines come out of the cloud
+    k=int(1.8*SR); T.y*=0; T.put(band(noise(k,630,.2),30,95)*env(k,.30,.45)[:,None],new(4078),-25); out+=T.y                                       # the push of air as the engines come out of the cloud
     # ---- down into the cloud: all of it dull and close, then it tears open
     mf=on(4200,4215)*(1-on(4236,4257)); dull=band(out,0,520,1); out=out*(1-.93*mf)[:,None]+1.1*dull*mf[:,None]; out+=unit(band(noise(n,700,.8),70,300))*(wander(n,1.6,701,.6,1)*on(4202,4216)*(1-on(4238,4258))*db(-33))[:,None]
     # ---- the city from high above: a hum of many streets, no single car
