@@ -110,14 +110,15 @@ void main(){vec3 e=vP-uPos;float t=length(e);vec3 rd=e/t;if(uScn>0.){float z=tex
  float spill=vK.x*smoothstep(.12,.45,vK.x)*(1.-smoothstep(.25,.9,vK.y)),rim=vK.y,cl=.8*(lo1-.5)+.5*(lo2-.5),fq;
  if(ins<.5)fq=.20+.30*smoothstep(1.,9.,h)+(wa-.5)*1.1+.5*(wb-.5)+.30*smoothstep(3.,5.5,u)*(.4+lo1)+rim*smoothstep(4.6,8.3,u)*(.55+cl)+spill*smoothstep(3.6,6.6,u)*(.55+cl);
  else fq=mix(.20+.62*smoothstep(.44,.70,lo1)*(.35+.65*lo2)+rim*smoothstep(10.6,8.7,u)*(.75+.8*cl)+smoothstep(12.6,14.8,u)*(.22+cl*.5)+spill*smoothstep(13.5,9.5,u)*(.45+cl),.26+.9*(wa-.5)+.5*(wb-.5)+rim*smoothstep(15.7,17.2,u)*.75+spill*.25-.5*(1.-smoothstep(.35,.85,vK.y)),tr);
- fq-=(1.-uNe)*(.16+.20*ins)+(1.-ins)*.16;fq=clamp(fq,0.,.92);float f=smoothstep(1.02-.80*fq,1.20-.62*fq,la+.10);
+ fq-=(1.-uNe)*(.16+.20*ins)+(1.-ins)*.16;fq=clamp(fq,0.,.92);float sf=ins*(1.-vK.y)*smoothstep(140.,50.,t)*(1.-uIn),f=smoothstep(1.02-.80*fq-.10*sf,1.20-.62*fq+.30*sf,la+.10);   // sf: the foam on the floor close to the eye, before she is in the wave: in shade, with soft rims
+
  {float e1=dt(p+17.,vec2(1.55,.75)),e2=dt(p+29.,vec2(4.1,2.3)),k=smoothstep(34.,7.,t);f*=mix(1.,(.18+.82*smoothstep(.28,.62,e1*.62+e2*.38+.25*(fq-.4)))*(.68+.64*e2),k);}
  // the torn sheet: near its rim only strands hold together
  {float ou=smoothstep(2828.,2842.,g),cu=vK.y*max(smoothstep(mix(7.1,5.6,ou),8.4,u)*(1.-ins),ins*smoothstep(mix(9.9,11.8,ou),8.6,u)),gap=l1*.22+l2*.42+l3*.36;cu*=1.-smoothstep(2762.,2776.,g)*mix(.7,1.,smoothstep(2832.,2820.,g));/* deep inside the sheet is whole: edge-on its tears would be bright ribbons */if(h>-1.&&gap<mix(-.2,.53,cu))discard;f=max(f,smoothstep(.10,.0,gap-mix(-.2,.53,cu))*.7*cu);}
  // bubbles under the surface: milky green round the white
  vec3 mi=mix(col*1.25,vec3(.075,.150,.155)*(.7+.5*smoothstep(0.,6.,h)+1.2*(l2-.5))+uFoam*.05,.55);col=mix(col,mi,smoothstep(.30,.95,fq+.5*(la-.5))*.42*(1.-f));
  float bu=(mix(dt(p+5.+vec2(.5,.9),vec2(.150,.125)),dw(P+vec2(3.9,1.3),mat2(1.),.131),flat_)-l2)*1.0+(mix(dt(p+9.+vec2(.14,.3),vec2(.47,.40)),dw(P+vec2(.30,.42),Q*Q,.40),flat_)-l3)*.75;
- float up=ins*(1.-tr)*vK.y,lz=.60+.40*clamp(dot(m,normalize(vec3(.25,.80,.45))),0.,1.)+.20*(l3-.5)-.60*bu;vec3 fc=uFoam*max(lz,.34)*(1.+.35*uGl);fc=mix(fc,uFoam*vec3(.60,.72,.73)*max(.34,.62-.55*bu+.35*(l3-.5)),up*.8+tr*vK.y*.45);
+ float up=ins*(1.-tr)*vK.y,lz=.60+.40*clamp(dot(m,normalize(vec3(.25,.80,.45))),0.,1.)+.20*(l3-.5)-.60*bu;vec3 fc=uFoam*max(lz,.34)*(1.+.35*uGl);fc=mix(fc,uFoam*vec3(.60,.72,.73)*max(.34,.62-.55*bu+.35*(l3-.5)),up*.8+tr*vK.y*.45)*(1.-.46*sf);
  col=mix(col,fc,clamp(f,0.,.96));
  {float l=max(col.r,max(col.g,col.b)),k=.58;if(l>k)col*=(k+.30*(1.-exp(-(l-k)/.30)))/l;}
  float hz=1.-exp(-pow(t/uFog,1.25));vec3 hc=mix(uLo,uHi,smoothstep(0.,.35,rd.y));float M=ins*vK.y*min(.90,1.-exp(-pow(t/105.,2.)));col=mix(col,mix(vec3(.10,.20,.22),vec3(.46,.54,.56),smoothstep(30.,130.,t)),M*uIn);col=mix(col,hc,hz*.97);
