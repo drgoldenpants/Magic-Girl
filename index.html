@@ -16780,6 +16780,9 @@ const HIGH={N0:3543,K0:-420,K1:800,TURN:3.9,FAR:4,
  evening:n=>sstep(3925,4238,n),
  // the great sheets drift along with her: they pass at a good third of her speed, else their heads would flash by. They lie along a course of their own (dpF), as much shorter; at the end it is her own speed again
  DR:.64,
+ // the ice clouds: they are so far up that for the eye they stand still, one picture of the sky that only turns with the camera. ICE: the place in their layer she looks up from, the same all the way
+ // (their layer hung close over her and she flew along under it: every streak ran out from the horizon and bent, another fan round the sun in each picture)
+ ICE:[128,-365.7],
  // she sinks towards the sheets at the end (heights over the deck)
  // from here on she flies three times as high above it: whole heads are seen, and they pass a third as fast
  sink(n){return -1.0*sstep(3196,3276,n)*(1-sstep(4128,4168,n))+.20*sstep(4168,4212,n)+.52*sstep(4206,4233,n);},
@@ -16881,11 +16884,11 @@ float nz(vec3 q,float ld){float z=exp2(ld)*222.,f=1.-smoothstep(1.5,7.,z);if(uWa
  above(L,n){const e=this.evening(n);return{...L,uSun:V.norm(M.dir(M.ry(rad(this.TURN)),azel(0,mix(16.2,8,e)))),uSunC:V.mix([3.7,3.2,2.75],[2.0,1.15,1.65],e),uSky:V.mix([.28,.36,.74],[.17,.16,.46],e),uHor:V.mix([.52,.50,.74],[.42,.26,.56],e),uGnd:V.mix([.46,.44,.66],[.30,.21,.46],e)};},
  // into rt: colour, speed; all of it lies far away
  aside:(n,o)=>o/* 39ed_cloud_hands.js bends the way a little */,
- draw(rt,cam,pc,n,t){if(!this.ready)this.init();const A=this.A,X=SKYFAR.G,g=gl,k=this.k(n),hs=HSPD.on(n),Q=hs?HSPD.maps(n):this,kw=hs?HSPD.k(n):k,of=this.aside(n,this.atF(n),0),oq=this.aside(n,this.atF(n-(hs?HSHORT.rate(n):1)),-1),fl=n<4182,c=this.cam(cam,n),p=this.cam(pc,n-1),U=camU(c,p,t),o=this.aside(n,this.at(kw,Q.dp),0),q=hs?this.aside(n,HSPD.before(n),-1):this.at(k-1),ow=this.at(k),oh=hs?HSPD.high(o,ow,this.at(k-1)):null,o2=o.slice(0,2),ev=this.evening(n),up=this.sink(n,cam),sh=[o[0]-q[0],this.sink(n-1,{pos:V.add(cam.pos,V.mul(V.sub(pc.pos,cam.pos),1/.36))})-up,o[1]-q[1]],
+ draw(rt,cam,pc,n,t){if(!this.ready)this.init();const A=this.A,X=SKYFAR.G,g=gl,k=this.k(n),hs=HSPD.on(n),Q=hs?HSPD.maps(n):this,kw=hs?HSPD.k(n):k,of=this.aside(n,this.atF(n),0),oq=this.aside(n,this.atF(n-(hs?HSHORT.rate(n):1)),-1),fl=n<4182,c=this.cam(cam,n),p=this.cam(pc,n-1),U=camU(c,p,t),o=this.aside(n,this.at(kw,Q.dp),0),q=hs?this.aside(n,HSPD.before(n),-1):this.at(k-1),ow=this.at(k),o2=o.slice(0,2),ev=this.evening(n),up=this.sink(n,cam),sh=[o[0]-q[0],this.sink(n-1,{pos:V.add(cam.pos,V.mul(V.sub(pc.pos,cam.pos),1/.36))})-up,o[1]-q[1]],
    mk=(id,w,h,m)=>{const r=this[id]||=new RT(w,h,m,{});if(r.w!==w||r.h!==h)r.alloc(w,h);return r;},hk=X.hero.map(v=>[...this.far(v,ow),0]),hq=X.hero.map(v=>[...this.far(v,this.at(k-1)),0]),tk=this.far(X.tower,ow),sk=X.street,pk=X.patch,el=mix(X.sun,7.5,sstep(3900,4235,n)),go=[X.sea[0]-o[0]*SKYSEA,X.sea[1]-o[1]*SKYSEA];
   g.disable(g.DEPTH_TEST);g.disable(g.BLEND);g.disable(g.CULL_FACE);const E=mk('rE',W,H,2);E.bind([0,0,0,1]);
   fsq(this.env,{...U,uPano:A.pano.tex,uPanoR:A.pano.range,uH0:A.cL,uH1:A.cN,uH2:A.cM,uTow:A.tTow,uFar:A.tFar,uRamp:A.ramp,uTk:[tk[0]-12,10*(tk[2]-1),1,0],uTr:[1/tk[2],0,0],uHk:hk.flat(),uHq:hq.flat(),uFl:[sin(c.yaw||0),-cos(c.yaw||0)],uSf:X.dir,uBand:A.tBand,uBank:A.tBank,uSl:sk.slice(0,4),uSb:[sk[4],sk[5],11.4/(sk[6]-sk[5])],uVe:[62,.62],uSg:X.tint,uHd:X.haze*SKYK.hd,
-   uSd:[...azel(0,el),16.2-el],uCg:X.beam.map((v,i)=>v*SKYK.cg[i]*(i===1?1.9:1)),uZb:0,uGl:1+.6*sstep(240,330,k),uC2:hs?glide5(3225,3345,n):0,uCl:SKYK.cl,uFw:[.44,SKYK.fs],uPk:pk.slice(0,4),uPq:pk.slice(4),uWarp:X.warp,uN3:NOISE3,uCo:hs?oh.o:o2,uCs:hs?oh.s:[sh[0],0,sh[2]],uIsle:A.isle,uVPc:c.vp,uPVPc:p.vp,uGo:go,uSea:[sh[0]*SKYSEA,0,sh[2]*SKYSEA],uSun:A.sun,uJ:[0,1079+k]});
+   uSd:[...azel(0,el),16.2-el],uCg:X.beam.map((v,i)=>v*SKYK.cg[i]*(i===1?1.9:1)),uZb:0,uGl:1+.6*sstep(240,330,k),uC2:hs?glide5(3225,3345,n):0,uCl:SKYK.cl,uFw:[.44,SKYK.fs],uPk:pk.slice(0,4),uPq:pk.slice(4),uWarp:X.warp,uN3:NOISE3,uCo:this.ICE,uCs:[0,0,0],uIsle:A.isle,uVPc:c.vp,uPVPc:p.vp,uGo:go,uSea:[sh[0]*SKYSEA,0,sh[2]*SKYSEA],uSun:A.sun,uJ:[0,1079+k]});
   // the layer of clouds at half size, as SCENES.A.frame() draws it
   const L=[],C=mk('rC',W>>1,H>>1,2),b1=mk('rB',W>>1,H>>1,1),b2=mk('rD',W>>1,H>>1,1);const L2=[];if(hs)HSPD.near(n,o,up,L,L2);else for(const e of this.cl){const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d<46)L.push({...e,p:[x,e.y+up,z],a:1-sstep(30,46,d)});}
   const CU={uVPc:c.vp,uPVPc:p.vp,uSun:A.sun,uShift:sh,uNoise:NOISE3},BM={uThin:[0,1],uJ1:0,tMap:Q.tMap,uMap:Q.mapR,uOrg:o2,uSeed:floor(n)%64,uUp:up};
@@ -16937,8 +16940,6 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  n(k){const t=this.tab();if(k<=t[0])return this.A+k-t[0];let a=0,b=t.length-1;if(k>=t[b])return this.A+b/4;while(b-a>1){const c=(a+b)>>1;if(t[c]<=k)a=c;else b=c;}return this.A+(a+(k-t[a])/(t[b]-t[a]))/4;},
  // her place one picture before; when her way forward has run out the blur stays as it was
  before(n){const H=HIGH,k=this.k(n);return H.at(mix(this.k(n-HSHORT.rate(n)),k-1,sstep(4184,4206,n)),this.dp);},
- // the ice clouds high over her are farther away than the heaps: they come faster too, but less so
- high(o,w,w1){const g=.35,p=[0,1].map(i=>mix(w[i],o[i],g));const n=clamp(this.now||3300,this.A,4240),z=HSHORT.rate(n),s=this.gas(n)/z;return{o:p,s:[0,1].map(i=>(w[i]-w1[i])*mix(1,s,g)*z).reduce((a,v,i)=>(a[i*2]=v,a),[0,0,0])};},
  way(n){const H=HIGH,w=H.way(this.k(n),this.dp);w[2]=this.z0+H.atF(n)[2];return w;},
  // the shutter: the way is three times as long, the smear of it only half as much longer again
  shut:n=>1+.35*glide5(3225,3300,n)*(1-glide5(4120,4180,n))-.55*sstep(3400,3416,n)*(1-sstep(3473,3497,n)),
@@ -25155,7 +25156,7 @@ const FIVE=(()=>{
 
  // ================= into the race =================
  Object.assign(F,{inCar,eyeAt,EYE,HER,SIT,BAG,HEAD,key,stage,driver,wrist,inHis,meet,level,herAt,straps,elbow,gripOf,H_,open:p=>g5(5533,5546,p)*(1-g5(5774,5788,p))/* no picture shows it shut from above */});
- const clock=f=>LAP.now?5400+LAP.jOf(f):f+4753,SF=SCENES.F,rig0=SF.rig,frame0=SF.frame,item0=riderItem,feel0=RIDEFEEL.apply,draw0=RCAR.draw,her0=drawRider,soft0=SOFTHAND.mesh;
+ const clock=f=>LAP.now?5400+LAP.jOf(f):f+(f>LAP.FX+1e-3?4753:4453)/* long before the lap LAP.now is not there yet: those pictures must not be taken for the letter's */,SF=SCENES.F,rig0=SF.rig,frame0=SF.frame,item0=riderItem,feel0=RIDEFEEL.apply,draw0=RCAR.draw,her0=drawRider,soft0=SOFTHAND.mesh;
  SF.frame=function(f,t){F.p=0;F.on=false;if(JOURNEY||JX){F.want=1;}try{return frame0.call(this,f,t);}finally{F.want=0;F.on=false;F.p=0;}};
  SF.rig=function(f){const r=rig0.call(this,f);if(!F.want)return r;const p=clock(f);if(p<A||p>B)return r;if(!F.on||F.f===f){}const L=level(r.car),w=eyeW(p),c=r.cc,old=c.w,old0=c.w0||c.w;if(w>0){const T=eyeAt(L,p),n=toward(old,old0,T,w),n0=toward(old0,old0,T,w),view=M.invRigid(n);r.cc={...c,w:n,w0:n0,pos:[n[12],n[13],n[14]],view,vp:M.mul(M.mul(c.vp,c.w),view)};if(c.w.jx!==undefined)r.cc.w.jx=c.w.jx;}
   r.cc.five={p,L,car:r.car,old,old0};return r;};
@@ -28877,6 +28878,7 @@ const FRONT={
 // She sits up, lets go of the stick with her right hand and draws, with an open arm, one slow round in the air: her finger tips leave a line of light. In step with her hand single signs light up in a great circle ahead of her;
 // when the line closes, light runs from sign to sign and the whole circle unfolds. She draws the hand back, thrusts it out, the circle flies to the fireworks and their sparks obey (68e_spell_dust.js); then she takes hold of the stick again and bends forward.
 const SPELL=(()=>{
+ const SIGNS=0; // the owner wants no magic signs: no great circle, no signs flying to it, no closed ring. Her hand's light and sparks alone call the dust of the fireworks
  const T=SPELLT,G=glide5,shR=RIGDATA.shR,A0=-1.2,NR=9;
  const i2=()=>LEGS.findIndex(l=>l.id==='E2'),now=()=>4812+CATNOW-JT().leg[i2()].from,cut=()=>JT().cut[i2()]??1e9;
  // is there anything of it in this picture
@@ -28931,7 +28933,7 @@ const SPELL=(()=>{
   const g=glow(f),z=near(f),S=sig(f),a=[],c=[],put=(p,s,k,w)=>{a.push(...M.pt(it.m,p),s);c.push(...V.mul(k,max(w,0)));},hand_=g>.002;
   // three lamps, each with its hours: at her hand, then the disc on the left; the great circle, then the disc on the right; along her shoulder, then the disc from ahead
   if(f<T.held)put(V.add(tip(min(f,T.held)),[0,.03,-.05]),.05,GOLD,hand_?.34*g*(.95+.05*sin(f*.21))*(1-.80*G(T.c+4,T.out+4,f)):0);else put([-.95,1.15,-1.15],.35,[1,.50,.22],1.0*z*sstep(T.held,T.held+16,f));
-  if(f<T.grip+20)put([.12,.75,-1.25],.7,[1,.62,.30],S?2.0*(1-.62*G(T.c+4,T.out+4,f))*S.I*(.10+.90*S.on)*sstep(T.b,T.b+20,f):0);else put([1.05,1.25,-1.1],.35,[1,.62,.34],1.1*z*sstep(T.grip+20,T.grip+36,f));
+  if(f<T.grip+20)put([.12,.75,-1.25],.7,[1,.62,.30],S?(SIGNS?2.0:.7)*(1-.62*G(T.c+4,T.out+4,f))*S.I*(.10+.90*S.on)*sstep(T.b,T.b+20,f):0);else put([1.05,1.25,-1.1],.35,[1,.62,.34],1.1*z*sstep(T.grip+20,T.grip+36,f));
   if(f<T.held)put([.42,1.02,-.42],.16,[1,.56,.20],.62*g*(.35+.65*G(T.b,T.c,f))*(1-.5*G(T.c+4,T.out+4,f)));else put([.1,1.1,-1.8],1.0,[1,.70,.42],1.3*z*sstep(T.held,T.held+16,f));
   o.uPt=a;o.uPtC=c;return o;};
  // ---- the line at her hand (uMode 0) and the great circle (uMode 1: three layers, the farther ones a little deeper)
@@ -28993,7 +28995,7 @@ layout(location=0)in vec4 aP;layout(location=1)in float aA;uniform mat4 uVP;out 
  const band=(q,cam)=>{if(q.length<3)return;const o=[];q.forEach(([p,w,A],i)=>{const d=V.norm(V.sub(q[min(q.length-1,i+1)][0],q[max(0,i-1)][0])),s=V.norm(V.cross(d,V.norm(V.sub(p,cam.pos))));for(const g of[-1,1])o.push(...V.mad(p,s,g*w),g,A);});
   gl.bindBuffer(gl.ARRAY_BUFFER,trB.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(o),gl.DYNAMIC_DRAW);P.tr.use({uVP:cam.vp});gl.bindVertexArray(trB.v);gl.drawArrays(gl.TRIANGLE_STRIP,0,q.length*2);gl.bindVertexArray(null);};
  // the fresh light right behind her finger tips. It and the sparks gather their light only as they leave the hand (uYg): so one sees her spread fingers
- const trail=(f,it,cam)=>{if(f<T.b-12||f>T.held)return;const n=100,life=26,q=[],on_=(1+1.2*early(f))*G(T.b-12,T.b-2,f)*(1-.72*G(T.back,T.out,f))*(1-G(T.grip-4,T.held-6,f));for(let i=0;i<=n;i++){const g=f-i/n*life;if(g<T.b-14)break;const k=i/n;q.push([M.pt(it.m,V.add(tip(g),[0,0,.02*k])),.017*(1-k)**.7+.003,/* where the hand rests the pieces lie on one another: their light goes by the way they cover */min(1,V.len(V.sub(tip(g+.13),tip(g-.13)))/.0036)*on_*(1-k)**1.5*.8*(.40+.60*sstep(0,.16,k))]);}q.forEach((e,i)=>e[2]*=min(1,(q.length-1-i)/6));band(q,cam);};
+ const trail=(f,it,cam)=>{if(f<T.b-12||f>T.held)return;const n=100,life=SIGNS?26:36,q=[],on_=(1+1.2*early(f))*G(T.b-12,T.b-2,f)*(1-.72*G(T.back,T.out,f))*(1-G(T.grip-4,T.held-6,f));for(let i=0;i<=n;i++){const g=f-i/n*life;if(g<T.b-14)break;const k=i/n;q.push([M.pt(it.m,V.add(tip(g),[0,0,.02*k])),.017*(1-k)**.7+.003,/* where the hand rests the pieces lie on one another: their light goes by the way they cover */min(1,V.len(V.sub(tip(g+.13),tip(g-.13)))/.0036)*on_*(1-k)**1.5*.8*(.40+.60*sstep(0,.16,k))]);}q.forEach((e,i)=>e[2]*=min(1,(q.length-1-i)/6));band(q,cam);};
  // from her finger tips a spark flies out to the place of every sign and becomes it
  const flights=(f,it,cam,S)=>{if(!S)return;lit().forEach((t1,i)=>{const t=(f-t1+11)/11;if(t<=0||t>=1.5)return;const g=t1-9,th=A0+(i+.5)/NR*TAU,p0=M.pt(it.m,tip(g)),p1=V.add(S.pos,V.add(V.mul(S.x,cos(th)*.872*S.r),V.mul(S.y,sin(th)*.872*S.r))),v=M.dir(it.m,V.sub(tip(g+2),tip(g-2))),d=V.len(V.sub(p1,p0)),pc=V.add(V.mix(p0,p1,.35),V.mul(V.norm(v),.16*d)),at=u=>V.add(V.add(V.mul(p0,(1-u)*(1-u)),V.mul(pc,2*u*(1-u))),V.mul(p1,u*u)),e=u=>{u=clamp(u);return u*u*(3-2*u);},q=[];
   for(let k=0;k<=30;k++){const u=e(t-k/30*.45),p=at(u),w=V.len(V.sub(p,cam.pos));q.push([p,.0046*w*(1-k/30)**.8+.0006*w,1.5*(1-k/30)**1.6*sstep(0,.2,t)*(1-sstep(1.05,1.5,t))]);}band(q,cam);});};
@@ -29007,7 +29009,7 @@ layout(location=0)in vec4 aP;layout(location=1)in float aA;uniform mat4 uVP;out 
  const extra=[];   // (f, it, cam, pcam) => {}: for what flies past her
  const dr=drawRider;drawRider=function(it,cam,pcam,L,t,velK){dr(it,cam,pcam,L,t,velK);if(!on()||!JOURNEY||JX&&JX.peek||NORIDER||it.kind!=='rider2')return;init();const f=now();
   gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);
-  if(JLIGHT.k==='E'&&f<T.held+50){const S=sigM(f,it,cam);great(f,cam,S);flights(f,it,cam,S);line(f,it,cam,S);trail(f,it,cam);
+  if(JLIGHT.k==='E'&&f<T.held+50){const S=sigM(f,it,cam);if(SIGNS){great(f,cam,S);flights(f,it,cam,S);line(f,it,cam,S);}trail(f,it,cam);
    P.spk.use({uVP:cam.vp,uPVP:pcam.vp,uM:it.m,uPM:it.pm||it.m,uF:f,uK:2.2,uG:.55,uW:[.10,.05,.30],uPx:2/(H*FGK),uAsp:ASP,uSwirl:.035,uTw:1,uYg:.72,uOcc:0,uDep:POST.black,uRes:[W,H]});P.hand.draw();}
   for(const e of extra)e(f,it,cam,pcam);
   gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.disable(gl.BLEND);gl.depthMask(true);};
