@@ -127,7 +127,8 @@ const list=(f,eye=[0,0,0],F=0,cam=null)=>{const S=seeds(),D=[],o=[0,0,0],q=[0,0,
  return{rings,ring,MID,heads,far,lanterns,door,post,list,petals,seeds,rad:rad_,
  // the light of the spell on her, the cat, the broom: the two lights and, from below, the ring
  pts(f){const h=heads(f),t=f-T0,r=rad_(t),a=[],c=[];for(let i=0;i<2;i++){a.push(...(h?h.p[i]:[0,-99,0]),.045);c.push(...V.mul([1.,.60,.22],h?.20*h.k:0));}a.push(MID[0],.06,MID[1],.05+r*r);c.push(...V.mul([1.,.66,.28],t>0?1.15*g5(0,9,t)*exp(-t/46)*(1-sst(80,130,t)):0));return{uPt:a,uPtC:c};},
- opts(f,cam,pc,U,it,ff){const g=init(),D=list(f,cam.pos,ff,cam),Pt=petals(f,U),u={uVP:cam.vp,uPVP:pc.vp,uEye:cam.pos,uAsp:ASP,uF:cam.F,uPx:2.3/H,uRes:[W,H]};
+ opts(f,cam,pc,U,it,ff){const g=init(),D=list(f,cam.pos,ff,cam),J=typeof HOLEX!=='undefined'&&JOURNEY?sstep(.35,.80,HOLEX.joined(ff)):1,Pt=petals(f,U),u={uVP:cam.vp,uPVP:pc.vp,uEye:cam.pos,uAsp:ASP,uF:cam.F,uPx:2.3/H,uRes:[W,H]};
+  /* lights of the farm that nothing bends do not hang in the bent world: they come as the land does */if(J<=0)return{};if(J<1)for(let i=0;i<D.length;i+=12)for(let j=4;j<8;j++)D[i+j]*=J;
   return{post:rt=>{Object.assign(u,{uD:POST.env.tex[1],uFa:POST.fg.tex[0],uFz:POST.fg.tex[1]});NIGHTDUST.draw(rt,ff,cam,U,it);rt.bind();gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     gl.bindBuffer(gl.ARRAY_BUFFER,g.pb);gl.bufferData(gl.ARRAY_BUFFER,Pt,gl.DYNAMIC_DRAW);g.petal.use(u);gl.bindVertexArray(g.pv);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,Pt.length/16);
     const Q=ring(f);if(Q[2]>.004){g.wall.use({...u,uW:[...MID,Q[0],.13+.05*Q[0]],uI:.24*Q[2],uTm:f});gl.bindVertexArray(g.wv);gl.drawArrays(gl.TRIANGLE_STRIP,0,g.nw);}
