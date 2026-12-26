@@ -14,9 +14,11 @@ function riderPose(f){const[k,K]=keysOf(f);
  const q=spline(TRACKS.rider[k],f);return{k,p:q.slice(0,3),ypr:q.slice(3,6),lean:q[6],tl:q[7]||1,broom:[q[8]||0,q[9]||0]};}
 // the fits follow the clip's small head; she is drawn with the larger head of the figure (constant factor on the fitted size)
 const HEADK=1.08;
+// the backpack: each shot of the short film has a height and a size of its own for it, fitted to its camera (packUp, packS). In the one flight it is one bag on one back: it neither slides nor grows
+const oneBag=P=>{if(JX||JOURNEY){P.packUp=0;P.packS=1;}return P;};
 function riderParams(f,q){q=q||riderPose(f);const l=q.lean,e=RPOSE_X[q.k]?RPOSE_X[q.k](f,q):{};
- if(q.K){const r=q.r,K=q.K,P={...RIG.DEF,...K.P,headS:(K.headS||1)*HEADK,lean:l,twist:r[7],side:r[8],hyaw:r[9],hpitch:l*K.headUp+r[10],hroll:r[11],proll:r[12],...e};if(K.hands)freeHands(P,K,f);return P;}
- const s=clamp((l-.45)/.75);return{...RIG.DEF,lean:l,hpitch:l*.62,gripL:[0,-.010,mix(-.200,-.40,s)],gripR:[0,-.010,mix(-.285,-.48,s)],...e};}
+ if(q.K){const r=q.r,K=q.K,P={...RIG.DEF,...K.P,headS:(K.headS||1)*HEADK,lean:l,twist:r[7],side:r[8],hyaw:r[9],hpitch:l*K.headUp+r[10],hroll:r[11],proll:r[12],...e};if(K.hands)freeHands(P,K,f);return oneBag(P);}
+ const s=clamp((l-.45)/.75);return oneBag({...RIG.DEF,lean:l,hpitch:l*.62,gripL:[0,-.010,mix(-.200,-.40,s)],gripR:[0,-.010,mix(-.285,-.48,s)],...e});}
 // hands off the stick: solved wrist, pointing and palm direction (K.hands), share 0..1 over time (K.off)
 function freeHands(P,K,f){let O=null;const J=RIGDATA;for(const s in K.hands){let w=sstep(0,1,spline(K.off[s],f)[0]);
   // the one flight: in the rain (J) both hands hold on; over the evening sea (M) the right one lets go only when she has quite arrived there, and takes hold again before the climb

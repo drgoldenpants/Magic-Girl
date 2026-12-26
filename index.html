@@ -1751,7 +1751,7 @@ const VS_RCAR=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aA;layout(location=4)in vec4 aT;uniform mat4 uVPo,uM,uPM,uPVPo;uniform float uDrop,uSquat,uSteer,uOpen,uSpin;uniform vec4 uHub,uHub0,uBody,uBody0;out vec3 vP,vR,vRN,vW;flat out int vM;out vec3 vA;out vec4 vT,vC,vPC;
 // the springs (21e_race_ride.js): a wheel goes with its hub, its rubber is pressed flat on the road and bulges beside it; the arms bend along between hub and body; the body heaves, nods and leans, the rear wing shivers. h: hubs, b: body
 vec3 ride(vec3 q,vec4 h,vec4 b,bool wh,int m){float s=sign(q.x),zc=q.z<-2.?-4.2:0.,u=q.z<-2.?(s<0.?h.z:h.w):(s<0.?h.x:h.y),ax=abs(q.x),by=b.x+b.y*(q.z+2.1)+b.z*q.x+b.w*smoothstep(.62,.78,q.y)*smoothstep(.25,.6,q.z);
- if(wh){vec2 d=vec2(q.y-.36,q.z-zc);float r=length(d);if(m==12||m==13){float on=step(1e-6,abs(u)),c=zc<-2.?.90:.86,p=max(0.,-(q.y+u)),lo=exp(-pow(max(q.y,0.)/.115,2.)),de=clamp(.004-u,0.,.05);d*=1.+on*.007*smoothstep(.29,.36,r);q.yz=vec2(.36,zc)+d;q.x+=s*sign(ax-c)*de*lo*smoothstep(.10,.20,abs(ax-c))*(r<.345?1.:.55);q.y+=u;if(on>0.)q.y=.5*(q.y+sqrt(q.y*q.y+.00012));if(m==13)q.x+=s*.0022*lo*sign(ax-c);return q;}if(m==15){float a=uSpin,x=cos(a),y=sin(a);d=vec2(d.x*x+d.y*y,d.y*x-d.x*y);q.yz=vec2(.36,zc)+d;}q.y+=u;return q;}
+ if(wh){vec2 d=vec2(q.y-.36,q.z-zc);float r=length(d);if(m==12||m==13){float on=step(1e-6,abs(u)),c=zc<-2.?.90:.86,p=max(0.,-(q.y+u)),lo=exp(-pow(max(q.y,0.)/.115,2.)),de=.8*clamp(.006-u,0.,.065);d*=1.+on*.007*smoothstep(.29,.36,r);q.yz=vec2(.36,zc)+d;q.x+=s*sign(ax-c)*de*lo*smoothstep(.10,.20,abs(ax-c))*(r<.345?1.:.55);q.y+=u;if(on>0.)q.y=.5*(q.y+sqrt(q.y*q.y+.00012));if(m==13)q.x+=s*.0022*lo*sign(ax-c);return q;}if(m==15){float a=uSpin,x=cos(a),y=sin(a);d=vec2(d.x*x+d.y*y,d.y*x-d.x*y);q.yz=vec2(.36,zc)+d;}q.y+=u;return q;}
  float w=smoothstep(.34,.57,ax)*smoothstep(.47,.34,abs(q.z-zc))*smoothstep(.70,.60,q.y);q.y+=mix(by,u,w);return q;}
 void main(){vR=aP;vec3 q=aP;vM=int(aA.x+.5)-50;vRN=aN;q.y-=uDrop*step(.12,q.z)*smoothstep(.62,.80,q.y);bool wh=(abs(q.x)>.655||(vM==12||vM==13)&&abs(q.x)>.56)&&(length(vec2(q.y-.36,q.z))<.375||length(vec2(q.y-.36,q.z+4.2))<.375);
  /* no driver: the helmet's points make a dark closed canopy */if(vM==23){q=vec3(q.x*2.15,.595+(q.y-.608)*.86,-2.62+(q.z+2.507)*3.0);vRN=normalize(aN/vec3(2.15,.86,3.0));
@@ -1812,7 +1812,7 @@ void main(){int m=vM;/* the joints of the body are ribs a few millimetres wide: 
    if(m==12){k.x+=n3(vec3(X*8.,c*1.25+3.));k.y+=n3(vec3(X*74.,c*2.7+9.));k.z+=smoothstep(.64,.84,n3(vec3(X*58.,c*3.6+5.)));}k.w+=smoothstep(.1,.95,c.x);}k/=10.;
   if(m==12){float q=(k.x-.5)*1.5+(k.y-.5)*1.5*fn;al*=max(.25,1.+mix(.5,1.,tr)*q);f0*=max(.2,1.+1.9*q*tr);ro*=1.-.45*clamp(q,-.5,.7)*tr;al=mix(al,vec3(.060,.057,.054),clamp(k.z*1.5,0.,.75)*tr*mix(.35,1.,fn));al+=vec3(.05,.052,.055)*(1.-tr)*smoothstep(.262,.272,rad)*smoothstep(.318,.306,rad)*k.w*.8;}
   if(m==13)al*=mix(1.12,.42,k.w);
-  if(m==19){float b=smoothstep(.115,.125,rad)*smoothstep(.175,.165,rad),e=0.;for(int i=0;i<6;i++)e+=smoothstep(.1,.8,cos(5.*(an+(float(i)-2.5)/6.*.8)));/* the bowl of the rim lies in its own shade: spokes run together to a grey veil in it, a sheen goes round */em+=uLw*vec3(.92,.96,1.)*(.085*b*(.4+e/6.)+.15*k.w*k.w*smoothstep(.05,.09,rad)*smoothstep(.215,.17,rad)+.03*smoothstep(.10,.06,rad));}
+  if(m==19){float b=smoothstep(.115,.125,rad)*smoothstep(.175,.165,rad),e=0.;for(int i=0;i<6;i++)e+=smoothstep(.1,.8,cos(5.*(an+(float(i)-2.5)/6.*.8)));/* the bowl of the rim lies in its own shade: spokes run together to a grey veil in it, a sheen goes round */em+=uLw*vec3(.92,.96,1.)*(.11*b*(.4+e/6.)+.15*k.w*k.w*smoothstep(.05,.09,rad)*smoothstep(.215,.17,rad)+.03*smoothstep(.10,.06,rad));}
   // turned metal: over a whole round its corners blur into one smooth body
   if(m==14||m==15||m==19){vec2 d=vec2(vR.y-.36,vR.z>-2.?vR.z:vR.z+4.2)/max(rad,.002);float q=smoothstep(.004,.012,rad);n=normalize(vec3(n.x,mix(n.yz,d*dot(n.yz,d),q))+vec3(1e-5,0.,0.));nv=max(dot(n,v),.03);tn=mix(.62,1.30,k.w);}}
  if(m==13)al*=.75;if(m==12||m==13)coat=0.;
@@ -1936,21 +1936,21 @@ const RIDE={R:.352,V:2.8,
  // what one wheel does at metre s: [hub, the slow part the body gets, the shiver of the wing], metres up
  wheel(s,x,w,a){const V=this.V;let h=0,b=0,q=0;for(const[p,A]of this.knocks(s-105,s,x)){const t=(s-p)/V/30;if(t<.42){h+=A*exp(-a*t)*sin(w*t);q+=A*exp(-9*t)*sin(80*t+.4);}b+=A*exp(-4.2*t)*sin(13.6*t);}return[h,b,q];},
  // the car at metre s, x metres right of the axis, v metres a picture. hub: rear left, rear right, front left, front right; body: up, nose (radians), side (radians), wing
- at(s,x,v){const on=sstep(.5,2.1,v),W=[[0,-.86,69,8.5],[0,.86,66,8.5],[4.2,-.90,78,9.5],[4.2,.90,75,9.5]].map(([z,d,w,a])=>this.wheel(s+z,x+d,w,a)),lim=h=>.034*Math.tanh(h*1.25/.034),b=W.map(w=>w[1]);
-  return{hub:W.map(w=>this.STAT+on*lim(w[0])),body:[on*.20*(b[0]+b[1]+b[2]+b[3]),on*.075*(b[0]+b[1]-b[2]-b[3]),on*.16*(b[1]+b[3]-b[0]-b[2]),on*.34*(W[0][2]+W[1][2])]};},
+ at(s,x,v){const on=sstep(.5,2.1,v),W=[[0,-.86,69,8.5],[0,.86,66,8.5],[4.2,-.90,78,9.5],[4.2,.90,75,9.5]].map(([z,d,w,a])=>this.wheel(s+z,x+d,w,a)),lim=h=>.058*Math.tanh(h*1.95/.058),b=W.map(w=>w[1]);
+  return{hub:W.map(w=>this.STAT+on*lim(w[0])),body:[on*.27*(b[0]+b[1]+b[2]+b[3]),on*.10*(b[0]+b[1]-b[2]-b[3]),on*.21*(b[1]+b[3]-b[0]-b[2]),on*.42*(W[0][2]+W[1][2])]};},
  // it.way: [metre of the rear axle, metres right of the axis, metres a picture]; it.open: she hands over the letter, there the body stays still (39p_letter.js)
  uni(it){const w=it.way,k=1-(it.open||0);if(!w)return{uHub:[0,0,0,0],uHub0:[0,0,0,0],uBody:[0,0,0,0],uBody0:[0,0,0,0],uSpin:0,uArc:0};const a=this.at(...w),b=this.at(w[0]-w[2]*.5,w[1],w[2]),on=sstep(.05,1.2,w[2]);a.w=w;a.turn=(w[0]/this.R)%(2*PI);it.ride=a;
   return{uHub:a.hub,uHub0:b.hub,uBody:a.body.map(v=>v*k),uBody0:b.body.map(v=>v*k),uSpin:a.turn,uArc:1.25*on};},
  // ---- the road under the tyres and what flies behind them. seen: the cars near the eye in this picture
- seen:[],on:1,begin(f){this.seen=[];this.on=sstep(785,800,f);/* the start in the city has no such mist: it comes in softly behind the change */},
- note(it,T,eye){if(!it.way)return;if(!it.ride)this.uni(it);const m=T?M.mul(T,it.m):it.m,d=Math.hypot(m[12]-eye[0],m[14]-eye[2]);if(d<16)this.seen.push({m,d,no:it.no||0,r:it.ride,open:it.open||0,k:sstep(16,11,d)*sstep(.9,2.2,it.ride.w[2])*this.on});},
+ seen:[],begin(){this.seen=[];},
+ note(it,T,eye){if(!it.way)return;if(!it.ride)this.uni(it);const m=T?M.mul(T,it.m):it.m,d=Math.hypot(m[12]-eye[0],m[14]-eye[2]);if(d<16)this.seen.push({m,d,no:it.no||0,r:it.ride,open:it.open||0,k:sstep(16,11,d)*sstep(.9,2.2,it.ride.w[2])});},
  WH:[[-.86,0,.215],[.86,0,.215],[-.90,-4.2,.19],[.90,-4.2,.19]],
  put(a,P,uv,c){const v=(i)=>a.push(...P[i],...uv[i],...c);v(0);v(1);v(2);v(0);v(2);v(3);},
- show(a,rt,cc,o){if(!a.length)return;if(!this.va){this.va=gl.createVertexArray();this.vb=gl.createBuffer();gl.bindVertexArray(this.va);gl.bindBuffer(gl.ARRAY_BUFFER,this.vb);[3,4,4].reduce((q,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,44,q);return q+n*4;},0);}
-  rt.bind();gl.disable(gl.DEPTH_TEST);blendPre();(this.p||=new Prog('rtyre',FS_RTYRE,VS_RTYRE)).use({uVP:cc.vp,uEye:cc.pos,uFg:POST.black,uOcc:0,...o});gl.bindVertexArray(this.va);gl.bindBuffer(gl.ARRAY_BUFFER,this.vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,a.length/11);gl.disable(gl.BLEND);gl.bindVertexArray(null);},
+ show(a,rt,cc,o={}){if(!a.length)return;if(!this.va){this.va=gl.createVertexArray();this.vb=gl.createBuffer();gl.bindVertexArray(this.va);gl.bindBuffer(gl.ARRAY_BUFFER,this.vb);[3,4,4].reduce((q,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,44,q);return q+n*4;},0);}
+  rt.bind();gl.disable(gl.DEPTH_TEST);blendPre();(this.p||=new Prog('rtyre',FS_RTYRE,VS_RTYRE)).use({uVP:cc.vp,uEye:cc.pos,uFg:POST.black,uC:POST.black,uOcc:0,...o});gl.bindVertexArray(this.va);gl.bindBuffer(gl.ARRAY_BUFFER,this.vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,a.length/11);gl.disable(gl.BLEND);gl.bindVertexArray(null);},
  // on the finished ground, before the cars are laid over it: the dark place where the rubber stands on the road (it widens and pales when the wheel jumps), and the pressed wet lane behind it with fine lines that rush by
- ground(rt,cc){const a=[];for(const c of this.seen)this.WH.forEach(([x,z,w],i)=>{const h=c.r.hub[i],q=(x0,x1,z0,z1,y)=>[[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]].map(p=>M.pt(c.m,p)),U=(x0,x1,z0,z1)=>[[x0,z0,w,h],[x1,z0,w,h],[x1,z1,w,h],[x0,z1,w,h]],L=i<2?5.2:2.6;
-   this.put(a,q(x-.42,x+.42,z,z+L,.004),U(-.42,.42,0,L),[3,c.k,c.r.w[0]-z,x*3+c.no]);this.put(a,q(x-.42,x+.42,z-.6,z+.7,.006),U(-.42,.42,-.6,.7),[2,c.k,0,0]);});this.show(a,rt,cc);},
+ ground(rt,cc,up=0){const a=[];for(const c of this.seen)this.WH.forEach(([x,z,w],i)=>{const h=c.r.hub[i],q=(x0,x1,z0,z1,y)=>[[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]].map(p=>M.pt(c.m,p)),U=(x0,x1,z0,z1)=>[[x0,z0,w,h],[x1,z0,w,h],[x1,z1,w,h],[x0,z1,w,h]],L=i<2?5.2:2.6;
+   this.put(a,q(x-.42,x+.42,z,z+L,up+.004),U(-.42,.42,0,L),[3,c.k,c.r.w[0]-z,x*3+c.no]);this.put(a,q(x-.42,x+.42,z-.6,z+.7,up+.006),U(-.42,.42,-.6,.7),[2,c.k,0,0]);});this.show(a,rt,cc);},
  // over the finished picture: mist and drops torn off behind the contact, crumbs of rubber. What stands nearer to the eye hides them (fg: layer of the girl and the red car)
  air(rt,cc,fg){const a=[],E=cc.pos;for(const c of this.seen){const s=c.r.w[0],v=c.r.w[2];this.WH.forEach(([x,z,w],i)=>{if(i>1&&c.d>9)return;const h=max(0,c.r.hub[i]-this.STAT),n=i<2?8:4,kn=1+16*h;
     for(let j=n-1;j>=0;j--){const zz=z+.42+.30*j+.035*j*j,W=w+.10+.085*j,H=.17+.085*j,p=[[x-W,0,zz],[x+W,0,zz],[x+W,H,zz],[x-W,H,zz]].map(q=>M.pt(c.m,q)),near=sstep(.9,2.4,V.len(V.sub(p[0],E)));if(near<=0)continue;this.put(a,p,[[-1,0,W,H],[1,0,W,H],[1,1,W,H],[-1,1,W,H]],[0,c.k*near*(i<2?1:.6)*kn*exp(-j*.19),s*.9+j*3.7+x*5,exp(-((zz-1.2)**2)*.5-((Math.abs(x)-.55)**2)*3)*(i<2?1:0)]);}
@@ -1961,18 +1961,28 @@ const RIDE={R:.352,V:2.8,
    // a hard joint: the plate under the floor strikes the road, a few short sparks
    for(const[p,A]of c.open?[]:this.knocks(s-v*7,s,c.r.w[1]))if(A>.0325)for(let q=0;q<7;q++){const R=e=>hash1(p*3.7+q*9.1+e*2.3+c.no*5.1),age=(s-p)/v-R(0)*1.5,life=2.5+3.5*R(1);if(age<.1||age>life)continue;const uy=.02+.09*R(2)**2,sd=(R(3)-.5)*.07,X=(R(4)-.5)*.6,bk=v*(.30+.35*R(5)),at=t=>[X+sd*t,max(.015,.03+uy*t-.0055*t*t),-.5+bk*t],P=M.pt(c.m,at(max(.02,age-.24))),Q=M.pt(c.m,at(age+.24)),e=V.sub(E,P),l=V.len(e);if(l<1.3)continue;
      const S=V.mul(V.norm(V.cross(V.sub(Q,P),e)),.0035+l*.0006);this.put(a,[V.sub(P,S),V.add(P,S),V.add(Q,S),V.sub(Q,S)],[[-1,0,0,0],[1,0,0,0],[1,1,0,0],[-1,1,0,0]],[5,c.k*(1-age/life),R(6),0]);}}
-  this.show(a,rt,cc,{uFg:fg,uOcc:1});}};
+  this.show(a,rt,cc,{uFg:fg,uOcc:fg?1:0});},
+ // the start in the city: the same, under its sharp layer of cars and over it. Its road lies a little higher
+ city(rt,cam,k,under){const c=RUN.cam(cam),s=this.seen;this.seen=s.map(q=>({...q,k:q.k*k}));if(under)this.ground(rt,c,.045);else this.air(rt,c);this.seen=s;},
+ // hot air behind the exhaust: what lies behind it trembles a little (over the finished picture, from a copy of it)
+ heat(rt,cc,fg){const a=[],E=cc.pos;for(const c of this.seen){const x=M.dir(cc.w,[1,0,0]);for(let j=5;j>=0;j--){const z=.62+.42*j,p=M.pt(c.m,[0,.60+.05*j,z]),l=V.len(V.sub(p,E));if(l<1.2)continue;const w=.20+.07*j,h=.17+.055*j,X=V.mul(x,w),Y=[0,h,0];this.put(a,[V.sub(V.sub(p,X),Y),V.sub(V.add(p,X),Y),V.add(V.add(p,X),Y),V.add(V.sub(p,X),Y)],[[-1,-1,0,0],[1,-1,0,0],[1,1,0,0],[-1,1,0,0]],[6,c.k*sstep(1.2,2.4,l)*(1-j*.13),c.r.w[0]*.19+j*1.3,cc.F/l]);}}
+  if(!a.length)return;const r=this.hr||=new RT(W,H,1);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);r.bind();fsq(POST.copy,{uC:rt.tex[0]});this.show(a,rt,cc,{uFg:fg,uOcc:1,uC:r.tex[0]});},
+ // the car in the map of its shadow, with the wheels where they are now (renderShadow, 60_main.js, has just drawn her into the same map)
+ none:{mesh:{draw(){}},m:M.id(),u:{}},
+ shade(sm,it){if(typeof JX!=='undefined'&&JX&&JX.peek)return;const u=this.uni(it);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2,3);(this.ps||=new Prog('rshade',FS_DEPTH,VS_RCAR)).use({uVPo:sm,uPVPo:sm,uM:it.m,uPM:it.m,uSteer:it.steer||0,uSquat:it.squat||0,uOpen:0,uDrop:0,uHub:u.uHub,uHub0:u.uHub0,uBody:[0,0,0,0],uBody0:[0,0,0,0],uSpin:u.uSpin});CAR.draw();gl.disable(gl.POLYGON_OFFSET_FILL);},
+ hop(it){return it&&it.way?this.uni(it).uHub.map(h=>max(0,h-this.STAT)):[0,0,0,0];}};
 const VS_RTYRE=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec4 aQ;layout(location=2)in vec4 aC;uniform mat4 uVP;out vec3 vP;out vec4 vQ,vC,vS;void main(){vP=aP;vQ=aQ;vC=aC;gl_Position=vS=uVP*vec4(aP,1.);}`;
-const FS_RTYRE=G_NOISE+`in vec3 vP;in vec4 vQ,vC,vS;uniform vec3 uEye;uniform sampler2D uFg;uniform float uOcc;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+const FS_RTYRE=G_NOISE+`in vec3 vP;in vec4 vQ,vC,vS;uniform vec3 uEye;uniform sampler2D uFg,uC;uniform float uOcc;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){oV=vec4(0.);float k=vC.y,D=length(uEye-vP);vec4 o=vec4(0.);
  if(uOcc>.5){vec2 u=vS.xy/vS.w*.5+.5,px=1.6/vec2(textureSize(uFg,0));float m=0.;for(int i=0;i<5;i++){vec2 e=i==0?vec2(0.):i<3?vec2(float(i)*2.-3.,0.):vec2(0.,float(i)*2.-7.);float z=texture(uFg,u+e*px).z;m=max(m,z>0.?smoothstep(-.12,.03,z-D):1.);}k*=m;}
  if(k<=.002)discard;
  if(vC.x<.5){float x=vQ.x*vQ.z,y=vQ.y*vQ.w,e=smoothstep(1.,.45,abs(vQ.x))*smoothstep(1.,.25,vQ.y)*smoothstep(0.,.07,y);vec2 q=vec2(x*5.+vC.z*.13,y*7.-vC.z*1.3);float n=n2(q)*.55+n2(q*vec2(2.7,2.1)+vC.z)*.30+n2(q*vec2(6.5,3.)+3.*vC.z)*.15,d=e*exp(-y*3.2)*smoothstep(.30,.80,n+.16*exp(-y*9.));float a=clamp(d*.40*k,0.,.55);o=vec4(vec3(.125,.150,.185)*a+vec3(.36,.045,.012)*a*vC.w*.22,a);}
  else if(vC.x<1.5){float a=k*(1.-abs(vQ.x))*smoothstep(0.,.3,vQ.y)*smoothstep(1.,.6,vQ.y);o=vec4(vec3(.42,.50,.60)*a,a*.6);}
- else if(vC.x<2.5){float g=max(0.,vQ.w+.013),w=vQ.z,x=smoothstep(w+.05+g*2.5,w-.05,abs(vQ.x)),z=exp(-pow(abs(vQ.y)/(.17+g*3.),2.)),a=k*x*z*(.90-9.*g);o=vec4(vec3(0.),clamp(a,0.,.92));}
+ else if(vC.x<2.5){float g=max(0.,vQ.w+.013),w=vQ.z,x=smoothstep(w+.05+g*2.5,w-.05,abs(vQ.x)),z=exp(-pow(abs(vQ.y)/(.17+g*3.),2.)),a=k*x*z*(.92-12.*g);o=vec4(vec3(0.),clamp(a,0.,.92));}
  else if(vC.x<3.5){float w=vQ.z,z=vQ.y,x=vQ.x,f=exp(-z*.55)*smoothstep(0.,.10,z),m=vC.z-z,in_=smoothstep(w+.03,w-.03,abs(x));float l=n2(vec2(x*85.+vC.w,m*.33)),l2=n2(vec2(x*30.+vC.w,m*.21+9.)),g=smoothstep(3.2,.4,z);
   float dk=in_*(.34+.34*(l2-.5)*2.)*f,edge=exp(-pow((abs(x)-w-.012-.02*l2)/.020,2.)),lt=(edge*(.35+.9*l)+in_*smoothstep(.62,.86,l)*.55*g)*f*k;dk*=k;o=vec4(vec3(.17,.205,.25)*lt*.75,clamp(dk+lt*.35,0.,.85));}
+ else if(vC.x>5.5){vec2 q=vQ.xy*vec2(5.,3.5)+vec2(vP.x,vP.y*2.-vC.z*3.);vec2 n=vec2(n2(q+vC.z)-.5,n2(q*1.3+9.-vC.z*1.7)-.5)+.5*vec2(n2(q*2.3+3.)-.5,n2(q*2.1+17.)-.5);float m=k*smoothstep(1.,.25,length(vQ.xy));o=vec4(textureLod(uC,vS.xy/vS.w*.5+.5+n*vec2(.0019,.0028)*min(vC.w,.8)*m,0.).rgb,1.)*smoothstep(0.,.25,m);}
  else if(vC.x>4.5){float a=k*(1.-abs(vQ.x))*smoothstep(0.,.5,vQ.y)*smoothstep(1.,.8,vQ.y);o=vec4(vec3(5.,1.9,.42)*(.6+.8*vC.z)*a,0.);}
  else{float a=k*smoothstep(1.,.5,abs(vQ.x))*smoothstep(0.,.15,vQ.y)*smoothstep(1.,.85,vQ.y);o=vec4(vec3(.012)*a,a);}
  oC=o;}`;
@@ -2003,7 +2013,7 @@ const RIG=(()=>{
  const frame=(u,n)=>{u=N(u);n=N(V.mad(n,u,-D(u,n)));return M.basis(u,n,X(u,n));},T3=m=>[m[0],m[4],m[8],0,m[1],m[5],m[9],0,m[2],m[6],m[10],0,0,0,0,1],rot=m=>{const o=m.slice();o[12]=o[13]=o[14]=0;return o;};
  const axis=(a,k)=>{const c=cos(k),s=sin(k),t=1-c,[x,y,z]=a;return[t*x*x+c,t*x*y+s*z,t*x*z-s*y,0,t*x*y-s*z,t*y*y+c,t*y*z+s*x,0,t*x*z+s*y,t*y*z-s*x,t*z*z+c,0,0,0,0,1];};
  const ik=(S,T,l1,l2,pole,st)=>{const d=V.sub(T,S),L=V.len(d),m=(l1+l2)*.985;let k=1;if(L>m)k=min(L/m,st);l1*=k;l2*=k;const Lr=min(L,(l1+l2)*.985),u=N(d),a=(l1*l1-l2*l2+Lr*Lr)/(2*Lr),h=sqrt(max(0,l1*l1-a*a)),e=N(V.mad(pole,u,-D(pole,u)));return[V.mad(V.mad(S,u,a),e,h),V.mad(S,u,Lr),X(u,e)];};
- const DEF={seat:[0,0,.15],side:0,proll:0,lean:.45,twist:0,hyaw:0,hpitch:null,hroll:0,headS:1,neckY:-.044,shrug:0,gripL:[0,-.010,-.200],gripR:[0,-.010,-.285],handL:null,handR:null,ankL:[-.074,-.165,.205],ankR:[.074,-.165,.205],kneeOut:.30,toe:1.05,poleL:null,poleR:null};
+ const DEF={seat:[0,0,.15],side:0,proll:0,lean:.45,twist:0,hyaw:0,hpitch:null,hroll:0,headS:1,neckY:-.044,shrug:0,gripL:[0,-.010,-.200],gripR:[0,-.010,-.285],handL:null,handR:null,ankL:[-.074,-.165,.205],ankR:[.074,-.165,.205],kneeOut:.30,toe:1.05,poleL:null,poleR:null,packUp:0,packS:1/* height and size of the backpack: they stand here so that a link glides to them; missing on one side they stayed till its end and the bag fell 5 cm in one picture (V 1342) */};
  function pose(P={}){
   const J=RIGDATA,p={...DEF,...P},O=Array.from({length:NBONE},()=>M.id()),lean=p.lean,B0=[0,.10,0],T=about(M.mul(M.rz(-p.side),M.mul(M.rx(-lean),M.ry(p.twist))),B0,V.add(B0,p.seat));const Q=M.rz(-p.proll);O[0]=M.mul(Q,M.tr(...p.seat));T[12]+=M.dir(Q,V.add(B0,p.seat))[0];T[13]+=M.dir(Q,V.add(B0,p.seat))[1]-B0[1]-p.seat[1];O[1]=T;
   const hp=p.hpitch==null?lean*.62:p.hpitch,Rh=M.mul(M.mul(M.ry(-p.hyaw),M.rx(hp)),M.rz(-p.hroll)),Rn=M.mul(M.mul(M.ry(-p.hyaw*.35),M.rx(hp*.45)),M.rz(-p.hroll*.4));
@@ -2039,9 +2049,11 @@ function riderPose(f){const[k,K]=keysOf(f);
  const q=spline(TRACKS.rider[k],f);return{k,p:q.slice(0,3),ypr:q.slice(3,6),lean:q[6],tl:q[7]||1,broom:[q[8]||0,q[9]||0]};}
 // the fits follow the clip's small head; she is drawn with the larger head of the figure (constant factor on the fitted size)
 const HEADK=1.08;
+// the backpack: each shot of the short film has a height and a size of its own for it, fitted to its camera (packUp, packS). In the one flight it is one bag on one back: it neither slides nor grows
+const oneBag=P=>{if(JX||JOURNEY){P.packUp=0;P.packS=1;}return P;};
 function riderParams(f,q){q=q||riderPose(f);const l=q.lean,e=RPOSE_X[q.k]?RPOSE_X[q.k](f,q):{};
- if(q.K){const r=q.r,K=q.K,P={...RIG.DEF,...K.P,headS:(K.headS||1)*HEADK,lean:l,twist:r[7],side:r[8],hyaw:r[9],hpitch:l*K.headUp+r[10],hroll:r[11],proll:r[12],...e};if(K.hands)freeHands(P,K,f);return P;}
- const s=clamp((l-.45)/.75);return{...RIG.DEF,lean:l,hpitch:l*.62,gripL:[0,-.010,mix(-.200,-.40,s)],gripR:[0,-.010,mix(-.285,-.48,s)],...e};}
+ if(q.K){const r=q.r,K=q.K,P={...RIG.DEF,...K.P,headS:(K.headS||1)*HEADK,lean:l,twist:r[7],side:r[8],hyaw:r[9],hpitch:l*K.headUp+r[10],hroll:r[11],proll:r[12],...e};if(K.hands)freeHands(P,K,f);return oneBag(P);}
+ const s=clamp((l-.45)/.75);return oneBag({...RIG.DEF,lean:l,hpitch:l*.62,gripL:[0,-.010,mix(-.200,-.40,s)],gripR:[0,-.010,mix(-.285,-.48,s)],...e});}
 // hands off the stick: solved wrist, pointing and palm direction (K.hands), share 0..1 over time (K.off)
 function freeHands(P,K,f){let O=null;const J=RIGDATA;for(const s in K.hands){let w=sstep(0,1,spline(K.off[s],f)[0]);
   // the one flight: in the rain (J) both hands hold on; over the evening sea (M) the right one lets go only when she has quite arrived there, and takes hold again before the climb
@@ -4617,9 +4629,9 @@ const NIGHTCAT=(()=>{const{make,into,filmPose,put}=TAKECAT,N=NIGHTFALL,{g5,K,LEA
  // at her last wave it lifts its right fore paw too, and dips it twice
  const greet=f=>{const a=N.act(WAVE.at+85),b=N.act(WAVE.at+131);return g5(a,a+15,f)*(1-g5(b,b+18,f));},dips=f=>sin((f-N.act(WAVE.at+85))*.27);
  // it sits down as the figure of the short film (28f), its fore paws where they have stepped; its ears turn, the tip of its tail lifts and falls; the paw it lifts is the reaching foreleg of the short film (CatArm, 28_cat.js)
- const sitting=f=>{const t=f-9000,q=mix(yawAt(LEN),QS(),g5(T1+C-8,C+T1+24,f)),hi=typeof WAVE==='undefined'?0:greet(f),c=on(LEN+.075,0),e=eyes(f),flick=(c,u,d)=>g5(c,c+u,f)*(1-g5(c+u+1.5,c+u+1.5+d,f)),fw=[sin(q),0,-cos(q)],tl=x=>[.30*sin(x*.034)+.12*sin(x*.083),.18*sin(x*.047+1)];
-  const X=[cos(q),0,sin(q)],k=RCAT.k,o=[c[0],c[1]+RCAT.foot*k-.002,c[2]],s=CATR.figure(o,X,[0,1,0],V.mul(fw,-1),[0,1,0],fw,{hy:e.yaw,hp:e.pit-.04,hr:e.roll,cr:0,sq:.012*sin(t*.05),lx:0,lz:.012*sin(t*.037),ex:clamp(e.yaw*.4,-.5,.5),ey:.25*e.pit,bl:min(1,Math.exp(-(((f-9334)/2.4)**2))+Math.exp(-(((f-9396)/2.6)**2))+Math.exp(-(((f-9478)/2.6)**2))),
-   eR:.62*flick(9312,3,8)+.30*flick(9336,3.5,9)+.55*flick(9372,3,9),eL:.55*flick(9334,3,8)+.34*flick(9353,3.5,8)+.40*flick(9397,3,7)},[0,1,2,3].map(i=>tl(t-3.5*i)),t/FPS);
+ const sitting=(f,mod)=>{const t=f-9000,q=mix(yawAt(LEN),QS(),g5(T1+C-8,C+T1+24,f)),hi=typeof WAVE==='undefined'?0:greet(f),c=on(LEN+.075,0),e=eyes(f),flick=(c,u,d)=>g5(c,c+u,f)*(1-g5(c+u+1.5,c+u+1.5+d,f)),fw=[sin(q),0,-cos(q)],tl=x=>[.30*sin(x*.034)+.12*sin(x*.083),.18*sin(x*.047+1)];
+  const X=[cos(q),0,sin(q)],k=RCAT.k,o=[c[0],c[1]+RCAT.foot*k-.002,c[2]],cm={hy:e.yaw,hp:e.pit-.04,hr:e.roll,cr:0,sq:.012*sin(t*.05),lx:0,lz:.012*sin(t*.037),ex:clamp(e.yaw*.4,-.5,.5),ey:.25*e.pit,bl:min(1,Math.exp(-(((f-9334)/2.4)**2))+Math.exp(-(((f-9396)/2.6)**2))+Math.exp(-(((f-9478)/2.6)**2))),
+   eR:.62*flick(9312,3,8)+.30*flick(9336,3.5,9)+.55*flick(9372,3,9),eL:.55*flick(9334,3,8)+.34*flick(9353,3.5,8)+.40*flick(9397,3,7)},s=CATR.figure(o,X,[0,1,0],V.mul(fw,-1),[0,1,0],fw,mod?mod(cm):cm,[0,1,2,3].map(i=>tl(t-3.5*i)),t/FPS);
   if(hi>.001){const a=.62+.30*dips(f)*hi,sh=V.add(V.mad(o,X,.020*k),[fw[0]*.024*k,-.100*k,fw[2]*.024*k]);s.paw={g:1,s:hi,to:V.mad(sh,V.norm(V.add(V.mul(X,.42+.50*a),V.add([0,.80,0],V.mul(fw,.50)))),.160*k)};}return s;};
  // ---- on the stick, in the space of the broom: it turns to the right, one paw after the other, and gathers its four feet under it; it looks down to where it will land
  let SEAT=null;const seat=()=>SEAT??=catZ(N.pose(9168))+.085,ST=.0205;
@@ -4667,7 +4679,7 @@ const NIGHTCAT=(()=>{const{make,into,filmPose,put}=TAKECAT,N=NIGHTFALL,{g5,K,LEA
    const s=arm_(f,it.m);if(s){(cat.fa||=new CatArm()).update(s,arm_(g,it.pm)||s);cat.fl=cat.fa.sh;}return true;};}
  // riding with her it looks ahead over the farm, then down to the path it is going to jump on
  CATACT.push((mv,g,it)=>{if(!it||it.land==null)return mv;const f=it.land,o={...mv},t=f/FPS,d=g5(9130,9160,f);Object.assign(o,{lx:.04*sin(t*1.7),lz:.02*sin(t*1.1),sq:.015*sin(t*2.3),cr:.3+.2*d,hy:(.40*sin(t*.9)+.1)*(1-d)+.35*d,hp:.05*sin(t*.83)-.28*d,ex:.3*sin(t*.9)*(1-d),ey:-.2*d,eR:0,eL:0,bl:max(0,sin(t*1.9))**40,pR:0,pL:0,sw:0,tx:.45*sin(t*1.3),tz:.3*sin(t*.9+1)});o.paw=null;o.arm=o.aL=o.aR=undefined;return o;});
- return{world,ON,LEN,sit:P2,way,on,STEPS,MOVE};})();
+ return{world,ON,LEN,sit:P2,way,on,STEPS,MOVE,sitting/* mod: what the end of the film adds to its movement (69f) */};})();
 
 // ---------- goodbye: she stands on the path by the house, turns round to the eye in two small steps, lifts her right arm in a curve, waves twice and a last time softly and lets the hand sink ----------
 // A layer over the standing pose of the landing (27z_land_act.js). WAVE.on(it,f) is called once, when the item of the landing is ready (38z_night.js). Everything is a pure function of the picture.
@@ -4800,7 +4812,7 @@ const catAct=(mv,f,it)=>{for(const a of CATACT)mv=a(mv,f,it);return mv;};
 const VS_RCAT=VS_RMESH.replace('uniform mat4 uM,','uniform float uSh,uHT;uniform vec2 uPuf;uniform vec3 uFlow;out float vSh;uniform mat4 uM,')
  // shells: the skin moved outwards; the hairs lie down along the air stream towards their tips
  .replace('void main(){vec4 w=uM*vec4(aP,1.);','void main(){vec3 fl=uFlow-aN*dot(uFlow,aN),of=(aN*uSh+fl*uSh*uSh*.95*uPuf.y)*aC.y*.0056*uPuf.x*(1.+.30*sin(aP.z*95.-uHT*24.+aP.x*50.+2.*sin(aP.y*60.)));vSh=uSh;vec4 w=uM*vec4(aP+of,1.);').replace('vec4(aQ,1.)','vec4(aQ+of,1.)');
-const FS_RCAT=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uFlow,uEyeL,uGz;uniform float uCell,uBlink,uPup,uDimL;uniform vec2 uJx;in float vSh;uniform mat4 uM;
+const FS_RCAT=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uFlow,uEyeL,uGz;uniform float uCell,uBlink,uPup,uDimL,uPxS;uniform vec2 uJx;uniform vec4 uEdge;in float vSh;uniform mat4 uM;
 float h31(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5);}
 void main(){float part=floor(vC.x*10.+.5),fur=vC.y,ao=vC.w;vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 r=vR;float fw=length(fwidth(r));vec3 E=vE;
  if(part==3.){if(vSh>0.)discard;   // eye: white, a round black pupil that turns with the glance, a light spot
@@ -4809,7 +4821,8 @@ void main(){float part=floor(vC.x*10.+.5),fur=vC.y,ao=vC.w;vec3 V=normalize(uEye
   float hl=smoothstep(.13+px,.13-min(px,.12),length(g-vec2(-.18,.26)))*smoothstep(.40,.10,px);c2*=mix(1.,.22,p*(1.-lid));c2+=hl*(1.-lid)*(E*.7+uSunC*.10)*(uJx.x>0.?1.7:1.);outp(c2,0.);return;}
  if(part==4.){if(vSh>0.)discard;outp(surf(vec3(.80,.76,.74),N,V,.40,.04,.0,.0,.3,0.,ao,E,vB),0.);return;}
  if(part==5.){if(vSh>0.)discard;float th=sin(atan(r.x,-r.z)*150.)*.5+.5;outp(surf(vec3(.42,.022,.020)*(.86+.2*th),N,V,.55,.04,.3,.0,0.,0.,ao,E,vB),0.);return;}
- if(part==8.){if(vSh>0.)discard;vec3 L=E*.9+uSunC*.15;outp(vec3(.30)*L,0.);return;}
+ // the whiskers. In the one flight they go once a pixel is wider than they are: broken into white dots, others in each picture, they flickered beside cheek and backpack
+ if(part==8.){if(vSh>0.||uJx.x>0.&&h31(floor(r*1500.))<smoothstep(.0009,.0018,uPxS*length(uEyeO-vP)))discard;vec3 L=E*.9+uSunC*.15;outp(vec3(.30)*L,0.);return;}
  // fur: each small cell of the skin carries one hair that gets thinner towards its tip. Seen from far the cells grow, so that a hair is never much finer than a pixel
  if(part>0.&&vC.z>.5&&vSh>0.)discard;float J=uJx.x>0.?1.:0.;float cs=max(uCell,fw*mix(1.05,.72,J)),bs=mix(.0011,.0007,J),lv=exp2(ceil(log2(cs/bs)))*bs;
  float fine=1.;if(uJx.y<0.){lv=exp2(ceil(log2(max(uCell,fw*.55)/bs)))*bs;fine=smoothstep(.45,1.9,lv/fw)*.55;}   // the one flight: never coarser than about a pixel, as the coat looks in the short film; the finer, the calmer
@@ -4830,6 +4843,7 @@ void main(){float part=floor(vC.x*10.+.5),fur=vC.y,ao=vC.w;vec3 V=normalize(uEye
  if(uJx.y<0.&&inner>0.){vec3 w=vec3(.3,.5,.2),d=vec3(c.r,min(c.g,c.r*.51),min(c.b,c.r*.73));c=mix(c,d*.82*dot(d,w)/max(dot(c,w),1e-5),sat(inner*1.05));}   // the one flight: the inside of the ear is the dusty pink of the short film also where the light is not pink; the further from it, the darker
  if(uJx.y<0.){float hi=max(c.r,max(c.g,c.b)),lm=mix(.0135,.10,pow(1.-nv,4.))+clamp(inner,0.,1.)*2.;c*=hi>lm*.5?(lm*.5+lm*.5*(1.-exp(-(hi-lm*.5)/(lm*.5))))/hi:1.;}   // the one flight: black stays black in a flash of light, only the edge may glow
  if(uDimL>1.5)c+=vec3(.026,.034,.056)*(.06+1.9*pow(1.-nv,2.2))*mix(1.,ao,.6);   // in the glass wall: the evening sky lies on its coat
+ if(uEdge.w>0.)c+=(uEdge.rgb*pow(1.-nv,2.4)*smoothstep(-.55,.55,dot(N,uL2))*mix(.6,1.,smoothstep(.2,.9,vSh))+uEdge.w*vec3(1.,.80,.58)*sat(dot(N,uSun)*.8+.2)*(.55+.45*vSh))*mix(1.,ao,.7)*(1.-.6*inner);   // alone in the dark at the end of the film (69f): the moon draws its outline, a breath of warm light lies on its front
  outp(c,0.);}`;
 // a foreleg taken off the stick (only the journey asks for it: o.arm={L:0..1,R:0..1} of catMove): the baked one is drawn up under the chest, T1.foreleg (27b) draws the reaching one
 const catArm=(A,x,y,z)=>{const a=(x<0?A.L:A.R)||0,w=a*sstep(-.155,-.20,y)*sstep(.012,-.004,z)*sstep(.058,.046,abs(x));return w>0?[mix(x,(x<0?-1:1)*.020,w*.8),mix(y,-.160+(y+.16)*.12,w),mix(z,-.012,w*.8)]:[x,y,z];};
@@ -10133,12 +10147,12 @@ const FS_NS=`in vec2 vQ;flat in vec4 vE;flat in float vK,vZ;uniform highp sample
  else k=(.05/(d*d+.03)+.9*exp(-d*3.6))*e;
  if(vZ>0.){float z=texelFetch(uDe,ivec2(gl_FragCoord.xy),0).z;if(z>0.)k*=smoothstep(.80,.92,z/vZ);}o=vec4(vE.rgb*k,0.);}`;
 // car shadow, contact darkening and the lamp's reflection on the asphalt
-const FS_NG=G_NOISE+G_D+G_CAM+`in vec2 uv;uniform vec3 uGO,uGN,uLamp;uniform mat4 uCarI,uS0,uS1;uniform sampler2DShadow uM0,uM1;uniform vec2 uW;uniform float uGl,uSm,wzo;out vec4 o;
+const FS_NG=G_NOISE+G_D+G_CAM+`in vec2 uv;uniform vec3 uGO,uGN,uLamp;uniform mat4 uCarI,uS0,uS1;uniform sampler2DShadow uM0,uM1;uniform vec2 uW;uniform float uGl,uSm,wzo;uniform vec4 uHop;out vec4 o;
 float sh(sampler2DShadow m,mat4 M,vec3 p,float r){vec4 q=M*vec4(p,1.);vec3 s=q.xyz*.5+.5;if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;float a=6.283*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))),v=0.;for(int i=0;i<16;i++){float f=sqrt((float(i)+.5)/16.),b=a+float(i)*2.4;v+=texture(m,vec3(s.xy+vec2(cos(b),sin(b))*f*r,s.z-.002));}return v/16.;}
 void main(){vec3 d=camRay(uv);float dn=dot(d,uGN);if(dn>-.004)discard;float t=dot(uGO-uEye,uGN)/dn;if(t<0.||t>16.)discard;vec3 p=uEye+d*t,l=(uCarI*vec4(p,1.)).xyz;
  float fade=smoothstep(16.,9.,t);
  float sb=(n2(vec2(l.x*2.3+4.,l.z*1.7+wzo))-.5)*.34;vec2 q=abs(l.xz-vec2(0.,-1.62))-vec2(.72,2.40);float bx=length(max(q,0.))+min(max(q.x,q.y),0.)+sb;float ao=smoothstep(.26,-.16,bx)*.96;
- vec2 w1=abs(vec2(abs(l.x)-.854,l.z))-vec2(.20,.10);float bw=length(max(w1,0.));ao=max(ao,smoothstep(.26,.0,bw)*.93);w1=abs(vec2(abs(l.x)-.90,l.z+4.2))-vec2(.17,.10);ao=max(ao,smoothstep(.24,.0,length(max(w1,0.)))*.9);
+ vec2 w1=abs(vec2(abs(l.x)-.854,l.z))-vec2(.20,.10);float bw=length(max(w1,0.));ao=max(ao,smoothstep(.26,.0,bw)*.93*(1.-9.*(l.x<0.?uHop.x:uHop.y)));w1=abs(vec2(abs(l.x)-.90,l.z+4.2))-vec2(.17,.10);ao=max(ao,smoothstep(.24,.0,length(max(w1,0.)))*.9*(1.-9.*(l.x<0.?uHop.z:uHop.w)));
  float a=1.-(1.-ao)*max(.50,(1.-.62*uW.x*(1.-sh(uM0,uS0,p,uSm)))*(1.-.60*uW.y*(1.-sh(uM1,uS1,p,uSm))));
  // reflection of the rain light: a streak on the road from below the lamp towards the camera (profile measured in the clip)
  vec2 K=(uCarI*vec4(uEye,1.)).xz,A=vec2(0.,.90),u=normalize(K-A),pp=l.xz-A;float t1=dot(pp,u),s1=abs(pp.x*u.y-pp.y*u.x);vec2 wk=l.xz-K;float LA=length(K-A),an=atan(wk.x*u.y-wk.y*u.x,max(-dot(wk,u),.05))*LA,st=n2(vec2(an*26.+40.,l.z*1.1))*.55+n2(vec2(an*70.+90.,l.z*2.4))*.45;s1=mix(s1,abs(an),.7);
@@ -10259,7 +10273,7 @@ SCENES.F={init(q){this.ad=adTex();this.adJ=adTex(1);this.paint=WAY.paint();this.
  frame1(f,t){const P=POST,fp=f<784.6?f+.5:f-.5;let A=this.rig(f),B=this.rig(fp);const{cc}=A;let pc=B.cc;const flip=f<784.6;
   if(flip){/* first frame: mirror the motion of the next half frame */const F1=f-.5;const c=spline(CAMF,784),k=spline(CARK,784),y=yawFor(NF,c[0],c[1],c[2],[0,0,-1]);pc=mkCam(camRot(NF,c[0],c[1],y),[0,k[2],-runS(F1)],NF,.2,4000);B={...A,S:runS(F1),cc:pc,car:M.mul(M.tr(0,0,A.S-runS(F1)),A.car)};}
   if(JCAR)for(const q of[A,B]){const[x,z]=JCAR(q===B&&flip?f-.5:q.f);q.car=M.mul(M.tr(x,0,z),q.car);}
-  if(JOURNEY)RIDE.begin(f);const S=A.S,G=this.build(f,A,B);
+  if(JOURNEY)RIDE.begin();const S=A.S,G=this.build(f,A,B);
   P.env.bind([0,0,0,1]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.ALWAYS);gl.disable(gl.BLEND);
   fsq(JOURNEY?this.p0J:this.p0,{...camU(cc,pc,t),uVpD:[0,0,-1],...LAP.U(),uLo:LAP.now?LAP.now.lo:0,uPl:JOURNEY?this.paintJ:this.paint,uZg:[WAY.Z0,WAY.ST,WAY.N],uCx:A.lane,uDx:A.lane-B.lane,uSeg:[trackS(933)+8,427,trackS(896)+8.5,trackS(981)+5.5],uGlow:lt(GLOW,f),uUp:JOURNEY&&!LAP.now?sstep(9,22,cc.pos[1]):0,uRd:JOURNEY?[1,GRID.ZC,.55,1-sstep(784,862,f)]:[0,0,0,0],uHzC:GRID.HZC,uTr:JOURNEY?GRID.tr():P.black});
   if(JOURNEY){if(LAP.now)GRID.sky(LAP.sky(cc),LAP.sky(pc),f);else GRID.sky(cc,pc,f);gl.enable(gl.DEPTH_TEST);}
@@ -10274,13 +10288,13 @@ SCENES.F={init(q){this.ad=adTex();this.adJ=adTex(1);this.paint=WAY.paint();this.
   const rp=riderPose(f),[hk,b1,sp,b2,b3,oy,oz]=TRACKS.rider.Fg[0];const ov=sstep(922,948,f)*(1-sstep(1030,1046,f));const it=riderItem(f,cc,pc,t,{uSole:mix(.20,.62,ov),uMod:[0,1,.62,.35],uSkirt:[.055,.060],uHeadS:.045,uWind:.7,uTip:.85,uLampI:9,uBroom:[b1,b2,b3,mix(.75,mix(.70,.60,sstep(966,978,f)*(1-sstep(1014,1024,f))),ov)],uLining:1,uInner:.22,uHairD:.12,uBroomP:[oy,oz,...rp.broom],uPose:[sp,.05,1,.07],uPackS:1,uHead:[-.16,rp.lean*hk],uHairT:.85,uMaxC:2.4,uDressT:[1.30,1.02,.92],uStrawT:V.mul([.42,.61,1.7],1-.32*ov)});if(JOURNEY)it.air??=f;/* she takes her postures from the dive (713-782), but wind, blur and the clock of the cat are those of the race */if(LAP.now)LAP.her(it);
   if(f>914&&f<1038){const w=sstep(914,928,f)*(1-sstep(1026,1038,f)),tz=RIDER_KEYS.F.tail-.46,pj=p=>{const m=cc.vp,q=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return q<.4?null:[(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/q,(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/q,q];};
    for(const[ox,oh,cl,I]of[[-.09,.05,[1,.42,.55],.024],[.05,.10,[.62,.72,1],.022],[.16,.02,[.8,.6,.8],.012]]){let a=null;for(let k=0;k<7;k+=.22){const g=this.rig(f-k),r=riderPose(f-k).broom,b=pj(M.pt(riderItem(f-k,g.cc,g.cc,t,{}).m,[ox+sin(r[0])*tz,oh+sin(r[1])*tz,.46+tz*cos(r[0])]));if(a&&b){const dx=(b[0]-a[0])*ASP,dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<1.2)G.sp.push((a[0]+b[0])/2,(a[1]+b[1])/2,L*.75+.002,.085*NF/b[2],Math.atan2(dy,dx),5,0,0,cl[0]*I*w*(1-k/7),cl[1]*I*w*(1-k/7),cl[2]*I*w*(1-k/7),0);}a=b;}}}
-  const keep=SHADOW,mats=[];[wr,wl].forEach((w,i)=>{SHADOW=this.sh[i];mats.push(renderShadow([car,it],V.add(cp,[-.5,0,-1.4]),4.6,{uSun:w[1]}));});
+  const it_=JOURNEY&&PACK.red(car,f);const keep=SHADOW,mats=[];[wr,wl].forEach((w,i)=>{SHADOW=this.sh[i];mats.push(renderShadow(JOURNEY?[it,RIDE.none]:[car,it],V.add(cp,[-.5,0,-1.4]),4.6,{uSun:w[1]}));if(JOURNEY)RIDE.shade(mats[i],it_);});
   SHADOW=this.sh[0];const smC=mats[0];
-  P.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);if(JOURNEY){const it_=PACK.red(car,f);RCAR.draw(CAR,it_,cc,pc,this.carLight(A,mats,wr,wl),t,A.lane);RIDE.note(it_,0,cc.pos);}else drawCar(car,cc,pc,this.carLight(A,mats,wr,wl),t);
+  P.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);if(JOURNEY){RCAR.draw(CAR,it_,cc,pc,this.carLight(A,mats,wr,wl),t,A.lane);RIDE.note(it_,0,cc.pos);}else drawCar(car,cc,pc,this.carLight(A,mats,wr,wl),t);
   SHADOW=keep;const RL={...LR,uSun:V.norm([.45,.72,-.35]),uSunC:[5.2,5.4,5.8],uL2:V.norm([-.75,.55,.15]),uL2C:[2.2,2.7,3.5],uL3:V.norm([.2,.35,.9]),uL3C:[.85,.95,1.1],uEnvI:.07,uPt:[...lampW,.05,0,0,0,0,0,0,0,0],uPtC:JOURNEY?[2.2,.26,.07,0,0,0,0,0,0].map(v=>v*RACEK.red*sstep(784,806,f)):[2.2,.26,.07,0,0,0,0,0,0]};RL.uSM=renderShadow([it],M.pt(it.m,[0,.25,.25]),1.25,RL);P.fg.bind();gl.enable(gl.DEPTH_TEST);drawObjects([it],cc,pc,RL,t);
   const spr=(rt,arr)=>{if(!arr.length)return;rt.bind();gl.disable(gl.DEPTH_TEST);blendAdd();this.ps.use({uAsp:ASP,uDe:JOURNEY?P.env.tex[1]:P.black});gl.bindVertexArray(this.sv);gl.bindBuffer(gl.ARRAY_BUFFER,this.sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,arr.length/12);gl.disable(gl.BLEND);};
-  const over=rt=>{if(JOURNEY)RIDE.ground(rt,cc);if(JOURNEY)LAP.sharp(rt);if(LAP.now){spr(rt,LAP.sparks(this,f,0));}if(JOURNEY)RACEL.air(rt,cc,pc,t,sstep(784,850,f));const lf=min(1,GRID.left());spr(rt,lf>0?G.sp.map((v,i)=>i%12>7&&i%12<11?v*(1-lf):v):G.sp);if(JOURNEY)PACK.glow(rt,cc,A,f,P.env.tex[1]);if(JOURNEY)GRID.trackGlow(rt,cc,A,t,P.env.tex[1],pc,B);rt.bind();gl.disable(gl.DEPTH_TEST);blendPre();const up=M.dir(A.car,[0,1,0]);fsq(this.pg,{...camU(cc,pc,t),uGO:M.pt(A.car,[0,0,0]),uGN:V.norm(up),uLamp:V.add(lampW,[.13,0,0]),uCarI:M.invRigid(A.car),uS0:mats[0],uS1:mats[1],uM0:this.sh[0].tex,uM1:this.sh[1].tex,uW:(k=>[.55*wr[0]*k,wl[0]*k])(JOURNEY?sstep(784,802,f):1),uGl:lt(REFL,f)[0],uSm:.0042,wzo:0});gl.disable(gl.BLEND);};
-  const post=rt=>{if(JOURNEY)RIDE.air(rt,cc,P.fg.tex[1]);const a=[],q=(p,r,I,c,k=2)=>{const m=cc.vp,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<.3)return;const s=r*NF/w;a.push((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w,(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w,s,s,0,k,0,0,c[0]*I,c[1]*I,c[2]*I,0);};
+  const over=rt=>{if(JOURNEY)RIDE.ground(rt,cc);if(JOURNEY)LAP.sharp(rt);if(LAP.now){spr(rt,LAP.sparks(this,f,0));}if(JOURNEY)RACEL.air(rt,cc,pc,t,sstep(784,850,f));const lf=min(1,GRID.left());spr(rt,lf>0?G.sp.map((v,i)=>i%12>7&&i%12<11?v*(1-lf):v):G.sp);if(JOURNEY)PACK.glow(rt,cc,A,f,P.env.tex[1]);if(JOURNEY)GRID.trackGlow(rt,cc,A,t,P.env.tex[1],pc,B);rt.bind();gl.disable(gl.DEPTH_TEST);blendPre();const up=M.dir(A.car,[0,1,0]);fsq(this.pg,{...camU(cc,pc,t),uGO:M.pt(A.car,[0,0,0]),uGN:V.norm(up),uLamp:V.add(lampW,[.13,0,0]),uCarI:M.invRigid(A.car),uS0:mats[0],uS1:mats[1],uM0:this.sh[0].tex,uM1:this.sh[1].tex,uW:(k=>[.55*wr[0]*k,wl[0]*k])(JOURNEY?sstep(784,802,f):1),uGl:lt(REFL,f)[0],uSm:.0042,wzo:0,uHop:RIDE.hop(it_)});gl.disable(gl.BLEND);};
+  const post=rt=>{if(JOURNEY){RIDE.heat(rt,cc,P.fg.tex[1]);RIDE.air(rt,cc,P.fg.tex[1]);}const a=[],q=(p,r,I,c,k=2)=>{const m=cc.vp,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<.3)return;const s=r*NF/w;a.push((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w,(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w,s,s,0,k,0,0,c[0]*I,c[1]*I,c[2]*I,0);};
    const g=(p,r,I,c,k)=>{q(p,r,I,c,k);if(a.length)a[a.length-1]=r;};g(lampW,.60,2.5,[1,.055,.004],6);g(st0,.20,.7,[1,.085,.010],7);g(st1,.20,.7,[1,.085,.010],7);if(JOURNEY)a.push(...LAP.now?LAP.sparks(this,f,1):RACEL.sparks(this,f,cc));spr(rt,a);};
   if(JOURNEY)RROAD.draw(cc,pc,[0,0,A.lane,1],GRID.up()?1-sstep(-30,-14,GRID.up().x):1,this.paintJ,f-784+4812);const race=sstep(784,840,f)*(1-sstep(1016,1060,f));return{rt:composite(JOURNEY?CITYCALM.lens(P.env,1):P.env,P.fg,{dot:1,k:1.1*(JOURNEY?mix(.72,1,race)*(1+PACK.blur*sstep(790,822,f)*(1-sstep(1026,1060,f)))*(1-.5*sstep(1001,1023,f))/* as she lifts off the track below stays a track */:1),seed:floor(f),n:40,tap:1,fuzz:mix(2.0,3.4,ov),over,post}),grade:{bloom:JOURNEY?mix(.085,.060,race):.060,th:JOURNEY?mix(1.05,1,race):1.0,...(JOURNEY?{sharp:CITYCALM.sharp}:{}),vig:.22,con:.10,sat:1.06,gain:[.93,.966,.966],lift:[-.055,-.064,-.043],gamma:[1.22,1.20,1.19]}};}};
 
@@ -15888,8 +15902,8 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
  const gr={};L_.ground=k=>{if(k in gr)return gr[k];const a=IDS.filter(d=>key(d)===k).flatMap(d=>{const j=IDS.indexOf(d);return[[j-1,1],[j,0]];}).filter(([j])=>j>=0&&j<IDS.length-1).map(([j,side])=>{const S=LINKDEF[IDS[j]+'>'+IDS[j+1]].lay,g=S.ground&&S.ground[k];return g?g(L_,j):null;}).filter(Boolean);return gr[k]=a.length?(x,z,h)=>a.reduce((v,g)=>g(x,z,v),h):null;};
  // ---- her on the bridges: from the last picture of the one scene to the first of the next, with the speed she has there; hair and cloth run on over calm stretches of both ----
  const states={},ride=(j,i)=>{const N=L_.bridge(j).N,s=states[j]||=(()=>{const a=leg(IDS[j]).b-.01,b=leg(IDS[j+1]).a;const o=[her(IDS[j],a),her(IDS[j],a-1),her(IDS[j+1],b),her(IDS[j+1],b+1)];
-   // into the dive: her backpack has a height and a size of its own in the hills and none in the dive; it glides there over the whole bridge instead of dropping at its end
-   if(IDS[j+1]==='D0')for(const h of o)h.P={packUp:0,packS:1,...h.P};return o;})(),q=qBetween(...s,i,N),w=bend(j,i);
+   // the backpack keeps one height and one size through all of it (oneBag, 25_rider_pose.js), whatever the shots of the short film give it
+   for(const h of o)h.P={...h.P,packUp:0,packS:1};return o;})(),q=qBetween(...s,i,N),w=bend(j,i);
   // she does not stop turning at once: what is left of her roll dies away, and that of the next scene begins as softly
   const sp=(a,b,k)=>{const t=7*(1-exp(-k/7)),o=a.map((v,m)=>v+(v-b[m])*t),l=Math.hypot(...o);return o.map(v=>v/l);},fl=(a,b)=>a.reduce((v,x,m)=>v+x*b[m],0)<0?b.map(x=>-x):b;q.r=slerp(sp(s[0].r,fl(s[0].r,s[1].r),i),sp(s[2].r,fl(s[2].r,s[3].r),N-i),glide5(0,1,i/N));
   let m=unquat(q.r,q.p);const c=[0,.12,.2];m=M.mul(m,M.mul(M.tr(...c),M.mul(M.rz(rad(w.roll)),M.tr(-c[0],-c[1],-c[2]))));q.p=[m[12]+w.x,m[13],m[14]];q.r=quat(m);
@@ -16925,9 +16939,9 @@ float nz(vec3 q,float ld){float z=exp2(ld)*222.,f=1.-smoothstep(1.5,7.,z);if(uWa
   const big=(s,q)=>{let m=0;for(const e of HB){const a=s-e[0];if(a>e[2]||a<-e[2])continue;const d=(a*a+(q-e[1])**2)/(e[2]*e[2]);if(d<1)m=max(m,e[3]*Math.sqrt(1-d));}if(m>.1)m+=(s<sk(KR)?.36:.21)*clamp((m-.1)*4)*(kn(s,q)-.5);/* the single sheets take up less of the picture: there the knobs may be stronger */return m;};
   const B=Bs.map(b=>[sk(b[0]),sk(b[1]),...b.slice(2)]).sort((a,b)=>a[0]-b[0]);
   for(let r=0,n=0;r<h;r++)for(let c=0;c<w;c++,n++){const s=S[n],q=A[n];let tp=-9,bs=-8,lt=.5,n1=9,n2=0,n0=0,ql=0,qr=0;if(s>-9e3)for(const b of B){if(s<b[0]-4)break;if(s>b[1]+4||q<b[2]-4||q>b[3]+4)continue;const X=x0+c*G,Z=z0+r*G,W=b[9],b0=b[6];if(n1===9){n0=vn(X*.11+3,Z*.11+8);n1=vn(X*.33,Z*.33)*1.2+vn(X*.9,Z*.9+9)*.6;n2=vn(X*.33+31,Z*.33+17)*1.2+vn(X*.9+5,Z*.9)*.6;if(flo){const u=(s<sk(KR)?.8:.35)*(kn(s,q)-.5);n1+=u;n2+=u;}}
-   ql=q-b[2];qr=b[3]-q;if(b[11]){const o=Math.abs(b[11])*(clamp(1-(s-b[0])/b[12])**1.6+clamp(1-(b[1]-s)/b[12])**1.6);if(b[11]<0)ql-=o;else qr-=o;}
-   const k=clamp((s-b[0])/(b[1]-b[0])),g=min(W,1.6),wd=clamp((b[3]-b[2]-6)/20)*7*n0,e=1-sstep(4,9,Math.abs(q))*clamp(.35+2.4*vn(X*.19+40,Z*.19+3))*1.5*(b[3]-b[2]>20)-Math.hypot(max(0,1-(min(s-b[0]+wd,b[1]-s-wd)+n1*g*(b[10]?1.7:1))/(b[10]||W)),max(0,1-(min(ql,qr)+n2*g*(b[11]?.4:1))/W)),y=b0+(mix(b[4],b[5],k)-b0)*(e>0?(b[10]?mix(e,Math.sqrt(1-(1-e)*(1-e)),.35):Math.sqrt(1-(1-e)*(1-e)))*(1+(b[4]>.9?.62*(.42-Math.abs(vn(X*.42+9,Z*.42+5))*2.6)+.30*(.42-Math.abs(vn(X*1.1+2,Z*1.1+7))*2.6)+.12*n2:.33*(n1+n2))*min(1,e*2)):3*e);if(y>tp){let hd=0,hl=0;if(b[13]&&e>.02){const w=clamp(e*4),v=Math.abs(q),f=flo,H=(s,q,X,Z)=>max(f*big(s,q),heads(X,Z)*(f?sstep(11.5,13.5,v):sstep(2.4,6.5,v)))*w;hd=H(s,q,X,Z);
-    if(f){hd-=.25*sstep(1.3,3.2,v)*sstep(.16,0,hd)*w;/* hollows between them */hl=1.0*(hd-H(s+.6,q,X+su[0]*.6,Z+su[1]*.6))+.12*hd+(big(s,q)>.1?(b[0]<sk(KR)?1.9:.75)*(.13*sstep(1.6,2.6,v)*(kn(s-.1,q)-kn(s+.2,q))-.08*sstep(.42,.12,kn(s,q))*sstep(1.6,2.6,v)):0);}else hl=1.2*(hd-H(s,q,X+su[0]*.45,Z+su[1]*.45))+.25*hd-.05*w;}tp=y+hd;bs=flo&&e<.5?mix(min(b0+.42,tp-.02),b0,sstep(0,.5,e)):b0;/* the underside rounds up towards the rim: no upright walls */lt=mix(b[7],b[8],k)+.04*n2+hl-(flo?.17*(1-sstep(.02,.42,e)):0);/* the thin rim lies in the shade of its head, else it stands round it like glass */}}const m=n*4;t[m]=tp;t[m+1]=bs;t[m+2]=flo&&lt>.70?.70+(lt-.70)*.5:lt;/* crowns not burnt out */}
+   let sl=0;ql=q-b[2];qr=b[3]-q;if(b[11]){const o=Math.abs(b[11])*(clamp(1-(s-b[0])/b[12])**1.6+clamp(1-(b[1]-s)/b[12])**1.6);if(b[14]){/* its slanting side is a bank of heads and bays, no line */sl=clamp(o/4);const u=sl*b[14]*(.2+.8*sstep(14,46,s-b[0]))*(9*vn(X*.085+5,Z*.085+1)+7*vn(X*.23+7,Z*.23+3));if(b[11]<0)ql+=u;else qr+=u;}if(b[11]<0)ql-=o;else qr-=o;}
+   const k=clamp((s-b[0])/(b[1]-b[0])),g=min(W,1.6),wd=clamp((b[3]-b[2]-6)/20)*7*n0,e=1-sstep(4,9,Math.abs(q))*clamp(.35+2.4*vn(X*.19+40,Z*.19+3))*1.5*(b[3]-b[2]>20)*(1-sl)-Math.hypot(max(0,1-(min(s-b[0]+wd,b[1]-s-wd)+n1*g*(b[10]?1.7:1))/(b[10]||W)),max(0,1-(min(ql,qr)+n2*g*(b[11]?.4:1))/W)),y=b0+(mix(b[4],b[5],k)-b0)*(e>0?(b[10]?mix(e,Math.sqrt(1-(1-e)*(1-e)),.35):Math.sqrt(1-(1-e)*(1-e)))*(1+(b[4]>.9?.62*(.42-Math.abs(vn(X*.42+9,Z*.42+5))*2.6)+.30*(.42-Math.abs(vn(X*1.1+2,Z*1.1+7))*2.6)+.12*n2:.33*(n1+n2))*min(1,e*2)):3*e);if(y>tp){let hd=0,hl=0;if(b[13]&&e>.02){const w=clamp(e*4),v=Math.abs(q),f=flo,H=(s,q,X,Z)=>max(f*big(s,q),heads(X,Z)*(f?sstep(11.5,13.5,v):sstep(2.4,6.5,v)))*w;hd=H(s,q,X,Z);
+    if(f){hd-=.25*sstep(1.3,3.2,v)*sstep(.16,0,hd)*w;/* hollows between them */hl=1.0*(hd-H(s+.6,q,X+su[0]*.6,Z+su[1]*.6))+.12*hd+(big(s,q)>.1?(b[0]<sk(KR)?1.9:.75)*(.13*sstep(1.6,2.6,v)*(kn(s-.1,q)-kn(s+.2,q))-.08*sstep(.42,.12,kn(s,q))*sstep(1.6,2.6,v)):0);}else hl=1.2*(hd-H(s,q,X+su[0]*.45,Z+su[1]*.45))+.25*hd-.05*w;}tp=y+hd;bs=flo&&e<.5?mix(min(b0+.42,tp-.02),b0,sstep(0,.5,e)):b0;/* the underside rounds up towards the rim: no upright walls */lt=mix(b[7],b[8],k)+.04*n2+hl-(flo?.17*(1-sstep(.02,.42,e)):0);/* the thin rim lies in the shade of its head, else it stands round it like glass */}}const m=n*4;t[m]=tp;t[m+1]=bs;t[m+2]=flo&&lt>.70?.70+(lt-.70)*.5:lt;/* crowns not burnt out */if(flo)t[m+3]=min(30,Math.abs(q));/* how far from her track */}
   if(!flo)for(const[px,pz,pr]of o.pat||this.pat){const r=pr*1.05+.14,m=r*2.1,c0=max(0,floor((px-m-x0)/G)),c1=min(w-1,floor((px+m-x0)/G)),r0=max(0,floor((pz-m-z0)/G)),r1=min(h-1,floor((pz+m-z0)/G));for(let a=r0;a<=r1;a++)for(let c=c0;c<=c1;c++)t[(a*w+c)*4+3]+=Math.exp(-((x0+(c+.5)*G-px)**2+(z0+(a+.5)*G-pz)**2)/(r*r)*1.1);}
   const X=tex2D(w,h);if(!o.tile)this[flo?'tFlo':'tMap']=X;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,gl.RGBA,gl.FLOAT,t);return{t:X,R:MR,w,h};},
  // the eye of picture n: in the pieces of the short film its own camera; before them the eye c of the flight, turned by a fixed angle that is given up slowly; behind them the camera of 38_above.js, which begins in just this place
@@ -17002,7 +17016,14 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  // the picture at which she is at place k of the way
  n(k){const t=this.tab();if(k<=t[0])return this.A+k-t[0];let a=0,b=t.length-1;if(k>=t[b])return this.A+b/4;while(b-a>1){const c=(a+b)>>1;if(t[c]<=k)a=c;else b=c;}return this.A+(a+(k-t[a])/(t[b]-t[a]))/4;},
  // her place one picture before; when her way forward has run out the blur stays as it was
- before(n){const H=HIGH,k=this.k(n);return H.at(mix(this.k(n-HSHORT.rate(n)),k-1,sstep(4184,4206,n)),this.dp);},
+ before(n){const H=HIGH,k=this.k(n);if(this.brake(n))return H.at(this.k(n-HSHORT.rate(n)),this.dpE);return H.at(mix(this.k(n-HSHORT.rate(n)),k-1,sstep(4184,4206,n)),this.dp);},
+ // ---- she comes down to the closed floor of cloud: over the clouds she brakes evenly from the great speed (picture BR[0]) to the calm skimming (BR[1]) and to rest in the end sheet (BR[2]).
+  // dpE: her way over the clouds then. Floor, heaps, wisps, torn clouds, shadows and sea are one world on it and nothing in it moves by itself. Behind BR[2] she is where she always was
+ BR:[3929,4086,4207],brake(n){return n>this.BR[0]&&n<=this.BR[2]&&!this.off;},
+ slow(n){const z=HSHORT,r=z.rate(n),own=(this.k(n+r/2)-this.k(n-r/2))*SKYV,a=z.at(this.BR[0]),b=z.at(this.BR[1]),e=sstep(a,b,z.at(n));return min(1,mix(1,max(.18,.20/max(own,1e-3)),e));},
+ path(H){const E=Math.ceil(this.k(this.BR[2])),D=[];let p=null;for(let i=0;i<this.dp.length;i++){const k=i+H.K0,q=this.dp[i];if(k>E+170)break;if(!p||k<=this.k(this.BR[0])){p=q.slice();D.push(p);continue;}const a=this.dp[i-1],f=k<=E?this.slow(this.n(k-.5)):.3,x=(q[0]-a[0])*f,z=(q[1]-a[1])*f;p=[p[0]+x,p[1]+z,q[2],q[3],p[4]+Math.hypot(x,z)];D.push(p);}return this.dpE=D;},
+  // where on the course the clouds round her were set (in pictures of the short film's speed)
+ kE(n){return this.brake(n)?HIGH.at(this.k(n),this.dpE)[2]/SKYV:this.k(n);},
  way(n){const H=HIGH,w=H.way(this.k(n),this.dp);w[2]=this.z0+H.atF(n)[2];return w;},
  // the shutter: the way is three times as long, the smear of it only half as much longer again
  shut:n=>1+.35*glide5(3225,3300,n)*(1-glide5(4120,4180,n))-.55*sstep(3400,3416,n)*(1-sstep(3473,3497,n)),
@@ -17041,11 +17062,17 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   const at=(k,la)=>{const q=this.dp[clamp(floor(k-H.K0),0,this.dp.length-1)],f=(k-floor(k))*SKYV;return[q[0]-q[3]*la+q[2]*f,q[1]+q[2]*la+q[3]*f,q[2],q[3]];};
   this.wi=[];for(let k=-200;k<E-150;k+=24+34*R()){const n=this.n(k);if(this.WISP.some(w=>Math.abs(w[0]-n)<9))continue;const smear=n>3511&&n<3515;/* only a pale smear on the sea, for three pictures */const h=R(),la=(R()<.5?-1:1)*(1.15+2.6*R()*R()),y=h<.62?-.75+.6*R():.45+1.1*R();this.wi.push({p:at(k,la),y,w:.55+.75*R(),h:.22+.20*R(),l:1.5+2.2*R(),a:.75+.5*R(),r:R()*50,k});if(smear)this.wi.pop();}
   for(const w of this.WISP)this.wi.push({p:at(this.k(w[0]),w[1]),y:w[2],w:w[3],h:w[3]*.42,l:w[3]*2.1,a:w[4],r:w[0]*.37,k:this.k(w[0])});
+  // in the closed floor itself no heap stands, only beyond its sides, and the torn clouds over her stay
+  const inF=k=>k>this.k(4041)&&k<this.k(4207)-7;for(let i=L.length;i--;)if(inF(L[i].k)&&L[i].y+T[L[i].t]*L[i].sy<1.5&&Math.abs(L[i].la)<11+.5*L[i].s)L.splice(i,1);this.wi=this.wi.filter(w=>!inF(w.k));
+  // a dark tower rushed by at her left just as the floor closed under her (V 3243-3254)
+  for(let i=L.length;i--;)if(L[i].pr===0&&L[i].la<0&&L[i].la>-12&&L[i].s>4&&Math.abs(L[i].k-this.k(4020))<14)L.splice(i,1);
+  // and three small ones slipped by low at her left in two pictures (V 3210)
+  for(let i=L.length;i--;){const c=L[i];if(c.k>1226&&c.k<1229&&c.la<-5.5&&c.la>-7){L.splice(i,1);const j=P.findIndex(q=>q[0]===c.x&&q[1]===c.z);if(j>=0)P.splice(j,1);}}
   this.cl=[...H.cl.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c.x-q[0])*q[2]+(c.z-q[1])*q[3]<0;}).map(c=>({...c,lo:1})),...L].map(c=>({...c,q:c.k??-1e3}));this.pat=[...H.pat.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c[0]-q[0])*q[2]+(c[1]-q[1])*q[3]<0;}),...P];
   // the great sheets, as in 38q: [from, to, left, right, top there and here, foot, light there and here, rim, ...]
   const F=this.F=H.F.filter(b=>b[0]<-100).map(b=>b.slice()),Q=rng(33);let k=F.at(-1)[1]+90,sd=1;
   while(k<KR-90){const l=130+90*Q(),r=1.5+1.7*Q(),e=min(k+l,KR-40);F.push(sd>0?[k,e,r,15.5,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,-11,15,1]:[k,e,-15.5,-r,-.55+.05*Q(),-.44+.06*Q(),-1.10,.52,.84,1.7,8,11,15,1]);k+=l*(.72+.5*Q())+34;sd=Q()<.72?-sd:sd;}
-  F.push([KR,E+30,-9.8,9.7,-.54,-.46,-1.08,.52,.84,1.7,7,-18,34,1]);
+  this.G=[KR,Math.ceil(this.k(this.BR[2]))+165,-9.8,9.7,-.54,-.46,-1.08,.52,.84,1.7,7,-18,70,1,1];   // the closed floor: it stands still in the world, on the way dpE
   this.B=[H.B.find(b=>b[0]===-376),[E-165,E+146,-17,17,-.46,-.34,-1.35,.62,.84,2.4,7,-35,76]];},
  // nothing small lies close beside her line: at this speed it would swish past in two or three pictures. What does is moved out to its own side, a cluster as one, so that it comes up from ahead and goes by at the side.
  // OUT: the nearest a single cloud may lie. FAR: great heaps moved by hand: [passed at about this picture, larger than, so much farther out]: this one stood before the airliner when it had just come out of the long bank
@@ -17061,7 +17088,7 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  // [picture at which she is in it, to the right, up, size, how thick]
  WISP:[[3322,.25,.02,1.5,.8],[3384,-.3,-.05,1.6,.9],[3532,.3,-.1,1.6,.8],[3716,-.35,.0,1.7,.9],[3778,.3,-.05,1.8,1],[3842,-.2,-.05,1.5,.8]],
  // the wisps, marched one by one: smoke that stands still in the world, bright where the sun gets through. Before the heaps, behind her
- smoke(n,o,up,U,CU,A){const k=this.k(n),R=62,l=this.wi.filter(e=>e.k>k-9&&e.k<k+R*1.7).map(e=>({e,d:Math.hypot(e.p[0]-o[0],e.p[1]-o[1])})).filter(q=>q.d<R).sort((a,b)=>b.d-a.d).slice(-6);if(!l.length)return;const a=[],b=[],c=[];
+ smoke(n,o,up,U,CU,A){const k=this.kE(n),R=62,l=this.wi.filter(e=>e.k>k-9&&e.k<k+R*1.7).map(e=>({e,d:Math.hypot(e.p[0]-o[0],e.p[1]-o[1])})).filter(q=>q.d<R).sort((a,b)=>b.d-a.d).slice(-6);if(!l.length)return;const a=[],b=[],c=[];
   for(let i=0;i<6;i++){const q=l[i];if(!q){a.push(0,0,0,0);b.push(1,1,1,0);c.push(0,1);continue;}const e=q.e;a.push(e.p[0]-o[0],e.y+up+1,e.p[1]-o[1],e.a*(1-sstep(R*.6,R,q.d)));b.push(e.w,e.h,e.l,e.r);c.push(e.p[2],e.p[3]);}
   blendPre();fsq(this.ps||=new Prog('hismoke',FS_HISMOKE),{...U,...CU,uA:a,uB:b,uC:c,uNoise:NOISE3,uOrg:o.slice(0,2),uUp:up,uSeed:floor(n)%64});},
  // At this speed the clouds could make the picture flutter between white and deep blue. So the clouds are set one by one, the great ones first, on a coarse picture (18 x 10 fields) of what she sees all along the way,
@@ -17099,11 +17126,12 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  // how far one sees the heaps: they come out of the haze farther away, the faster she is
  wide:n=>glide5(3228,3300,n)*(1-glide5(4035,4110,n)),   // over the open sea, until the floor of cloud closes
  sight:n=>46+58*glide5(3216,3296,n)*(1-.35*glide5(4110,4190,n))+76*HSPD.wide(n)/* a great heap that came out of the haze at a hundred units grew on the spot, scrap by scrap: now it is a speck when it comes in sight */,
- near(n,o,up,L,L2){const R=this.sight(n),w=HIGH.way(this.k(n),this.dp),k=this.k(n);for(const e of this.cl){if(e.q>-900&&(e.q<k-40||e.q>k+R*2.4))continue;const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d>=R||x*w[0]+z*w[1]<-1.5*e.s-1)continue;(e.lo?L:L2).push({...e,p:[x,e.y+up,z],a:(e.a??1)*(1-sstep(R*.66,R,d))});}},
+ near(n,o,up,L,L2){const R=this.sight(n),w=HIGH.way(this.k(n),this.dp),k=this.kE(n);for(const e of this.cl){if(e.q>-900&&(e.q<k-40||e.q>k+R*2.4))continue;const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d>=R||x*w[0]+z*w[1]<-1.5*e.s-1)continue;(e.lo?L:L2).push({...e,p:[x,e.y+up,z],a:(e.a??1)*(1-sstep(R*.66,R,d))});}},
  // the long maps in pieces: each holds all that is seen from its stretch of the way
  tiles(H){const cut=(D,l,pre,post,flo)=>{const t=[];for(let a=this.A_K??=H.k(this.A);a<this.k(this.END);a+=l)t.push({a,b:a+l,m:null,make:()=>H.map(flo?this.F:this.B,flo,{D,k0:Math.floor(a-pre),k1:Math.ceil(a+l+post),X0:H.grid[flo],KR:this.KR-8,sc:1.85,tile:1,pat:this.pat})});return t;};
-  this.tm=cut(this.dp,520,40,80,0);this.tf=cut(this.dpF,620,60,215,1);for(const t of[...this.tm,...this.tf])t.m=t.make();},
- maps(n){this.now=n;const k=this.k(n),p=T=>(T.find(t=>k<t.b)||T.at(-1)).m,a=p(this.tm),b=p(this.tf);return{dp:this.dp,tMap:a.t,mapR:a.R,tFlo:b.t,mapF:b.R};}};
+  this.tm=cut(this.dp,520,40,80,0);this.tf=cut(this.dpF,620,60,215,1);for(const t of[...this.tm,...this.tf])t.m=t.make();
+  const D=this.path(H);this.tg=H.map([this.G],1,{D,k0:Math.floor(this.KR)-40,k1:H.K0+D.length-1,X0:H.grid[0],KR:this.KR-8,sc:1.85,tile:1,pat:[]});},
+ maps(n){this.now=n;const k=this.k(n),p=T=>(T.find(t=>k<t.b)||T.at(-1)).m,a=p(this.tm),b=p(this.tf);return{dp:this.brake(n)?this.dpE:this.dp,tMap:a.t,mapR:a.R,tFlo:b.t,mapF:b.R};}};
 
 // ---- end of HSPD
 const FS_HISMOKE=G_NOISE+G_DL+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform mat4 uVPc,uPVPc;uniform vec3 uShift,uSun;uniform vec4 uA[6],uB[6];uniform vec2 uC[6],uOrg;uniform float uUp,uSeed;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
@@ -17137,18 +17165,25 @@ const CLOUDV={off:0,
  rim:n=>sstep(4105,4160,n),
  // a furrow that a hand draws into the closed floor. Off: null. Else (n,cam)=>({p:[x,z] from the eye and dir:[x,z], both in the axes of the sky (toSky), w: half its width, d: its depth, l: how far behind it closes}), or null for no hand
  // far out at the right the small heaps behind the great bank were painted over it: level shelves in its side
- hid:n=>glide5(3205,3228,n)*(1-glide5(3340,3375,n)),
- ease:n=>.6*glide5(3372,3406,n)*(1-glide5(3452,3490,n)),   // the roll
+ // and beyond the sides of the closed floor those behind its hills
+ hid:n=>glide5(3205,3228,n)*(1-glide5(3340,3375,n))+glide5(3960,3985,n),
  hand:null,
  // The closed floor is made of two maps: one that drifts along with her, and the end sheet, which stands still and comes up through it (n 4135-4182). Its billows would race past at her full speed, and then be left out as too quick.
  // So near her all billows keep one frame of their own: it drifts as the first map does, and from DN on never quicker than then, until her own way is slower still. off: where that frame lies against the places of the maps, sh: how far the billows go in one picture
  DN:4168,late:n=>sstep(4128,4142,n),
  fru(n){const F=n>4120?this.frame(n):null;return{u:F?[...F.off,this.late(n),n>this.DN?1:0]:[0,0,0,1],sh:F?F.sh||this.drift(n):null,way:F?F.way:0};},
  drift(n){const H=HIGH,r=HSPD.on(n)?HSHORT.rate(n):1,a=H.atF(n),b=H.atF(n-r);return[a[0]-b[0],a[1]-b[1]];},
- frame(n){const H=HIGH,hs=HSPD.on(n),dp=hs?HSPD.maps(n).dp:undefined,at=m=>H.at(HSPD.on(m)?HSPD.k(m):H.k(m),dp),a=min(n,this.DN),o=at(a),f=H.atF(a),rt=hs?HSHORT.rate(n):1,off=[f[0]-o[0],f[1]-o[1]];
+ frame(n){const H=HIGH,hs=HSPD.on(n),dp=hs?HSPD.dp:undefined,at=m=>H.at(HSPD.on(m)?HSPD.k(m):H.k(m),dp),a=min(n,this.DN),o=at(a),f=H.atF(a),rt=hs?HSHORT.rate(n):1,off=[f[0]-o[0],f[1]-o[1]];
   const f1=H.atF(a-1),v=Math.hypot(f[0]-f1[0],f[1]-f1[1]);let w=0;const lim=(p,q,dn)=>{const x=q[0]-p[0],y=q[1]-p[1],l=Math.hypot(x,y),c=min(1,v*dn/max(l,1e-6));return[x*c,y*c,l*c,x,y];};
   if(n>a){const N=max(1,Math.ceil((n-a)*2)),d=(n-a)/N;let p=o;for(let i=1;i<=N;i++){const q=at(a+d*i),m=lim(p,q,d);off[0]+=m[0]-m[3];off[1]+=m[1]-m[4];w+=m[2];p=q;}}
   const s=n>a?lim(at(n-rt),at(n),rt):null;return{off,w,sh:s?[s[0],s[1]]:null,way:n>a?w-(H.atF(n)[2]-f[2]):0};},
+ // From her first sight of the closed floor until she has come to rest in it the floor is one solid thing (one() in the sheet's program) and stands still in the world, on her way HSPD.dpE.
+ // ON: first and last picture; LOW: from where to where (pictures at which she is over it) its crowns get lower, for she comes down to it
+ ON:[3890,4207],LOW:[4108,4132],
+ one(n){const H=HIGH,S=HSPD;if(!S.on(n)||n<this.ON[0]||n>this.ON[1])return{uOne:[0,0,0,0],uFin:[0,0,0,1],uRim:[0,0,0,1],uEnd:[0,0],tGro:this.tg0||=tex2D(1,1),uMapG:[0,0,1,1]};
+  const c=this.o1||=(()=>{const N=this.ON[1],at=m=>H.at(S.k(m),S.dpE),e=at(N),o=H.at(S.k(N),S.dp),f=this.frame(N).off,w=H.way(S.k(N),S.dp),s=m=>{const p=at(m);return(p[0]-e[0])*w[0]+(p[1]-e[1])*w[1];},r=H.at(S.KR,S.dpE),q=H.way(S.KR,S.dpE);
+   return{uOne:[1,...this.LOW.map(s),s(4045)],uFin:[e[0],e[1],w[0],w[1]],uRim:[r[0],r[1],q[0],q[1]],uEnd:[e[0]-o[0],e[1]-o[1]],uFr:[o[0]+f[0]-e[0],o[1]+f[1]-e[1],1,0],tGro:S.tg.t,uMapG:S.tg.R};})();
+  const dp=S.maps(n).dp,a=H.aside(n,H.at(S.k(n),dp),0),b=H.aside(n,S.before(n),-1),d=H.aside(n,H.atF(n),0);return{...c,uShift:[a[0]-b[0],a[1]-b[1]],uDri:[d[0]-a[0],d[1]-a[1],n<4012?1:0]};},
  handU(n,cam){const h=this.hand&&this.hand(n,cam);if(!h)return{uHd:[0,0,0,1],uHw:[1,0,1,0]};const l=Math.hypot(...h.dir)||1;return{uHd:[h.p[0],h.p.length>2?h.p[2]:h.p[1],h.dir[0]/l,h.dir[1]/l],uHw:[h.w,h.d,h.l,0]};},
  calm:.20,
  // shared light and noise
@@ -17169,40 +17204,48 @@ vec3 glow(float od,float fold,float up,float v,float mu,float a){float f=pow(max
  // ---- the sheets: ray through the two maps, as FS_SKYBANK reads them (top, foot, light)
  sheet(probe){return G_NOISE+G_DL+G_DEC+G_CAM+`in vec2 uv;uniform sampler3D uNoise;uniform sampler2D tMap,tFlo;uniform vec4 uMap,uMapF,uBv,uWay;uniform vec3 uDri;uniform mat4 uVPc,uPVPc;uniform vec3 uShift,uSun,uHzA,uHzB;uniform vec2 uOrg;uniform float uSeed,uUp;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 `+this.G+`vec2 gD=vec2(0.);
-`+PLDECK()+`
-vec4 mp(vec2 w){vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uPw.w>0.)furrow(w,k);return k;}
+uniform vec4 uFr,uFin,uRim,uOne;uniform vec2 uEnd;
+`+PLDECK().replace('uOrg*.018','(uOrg+uFr.xy*uOne.x)*.018').replace('uOrg*.035','(uOrg+uFr.xy*uOne.x)*.035').replace('vec3(w*.42,.37)','vec3((w+uFr.xy*uOne.x)*.42,.37)').replace('vec3(w*1.3,.61)','vec3((w+uFr.xy*uOne.x)*1.3,.61)')+`
+// The closed floor (tGro) and the end sheet as ONE solid thing (uOne.x = 1): both maps, the billows and everything that calms them hang on the place in the cloud, never on how far the eye is from it or on the time. So a heap keeps its one shape from the haze till it is gone under her.
+// gQ: how far the place lies from her track (beyond its end: from the end itself, uFin), gC: closed floor there, gE: the end sheet, gL: no crown stands higher there, for there she skims, gV: she is quick there
+uniform sampler2D tGro;uniform vec4 uMapG;float gQ=0.,gC=0.,gE=0.,gL=0.,gV=0.,Lp=0.;
+vec4 one(vec2 X){float s=dot(X-uFin.xy,uFin.zw);vec4 f=textureLod(tGro,(X-uMapG.xy)*uMapG.zw,0.),e=textureLod(tMap,(X-uEnd-uMap.xy)*uMap.zw,0.);gE=smoothstep(-10.,-2.,s);gL=smoothstep(uOne.y,uOne.z,s);gV=1.-smoothstep(uOne.w,uOne.y,s);gC=smoothstep(0.,8.,dot(X-uRim.xy,uRim.zw));gQ=length(vec3(max(s,0.),f.w,.3));gD=uFr.xy;
+ e.x-=1.3*(1.-gE)+(gE<=0.?9.:0.);float hi=f.x+.45;if(hi>0.)f.x-=hi*(1.-.20)*gL*(1.-smoothstep(2.5,9.,gQ));/* where she skims no hill stands in her way, they rise to both sides */f.x-=1.3*smoothstep(-7.,1.,s);if(f.x>e.x)e=f;
+ // the last of the sheets before it, which drift
+ if(uDri.z>0.){f=textureLod(tFlo,(X+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>e.x){e=f;gD=uDri.xy;gC=0.;}}e.w=0.;return e;}
+vec4 mp(vec2 w){if(uOne.x>0.){vec4 k=one(w)+vec4(uUp,uUp,0.,0.);if(uPw.w>0.)furrow(w,k);return k;}vec4 k=textureLod(tMap,(w-uMap.xy)*uMap.zw,0.);gD=vec2(0.);if(uDri.z>0.){vec4 f=textureLod(tFlo,(w+uDri.xy-uMapF.xy)*uMapF.zw,0.);if(f.x>k.x){k=vec4(f.xyz,k.w);gD=uDri.xy;}}k+=vec4(uUp,uUp,0.,0.);if(uPw.w>0.)furrow(w,k);return k;}
 uniform float uCalm;   // what is smaller than this share of the way she makes in a picture is left out close to her over the closed floor: it would only flash by
-uniform vec4 uFr;/* the frame of the billows: place, how much near her, 1 once the drifting map is no longer the measure */uniform float uLate;uniform float uLow,uFlo;   // 1 where she skims the sheet: no crown stands higher than the old outline, else she would fly in white
+/* uFr, the frame of the billows: place, how much near her, 1 once the drifting map is no longer the measure */uniform float uLate;uniform float uLow,uFlo;   // 1 where she skims the sheet: no crown stands higher than the old outline, else she would fly in white
 vec4 K;float fold=.6;
 // how deep the place lies in the plain shape (below 0: outside)
 float K0=1.,gF=0.;
 uniform vec4 uHd,uHw;
-float plain(vec3 p){K=mp(p.xz+uOrg);K0=K.x-K.y;K.xy+=vec2(.07-.09*uLow,-.32)*uFlo*(1.-smoothstep(9.,20.,length(p)));
+float plain(vec3 p){K=mp(p.xz+uOrg);K0=K.x-K.y;K.xy+=uOne.x>0.?vec2(.07-.09*gL,-.32)*gC*(1.-smoothstep(9.,20.,gQ)):vec2(.07-.09*uLow,-.32)*uFlo*(1.-smoothstep(9.,20.,length(p)));
  gF=0.;if(uHw.y>0.){vec2 a=p.xz-uHd.xy;float b=dot(a,uHd.zw),c=abs(a.x*uHd.w-a.y*uHd.z)/uHw.x,g=smoothstep(uHw.x,-uHw.x,b)*exp(min(b,0.)/uHw.z);if(c<4.){gF=g*exp(-c*c);K.x+=uHw.y*g*(.38*exp(-pow((c-1.7)/.6,2.))-exp(-c*c));}}
  return min(K.x-p.y,(p.y-K.y)*1.6);}
 // with the heads on it. fp: how wide a point is there; fine: the small ones as well. The crowns reach the old outline, the folds are cut into it
-float body(vec3 p,float fp,bool fine){float d=plain(p);if(d<-.40)return d+.20;float wN=gD.x!=0.&&uFr.w<=0.?1.:uFr.z*(1.-smoothstep(10.,16.,length(p)));vec2 gN=wN>0.?uFr.xy:gD;vec3 q=RT1*vec3(p.x+uOrg.x+gN.x,p.y-uUp-uLife*.010,p.z+uOrg.y+gN.y);
+float body(vec3 p,float fp,bool fine){float d=plain(p);if(d<-.40)return d+.20;bool on=uOne.x>0.;vec2 g1=gD;float flo=on?gC:uFlo,low=on?gL:uLow,late=on?gL:uLate,L=on?gQ:length(p);Lp=L;if(on)gD=gE>0.?-uEnd:g1;float wN=on?1.-gE*smoothstep(10.,16.,L):gD.x!=0.&&uFr.w<=0.?1.:uFr.z*(1.-smoothstep(10.,16.,length(p)));vec2 gN=on?g1:wN>0.?uFr.xy:gD;vec3 q=RT1*vec3(p.x+uOrg.x+gN.x,p.y-uUp-uLife*.010,p.z+uOrg.y+gN.y);
  vec3 a=textureLod(uBil,q*.176+.13,0.).rgb;if(wN>0.&&wN<1.)a=mix(textureLod(uBil,RT1*vec3(p.x+uOrg.x+gD.x,p.y-uUp-uLife*.010,p.z+uOrg.y+gD.y)*.176+.13,0.).rgb,a,wN);a=(a-BM)*vec3(oct(1.42,fp),oct(.71,fp),oct(.355,fp));
  // close under her over the closed floor only the large forms, and those softly: she passes them within a picture or two
- float cl=uFlo*(1.-.20*uLate)*(1.-smoothstep(2.5,10.,length(p)));a*=1.-cl*vec3(.45,.88,1.);
+ float cl=flo*(1.-.20*late)*(1.-smoothstep(2.5,10.,L))*(on?mix(.66,1.,max(gV,gE)):1.)/* where she is slow the middle billows can stay */;a*=1.-cl*vec3(.45,.88,1.);
  // the maps know only upright walls: the place looked up wanders with the heads, so walls bulge and draw in as well
  // (outwards only a little, so that the cloud keeps its old outline)
  float k0=K0+.10;d=min(d+.16,plain(p+vec3(a.r-a.g*.7,0.,a.g+a.b-a.r*.5)*vec3(.55,0.,.55)));K0=min(K0,k0);
- float th=clamp((K.x-K.y)*1.2,0.,1.),lo=smoothstep(.0,.35,p.y-K.y),r=dot(a,vec3(.95,.52,.27))*mix(.25,1.,lo)+mix(.07*uFlo,-.07,th)-.30*uLow;fold=.52+dot(a,vec3(.95,.95,.80));d+=(r<0.?r*mix(.22,1.,th):r);
+ float th=clamp((K.x-K.y)*1.2,0.,1.),lo=smoothstep(.0,.35,p.y-K.y),r=dot(a,vec3(.95,.52,.27))*mix(.25,1.,lo)+mix(.07*flo,-.07,th)-.30*low;fold=.52+dot(a,vec3(.95,.95,.80));d+=(r<0.?r*mix(.22,1.,th):r);
  if(fine&&d>-.22){vec4 e=textureLod(uBil,(q.yzx-vec3(uLife*.006,uLife*.009,0.))*1.37+.57,0.);vec3 b=(e.rgb-BM)*vec3(oct(.182,fp),oct(.091,fp),oct(.046,fp));float w=clamp(.7+a.r*1.8+a.g*1.5,.25,1.4);d+=dot(b,vec3(.150,.080,.040))*w-.02;fold+=dot(b,vec3(.80,.65,.45))*w;
   // torn where it is thin
   d-=(e.a-.38)*.26*(1.-th)*oct(.3,fp);}
  // right under her, where round heads would be gone from one picture to the next, they are drawn out along her way as the wind does it: these stay in sight
- float rush=smoothstep(.27,.75,length(uMot)/max(length(p),.05));if(rush>0.&&d>-.3){vec2 g=p.xz;vec3 z=(textureLod(uBil,vec3(dot(g,vec2(-uWay.y,uWay.x))*1.05,(p.y-uUp)*.9,(dot(g,uWay.xy)+uWay.z)*.085)+.31,0.).rgb-BM)*vec3(1.,1.,oct(.06,length(p)*uPix));float ru=rush*(1.-.65*cl);d+=dot(z,vec3(.26,.13,.06))*ru;fold+=dot(z,vec3(1.3,1.,.6))*ru;}fold=mix(fold,.66,.5*cl);
+ float rush=on?0.:smoothstep(.27,.75,length(uMot)/max(length(p),.05));if(rush>0.&&d>-.3){vec2 g=p.xz;vec3 z=(textureLod(uBil,vec3(dot(g,vec2(-uWay.y,uWay.x))*1.05,(p.y-uUp)*.9,(dot(g,uWay.xy)+uWay.z)*.085)+.31,0.).rgb-BM)*vec3(1.,1.,oct(.06,length(p)*uPix));float ru=rush*(1.-.65*cl);d+=dot(z,vec3(.26,.13,.06))*ru;fold+=dot(z,vec3(1.3,1.,.6))*ru;}fold=mix(fold,.66,.5*cl);
  // the closed floor: folds go only so deep, below them lies the shaded ground of the valley and never the sea
- if(uFlo>0.){float H=K.x-K.y;d=max(d,min(K.x-min(.50,H*.5)-p.y,(p.y-K.y)*1.6)-2.*(1.-uFlo)-smoothstep(.40,.12,H));}
+ if(flo>0.){float H=K.x-K.y;d=max(d,min(K.x-min(.50,H*.5)-p.y,(p.y-K.y)*1.6)-2.*(1.-flo)-smoothstep(.40,.12,H));}
  fold=clamp(fold,0.,1.15);return d;}
 // where a sheet runs out thin there is nothing, as it always was; only the closed floor near her has no gaps
-float thick(float t){return mix(smoothstep(.02,.34,K0),1.,uFlo*(1.-smoothstep(9.,20.,t)));}
+float thick(float t){return mix(smoothstep(.02,.34,K0),1.,(uOne.x>0.?gC:uFlo)*(1.-smoothstep(9.,20.,uOne.x>0.?Lp:t)));}
 `+(probe?`uniform vec3 uAt;void main(){float d=body(uAt,max(length(uAt)*uPix,.002),true),th=clamp((K.x-K.y)*1.1,0.,1.),a=clamp(d/mix(.34,.10,th*th),0.,1.);oC=vec4(a*a*(3.-2.*a)*thick(length(uAt)),d,K.x,K.y);oV=oC;}`:`void main(){vec3 d=camRay(uv);oC=vec4(0.);oV=vec4(0.);float yt=1.65+uUp,yb=-1.42+uUp,t=.05,tm=46.;if(d.y<-.002){tm=min(tm,yb/d.y);if(yt<0.)t=max(t,yt/d.y);}else{if(yt<=0.)return;tm=min(tm,yt/max(d.y,.001));}if(t>=tm)return;
  float mu=dot(d,uSun),ga=degrees(acos(clamp(mu,-1.,1.))),T=1.,dd=0.,vz=length(uMot-d*dot(uMot,d));vec3 C=vec3(0.);float tl=t,sl=-1.;bool in_=false;
  float dkP=hull(d),jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
- for(int i=0;i<420;i++){if(t>=tm||T<.02)break;vec3 p=d*t;float fp=max(t*uPix,vz*mix(.06,uCalm,uFlo)),h=max(.040,t*.0085)*(1.+1.5*(1.-T));float s=body(p,fp,T>.25);
+ for(int i=0;i<420;i++){if(t>=tm||T<.02)break;vec3 p=d*t;float fp=uOne.x>0.?max(t*uPix,mix(.02,.062+.24*gV*(1.-smoothstep(3.,12.,gQ)),gC)*(1.-gE)):max(t*uPix,vz*mix(.06,uCalm,uFlo)),h=max(.040,t*.0085)*(1.+1.5*(1.-T));float s=body(p,fp,T>.25);
   if(s<=0.){tl=t;sl=s;in_=false;t+=max(h*1.2,min(-s*.62,t*.22+.1));continue;}
   // back to the skin, so that no stride shows as a step
   if(!in_){float hi=t,sh=s;for(int k=0;k<3;k++){float m=mix(tl,hi,clamp(sl/(sl-sh),.15,.85)),sm=body(d*m,fp,true);if(sm>0.){hi=m;sh=sm;}else{tl=m;sl=sm;}}in_=true;t=hi+h*(.35+.3*jt);p=d*t;s=max(body(p,fp,true),0.);}
@@ -17211,7 +17254,7 @@ float thick(float t){return mix(smoothstep(.02,.34,K0),1.,uFlo*(1.-smoothstep(9.
    float s1=body(p+uSun*e,fp,true),s2=body(p+uSun*e*2.8,fp*1.6,false),s3=body(p+uSun*e*7.5,fp*3.,false),s4=plain(p+uSun*max(e*18.,1.3)),s5=plain(p+uSun*max(e*42.,3.2)),su=body(p+vec3(0.,e*4.,0.),fp*1.7,false);
    float od=(clamp(s1/sf,0.,1.)*1.6+clamp(s2/sf,0.,1.)*3.2)*e*4.6+clamp(s3/.4,0.,1.)*e*22.+clamp(s4/.4,0.,1.)*3.0+clamp(s5/.5,0.,1.)*3.2;
    float lean=clamp((s-s1)/e*.5+(s-s2)/(e*2.8)*.5,-1.,1.),up=clamp(1.-(tp-p.y)*.62,0.,1.)*.62+.38*clamp((s-su)/(e*4.)*.5+.5,0.,1.);
-   vec3 c=glow(od+max(0.,.35-lean)*.8,f0,up,castAt(p),mu,a);c=mix(c,glow(1.0,.66,.62,1.,mu,a),uFlo*(1.-smoothstep(2.,10.,t))*.55*(1.-gf));C+=T*al*c*mix(vec3(1.),vec3(.40,.44,.62),min(1.,dkP*1.7));dd+=T*al*t;T*=1.-al;}
+   vec3 c=glow(od+max(0.,.35-lean)*.8,f0,up,castAt(p),mu,a);c=mix(c,glow(1.0,.66,.62,1.,mu,a),(uOne.x>0.?gC*mix(.55*(1.-smoothstep(2.,10.,Lp)),.76*(1.-smoothstep(9.,26.,Lp)),gV)/* where she is quick light and shade would alternate too often: there the floor is lit evenly */:uFlo*(1.-smoothstep(2.,10.,t))*.55)*(1.-gf));C+=T*al*c*mix(vec3(1.),vec3(.40,.44,.62),min(1.,dkP*1.7));dd+=T*al*t;T*=1.-al;}
   t+=h;}
  float a=1.-T;if(a<.004)return;dd/=a;C/=a;a=min(1.,a*1.02);vec3 k=enc(C);
  float hz=.90*(1.-exp(-max(0.,dd-5.)*.040));k=mix(k,mix(uHzA,uHzB,exp(-pow(ga/40.,1.6)))/255.,hz);a*=smoothstep(46.,30.,dd);
@@ -17250,7 +17293,7 @@ float body(vec3 p,float lod,float fp,bool fine){vec3 v=(p-LO)/${CVH};if(any(less
  vec3 wp=rd*wd;vec4 x=uVPc*vec4(wp,1.),y=uPVPc*vec4(wp+uShift,1.);vec2 ve=y.w<.02?vec2(0.):clamp((x.xy/x.w-y.xy/y.w)*.5,-1.,1.);oC=vec4(c*A,A);oV=vec4(ve*A,wd*A,A);}`);},
  // ---- towers and far crests: painted cards. The same heads are cut into their light and their rim, seen where they stand
  sky(){let s=HIGH.txt.hienv;const r=(a,b)=>{if(!s.includes(a))throw new Error('cloud volume, sky: '+a.slice(0,40));s=s.replace(a,b);};
-  r('vec3 rampc(float l)',`uniform sampler3D uBil;uniform float uLife,uRimE,uEase;const vec3 BM=vec3(.70);
+  r('vec3 rampc(float l)',`uniform sampler3D uBil;uniform float uLife,uRimE;const vec3 BM=vec3(.70);
 float octs(float size,float fp){return smoothstep(1.3,3.6,size/fp);}
 vec2 heads(vec2 q,float fp,float g){vec3 p=vec3(q*.235*g,uLife*.0025);p=vec3(p.x*.82+p.z*.4,p.y*.93+p.x*.21,p.z+p.x*.30-p.y*.26);vec3 a=textureLod(uBil,p,0.).rgb-BM,b=textureLod(uBil,p.yzx*4.3+.4,0.).rgb-BM;a*=vec3(octs(1.06/g,fp),octs(.53/g,fp),octs(.27/g,fp));b*=vec3(octs(.25/g,fp),octs(.12/g,fp),octs(.06/g,fp));float w=clamp(.8+a.r*1.4+a.g,.3,1.4);return vec2(dot(a,vec3(1.,.62,.36))+dot(b,vec3(.20,.10,.06))*w*w,dot(a,vec3(.5,.55,.5))+dot(b,vec3(.55,.45,.3))*w);}
 // h: light and cover of the card at u. q: the place in degrees of the card, sd: towards the sun, wide: cover seen wide
@@ -17260,8 +17303,7 @@ void carve(inout vec4 h,vec2 q,vec2 sd,float fp,float wide,float near,float g){v
  if(uRimE>0.){float b=smoothstep(.14,-.10,n.y+n.x*.6);h.r*=1.-uRimE*(1.-in_)*(.25+.45*b);h.a*=mix(1.,smoothstep(.12,.55,wide+n.x*1.1+n.y*.35),uRimE);}}
 vec2 toSun(vec2 q0,vec3 s){vec2 d=vec2(degrees(atan(s.x,-s.z)),degrees(asin(s.y)))-q0;return d/max(length(d),.5);}
 vec3 rampc(float l)`);
-  // while the sky turns round her in the roll the bright streaks of ice and the beams would sweep over the picture like the light of a beacon: they are paler there
-  r('col=mix(col,c,a);','col=mix(col,c,a*(1.-uEase));');r('clamp(uCg.x*bm*e1,0.,.93)','clamp(uCg.x*bm*e1*(1.-uEase),0.,.93)');r('uCg.y*smoothstep(.44,.66,','uCg.y*(1.-uEase)*smoothstep(.44,.66,');
+  
   r('vec4 h=texture(t,u);if(h.a<.003)return;vec3 k=rampc(h.r);','vec4 h=texture(t,u);if(h.a<.003)return;if(op>.99){vec2 z=vec2(textureSize(t,0));if(abs(z.x/z.y-6.667)>.1)carve(h,u*z/z.y*18.,vec2(-.6,.8),18./z.y*max(.6,fwidth(u.y)*z.y),textureLod(t,u,3.6).a,w*.6,.62);}vec3 k=rampc(h.r);');
   r('if(h.a<.003)return;h.r=mix(h.r,.40','if(h.a<.003)return;carve(h,q,toSun(q0,uSd.xyz),114.6/(uF*uRes.y)/k.z,textureLod(t,u,4.).a,w,.40);h.r=mix(h.r,.40');return s;},
  // ---- small torn clouds and the wisps right on her way: their old shapes, eaten into and lit as the others
@@ -17287,7 +17329,7 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in v
   for(const e of list){const h=TOP[e.t]*(e.sy||e.s),yt=e.p[1]+h,s=WD[e.t]*e.s,k=(yt-Y)*ct;if(Math.hypot(e.p[0],e.p[2])>R+s)continue;a.push(e.p[0]-u[0]*(e.p[1]+h*.5-Y)*ct,e.p[2]-u[1]*(e.p[1]+h*.5-Y)*ct,s,s*.85+h*.5*ct,0,0,.72*(e.a??1)*Math.min(1,(e.d??1)*.7)*(1-sstep(R*.6,R,Math.hypot(e.p[0],e.p[2]))),yt);}
   const U={uCastR:[0,0,1/(2*R),Y],uDir:u};rt.bind([0,-99,0,1]);if(a.length){this.pc||=new Prog('cvcast',this.FC,this.VC);gl.enable(gl.BLEND);gl.blendEquation(gl.MAX);gl.blendFunc(gl.ONE,gl.ONE);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);this.pc.use(U);const m=new Mesh([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1],[2],null,a,[4,4]);m.draw();gl.bindVertexArray(null);gl.deleteVertexArray(m.vao);gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);}return{uCast:rt.tex[0],uCastR:U.uCastR};},
  // all heaps round her at picture n, as HIGH.draw picks them
- list(n,cam){const H=HIGH,up=H.sink(n,cam),L=[],M=[];if(HSPD.on(n))HSPD.near(n,H.aside(n,H.at(HSPD.k(n),HSPD.dp),0),up,L,M);else{const o=H.aside(n,H.at(H.k(n)),0);for(const e of H.cl){const x=e.x-o[0],z=e.z-o[1];if(Math.hypot(x,z)<46)L.push({...e,p:[x,e.y+up,z]});}}return[...L,...M];},
+ list(n,cam){const H=HIGH,up=H.sink(n,cam),L=[],M=[];if(HSPD.on(n))HSPD.near(n,H.aside(n,H.at(HSPD.k(n),HSPD.maps(n).dp),0),up,L,M);else{const o=H.aside(n,H.at(H.k(n)),0);for(const e of H.cl){const x=e.x-o[0],z=e.z-o[1];if(Math.hypot(x,z)<46)L.push({...e,p:[x,e.y+up,z]});}}return[...L,...M];},
  heaps(n,cam,sun){return this.cast(this.list(n,cam),sun,HIGH.sink(n,cam));},
  uni(){const s=this.shs,e=s.ev||0;return{uBil:ABCLOUD.bil,uLife:s.t,uPix:4/H/s.F*1.1,uSunL:V.mix([1.60,1.01,.80],[2.15,.98,.78],e),uSkyL:V.mix([.168,.142,.385],[.17,.145,.38],e),uRose:V.add(V.mul([.62,.10,.13],e),V.mul([3.0,.26,.34],sstep(4150,4192,s.n))),uLowL:V.mix([.052,.047,.19],[.055,.040,.20],e)};},
  init(){this.pb=new Prog('cvsheet',this.sheet());this.ph=new Prog('cvheap',this.heap(),VS_CVOL);this.pf=new Prog('cvrags',this.frag());this.pw=new Prog('cvwisps',this.smoke());this.pe=new Prog('cvsky',this.sky());},
@@ -17296,18 +17338,18 @@ layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in v
  toSky(p,cam,n){const h=HIGH.cam(cam,n),z=w=>w.map((v,i)=>i>11?+(i>14):v),s=(.5-min(0,HIGH.sink(n,cam)))/max(cam.pos[1]-52,20);return V.mul(M.dir(M.mul(z(h.w),M.invRigid(z(cam.w))),V.sub(p,cam.pos)),s);},
  density(p,n){return this.where(p,n).d;},
  where(p,n){if(!HIGH.ready)HIGH.init();const g=gl,was=[g.getParameter(g.FRAMEBUFFER_BINDING),g.getParameter(g.VIEWPORT)],hs=HSPD.on(n),Q=hs?HSPD.maps(n):HIGH,o=HIGH.aside(n,HIGH.at(hs?HSPD.k(n):HIGH.k(n),Q.dp),0),of=HIGH.aside(n,HIGH.atF(n),0),up=HIGH.sink(n),t=this.rp||=new RT(1,1,2,{fmt:g.RGBA32F}),b=new Float32Array(4);
-  this.shs||={n,t:n/24,F:1.4};const u={...this.uni(),uNoise:NOISE3,uAt:p,uOrg:o.slice(0,2),uUp:up,tMap:Q.tMap,uMap:Q.mapR,uWay:[...(hs?HSPD.way(n):HIGH.way(HIGH.k(n))).slice(0,3),sstep(3222,3236,n)*(1-sstep(4130,4165,n))],uMot:[0,0,0],uLow:this.low(n),uFlo:this.floor(n),uCalm:this.calm,uFr:this.fru(n).u,uLate:this.late(n),tFlo:Q.tFlo,uMapF:Q.mapF,uDri:[of[0]-o[0],of[1]-o[1],n<4182?1:0],...PWAY.sheet(n),uVol:cloudTex()},ask=(q,v)=>{t.bind();g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fsq(q,{...u,...v});g.readPixels(0,0,1,1,g.RGBA,g.FLOAT,b);return[...b];};
+  this.shs||={n,t:n/24,F:1.4};const u={...this.uni(),uNoise:NOISE3,uAt:p,uOrg:o.slice(0,2),uUp:up,tMap:Q.tMap,uMap:Q.mapR,uWay:[...(hs?HSPD.way(n):HIGH.way(HIGH.k(n))).slice(0,3),sstep(3222,3236,n)*(1-sstep(4130,4165,n))],uMot:[0,0,0],uLow:this.low(n),uFlo:this.floor(n),uCalm:this.calm,uFr:this.fru(n).u,uLate:this.late(n),tFlo:Q.tFlo,uMapF:Q.mapF,uDri:[of[0]-o[0],of[1]-o[1],n<4182?1:0],...PWAY.sheet(n),uVol:cloudTex(),...this.one(n),uShift:[0,0,0]},ask=(q,v)=>{t.bind();g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fsq(q,{...u,...v});g.readPixels(0,0,1,1,g.RGBA,g.FLOAT,b);return[...b];};
   const q=ask(this.qb||=new Prog('cvsheetat',this.sheet(1))),out={d:q[0],sheet:q[1],top:q[2],foot:q[3]};
   for(const c of this.list(n)){const l=[(p[0]-c.p[0])/c.s,(p[1]-c.p[1])/(c.sy||c.s),(p[2]-c.p[2])/c.s];if(Math.abs(l[0])>1.3||Math.abs(l[2])>1.14||l[1]<-.08||l[1]>1.5)continue;const v=CVOL[c.t];out.d=max(out.d,ask(this.qh||=new Prog('cvheapat',this.heap(1)),{v0:[...c.p,c.s],v1:[c.sy||c.s,c.m||1,min(1,c.d??1),c.a??1],v2:[v[0],v[1],c.r||0,c.g||0]})[0]);}
   g.bindFramebuffer(g.FRAMEBUFFER,was[0]);g.viewport(...was[1]);return out;},
  // what HIGH.draw asks for, given with our programs
  swap(cam,n,t){const H0=HIGH,A=H0.A,me=this,o={env:H0.env,frag:H0.frag,bank:H0.bank,vol:A.vol,cbl:A.cbl,lay:H0.lay},c=H0.cam(cam,n);if(!this.pb)this.init();this.shs={n,t,F:c.F,ev:H0.evening(n)};
   const drawn=o.vol;let cs=null,bk=0;const hd=this.hid(n),K=this.bk||=new RT(W>>1,H>>1,1);const ps=HSPD.ps;
-  H0.env={use(u){me.pe.use({...u,...me.uni(),uRimE:me.rim(n),uEase:me.ease(n)});}};
+  H0.env={use(u){me.pe.use({...u,...me.uni(),uRimE:me.rim(n)});}};
   H0.frag={use(u){cs||=me.heaps(n,cam,A.sun);H0.rC.bind();blendPre();me.pf.use({...u,...me.uni(),uWide:HSPD.wide(n),...cs,uMot:u.uShift});}};HSPD.ps={use(u){me.pw.use({...u,...me.uni(),uWi:me.wisp(n),...cs,uMot:u.uShift});}};
-  H0.bank={use(u){const F=me.fru(n),z=F.sh&&{uShift:[F.sh[0],u.uShift[1],F.sh[1]]};if(z){u={...u,...z,uWay:[u.uWay[0],u.uWay[1],u.uWay[2]+F.way,u.uWay[3]]};}bk=hd;me.pb.use({...u,...me.uni(),uFr:F.u,uLate:me.late(n),uLow:me.low(n),uFlo:me.floor(n),uCalm:me.calm,...me.handU(n,cam),...cs,uMot:u.uShift});}};
+  H0.bank={use(u){const F=me.fru(n),O=me.one(n),z=F.sh&&{uShift:[F.sh[0],u.uShift[1],F.sh[1]]};if(z){u={...u,...z,uWay:[u.uWay[0],u.uWay[1],u.uWay[2]+F.way,u.uWay[3]]};}if(O.uShift)O.uShift=u.uShift=[O.uShift[0],u.uShift[1],O.uShift[1]];bk=hd;me.pb.use({...u,...me.uni(),uFr:F.u,uLate:me.late(n),uLow:me.low(n),uFlo:me.floor(n),uCalm:me.calm,...me.handU(n,cam),...O,...cs,uMot:u.uShift});}};
   A.vol={draw(l,U){if(!cs){cs=me.heaps(n,cam,A.sun);H0.rC.bind();}if(bk>0){const C=H0.rC.bind(),g=gl;g.bindTexture(g.TEXTURE_2D,K.tex[0]);g.readBuffer(g.COLOR_ATTACHMENT1);g.copyTexSubImage2D(g.TEXTURE_2D,0,0,0,0,0,C.w,C.h);g.readBuffer(g.COLOR_ATTACHMENT0);}const p=CloudSet.p;CloudSet.p={use:u=>me.ph.use({...u,uBk:K.tex[0],uHid:bk,...me.uni(),uLw:[me.low1,me.lowF(n),me.pass(n)],uHi:.95*HSPD.wide(n),...cs,uMot:U.uShift})};try{drawn.draw(l,U);}finally{CloudSet.p=p;}}};
-  A.cbl={use(u){const k=me.floor(n),a=mix(me.shut[0],me.shutF[0],k),b=mix(me.shut[1],me.shutF[1],k);o.cbl.use({...u,uK:min(u.uK*a,b-.17*(1-k)*sstep(4105,4145,n)),uX:u.uX*.4});}};
+  A.cbl={use(u){const k=me.floor(n)*(HSPD.brake(n)?sstep(1,.18,HSPD.slow(n)):1),a=mix(me.shut[0],me.shutF[0],k),b=mix(me.shut[1],me.shutF[1],k);o.cbl.use({...u,uK:min(u.uK*a,b-.17*(1-k)*sstep(4105,4145,n)),uX:u.uX*.4});}};
   H0.lay={use(u){o.lay.use({...u,uSh:u.uSh*.45});}};   // less crispening: it drew a bright line round everything small
   return()=>{H0.lay=o.lay;H0.env=o.env;H0.frag=o.frag;HSPD.ps=ps;H0.bank=o.bank;A.vol=o.vol;A.cbl=o.cbl;};}};
 {const own=HIGH.draw0||HIGH.draw;HIGH.draw0=own;HIGH.draw=function(rt,cam,pc,n,t,...r){if(CLOUDV.off||!ABCLOUD.bil)return own.call(this,rt,cam,pc,n,t,...r);if(!this.ready)this.init();const back=CLOUDV.swap(cam,n,t);try{return own.call(this,rt,cam,pc,n,t,...r);}finally{back();}};}
@@ -17528,7 +17570,7 @@ SCENES.Z={
   {const g=P.fg;g.bind();gl.drawBuffers(g.at.map((q,i)=>i?gl.NONE:q));gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendEquation(gl.MIN);fsq(this.cap||=new Prog('zcap','out vec4 o;void main(){o=vec4(1.6,1.6,1.6,1.);}'),{});gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.drawBuffers(g.at);}
   {const h=N.pel(N.act(N.calm(f)));this.onPath(()=>PATHMAP.water(f,cam,pc,{...U,uHer:[h[0],h[1]-.3,h[2]]}));}
   HOLEX.draw(f,cam,P.env);   // the second singularity: between the world and her
-  return{rt:composite(P.env,P.fg,{k:.8,seed:floor(f),n:32,...NIGHTAIR.opts(N.act(f),cam,pc,U,it,f)}),grade:{exp:1.10,fade:1-sstep(9424-ENDRUN.EARLY,9455-ENDRUN.EARLY,f),bloom:.09,th:.95,vig:.22,con:.05,sat:1.05}};}};
+  return{rt:composite(P.env,P.fg,{k:.8,seed:floor(f),n:32,...NIGHTAIR.opts(N.act(f),cam,pc,U,it,f)}),grade:{exp:1.10,bloom:.09,th:.95,vig:.22,con:.05,sat:1.05}};}};
 
 // ---------- the air of the last night (world Z, 38z_night.js): the last light of the spell and what it wakes ----------
 // On the fast way down single sparks come off the straws and stay behind; when she hangs still two lights go round her, down to the path, and leave sparks, never a line; where her toes touch it (TOUCH) a ring of light runs out over path and grass,
@@ -24043,7 +24085,7 @@ const catLook=(P,t,k=1)=>{const c=[0,.30,catZ({...RIG.DEF,...P})],d=V.norm(V.sub
 const MOMENT={
  // the bunch comes up out of the street, she stretches out for it, the strings run into her open hand and she closes it (picture c); it tears her arm back, then hangs in the wind beside her; she lifts it up and lets it go (picture r), and it rises away over the roofs.
  // s: hand; base(f): her pose without what happens on the way. The arm is worked out first, without the balloons; the strings are then tied to the middle of the closed hand as it really is, so they can never run past it
- balloons({way,base,c,r,s='R',f0=c-75,f1=r+150,rise=.9,wind=()=>[.2,0,0],free}){const g=s==='L'?-1:1,G=([x,y,z])=>[g*x,y,z],J=RIGDATA,LEN=(V.len(V.sub(J['el'+s],J['sh'+s]))+V.len(V.sub(J['wr'+s],J['el'+s])))*.985;
+ balloons({way,base,c,r,s='R',f0=c-75,f1=r+150,rise=.9,wind=()=>[.2,0,0],free,eye}){const g=s==='L'?-1:1,G=([x,y,z])=>[g*x,y,z],J=RIGDATA,LEN=(V.len(V.sub(J['el'+s],J['sh'+s]))+V.len(V.sub(J['wr'+s],J['el'+s])))*.985;
   const U=(x,y,z,l)=>V.mul(V.norm([x,y,z]),l*LEN),REACH=U(.50,.34,-.80,.985),TORN=U(.66,.74,.10,.99),HELD=U(.60,.70,-.38,.88),HIGH=U(.36,.92,-.16,.985);
   const arm=(f,P)=>{const x=f-c,y=f-r,w=glide5(-27,-8,x)*(1-glide5(14,44,y));if(w<=0)return null;
    const lead=glide5(-27,-5,x)*(1-glide5(1,15,x)),torn=glide5(0,10,x)*(1-glide5(12,28,x)),up=glide5(-10,3,y)*(1-glide5(14,40,y)),still_=glide5(16,30,x)*(1-glide5(-8,0,y)),o={};
@@ -24059,11 +24101,16 @@ const MOMENT={
   const tied=f=>{const P={...RIG.DEF,...base(f)},m=RIG.pose({...P,...arm(f,P)})[BONE['ha'+s]];return M.pt(way(f),M.pt(m,J['gc'+s]));},hold=f=>f<c||f>r?null:tied(f),K0=tied(c);
   // the bunch starts where it has to start to be at her hand in time
   let p0=V.sub(K0,[0,rise*(c-f0)/FPS,0]),T;for(let i=0;i<4;i++){T=BUNCH.solve({f0,f1:c,p0,rise,hold:()=>null,air:wind});p0=V.add(p0,V.sub(K0,T.at(-1).k));}T=BUNCH.solve({f0,f1,p0,rise,hold,air:wind,free});
-  const mid=(f,m)=>{const A=BUNCH.at(T,f0,f),q=A.p.reduce((a,b)=>V.add(a,b),[0,0,0]).map(v=>v/BUNCH.N);return[M.pt(m,A.k),M.pt(m,q)];};
-  return{f0,f1,at:f=>BUNCH.at(T,f0,f),
+  // as it tears at her hand the bunch swung half a metre towards the eye and back: beside her it grew to one and a half times its size. The same swing goes sideways, away from her, and up and down:
+  // the whole bunch is turned round her hand, so the strings stay as long and as taut as they are and no balloon comes nearer to another
+  let T1=null;const tab=()=>{if(!eye||!(JX||JOURNEY))return T;if(T1)return T1;T1=T.map(q=>({...q}));for(let f=c;f<=f1;f++){const q=T1[f-f0],m=q.p.reduce((a,b)=>V.add(a,b),[0,0,0]).map(v=>v/BUNCH.N),w=eye(f).w,E=[0,1,2].map(i=>[w[i*4],w[i*4+1],w[i*4+2]]),d=V.sub(m,q.k),l=V.len(d),[x,y,z]=E.map(e=>V.dot(d,e)/l);if(z<=0)continue;
+   const e=.08*Math.tanh(z/.08),a=Math.atan2(x,y)+g*(.45*(Math.asin(z)-Math.asin(e))+.10*sin((f-c)*.5)*glide5(c+4,c+12,f)*(1-glide5(r-10,r,f))),h=sqrt(1-e*e),n=V.add(V.add(V.mul(E[0],sin(a)*h),V.mul(E[1],cos(a)*h)),V.mul(E[2],e)),u=V.mul(d,1/l),o=V.cross(u,n),k=1/(1+V.dot(u,n));
+   q.p=q.p.map(p=>{const v=V.sub(p,q.k),b=V.cross(o,v);return V.add(q.k,V.add(V.add(v,b),V.mul(V.cross(o,b),k)));});}return T1;};
+  const mid=(f,m)=>{const A=BUNCH.at(tab(),f0,f),q=A.p.reduce((a,b)=>V.add(a,b),[0,0,0]).map(v=>v/BUNCH.N);return[M.pt(m,A.k),M.pt(m,q)];};
+  return{f0,f1,at:f=>BUNCH.at(tab(),f0,f),
    pose(f,P){const x=f-c,y=f-r,inv=M.invRigid(way(f)),[k,q]=mid(f,inv),near=glide5(c-52,c-30,f)*(1-glide5(r+26,r+50,f)),a=arm(f,{...RIG.DEF,...P}),o=a?{...a}:{};if(f>f0&&near>0)Object.assign(o,lookAt({...P,...o},x<-4?k:V.mix(k,q,glide5(1,16,x)),near*(x>20&&y<-8?.82:.95)));return o;},
    cat(f,P){const x=f-c,o={hy:0,hp:0,ex:0,ey:0};let W=0;for(let j=-5;j<=5;j++){const g=clamp(f+j,f0+1,f1-1),w=cos(j/6*PI/2)**2,[k,q]=mid(g,M.invRigid(way(g))),l=catLook(P,V.mix(k,q,glide5(c-4,c+8,g)),glide5(c-40,c-25,g)*(1-glide5(r+20,r+40,g))*.9);W+=w;for(const h in o)o[h]+=w*l[h];}for(const h in o)o[h]/=W;/* the middle over some pictures: a calm turn also when the bunch jerks */o.hy=.95*Math.tanh(o.hy/.80);o.hp=.05*Math.tanh(o.hp/.05);/* the balloons end up straight above it: the head turns only so far that both ears stay clear of her sleeve, the eyes do the rest */const b=Math.exp(-(((x-4)/5)**2));o.cr=.35*b;o.eR=o.eL=.7*b;return o;},
-   things(f){if(f<f0||f>f1-1)return{a:[],l:[]};const q=BUNCH.parts(T,f0,f,{wind:wind([0,0,0],f)});return{a:q.things,l:q.strings};}};},
+   things(f){if(f<f0||f>f1-1)return{a:[],l:[]};const q=BUNCH.parts(tab(),f0,f,{wind:wind([0,0,0],f)});return{a:q.things,l:q.strings};}};},
  // a gull comes from behind to the side of the cat and hangs there in the wind. x = f-c: -58 the cat's ears go up, -44 it crouches, -25 its paw strikes and misses; the gull lifts a hand's breadth and settles again;
  // -14 her small flick, the gull bobs; -2 her big one: it throws up its wings, brakes, tips over, is carried off up and back, beats away in fright and glides out of the picture
  gull({way,c,s=1,f0=c-105,f1=c+88}){const K=[[-105,[5.6,2.3,3.0]],[-80,[3.9,1.60,.9]],[-60,[2.35,1.08,-.55]],[-43,[1.22,.73,-1.10]],[-32,[.78,.63,-1.22]],[-26,[.64,.60,-1.22]],[-22,[.78,.74,-1.23]],[-17,[.91,.82,-1.25]],[-12.5,[1.00,.88,-1.27]],[-7,[1.07,.92,-1.26]],[-1.5,[1.06,.92,-1.25]],[2.5,[1.09,.98,-1.20]],[7,[1.17,1.05,-1.14]],[13,[1.34,1.12,-1.16]],[20,[1.66,1.20,-1.40]],[29,[2.20,1.42,-1.90]],[42,[3.4,2.0,-2.85]],[58,[6.6,3.7,-4.4]],[75,[12.4,6.4,-6.6]],[88,[17.6,8.9,-8.4]]].map(([x,p])=>[c+x,p[0],p[1],p[2]]);
@@ -24149,7 +24196,7 @@ CITY.rider=(()=>{const D_=PI/180;let T=null;
    if(mats.size>6000)mats.clear();mats.set(k,m);return m;};
  // ---- what happens on the way (pictures counted by the clock)
  const moments=()=>T||=(()=>{const way=mat,c=4348,t0=4612,g=4494;const o={c,t0,g,r:c+32};
-   o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,34,-14,.6]});
+   o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,34,-14,.6],eye:f=>view(f)});
    o.glass={p:[-109,82,158],n:[1,0,0]};o.touch=MOMENT.touch({way,a:t0,b:t0+24,s:'L',plane:o.glass});
    o.gull=MOMENT.gull({way,c:g,s:1});{const L=o.gull,at=f=>M.pt(M.invRigid(way(f)),L.pos(clamp(f,L.f0,L.f1)));L.pose=(f,P)=>SHOO.pose(f,g,P,at);}   // how she shoos it away: 39ea_shoo.js
      // on her right, where the eye sees past her
@@ -24766,10 +24813,10 @@ const RUN=(()=>{const N0=5237,ahead0=PACK.ahead,across0=PACK.across,list0=PACK.l
   cam:c=>({...c,vp:M.mul(c.vp,M.tr(0,GRID.Y,GRID.ZC)),pos:V.sub(c.pos,[0,GRID.Y,GRID.ZC])}),
   // the masts stand all along the straight in the city as well
   light(m){const F=SCENES.F,A={...F.rig(784),lane:0},M1=m.slice();M1[14]=min(m[14],0);const L=PACK.light(F,A,M1),z=m[14]-1.4;const l=(this.lm||=(()=>{const q=GRID.lamps.map(p=>[p[0],GRID.HM,p[2]-GRID.ZC,.36]);for(const s of[-1,1]){const r=q.filter(p=>p[0]*s>0&&p[3]>.3).sort((a,b)=>a[2]-b[2]);for(let i=1;i<r.length;i++)q.push([r[i][0]*1.12,GRID.HM*.72,(r[i][2]+r[i-1][2])/2,.16]);}return q;})()).filter(p=>abs(p[2]-z)<100).sort((a,b)=>abs(a[2]-z)-abs(b[2]-z)).slice(0,NLM);return m[14]>45?{...L,lm:l}:L;},
-  draw(cc,pc,t,n){if(!GRID.ti||!SCENES.F.sh)return;const c=this.cam(cc),p=this.cam(pc),R=RCAR.prog;RCAR.prog=this.pr||=new Prog('rcarE',FS_RCAR.replace('oC=vec4(max(col,0.),1.);','{vec3 u_=pow(clamp(max(col,0.)/20.,0.,1.),vec3(1./3.));oC=vec4(texture(uTi,vec2(u_.r,.5)).r,texture(uTi,vec2(u_.g,.5)).g,texture(uTi,vec2(u_.b,.5)).b,1.);}').replace('uniform vec3 uAl[27];','uniform sampler2D uTi;uniform vec3 uAl[27];'),VS_RCAR.replace('uniform float uDrop,','uniform float uBig,uDrop,').replace('uM*vec4(q,1.)','uM*vec4(q*uBig,1.)').replace('uPM*vec4(q0,1.)','uPM*vec4(q0*uBig,1.)'));
+  draw(cc,pc,t,n){RIDE.begin();if(!GRID.ti||!SCENES.F.sh)return;const c=this.cam(cc),p=this.cam(pc),R=RCAR.prog;RCAR.prog=this.pr||=new Prog('rcarE',FS_RCAR.replace('oC=vec4(max(col,0.),1.);','{vec3 u_=pow(clamp(max(col,0.)/20.,0.,1.),vec3(1./3.));oC=vec4(texture(uTi,vec2(u_.r,.5)).r,texture(uTi,vec2(u_.g,.5)).g,texture(uTi,vec2(u_.b,.5)).b,1.);}').replace('uniform vec3 uAl[27];','uniform sampler2D uTi;uniform vec3 uAl[27];'),VS_RCAR.replace('uniform float uDrop,','uniform float uBig,uDrop,').replace('uM*vec4(q,1.)','uM*vec4(q*uBig,1.)').replace('uPM*vec4(q0,1.)','uPM*vec4(q0*uBig,1.)'));
    const P=all().map(q=>({q,p:this.at(q,n)}));all().forEach((q,k)=>{const i=k-1,o=P[k].p;if(o[1]<this.from(n)||!GRID.seen(cc,[0,GRID.Y,0],o[0]-1.5,o[0]+1.5,GRID.ZC-o[1]-6,GRID.ZC-o[1]+1.5,1.3))return;const m=this.mat(q,n,i),pm=this.mat(q,n-.55,i),d=Math.hypot(m[12]-c.pos[0],m[13]-c.pos[1],m[14]-2-c.pos[2]),px=H*cc.F/2/d,L=this.light(m),near=P.filter(u=>u.q!==q).sort((a,b)=>Math.hypot(a.p[0]-o[0],a.p[1]-o[1])-Math.hypot(b.p[0]-o[0],b.p[1]-o[1])).slice(0,2);L.u.uTi=GRID.ti;/* from above the lamps shine full on the paint: less light, or cream turns white and violet pale */L.u.uLw=V.mul(L.u.uLw,1-.62*sstep(1.6,5,c.pos[1]));L.u.uBig=1+.6*sstep(55,170,d);   // seen from far above they are drawn a little larger, else they would be lost
    
-    RCAR.draw(GRID.lod[px>150?0:px>60?1:px>22?2:3],{m,pm,way:[o[1],o[0],(o[1]-this.at(q,n-.5)[1])*2],no:q[0],livery:q[0],disc:0,steer:o[4]*2.2,squat:.4,near:near.flatMap(u=>[u.p[0],.45,u.p[1]+1.6,1]),nearC:near.flatMap(u=>D(...RLIV.cars[u.q[0]][0]))},c,p,L,t,0,1);});RCAR.prog=R;},
+    const it_={m,pm,way:[o[1],o[0],(o[1]-this.at(q,n-.5)[1])*2],no:q[0],livery:q[0],disc:0,steer:o[4]*2.2,squat:.4,near:near.flatMap(u=>[u.p[0],.45,u.p[1]+1.6,1]),nearC:near.flatMap(u=>D(...RLIV.cars[u.q[0]][0]))};RCAR.draw(GRID.lod[px>150?0:px>60?1:px>22?2:3],it_,c,p,L,t,0,1);if(c.pos[1]<4)RIDE.note(it_,0,c.pos);});RCAR.prog=R;},
   // lamps, brake lights, from above their drawn-out trails, spray of the damp road
   glow(cc,n,t){if(!GRID.ti||!SCENES.F.sh)return;const c=this.cam(cc),a=[],hi=sstep(2.5,14,c.pos[1]);all().forEach((q,k)=>{const o=this.at(q,n);if(o[1]<max(this.S0+8,this.from(n))||!GRID.seen(cc,[0,GRID.Y,0],o[0]-2,o[0]+2,GRID.ZC-o[1]-6,GRID.ZC-o[1]+40,2))return;const m=this.mat(q,n,k-1),p=M.pt(m,CARD.lamp),b=this.brake(q,n)*hi,d=V.len(V.sub(p,c.pos)),w=1+.012*d;
     a.push(p[0],p[1],p[2]+.12,(.80+.35*hi)*w,(1.15+.75*hi)*(1+.9*b),.10+.07*hi+.10*b,.018+.012*hi,0);for(const s of[-1,1]){const r=M.pt(m,[s*CARD.strip[0],CARD.strip[1],CARD.strip[2]+.08]);a.push(...r,.38*w,.8*(1+1.2*b),.07+.06*b,.012,0);}
@@ -24874,8 +24921,8 @@ Object.assign(LAP,{
  crisp:n=>LAP.now&&LAP.now.j>0?1:sstep(5182,5206,n)*(1-sstep(5478,5510,n)),
  sharp(rt){const k=PACK.sh;if(!(k>0))return;rt.bind();gl.disable(gl.DEPTH_TEST);blendPre();fsq(POST.lapsh||=new Prog('lapsh',FS_LAPSH),{uC:SCENES.E.rt.tex[0],uV:SCENES.E.rt.tex[1],uK:.92*k,uZ:0});gl.disable(gl.BLEND);},
  // the same while she comes down on the start straight, in the world of the city (39_city.js, frame): only where nothing stands before the car
- city(rt,X){const n=X.f+425,k=JOURNEY&&!(JX&&JX.peek)&&X.f<4811.5?LAP.crisp(n):0;if(k<=0)return;const E=SCENES.E,P=POST;E.rt.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND);RUN.draw(X.cam,X.pcam,X.t,n);gl.disable(gl.DEPTH_TEST);gl.colorMask(true,true,true,false);RUN.glow(X.cam,n,X.t);gl.colorMask(true,true,true,true);E.rt.resolve();
-  rt.bind();gl.disable(gl.DEPTH_TEST);blendPre();fsq(P.lapsh||=new Prog('lapsh',FS_LAPSH),{uC:E.rt.tex[0],uV:E.rt.tex[1],uE:P.env.tex[1],uK:.92*k,uZ:1});gl.disable(gl.BLEND);},
+ city(rt,X){const n=X.f+425,k=JOURNEY&&!(JX&&JX.peek)&&X.f<4811.5?LAP.crisp(n):0;if(k<=0)return;const E=SCENES.E,P=POST;RIDE.city(rt,X.cam,k,1);E.rt.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND);RUN.draw(X.cam,X.pcam,X.t,n);gl.disable(gl.DEPTH_TEST);gl.colorMask(true,true,true,false);RUN.glow(X.cam,n,X.t);gl.colorMask(true,true,true,true);E.rt.resolve();
+  rt.bind();gl.disable(gl.DEPTH_TEST);blendPre();fsq(P.lapsh||=new Prog('lapsh',FS_LAPSH),{uC:E.rt.tex[0],uV:E.rt.tex[1],uE:P.env.tex[1],uK:.92*k,uZ:1});gl.disable(gl.BLEND);RIDE.city(rt,X.cam,k);},
  // shade under a car at metre s
  under(cc,pc,s){const T=LAP.T(s);return{uVP:M.mul(cc.vp,T),uPVP:M.mul(pc.vp,T)};},
  // the yachts lie where they lie: once beside the straight she leaves, once beside the one she comes back to
@@ -26539,9 +26586,9 @@ const ENDING=LINKDEF[LEGS.at(-1).id+'>']||null;
 // nothing comes out of nowhere: a link is there from the moment one can see the world it stands in (inn 999: as long as she is in that world)
 LINKS.forEach((l,j)=>{l.j=j;l.inn=min(l.inn,LEGS[j].b-LEGS[j].a+l.hold/2+(j?LINKS[j-1].hold:4));});
 const JT=(()=>{let T=null;return()=>{if(T)return T;let n=0;T={leg:[],cut:[],n:0};LEGS.forEach((l,i)=>{const p={from:n,to:n+l.b-l.a};T.leg.push(p);n=p.to;if(i<LEGS.length-1){const h=LINKS[i].hold;T.cut.push(n+h/2);n+=h;}});T.n=n+JEND;return T;};})();
-const journeyLength=()=>JT().n;
+let FILMEND=0;const journeyLength=()=>FILMEND||JT().n;   // FILMEND: the picture after the last one, where the film goes on behind the last world (69f_end_letters.js)
 // The film as it is shown: p counts its pictures from 0. Between picture LAP.X and the next lie the 300 pictures 7000-7299 (34z_race_lap.js); all others keep the number they have in the flight
-// FILMSKIP: pictures that are left out so that the film is shorter, [first, first one shown again], counted as if nothing were left out (0 .. 6636). Only allowed where the world and she stand in both as in two neighbouring pictures: no cut may be seen.
+// FILMSKIP: pictures that are left out so that the film is shorter, [first, first one shown again], counted as if nothing were left out (0 .. 6752). Only allowed where the world and she stand in both as in two neighbouring pictures: no cut may be seen.
 const FILMSKIP=[],filmFull=p=>{for(const[a,b]of FILMSKIP.slice().sort((u,v)=>u[0]-v[0]))if(p>=a)p+=b-a;return p;};
 const filmLength=()=>journeyLength()+LAP.K-1-FILMSKIP.reduce((s,[a,b])=>s+b-a,0),filmOrder=m=>{const p=filmFull(m);return p<=LAP.X?p:p<LAP.X+LAP.K?6999+p-LAP.X:p-LAP.K+1;};
 // where picture f of world k lay in the first order of the worlds: the clock of what she touches on the way is counted in it
@@ -26701,7 +26748,10 @@ function qEase(j,k){const a1=qRel(j.end),a0=qRel(j.end-1),b0=qRel(j.begin),b1=qR
  const p=b.p.map((v,i)=>{const va=a1.p[i]-a0.p[i],vb=b1.p[i]-b0.p[i];return v+qRest(a1.p[i]+va-b0.p[i],va-vb,k,j.L);}),
   r=slerp(b.r,a1.r,w);
  return{p,r,P:posesBetween(b.P,a1.P,w),broom:between(b.broom,a1.broom,w)};}
-function qRider(it){if(QOV&&QOV.lay||LAY.now&&LAY.now.id==='D0')return LAY.rider(it);const o=QOV&&QOV.rider;if(!o)return it;const m=unquat(o.now.r,o.now.p),pm=unquat(o.prev.r,o.prev.p);
+function qRider(it){
+ // one bag on one back in the scenes themselves too: the hills set her up like a shot of the short film (V 1199-1211 wore the bag 5 cm higher)
+ if(LAY.now)for(const P of[it.P,it.P0])if(P){P.packUp=0;P.packS=1;}
+ if(QOV&&QOV.lay||LAY.now&&LAY.now.id==='D0')return LAY.rider(it);const o=QOV&&QOV.rider;if(!o)return it;const m=unquat(o.now.r,o.now.p),pm=unquat(o.prev.r,o.prev.p);
  it.m=M.mul(it.cam.w,m);it.pm=M.mul(it.pcam.w,pm);it.P=o.now.P;it.P0=o.prev.P;it.broom=o.now.broom;if(o.now.look)it.look=o.now.look;return it;}
 // the camera of the deck scene: the same easing of its turn, horizon and roll
 function qSkyCam(j){const S=SCENES.A,own=S.cam.bind(S),a1=own(j.end),a0=own(j.end-1),b0=own(j.begin),b1=own(j.begin+1);
@@ -30804,11 +30854,10 @@ const ENDRUN=(()=>{
  const H=8;for(const q of PARTS){const K=q.keys,s0=q.s0=K[0][0],s1=q.s1=K.at(-1)[0],n=(s1-s0)*H,r=x=>{let i=0;while(i<K.length-2&&x>K[i+1][0])i++;return mix(K[i][1],K[i+1][1],sstep(K[i][0],K[i+1][0],x));},won=x=>1-1/r(x),w=[0];
   for(let i=0;i<n;i++)w.push(w[i]+won(s0+(i+.5)/H)/H);q.fit=q.k/w[n];q.m=w.map((v,i)=>s0+i/H-v*q.fit);}
  const find=(q,m)=>{const T=q.m;let a=0,b=T.length-1;while(b-a>1){const c=a+b>>1;if(T[c]<=m)a=c;else b=c;}return q.s0+(a+(m-T[a])/(T[b]-T[a]))/H;};
- return{PARTS,EARLY:27,/* one wave less at the goodbye (27zz_wave.js): so many pictures earlier it gets dark and the film ends */
+ return{PARTS,EARLY:27,/* one wave less at the goodbye (27zz_wave.js): so many pictures earlier it gets dark (69f_end_letters.js) */
   at(n){for(const q of PARTS)if(n>q.s0&&n<q.s1)return find(q,n<q.a?n:max(q.a,n-q.k));return n;},
   when(x){for(const q of PARTS)if(x>q.s0&&x<q.s1){const u=(x-q.s0)*H,i=floor(u),m=mix(q.m[i],q.m[i+1],u-i);return m<q.a?m:m+q.k;}return x;}};})();
 if(!PRE&&TEMPO.own){const d=LAP.K-1,at=TEMPO.at;for(const q of ENDRUN.PARTS)FILMSKIP.push([q.a+d,q.a+q.k+d]);
- {const N=journeyLength()+d;FILMSKIP.push([N-ENDRUN.EARLY,N]);}
  TEMPO.at=m=>{const n=at(m);return n>6999?n:ENDRUN.at(n);};
  // how fast the clock runs in a picture: for the trail of the cat's tail and the threads of air. (TEMPO.rateAt stays 1: her lean, 27f_ride_feel.js, asks it by pictures of the flight.)
  const pace=m=>{const n=at(m);return n>6999||!ENDRUN.PARTS.some(q=>n>q.s0&&n<q.s1)?1:TEMPO.at(m+.5)-TEMPO.at(m-.5);};
@@ -30978,6 +31027,168 @@ const SLALOM=(()=>{const A=COASTP.a-20,Z=7034,st=glide5,S={A,Z,eye0:COASTP.eye,o
  // the cat leans against the curve and holds its head level
  CATACT.push((mv,g,it)=>{if(!it||!(it.air>=0))return mv;const f=S.air(it.air)+g-it.f;if(!S.on(f))return mv;const k=swing(f-3,.22);return{...mv,lx:mv.lx+.34*k,sw:(mv.sw||0)+.10*k,tx:mv.tx+.5*swing(f-7,.18)};});
  return S;})();
+
+// ---------- the end of the one flight: the world sinks into the dark, only the cat stays lit; it jumps up, and where its paws come down the letters of the title are born, one by one ----------
+// Times are pictures of the flight (n of drawJourney) from N0 on; the film shows picture n as number n-915 here (V 5352 = 6267). Everything is a pure function of the picture.
+// The last pictures of the farm by night are drawn as ever (38z) and dimmed as a whole; over them, by as much as they sink, comes the cat alone in the light it has from now on: same place, same posture, so nothing of it moves or jumps.
+// When the dark is complete (N1) only the cat, the writing and the dust are drawn.
+// The letters are drawings of their own: strokes with a width that swells and thins; once worked out as a field of distances (sharp at any size).
+// ENDLET.T: the pictures at which the fore paws come down (tools/sound/part_end.py has the same numbers)
+const ENDLET=(()=>{
+ const g5=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*t*(t*(t*6-15)+10);},bell=(c,w,x)=>Math.exp(-(((x-c)/w)**2)),hump=(a,b,c,d,x)=>g5(a,b,x)*(1-g5(c,d,x)),{PI,TAU=2*Math.PI}=Math,{abs,sin,cos,min,max,exp,sqrt}=Math;
+ const N0=6267,N1=6301,F0=9386,on=n=>!PRE&&TEMPO.own&&n>=N0&&n<6999;   // F0: picture of the farm leg shown at N0
+ // ---- the letters. Stroke: p: [x, y, half width] in heights of a small letter; a, b: the curl before its first and behind its last point [radius there, at its tip, degrees, half width of the tip]; o: a ring [middle, radii, where it is thin]
+ const foot=(x)=>[[x-.005,.30,.074],[x+.008,.13,.064],[x+.058,.028,.036],[x+.135,.004,.018],[x+.205,.05,.011]];
+ const flag=(x,y)=>({p:[[x-.215,y-.135,.008],[x-.165,y-.075,.012],[x-.085,y-.035,.021],[x-.01,y-.022,.036]],a:[.06,.028,75,.007]});
+ const GL={
+ M:{w:2.0,s:[{p:[[.27,1.655,.030],[.40,1.60,.054],[.52,1.32,.082],[.66,.88,.087],[.79,.47,.062],[.862,.25,.020]],a:[.13,.055,205,.008]},
+  {p:[[.385,1.60,.012],[.392,1.2,.016],[.33,.66,.021],[.20,.22,.030],[.04,.015,.033],[-.10,.02,.028]],b:[.115,.045,-265,.007]},
+  {p:[[.864,.25,.018],[.98,.70,.015],[1.10,1.18,.014],[1.205,1.60,.014]]},
+  {p:[[1.225,1.645,.030],[1.285,1.50,.066],[1.295,1.12,.090],[1.325,.70,.096],[1.41,.30,.080],[1.55,.06,.048],[1.71,-.005,.030]],a:[.10,.05,60,.008],b:[.125,.045,275,.007]}]},
+ a:{w:.71,s:[{p:[[.105,.80,.036],[.125,.90,.028],[.225,.99,.016],[.34,.975,.026],[.43,.85,.060],[.455,.62,.076],[.45,.38,.078],[.462,.15,.066],[.512,.03,.036],[.585,.004,.018],[.655,.05,.011]],a:[.034,.012,190,.026],b:[.06,.03,70,.007]},
+  {p:[[.445,.555,.012],[.28,.535,.015],[.125,.43,.043],[.055,.25,.068],[.10,.07,.048],[.21,.0,.020],[.335,.055,.013],[.445,.21,.012]]}]},
+ g:{w:.69,s:[{o:[.265,.66,.198,.338,.16]},{p:[[.175,.352,.012],[.095,.27,.021],[.095,.17,.037],[.24,.115,.049],[.41,.07,.056],[.50,-.075,.054],[.455,-.29,.040],[.30,-.42,.019],[.13,-.41,.022],[.01,-.28,.036],[.02,-.10,.029],[.11,.03,.014],[.215,.11,.011]]},
+  {p:[[.40,.885,.011],[.465,.985,.015],[.555,1.04,.024]],b:[.062,.026,-215,.030]}]},
+ i:{w:.44,s:[flag(.18,1),{p:[[.182,.965,.050],[.180,.80,.070],[.176,.55,.075],...foot(.18)],b:[.06,.03,75,.007]},{p:[[.165,1.35,.094]]}]},
+ c:{w:.60,s:[{p:[[.455,.80,.036],[.445,.905,.026],[.36,.99,.016],[.235,.965,.028],[.11,.82,.062],[.055,.58,.079],[.065,.33,.076],[.145,.11,.055],[.28,.002,.028],[.41,.04,.015],[.50,.14,.010]],a:[.034,.012,-190,.026],b:[.10,.05,45,.007]}]},
+ D:{w:1.44,s:[{p:[[.432,1.645,.030],[.424,1.57,.066],[.413,1.45,.077],[.402,1.15,.074],[.398,.80,.073],[.402,.45,.074],[.413,.18,.078],[.422,.07,.066],[.43,.005,.028]]},
+  {p:[[.02,1.585,.029],[.24,1.66,.021],[.52,1.67,.023],[.82,1.58,.052],[1.065,1.34,.088],[1.18,.95,.106],[1.135,.54,.095],[.95,.205,.062],[.70,.03,.032],[.43,-.01,.019],[.22,.012,.017]],a:[.20,.05,255,.007],b:[.10,.04,-160,.007]}]},
+ e:{w:.62,s:[{p:[[.07,.515,.011],[.25,.590,.012],[.468,.735,.015]]},{p:[[.468,.735,.018],[.485,.84,.042],[.405,.965,.027],[.28,.992,.017],[.135,.86,.055],[.055,.60,.079],[.065,.34,.077],[.145,.112,.056],[.285,.002,.028],[.42,.045,.015],[.515,.15,.010]],b:[.10,.05,45,.007]}]},
+ l:{w:.44,s:[flag(.18,1.68),{p:[[.182,1.645,.050],[.182,1.45,.070],[.176,1.10,.074],[.173,.70,.074],...foot(.18)],b:[.06,.03,75,.007]}]},
+ v:{w:.64,s:[{p:[[.075,.955,.040],[.150,.80,.072],[.212,.51,.081],[.275,.22,.062],[.328,.0,.018]],a:[.075,.035,120,.007]},{p:[[.328,.0,.018],[.43,.26,.012],[.525,.56,.013],[.555,.80,.017],[.515,.955,.023]],b:[.055,.024,200,.008]}]},
+ r:{w:.60,s:[flag(.165,1),{p:[[.167,.965,.050],[.165,.80,.069],[.162,.50,.073],[.162,.20,.070],[.163,.02,.060]]},{p:[[.01,.0,.012],[.10,-.012,.018],[.165,-.014,.020],[.23,-.012,.018],[.32,.0,.012]],a:[.05,.03,-60,.007],b:[.05,.03,60,.007]},{p:[[.215,.60,.011],[.275,.82,.013],[.375,.965,.020],[.475,.975,.034],[.53,.885,.040]],b:[.034,.014,-190,.030]}]},
+ y:{w:.66,s:[{p:[[.075,.955,.040],[.150,.80,.072],[.215,.53,.081],[.29,.25,.062],[.365,.05,.018]],a:[.075,.035,120,.007]},{p:[[.545,.955,.023],[.585,.80,.017],[.555,.55,.013],[.455,.24,.013],[.345,-.05,.020],[.17,-.33,.034],[-.08,-.525,.044],[-.37,-.585,.043],[-.62,-.53,.037]],a:[.055,.024,-200,.008],b:[.175,.05,-300,.008]}]}};
+ // a natural cubic spline through the points, over the root of their distance; the width between them without overshoot
+ const spl=P=>{const n=P.length;if(n<2)return P;const t=[0];for(let i=1;i<n;i++)t.push(t[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])**.75);
+  const H=t.slice(1).map((v,i)=>v-t[i]),nat=k=>{const m=Array(n).fill(0),c=Array(n).fill(0),d=Array(n).fill(0);for(let i=1;i<n-1;i++){const r=6*((P[i+1][k]-P[i][k])/H[i]-(P[i][k]-P[i-1][k])/H[i-1]),b=2*(H[i-1]+H[i])-H[i-1]*c[i-1];c[i]=H[i]/b;d[i]=(r-H[i-1]*d[i-1])/b;}for(let i=n-2;i>0;i--)m[i]=d[i]-c[i]*m[i+1];if(n>3){m[0]=m[1];m[n-1]=m[n-2];}return m;},mx=nat(0),my=nat(1),
+  s=H.map((h,i)=>(P[i+1][2]-P[i][2])/h),g=P.map((_,i)=>i===0?s[0]:i===n-1?s[n-2]:s[i-1]*s[i]<=0?0:3*(H[i-1]+H[i])/((2*H[i]+H[i-1])/s[i-1]+(H[i]+2*H[i-1])/s[i])),o=[];
+  for(let i=0;i<n-1;i++){const h=H[i],N=max(5,Math.ceil(Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1])/.028));for(let j=i?1:0;j<=N;j++){const u=j/N,a=1-u,c=(m,k)=>a*P[i][k]+u*P[i+1][k]+((a*a*a-a)*m[i]+(u*u*u-u)*m[i+1])*h*h/6;o.push([c(mx,0),c(my,1),(1+2*u)*a*a*P[i][2]+u*a*a*h*g[i]+u*u*(3-2*u)*P[i+1][2]-u*u*a*h*g[i+1]]);}}
+  // the hand is steadier than the points: evened out over a few hundredths, the ends stay
+  const K=o.length,G=[1,4,6,4,1];let q=o;for(let r=0;r<6;r++)q=q.map((v,i)=>{const R=min(2,i,K-1-i);if(!R)return v;const w=R===2?G:[0,1,2,1,0],S=w.reduce((a,b)=>a+b);return[0,1,2].map(k=>w.reduce((a,b,j)=>a+(b?b*q[i+j-2][k]:0),0)/S);});return q;};
+ const curl=(q,p,[r0,r1,deg,w1])=>{const n=max(6,Math.ceil(abs(deg)/9)),s=Math.sign(deg)*PI/180*abs(deg)/n,o=[];let a=Math.atan2(p[1]-q[1],p[0]-q[0]),x=p[0],y=p[1];for(let i=0;i<n;i++){const r=r0*(r1/r0)**((i+.5)/n)*abs(s);a+=s/2;x+=cos(a)*r;y+=sin(a)*r;a+=s/2;o.push([x,y,p[2]*(w1/p[2])**((i+1)/n)]);}return o;};
+ const pts=s=>{if(s.o){const[cx,cy,rx,ry,k]=s.o;return Array.from({length:73},(_,i)=>{const a=(.25+i/72)*2*PI;return[cx+rx*cos(a),cy+ry*sin(a),.012+.066*abs(cos(a-k))**1.6];});}
+  let Q=spl(s.p);if(s.b)Q=[...Q,...curl(Q.at(-2),Q.at(-1),s.b)];if(s.a)Q=[...curl(Q[1],Q[0],s.a).reverse(),...Q];return Q;};
+ // ---- the line of writing: place of every letter, the soft wave it lies on. LAND: where on the letter the cat comes down; GO: pictures to the next landing
+ const WORD='Magic Delivery',GAP=.52,XH=.215,LETS=(()=>{let x=0;const o=[];for(const c of WORD){if(c===' '){x+=GAP;continue;}o.push({c,x,w:GL[c].w});x+=GL[c].w;}o.W=x;return o;})();
+ const LAND={M:1.262,a:.30,g:.27,i:.165,c:.29,D:.56,e:.29,l:.178,v:.10,r:.36,y:.30},GO=[8,7,7,7,10,7,8,7,9,7,7,9],SLIP=8;   // SLIP: the dot of the second i: it rolls away under the paws a little
+ const T=(()=>{let t=N0+40;const o=[t];for(const g of GO)o.push(t+=g);return o;})(),END=T[12]+53;   // END: number of the first picture after the film
+ const wave=x=>.13*sin(TAU*x/LETS.W*.9-1.5);
+ const shape={};for(const l of LETS){const s=shape[l.c]||=GL[l.c].s.map(pts);const m=l.x+l.w/2,sl=(wave(m+.05)-wave(m-.05))/.1*.8,a=Math.atan(sl);l.m=m;l.co=cos(a);l.si=sin(a);l.y=wave(m);
+  l.at=(x,y)=>[l.m+(x-l.w/2)*l.co-y*l.si,l.y+(x-l.w/2)*l.si+y*l.co];const x=LAND[l.c];let top=l.c==='y'?.99:-9;if(l.c!=='y')for(const q of s)for(const p of q){const d=abs(p[0]-x);if(d<p[2]+.012)top=max(top,p[1]+sqrt(max(0,p[2]*p[2]-d*d)));}l.lx=x;l.ly=top;l.top=l.at(x,top);}
+ // the letter gives under the cat and springs back: at the landing, once more at the push. In metres down; b: how much it swings to the side (the dot)
+ const dip=(k,n)=>{const x=n-T[k];if(x<=0)return 0;const A=k===SLIP?.030:k===12?.020:.017,sp=(t,a)=>t<=0?0:a*exp(-.20*t)*sin(min(t*.62,40));return sp(x,A)+(k<12?sp(x-GO[k]*.42,A*.5):0);};
+ const roll=(k,n)=>k!==SLIP?0:.045*exp(-max(0,n-T[k])*.13)*sin(max(0,n-T[k])*.55);
+ // ---- the plane of the writing in the world of the farm: upright, square to the eye, through the place where the cat sits
+ let B=null;const base=()=>{if(B)return B;const N=NIGHTFALL,c=N.cam(F0+34),s=NIGHTCAT.sitting(clock(N0)),k=RCAT.k,g=V.mad(s.o,[0,1,0],-RCAT.foot*k),X=V.norm([c.w[0],0,c.w[2]]),Y=[0,1,0],Z=V.cross(X,Y),t0=LETS[0].top,O=V.sub(V.add(g,V.add(V.mul(X,.44),V.mul(Y,.60))),V.add(V.mul(X,t0[0]*XH),V.mul(Y,t0[1]*XH)));
+  // the last place of the eye: square before the writing, which fills 78 of 100 parts of the width; a longer lens
+  const F=2.1,d=LETS.W*XH/.79/(2*ASP)*F,mid=V.add(O,V.add(V.mul(X,(LETS.W/2-.06)*XH),V.mul(Y,.74*XH)));
+  return B={g,X,Y,Z,O,cam:{p:V.mad(mid,Z,d),w:M.basis(X,Y,Z),F}};};
+ const world=(x,y,z=0)=>{const b=base();return V.add(b.O,V.add(V.add(V.mul(b.X,x*XH),V.mul(b.Y,y*XH)),V.mul(b.Z,z)));};
+ // where the cat's feet are on letter k at picture n
+ const topAt=(k,n)=>{const l=LETS[k],p=world(...l.top);p[1]-=dip(k,n);return V.mad(p,base().X,roll(k,n));};
+ // ---- the eye: that of the farm, then a slow glide with the cat to its last place
+ const cam=n=>{const f=F0+n-N0,c=NIGHTFALL.cam(f),u=g5(N0+30,T[11],n);if(u<=0)return c;const b=base().cam,R=unquat(slerp(quat(c.w),quat(b.w),u),[0,0,0]);return mkCam(R,V.mix([c.w[12],c.w[13],c.w[14]],b.p,u),mix(c.F,b.F,u),.05,60);};
+ // ---- the cat
+ let CL=null;const clock=n=>{CL||=(()=>{const N=NIGHTFALL,g=f=>N.act(N.calm(f)),a=g(F0),v=g(F0)-g(F0-1);return{g,a,v};})();const f=F0+n-N0;return f<=F0?CL.g(f):CL.a+CL.v*(f-F0);};
+ const CR=[N0+15,N0+24],WG=[N0+22,N0+28],OFF=N0+28.5;   // it gets up and turns into the crouch; one wiggle; the push
+ // sitting on the path: it sees the light go, looks round and up, and there it wants to go. hy: + to the left of the picture
+ const sitA=n=>NIGHTCAT.sitting(clock(n),c=>{const l=hump(N0+2,N0+6,N0+8,N0+12,n),r=g5(N0+8,N0+13,n);return{...c,hy:c.hy+.75*l-.80*r,hp:c.hp+.22*l+.30*r,hr:(c.hr||0)*(1-l)+.05*l,ex:mix(c.ex,.35*l-.35*r,min(1,l+r)),ey:c.ey+.25*(l+r),eR:.35*bell(N0+7,3,n),eL:.35*bell(N0+13,3,n),bl:max(c.bl*.0,bell(N0+9.5,1.3,n)),sq:c.sq+.05*(l+r),lz:c.lz-.03*r};});
+ // the middle of its body: thrown from place to place, a stone's way between them; evened out a little, so that the landings are soft
+ const G=.0104,UP=.113,NOD=(()=>{let Q=null;return()=>Q||=[[OFF+1.5,null],...T.map((t,k)=>[t+1.5,k])];})();
+ const knot=(i,n)=>{const q=NOD()[i];return q[1]==null?V.add(base().g,[0,.150,0]):V.add(topAt(q[1],n),[0,UP,0]);};
+ const raw=n=>{const Q=NOD(),b=base();if(n<=Q[0][0]){const h=K(n,[CR[0],.135],[CR[1],.088],[OFF-2,.080],[Q[0][0],.150]),w=sin((n-WG[0])/(WG[1]-WG[0])*TAU)*hump(WG[0],WG[0]+1.5,WG[1]-1.5,WG[1],n);return V.add(b.g,V.add([0,h,0],V.add(V.mul(b.Z,.013*w),V.mul(b.X,-.022*g5(CR[0],CR[1],n)+.030*g5(OFF-1.5,Q[0][0]+1,n)))));}
+  let i=0;while(i<Q.length-1&&n>=Q[i+1][0])i++;if(i===Q.length-1)return V.add(knot(i,n),[0,.012*g5(0,6,n-Q[i][0]),0]);const m=Q[i+1][0]-Q[i][0],u=(n-Q[i][0])/m,p=V.mix(knot(i,n),knot(i+1,n),i?u:mix(u,u*u*(3-2*u),.0));p[1]+=G*m*m/2*u*(1-u);if(!i)return p;return p;};
+ const K=(x,...k)=>spline(k,x)[0];
+ const mid=n=>{let p=[0,0,0],s=0;for(let j=-4;j<=4;j++){const w=exp(-.5*(j*.5/.85)**2);p=V.mad(p,raw(n+j*.5),w);s+=w;}return V.mul(p,1/s);};
+ const vel=n=>V.sub(mid(n+.75),mid(n-.75)).map(v=>v/1.5);
+ // which hop, how far in it (0 at one soft touch, 1 at the next)
+ const hop=n=>{const Q=NOD();let i=0;while(i<Q.length-1&&n>=Q[i+1][0])i++;return n<Q[0][0]?[-1,0]:i===Q.length-1?[i,0]:[i,(n-Q[i][0])/(Q[i+1][0]-Q[i][0])];};
+ // paws: on letter k from.. to; the fore paws come down first and leave first
+ const ST=i=>i<2?[0,2.3]:[1.9,3.8],spot=(i,k,n)=>{const b=base(),sd=i%2?1:-1,c=k<0?null:LETS[k].c,s=c==='i'||c==='l'?.45:1,fx=(i<2?.036+(i%2?.010:0):-.034+(i%2?.006:0))*s,p=k<0?b.g:topAt(k,n);return V.add(p,V.add(V.mul(b.X,fx+(k<0?.035*(i<2?1.6:-.8):0)),V.mul(b.Z,sd*(i<2?.020:.026)*(k<0?1.2:s*.8))));};
+ const soft3=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+ const TURN=.26;   // it goes to the right, turned to the eye by so much: one sees its face
+ const run=n=>{const b=base(),c=mid(n),v=vel(n),vh=V.dot(v,b.X),[i,u]=hop(n),air=i<0||i===13?0:sin(PI*u),first=i===0,cr=1-g5(OFF-1,OFF+2,n),y0=Math.atan2(b.X[0],-b.X[2]),gx=g5(CR[0],CR[1],n);
+  const pit=i<0&&n<OFF-1?-.10*gx:clamp((first?.80:.62)*Math.atan2(v[1],abs(vh)+.016)*g5(OFF-2,OFF+1,n),-.72,.95),sl=SLIP>=0?bell(T[SLIP]+3.4,2.2,n):0,look=.35+.35*bell(T[4]+1,3,n)+.35*bell(T[9]+2,3,n);
+  // the tail swings behind what the body does
+  const lagv=d=>vel(n-d)[1],t=n-N0,tu=j=>[.045,.095,.150][j-1]-1.15*lagv(1.2*j)*[1,1.6,2.1][j-1]+.02*sin(t*.31-j*.9),ts=j=>[.012,.035,.055][j-1]*sin(t*.23-j*.8)+.06*sl*j/3*sin(t*.9);
+  const o=TAKECAT.make({c,yaw:y0+TURN+.05*sin(t*.5)*air-.20*sin((n-WG[0])/(WG[1]-WG[0])*TAU)*hump(WG[0],WG[0]+1.5,WG[1]-1.5,WG[1],n),pit:pit+.30*sl,roll:.22*sl*sin(t*.8),len:mix(mix(.86,.80,cr),first?1.17:1.10,air),arch:mix(mix(.034,.046,cr*gx),-.006,g5(.05,.5,air)),
+   head:[look-(i<0?.0:.10*air),i<0?mix(.05,.50,g5(CR[0]+3,OFF-2,n)):first?mix(.55,-.25,g5(.35,.9,u)):clamp(.05+2.2*v[1],-.32,.30),.06*sin(t*.4)-.18*sl],neck:-.010*(1-air),ears:.10+.25*air*(first?1:.6)+.4*sl,puff:1.04+.05*air,gz:[-.15,i<0?.35:-.15],bk:0,
+   tail:(tb,at,H)=>[tb,at(H,ts(1),tu(1),-.125),at(H,ts(2),tu(2),-.185),at(H,ts(3),tu(3),-.215)]});
+  const L=(p,r,u_,f)=>V.mad(V.mad(V.mad(p,o.r,r),o.u,u_),o.f,f),leg=(p,q,l)=>{const d=V.sub(q,p),m=V.len(d);return m>l?V.mad(p,d,l/m):q;};
+  o.paws=[0,1,2,3].map(j=>{const sd=j%2?1:-1,s=ST(j),e=.35*(j%2),a=k=>k<0?-1e9:T[k]+s[0]+e,z=k=>k<0?(j<2?OFF-.5+e:OFF+2.2+e):k===12?1e9:T[k]+s[1]+e+(k===SLIP?1.5:0);
+   let k=-1;while(k<12&&n>=a(k+1))k++;if(n<=z(k)){let p=spot(j,k,n);if(k<0){const q=V.add(spot(j,-1,n),[0,.022*sin(PI*clamp((n-CR[0]-j*1.3)/4.5,0,1)),0]);p=q;}if(k===SLIP)p=V.mad(p,b.X,(j<2?.030:-.004)*sl);return leg(j<2?o.S:o.H,p,j<2?.182:.182);}
+   const w=(n-z(k))/(a(k+1)-z(k)),A=spot(j,k,n),C=spot(j,k+1,n),tuck=j<2?V.mix(L(o.S,.028*sd,-.075,.085),L(o.S,.026*sd,-.110,.095),w):V.mix(V.mix(L(o.H,.030*sd,-.075,-.135),L(o.H,.030*sd,-.085,-.030),g5(.25,.65,w)),L(o.H,.030*sd,-.120,.060),g5(.6,1,w));
+   return leg(j<2?o.S:o.H,V.mix(V.mix(A,tuck,soft3(0,j<2?.60:.50,w)),C,soft3(j<2?.30:.42,1,w)),j<2?.180:.180);});
+  const fold=j=>{const s=ST(j),k=max(0,min(12,i-1));return 1-.8*air;};
+  o.hocks=[2,3].map(j=>V.add(o.paws[j],V.add(V.mul(o.f,-.034*fold(j)-.006),V.add(V.mul(o.u,.052*(1-.35*(1-fold(j)))),[0,0,0]))));
+  if(cr>0&&i<0)o.hocks=o.hocks.map((h,q)=>V.mix(h,V.add(o.paws[q+2],V.add(V.mul(b.X,-.040),[0,.030,0])),gx*cr*.9));
+  return o;};
+ // at the end of the word it turns round to us and sits down over both arms of the y
+ const SD=[T[12]+4,T[12]+19];
+ const sitZ=n=>{const b=base(),k=RCAT.k,t=n-N0,p=topAt(12,n),fw=V.norm(V.add(b.Z,V.mul(b.X,-.30))),X=V.cross(fw,[0,1,0]),o=V.add(p,[0,RCAT.foot*k-.004,0]),e=g5(SD[0]+4,SD[1]+3,n),flick=(c,u,d)=>g5(c,c+u,n)*(1-g5(c+u+1.5,c+u+1.5+d,n));
+  const g=base().cam,to=V.sub(g.p,V.add(o,[0,.05,0])),r=V.dot(to,X),f=V.dot(to,fw),yw=Math.atan2(r,f),pt=Math.atan2(to[1],Math.hypot(r,f)),tl=x=>[.55+.16*sin(x*.055)+.06*sin(x*.13),.22+.10*sin(x*.047+1)];
+  return CATR.figure(o,X,[0,1,0],V.mul(fw,-1),[0,1,0],fw,{hy:mix(.6,yw,e)+.02*sin(t*.06)-.30*hump(SD[1]+17,SD[1]+22,SD[1]+29,SD[1]+34,n),hp:pt*.7+.02*sin(t*.09+1)-.06*hump(SD[1]+17,SD[1]+22,SD[1]+29,SD[1]+34,n),hr:.11*g5(SD[1]+3,SD[1]+10,n)-.05*g5(SD[1]+17,SD[1]+24,n),cr:.05*(1-e),sq:.016*sin(t*.19),lx:0,lz:.010*sin(t*.09),ex:-.35*hump(SD[1]+15,SD[1]+18,SD[1]+29,SD[1]+32,n),ey:.1*pt,bl:bell(SD[1]+9,1.7,n),eR:.5*flick(SD[1]+25,2.5,6),eL:.45*flick(SD[1]+1,2.5,6)+.25*flick(SD[1]+17,3,7)},[0,1,2,3].map(i=>tl(t-3.5*i)),t/FPS);};
+ // from one posture into the other
+ const blend=(a,b,t)=>{const P=(x,y)=>V.mix(x,y,t),Q=(x,y)=>V.norm(V.mix(x,y,t)),X=Q(a.h.X,b.h.X),Z0=Q(a.h.Z,b.h.Z),Z=V.norm(V.mad(Z0,X,-V.dot(X,Z0))),m=k=>mix(a[k]||0,b[k]||0,t),kn=p=>p.knee??.5;return{H:P(a.H,b.H),S:P(a.S,b.S),u:Q(a.u,b.u),f:Q(a.f,b.f),r:Q(a.r,b.r),arch:m('arch'),h:{o:P(a.h.o,b.h.o),X,Y:V.cross(Z,X),Z},paws:a.paws.map((v,i)=>P(v,b.paws[i])),hocks:a.hocks.map((v,i)=>P(v,b.hocks[i])),tail:a.tail.map((v,i)=>P(v,b.tail[i])),eR:m('eR'),eL:m('eL'),bk:m('bk'),gz:[0,1].map(i=>mix(a.gz[i],b.gz[i],t)),puff:mix(a.puff||1,b.puff||1,t),claw:0,slim:m('slim'),knee:mix(kn(a),kn(b),t)};};
+ // the posture in the world at picture n; cl: how far the body is that of the sitting figure
+ const pose=n=>{const J=TAKECAT.joints,a=g5(CR[0],CR[1],n),z=g5(SD[0],SD[1],n);let p,cl=null;if(a<1){const s=sitA(n),j=J(s);p=a<=0?j:blend(j,run(n),a);cl={w:1-g5(CR[0],CR[0]+6,n),s};}else if(z>0){const s=sitZ(n);p=z>=1?J(s):blend(run(n),J(s),z);p.paws=p.paws.map((v,i)=>V.add(v,[0,.016*sin(PI*clamp(z*1.5-i*.12,0,1)),0]));cl={w:g5(SD[1]-7,SD[1],n),s};if(z>.0){const b=base(),h=p.H,q=(x,y,k)=>V.add(h,V.add(V.add(V.mul(b.X,x),[0,y,0]),V.mul(b.Z,k))),t=n-N0,e=g5(SD[0]+3,SD[1]+5,n),tp=sin(t*.105),w=[q(.0,.0,-.055),q(.075,-.05,-.06),q(.118+.008*tp,-.155,.005),q(.170+.034*tp,-.116+.034*sin(t*.105-.9),.035)];p.tail=p.tail.map((v,i)=>V.mix(v,w[i],e));}}else p=run(n);
+  return{p,cl};};
+ // the same in the space of m
+ const inTo=(q,m)=>{const i=M.invRigid(m),p=TAKECAT.into(q.p,i);if(q.p.tail.length===10&&q.p.h.C)p.h.C=M.pt(i,q.p.h.C);p.up=V.norm(M.dir(i,[0,1,0]));if(q.cl&&q.cl.w>0)p.cl={w:q.cl.w,s:CATR.move(q.cl.s,i)};p.wind=[0,-.05,.02,.06];return p;};
+ // as long as the farm is still there, its cat is this one
+ {const own=TAKECAT.update;TAKECAT.update=function(cat,it,O,O0){if(it.land==null||!on(JNOW)||!JOURNEY)return own.call(this,cat,it,O,O0);if(!cat.night)own.call(this,cat,it,O,O0);const n=JNOW;TAKECAT.put(cat,inTo(pose(n),it.m),inTo(pose(n-.5),it.pm||it.m),n/FPS);return true;};}
+ // ---- pictures
+ let R_=null;const FS_SDF=`in vec2 uv;out vec4 o;void main(){o=vec4(0.);}`;
+ // the field of a letter: how far from its edge (in heights of a small letter, inside less than 0), how far along the writing (0..1)
+ const PX=132,PAD=.34;const field=c=>{const S=shape[c];let x0=9,x1=-9,y0=9,y1=-9;for(const s of S)for(const p of s){x0=min(x0,p[0]-p[2]);x1=max(x1,p[0]+p[2]);y0=min(y0,p[1]-p[2]);y1=max(y1,p[1]+p[2]);}x0-=PAD;x1+=PAD;y0-=PAD;y1+=PAD;const w=Math.ceil((x1-x0)*PX),h=Math.ceil((y1-y0)*PX),D=new Float32Array(w*h*4).fill(9);
+  let L=0;const len=S.map(s=>s.map((p,i)=>i?Math.hypot(p[0]-s[i-1][0],p[1]-s[i-1][1]):0)),tot=len.flat().reduce((a,b)=>a+b,0)||1;
+  S.forEach((s,q)=>{for(let i=0;i<max(1,s.length-1);i++){const a=s[i],b=s[i+1]||a,ex=b[0]-a[0],ey=b[1]-a[1],ee=ex*ex+ey*ey+1e-12,l=len[q][i+1]||0,R=.42,i0=max(0,floor((min(a[0],b[0])-R-x0)*PX)),i1=min(w-1,Math.ceil((max(a[0],b[0])+R-x0)*PX)),j0=max(0,floor((min(a[1],b[1])-R-y0)*PX)),j1=min(h-1,Math.ceil((max(a[1],b[1])+R-y0)*PX));
+    for(let j=j0;j<=j1;j++)for(let k=i0;k<=i1;k++){const X=x0+(k+.5)/PX-a[0],Y=y0+(j+.5)/PX-a[1],t=clamp((X*ex+Y*ey)/ee,0,1),dx=X-t*ex,dy=Y-t*ey,d=sqrt(dx*dx+dy*dy)-a[2]-(b[2]-a[2])*t,o=4*(j*w+k);if(d<D[o]){D[o]=d;D[o+1]=(L+l*t)/tot;}}L+=l;}});
+  for(let o=0;o<D.length;o+=4){D[o]=min(D[o],.4);if(D[o+1]>1)D[o+1]=1;}
+  const t=tex2D(w,h,gl.RGBA32F);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,gl.RGBA,gl.FLOAT,D);return{t,box:[x0,y0,x0+w/PX,y0+h/PX]};};
+ // how many pictures after the touch a place of the letter is written: from the paws outwards, along the strokes
+ const WR=8.5,far=l=>l.far||=max(...shape[l.c].flat().map(p=>Math.hypot(p[0]-l.lx,p[1]-l.ly))),when=(l,x,y,u)=>.4+WR*(.74*Math.hypot(x-l.lx,y-l.ly)/far(l)+.26*u);
+ const VS_L=`#version 300 es
+precision highp float;uniform mat4 uVPo;uniform vec3 uO,uX,uY;uniform vec4 uBx;out vec2 lp;out float gx;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);lp=mix(uBx.xy,uBx.zw,q);vec3 w=uO+uX*lp.x+uY*lp.y;gl_Position=uVPo*vec4(w,1.);}`;
+ // white strokes; while they are young, gold and a glow around them; uSh: where the last shimmer is (in the letter's own x)
+ const FS_L=`in vec2 lp;uniform sampler2D uD;uniform vec4 uBx;uniform vec3 uLd;uniform float uT,uWr,uSh,uSk;out vec4 o;void main(){vec4 q=texture(uD,(lp-uBx.xy)/(uBx.zw-uBx.xy));float d=q.x,fw=max(length(fwidth(lp))*.62,1e-5),tw=.4+uWr*(.74*length(lp-uLd.xy)/uLd.z+.26*q.y),t=uT-tw,ink=smoothstep(-.2,1.3,t),yg=exp(-max(t,0.)/4.2)*ink,ed=smoothstep(.36,.20,d);
+ float c=clamp(.5-d/fw,0.,1.),h=exp(-max(d,0.)/.055)*ed,h2=exp(-max(d,0.)/.13)*ed,s=uSk*exp(-pow((lp.x-uSh)/.55,2.));
+ vec3 W=vec3(2.85,2.87,2.95),au=vec3(1.,.72,.34);vec3 k=W*c*ink+au*(c*yg*1.5+h*yg*.55+h2*yg*.10)+vec3(.75,.80,1.)*h2*ink*.010+vec3(1.,.90,.70)*s*ink*(h*.40+c*1.2);
+ o=vec4(k,c*ink);}`;
+ // the dust: every grain has its place in a stroke; it comes out of the dark in a turn, lights up as it settles; a few do not settle and fall
+ const VS_D=`#version 300 es
+precision highp float;layout(location=0)in vec4 aA;layout(location=1)in vec4 aB;layout(location=2)in vec4 aC;uniform mat4 uVPo,uPV;uniform vec3 uO,uX,uY,uZ;uniform float uN,uPx,uAsp;out vec2 q;out vec3 c;flat out float ln;
+vec3 way(float n,out float a){float t=n-aA.z,tw=aA.w,tb=tw*.30*aB.x-.4,k=clamp((t-tb)/(tw-tb+.6),0.,1.),e=1.-k;e=e*e*(1.+.6*k);float an=aB.y*6.2832+e*(2.2+1.6*aB.z),r=(.12+.55*aB.w*aB.w)*e;vec2 p=aA.xy+r*vec2(cos(an),sin(an)*.85);float z=.10*e*sin(an*1.3+aB.x*9.);
+ a=smoothstep(0.,.55,k)*(.16+1.1*k*k)*step(0.,t)*smoothstep(0.,2.5,t);float g=t-tw;if(g>0.){if(aC.w>.5){float L=9.+13.*aC.x,x=g/L;p+=vec2((aC.y-.5)*.075*g,.052*aC.z*g-.0052*g*g);z+=.02*aC.y*g*.2;a=1.35*max(0.,1.-x)*max(0.,1.-x);}else a*=exp(-g/1.7);}return uO+uX*p.x+uY*p.y+uZ*z;}
+void main(){float a0,a1;vec3 w1=way(uN,a1),w0=way(uN-.45,a0);vec4 p1=uVPo*vec4(w1,1.),p0=uPV*vec4(w0,1.);vec2 s1=p1.xy/p1.w*vec2(uAsp,1.),s0=p0.xy/p0.w*vec2(uAsp,1.),d=s1-s0;float l=length(d);vec2 x=l>1e-5?d/l:vec2(1.,0.),y=vec2(-x.y,x.x);float rr=(.0016+.0026*aC.x*aC.x*aC.x)*(aC.w>.5?1.25:1.),r0=max(rr,uPx*.95),r=r0*2.6;a1*=min(1.,rr*rr/(r0*r0)*1.4);l*=.8;vec2 g=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
+ q=vec2(g.x*(l*.5+r)/r,g.y);ln=l*.5/r;vec2 m=(s0+s1)*.5+x*g.x*(l*.5+r)+y*g.y*r;float a=a1/(1.+ln*1.2);c=mix(vec3(1.,.70,.32),vec3(1.,.93,.80),aC.y)*a*3.6;gl_Position=a<=.002?vec4(2.,2.,2.,1.):vec4(m.x/uAsp,m.y,0.,1.);}`;
+ const FS_D=`in vec2 q;in vec3 c;flat in float ln;out vec4 o;void main(){float e=ln+1.,x=q.x/e,r=q.y*q.y,g=max(0.,1.-x*x);if(r>1.)discard;o=vec4(c*max(exp(-6.*r)-.0025,0.)*(ln<.3?exp(-6.*q.x*q.x*.9):mix(exp(-5.4*q.x*q.x),g*g,smoothstep(.3,1.2,ln))),0.);}`;
+ const init=()=>{if(R_)return R_;const F={};for(const l of LETS)F[l.c]||=field(l.c);const R=rng(6901),A=[];LETS.forEach((l,k)=>{const P=shape[l.c],all=P.flatMap((s,i)=>s.map((p,j)=>[p,i,j])),len=[],n=[0];let tot=0;for(const s of P){for(let j=0;j<s.length;j++){tot+=j?Math.hypot(s[j][0]-s[j-1][0],s[j][1]-s[j-1][1])*(.25+6*s[j][2]):s.length===1?.35:0;len.push(tot);}}
+   const cnt=Math.round(260+260*tot);for(let g=0;g<cnt;g++){const h=R()*tot;let i=0;while(i<len.length-1&&len[i]<h)i++;const p=all[i][0],a=R()*TAU,q=sqrt(R())*p[2]*.9,x=p[0]+cos(a)*q,y=p[1]+sin(a)*q,w=l.at(x,y);A.push(...w,T[k],when(l,x,y,len[i]/tot),R(),R(),R(),R(),R(),R(),R(),R()<.13?1:0);}});
+  const v=vao([[vbuf(new Float32Array(A)),12,[[0,4,0],[1,4,4],[2,4,8]],1]]);return R_={F,v,n:A.length/12,l:new Prog('endlet',FS_L,VS_L),d:new Prog('enddust',FS_D,VS_D),mix:new Prog('endmix','in vec2 uv;uniform sampler2D uA,uB;uniform float uW;out vec4 o;void main(){o=vec4(texture(uA,uv).rgb*uW+texture(uB,uv).rgb*(1.-uW),1.);}'),va:gl.createVertexArray()};};
+ // the light the cat has in the dark: the moon from behind and above, cool; a breath of warm gold from the front; and under its paws the young letters
+ const LIT=n=>{const b=base(),d=(x,y,z)=>V.norm(V.add(V.add(V.mul(b.X,x),V.mul(b.Y,y)),V.mul(b.Z,z)));return{uSun:d(-.45,.55,.75),uSunC:[1.05,.88,.66],uL2:d(-.30,.80,-.55),uL2C:[9,10.5,14],uL3:d(.75,.35,-.55),uL3C:[6,7,10],uSky:[.36,.45,.72],uHor:[.16,.18,.25],uGnd:[.10,.08,.06],uEnvI:.10};};
+ const drawCat=(n,c,pc)=>{const R=initRider(),cat=R.cat,p=pose(n),p0=pose(n-.5),at=q=>V.sub(V.mix(q.p.H,q.p.S,.5),[RAMB.c[0],RAMB.c[1]-.02,RAMB.c[2]]),m=M.tr(...at(p)),pm=M.tr(...at(p0)),keep=JOURNEY,L={...LIGHT0,...LIT(n)};R.at=null;JOURNEY=1;try{
+  TAKECAT.put(cat,inTo(p,m),inTo(p0,pm),(n-N0)/FPS);
+  {const s=RAMB.s,h=cat.sh;gl.bindFramebuffer(gl.FRAMEBUFFER,R.atl.fb);gl.viewport(0,0,s*8,s*4);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);const q=R.p.dep.use({});gl.bindVertexArray(h.vl);for(let i=0;i<32;i++){gl.viewport((i&7)*s,(i>>3)*s,s,s);q.set('uMVP',R.am[i]);gl.drawElements(gl.TRIANGLES,h.nl,gl.UNSIGNED_INT,0);}gl.disable(gl.POLYGON_OFFSET_FILL);}
+  POST.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.CULL_FACE);const inv=M.invRigid(m),eyeR=M.pt(inv,c.pos),al=new Float32Array(96);R.dir.forEach((d,i)=>al.set(skyRad(L,V.norm(d)),i*3));
+  const pt=[],pc_=[];for(const k of T.map((t,k)=>k).filter(k=>n>T[k]&&n<T[k]+16).slice(-3)){const w=topAt(k,n),x=n-T[k];pt.push(w[0]+base().Z[0]*.05,w[1]-.05,w[2]+base().Z[2]*.05,.004);const e=.030*g5(0,2.5,x)*exp(-x/4.5);pc_.push(1.*e,.70*e,.34*e);}while(pt.length<12){pt.push(0,0,0,0);pc_.push(0,0,0);}
+  const U={...L,...R.amb,uAl:al,uF2:L.uL2,uF3:L.uL3,uVPo:c.vp,uPVPo:pc.vp,uM:m,uPM:pm,uEyeO:c.pos,uShadow:SHADOW.tex,uShOn:0,uShW:0,uVelK:1,uMaxC:1e3,uEyeR:eyeR,uPxS:2/(c.F*H*FGK),uSunR:L.uSun,uHT:n/FPS,uDimL:0,uPt:pt,uPtC:pc_,uPano:SCENES.Z.pano&&SCENES.Z.pano.tex,uPanoR:SCENES.Z.pano&&SCENES.Z.pano.range};
+  gl.vertexAttrib1f(6,0);cat.p.use({uEdge:[.27,.34,.52,.0042]});cat.draw(U,{},eyeR);cat.p.use({uEdge:[0,0,0,0]});gl.bindVertexArray(null);}finally{JOURNEY=keep;}};
+ // the cat, the writing and the dust in the dark
+ const dark=(n,seed,target)=>{const G_=init(),P=POST,b=base(),c=cam(n),pc=cam(n-.45);P.env.bind([0,0,0,1]);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const X=V.mul(b.X,XH),Y=V.mul(b.Y,XH),sh=mix(-1.2,LETS.W+1.2,clamp((n-SD[1]-10)/19,0,1));
+  LETS.forEach((l,k)=>{const t=n-T[k];if(t<=0)return;const f=G_.F[l.c],o=world(...l.at(0,0));o[1]-=dip(k,n);if(roll(k,n))o.splice(0,3,...V.mad(o,b.X,roll(k,n)*.5));
+   G_.l.use({uVPo:c.vp,uO:o,uX:V.add(V.mul(X,l.co),V.mul(Y,l.si)),uY:V.add(V.mul(X,-l.si),V.mul(Y,l.co)),uBx:f.box,uD:f.t,uLd:[l.lx,l.ly,far(l)],uT:t,uWr:WR,uSh:sh-l.x,uSk:n>SD[1]+10?1:0});gl.bindVertexArray(G_.va);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);});
+  gl.blendFunc(gl.ONE,gl.ONE);if(n>T[0]&&n<T[12]+40){G_.d.use({uVPo:c.vp,uPV:pc.vp,uO:b.O,uX:X,uY:Y,uZ:b.Z,uN:n,uPx:1/H,uAsp:ASP});gl.bindVertexArray(G_.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,G_.n);}
+  gl.bindVertexArray(null);gl.disable(gl.BLEND);gl.depthMask(true);gl.drawBuffers(P.env.at);
+  drawCat(n,c,pc);AIR=null;const rt=composite(P.env,P.fg,{k:.8,seed:floor(n),n:32});
+  finishFrame(rt,{exp:1.10,fade:1-sstep(END-10,END-1,n),bloom:.006,th:.95,vig:0,con:.0,sat:1.05,ca:0,tone:TONE1,grain:.002},seed,target);};
+ {const own=drawJourneyOnce;drawJourneyOnce=function(n,opt={}){if(!on(n))return own(n,opt);n=min(n,journeyLength()-.01);const sd=(opt.seed??floor(n*7))%997;journeyScene('Z');let to=opt.target||null;if(to==='float'){POST.out=POST.out||new RT(OW,OH,1,{fmt:gl.RGBA32F,nearest:true});to=POST.out.fb;}
+  if(n>=N1){JNOW=n;dark(n,sd,to);return;}const G_=init(),A=G_.A||=new RT(OW,OH),C=G_.C||=new RT(OW,OH);own(n,{...opt,target:A.fb});JNOW=n;dark(n,sd,C.fb);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,to);gl.viewport(0,0,OW,OH);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);fsq(G_.mix,{uA:A.tex[0],uB:C.tex[0],uW:1-sstep(N0,N1,n)});};}
+ if(!PRE&&TEMPO.own)FILMEND=END;
+ return{N0,N1,F0,T,END,LETS,on,cam,pose,dark,base,topAt,mid,vel,shape,init,dip,LAND};})();
 
 // ---------- player: gets everything ready, keeps picture and sound in step, controls ----------
 // With ?headless=1 it stays out of the way: tools/shoot.cjs and tools/render_film.mjs call loadAssets, boot and drawScene themselves.
@@ -31155,7 +31366,7 @@ function startPlayer(){
 }
 const film=HEADLESS?null:startPlayer();
 
-function programList(){const L=[];for(const f of[/*programs*/()=>[FS_VOL],()=>[FS_CAR,VS_CAR],()=>[FS_RCAR,VS_RCAR],()=>[FS_RTYRE,VS_RTYRE],()=>[FS_RLOCK,VS_RLOCK],()=>[FS_RSTR,VS_RSTR],()=>[FS_RDEP,VS_RLOCKD],()=>[FS_RTILE],()=>[FS_RSLOPE],()=>[FS_RDEP,VS_RDEP],()=>[FS_RSTRAW,VS_RSTRAW],()=>[FS_RDEP,VS_RSTRAWD],()=>[FS_T,VS_T],()=>[FS_S,VS_S],()=>[FS_G,VS_G],()=>[FS_GLOCK,VS_GLOCK],()=>[FS_CATG,VS_CATG],()=>[FS_CVOL,VS_CVOL],()=>[FS_LCOL,VS_LFLW],()=>[FS_LCOL,VS_LGRS],()=>[FS_LCOL,VS_LPTS],()=>[FS_LSTK,VS_LSTK],()=>[FS_LSPR,VS_LSPR],()=>[FS_LTIL],()=>[FS_LNBR],()=>[FS_LBLR],()=>[FS_LBL2],()=>[FS_LSHM],()=>[FS_LSHP,VS_LSHP],()=>[FS_STORM],()=>[FS_PBLUR],()=>[FS_STORMJ],()=>[FS_FOAM],()=>[FS_SKYDEC],()=>[FS_SEA_SPEC],()=>[FS_SEA_FFT],()=>[FS_SEA_OUT],()=>[FS_PUFF],()=>[FS_SPRAY,VS_SPRAY],()=>[FS_STRATA0],()=>[FS_STRATA1],()=>[FS_WBASE],()=>[FS_WMARK,VS_WMARK],()=>[FS_WALL,VS_WALL],()=>[FS_SKYPANO],()=>[FS_SKYENV],()=>[FS_CHAZE],()=>[FS_SKYBLUR],()=>[FS_COVER],()=>[FS_SKYBANK],()=>[FS_SKYFRAG],()=>[FS_GLOW,VS_GLOW],()=>[FS_ROLLPANO],()=>[FS_DSKY],()=>[FS_WATER,VS_SEAG],()=>[FS_CRAG,VS_CRAG],()=>[FS_CAPE,VS_CRAG],()=>[FS_FAR],()=>[FS_CSKY],()=>[FS_CGND,VS_CGND],()=>[FS_LCOL,VS_CGRS],()=>[FS_CPTS,VS_CPTS],()=>[FS_CBL2],()=>[FS_CBLR],()=>[FS_CGLR],()=>[FS_CNZ],()=>[FS_KSKY],()=>[FS_KTRN],()=>[FS_KTRE,VS_KTRE],()=>[FS_KGND,VS_KGND],()=>[FS_KCOL,VS_KGRS],()=>[FS_KCOL,VS_KFLW],()=>[FS_KCRS],()=>[FS_KPTS,VS_KPTS],()=>[FS_G,VS_KGND],()=>[FS_T],()=>[FS_J],()=>[FS_A],()=>[FS_S],()=>[FS_M2],()=>[FS_CSK],()=>[FS_CGD,VS_KGND],()=>[FS_TUFT,VS_TUFT],()=>[FS_TILE],()=>[FS_PAINT],()=>[FS_SHEET,VS_SHEET],()=>[FS_DSEA],()=>[FS_LEAF,VS_LEAF],()=>[FS_CFALL,VS_CFALL],()=>[FS_CSHAFT,VS_CSHAFT],()=>[FS_CFERN,VS_CFERN],()=>[FS_BIRD,VS_BIRD],()=>[FS_REEF,VS_REEF],()=>[FS_COLLAR,VS_REEF],()=>[FS_RSM,VS_RSM],()=>[FS_RKN],()=>[FS_SKV,VS_SKV],()=>[FS_RKB,VS_RKB],()=>[FS_NIGHT0],()=>[FS_NIGHT0J],()=>[FS_NQ,VS_NQ],()=>[FS_NS,VS_NS],()=>[FS_NG],()=>[FS_NPANO],()=>[FS_DSPRAY,VS_DSPRAY],()=>[FS_DVOL],()=>[FS_BOARD,VS_BOARD],()=>[FS_ISKY],()=>[FS_IGR,VS_IGR],()=>[FS_ITR,VS_ITR],()=>[FS_IBR,VS_IBR],()=>[FS_ITN,VS_ITN],()=>[FS_I0,VS_ITN],()=>[FS_ICP],()=>[FS_IAT],()=>[FS_IVOL],()=>[FS_IFOG],()=>[FS_ITNJ,VS_ITNJ],()=>[FS_IBRJ,VS_IBR],()=>[FS_SHIP,VS_SHIP],()=>[FS_SHIPW,VS_SHIPW],()=>[FS_SHIPS,VS_SHIPS],()=>[FS_ICARD,G_CARD],()=>[FS_IVEIL],()=>[FS_ABBIL],()=>[FS_ABWALL],()=>[FS_ABOPEN],()=>[FS_ABPLAN],()=>[FS_ABHIGH],()=>[FS_ABFAR],()=>[FS_ABCONE],()=>[FS_ABSHADE],()=>[FS_FDOM],()=>[FS_FWOD,VS_FWOD],()=>[FS_FGND,VS_FGND],()=>[FS_FCOL,VS_FTRE],()=>[FS_FCRD,VS_FCRD],()=>[FS_FCOL,VS_FCOV],()=>[FS_FLIL,VS_FLIL],()=>[FS_FGLO,VS_FGLO],()=>[FS_FCUR,VS_FCUR],()=>[FS_FCUB,VS_FCUR],()=>[FS_FCOL,VS_FPAS],()=>[FS_FHUL,VS_FHUL],()=>[FS_FSD],()=>[FS_FSU],()=>[FS_FSC],()=>[FS_FBLR],()=>[FS_FBL2],()=>[FS_FTIL],()=>[FS_FWODJ,VS_FWOD],()=>[FS_FGNDJ,VS_FGND],()=>[FS_FCOL,VS_FCOVJ],()=>[FS_FTREJ,VS_FTREJ],()=>[FS_TPASS,VS_TPASS],()=>[FS_TSPARK,VS_TSPARK],()=>[FS_TPET,VS_TPET],()=>[FS_TBEAM,VS_TBEAM],()=>[FS_TDEW,VS_TDEW],()=>[FS_B,VS_B],()=>[FS_WH],()=>[FS_WC],()=>[FS_P,VS_P],()=>[FS_OBREAK],()=>[FS_OLEFT],()=>[FS_OENV],()=>[FS_OSKY],()=>[FS_WASH,VS_WASH],()=>[FS_FLEET,VS_FLEET],()=>[FS_FLINE,VS_FLINE],()=>[FS_BOWSP,VS_BOWSP],()=>[FS_HILAY],()=>[FS_HISMOKE],()=>[FS_ZSKY],()=>[FS_ZSPARK,VS_ZSPARK],()=>[FS_ZPETAL,VS_ZPETAL],()=>[FS_ZWALL,VS_ZWALL],()=>[FS_HARB,VS_HARB],()=>[FS_NWX],()=>[FS_GRID,VS_GRID],()=>[FS_GCROWD,VS_GCROWD],()=>[FS_GCAR,VS_GCAR],()=>[FS_GSHINE,VS_GSHINE],()=>[FS_FFAR],()=>[FS_FHOR],()=>[FS_HARBIN],()=>[FS_HARBZ],()=>[FS_PACKIN],()=>[FS_RSIDE,VS_RSIDE],()=>[FS_FIREW,VS_FIREW],()=>[FS_FIRES,VS_FIRES],()=>[FS_TOWNGO],()=>[FS_LAPSH],()=>[FS_QUAYZ],()=>[FS_LETZ],()=>[FS_ENVEL,VS_ENVEL],()=>[FS_MBLUR],()=>[FS_BOX],()=>[FS_DOWN],()=>[FS_UP],()=>[FS_COMP],()=>[FS_LBLUR],()=>[FS_COPY],()=>[FS_FINAL],()=>[FS_SCALE],()=>[FS_MIX],()=>[FS_RMIR],()=>[FS_RROAD],()=>[FS_SCRAPS,VS_SCRAPS],()=>[FS_LAO],()=>[FS_LAOB],()=>[FS_LAOC],()=>[FS_LBG],()=>[FS_LGA],()=>[FS_LMASK],()=>[FS_LRAY],()=>[FS_LADD],()=>[FS_RAIR],()=>[FS_TPART,VS_TPART],()=>[FS_TGLOW],()=>[FS_DAY],()=>[FS_DUSKFALL],()=>[FS_MEND],()=>[FS_OBJ,VS_OBJ],()=>[FS_DEPTH,VS_OBJ],()=>[FS_SPIN],()=>[FS_VEIL],()=>[FS_VCLOUD],()=>[FS_VBOLT],()=>[FS_VSPARK],()=>[FS_VSOFT],()=>[FS_GRAG],()=>[FS_GMIST],()=>[FS_GAP],()=>[FS_GAP2],()=>[FS_TORN],()=>[FS_TORNB],()=>[FS_TORNL],()=>[FS_TORNF],()=>[FS_HMIST],()=>[FS_HMISTL],()=>[FS_VTUNNEL],()=>[FS_VTSEA],()=>[FS_CLFHGT],()=>[FS_CLFCOL],()=>[FS_CLF],()=>[FS_CLFBL,VS_CLFBL],()=>[FS_CLFBLUR],()=>[FS_CLFFADE],()=>[FS_LVC,VS_LVC],()=>[FS_LVB],()=>[FS_LVT],()=>[FS_CRG,VS_CRG],()=>[FS_CRB,VS_CRB],()=>[FS_CRB,VS_CRF],()=>[FS_CRP],()=>[FS_CRB,VS_CRM],()=>[FS_CRB,VS_CRN],()=>[FS_SMOKE],()=>[FS_VRAIN],()=>[FS_RTHG,VS_RTHG],()=>[FS_RSEA],()=>[FS_THUNDER],()=>[FS_THBG],()=>[FS_FRONT],()=>[FS_FMASK],()=>[FS_FDIM],()=>[FS_FBOLT],()=>[FS_SIG,VS_SIG],()=>[FS_SPK,VS_SPK],()=>[FS_HOLEDOWN],()=>[FS_HOLE],()=>[FS_H,VS_H],()=>[FS_L,VS_S],()=>[FS_H,VS_K],()=>[FS_B],()=>[FS_SILK],()=>[FS_STSPR,VS_STSPR],()=>[FS_STSEA,VS_STSEA],()=>[FS_BARDEP,VS_BARREL],()=>[FS_BARVOL],()=>[FS_BARREL,VS_BARREL],()=>[FS_BARON],()=>[FS_BARPUFF,VS_BARPUFF],()=>[FS_ONECLOUD],()=>[FS_ASCENT],()=>[FS_ASCICE],()=>[FS_ASCLAY],()=>[FS_RAINX],()=>[FS_RAINX_SEA,VS_RAINX_SEA],()=>[FS_STBOAT,VS_STBOAT],()=>[FS_STLINE,VS_STLINE],()=>[FS_STLAMP,VS_STLAMP],()=>[FS_STWET,VS_STWET],()=>[FS_BTSPR,VS_BTSPR],()=>[FS_PWNEAR],()=>[FS_PWCLOUD],()=>[FS_PWPUT],()=>[FS_COME]/*end*/])try{L.push(f());}catch(e){}return L;}
+function programList(){const L=[];for(const f of[/*programs*/()=>[FS_VOL],()=>[FS_CAR,VS_CAR],()=>[FS_RCAR,VS_RCAR],()=>[FS_RTYRE,VS_RTYRE],()=>[FS_DEPTH,VS_RCAR],()=>[FS_RLOCK,VS_RLOCK],()=>[FS_RSTR,VS_RSTR],()=>[FS_RDEP,VS_RLOCKD],()=>[FS_RTILE],()=>[FS_RSLOPE],()=>[FS_RDEP,VS_RDEP],()=>[FS_RSTRAW,VS_RSTRAW],()=>[FS_RDEP,VS_RSTRAWD],()=>[FS_T,VS_T],()=>[FS_S,VS_S],()=>[FS_G,VS_G],()=>[FS_GLOCK,VS_GLOCK],()=>[FS_CATG,VS_CATG],()=>[FS_CVOL,VS_CVOL],()=>[FS_LCOL,VS_LFLW],()=>[FS_LCOL,VS_LGRS],()=>[FS_LCOL,VS_LPTS],()=>[FS_LSTK,VS_LSTK],()=>[FS_LSPR,VS_LSPR],()=>[FS_LTIL],()=>[FS_LNBR],()=>[FS_LBLR],()=>[FS_LBL2],()=>[FS_LSHM],()=>[FS_LSHP,VS_LSHP],()=>[FS_STORM],()=>[FS_PBLUR],()=>[FS_STORMJ],()=>[FS_FOAM],()=>[FS_SKYDEC],()=>[FS_SEA_SPEC],()=>[FS_SEA_FFT],()=>[FS_SEA_OUT],()=>[FS_PUFF],()=>[FS_SPRAY,VS_SPRAY],()=>[FS_STRATA0],()=>[FS_STRATA1],()=>[FS_WBASE],()=>[FS_WMARK,VS_WMARK],()=>[FS_WALL,VS_WALL],()=>[FS_SKYPANO],()=>[FS_SKYENV],()=>[FS_CHAZE],()=>[FS_SKYBLUR],()=>[FS_COVER],()=>[FS_SKYBANK],()=>[FS_SKYFRAG],()=>[FS_GLOW,VS_GLOW],()=>[FS_ROLLPANO],()=>[FS_DSKY],()=>[FS_WATER,VS_SEAG],()=>[FS_CRAG,VS_CRAG],()=>[FS_CAPE,VS_CRAG],()=>[FS_FAR],()=>[FS_CSKY],()=>[FS_CGND,VS_CGND],()=>[FS_LCOL,VS_CGRS],()=>[FS_CPTS,VS_CPTS],()=>[FS_CBL2],()=>[FS_CBLR],()=>[FS_CGLR],()=>[FS_CNZ],()=>[FS_KSKY],()=>[FS_KTRN],()=>[FS_KTRE,VS_KTRE],()=>[FS_KGND,VS_KGND],()=>[FS_KCOL,VS_KGRS],()=>[FS_KCOL,VS_KFLW],()=>[FS_KCRS],()=>[FS_KPTS,VS_KPTS],()=>[FS_G,VS_KGND],()=>[FS_T],()=>[FS_J],()=>[FS_A],()=>[FS_S],()=>[FS_M2],()=>[FS_CSK],()=>[FS_CGD,VS_KGND],()=>[FS_TUFT,VS_TUFT],()=>[FS_TILE],()=>[FS_PAINT],()=>[FS_SHEET,VS_SHEET],()=>[FS_DSEA],()=>[FS_LEAF,VS_LEAF],()=>[FS_CFALL,VS_CFALL],()=>[FS_CSHAFT,VS_CSHAFT],()=>[FS_CFERN,VS_CFERN],()=>[FS_BIRD,VS_BIRD],()=>[FS_REEF,VS_REEF],()=>[FS_COLLAR,VS_REEF],()=>[FS_RSM,VS_RSM],()=>[FS_RKN],()=>[FS_SKV,VS_SKV],()=>[FS_RKB,VS_RKB],()=>[FS_NIGHT0],()=>[FS_NIGHT0J],()=>[FS_NQ,VS_NQ],()=>[FS_NS,VS_NS],()=>[FS_NG],()=>[FS_NPANO],()=>[FS_DSPRAY,VS_DSPRAY],()=>[FS_DVOL],()=>[FS_BOARD,VS_BOARD],()=>[FS_ISKY],()=>[FS_IGR,VS_IGR],()=>[FS_ITR,VS_ITR],()=>[FS_IBR,VS_IBR],()=>[FS_ITN,VS_ITN],()=>[FS_I0,VS_ITN],()=>[FS_ICP],()=>[FS_IAT],()=>[FS_IVOL],()=>[FS_IFOG],()=>[FS_ITNJ,VS_ITNJ],()=>[FS_IBRJ,VS_IBR],()=>[FS_SHIP,VS_SHIP],()=>[FS_SHIPW,VS_SHIPW],()=>[FS_SHIPS,VS_SHIPS],()=>[FS_ICARD,G_CARD],()=>[FS_IVEIL],()=>[FS_ABBIL],()=>[FS_ABWALL],()=>[FS_ABOPEN],()=>[FS_ABPLAN],()=>[FS_ABHIGH],()=>[FS_ABFAR],()=>[FS_ABCONE],()=>[FS_ABSHADE],()=>[FS_FDOM],()=>[FS_FWOD,VS_FWOD],()=>[FS_FGND,VS_FGND],()=>[FS_FCOL,VS_FTRE],()=>[FS_FCRD,VS_FCRD],()=>[FS_FCOL,VS_FCOV],()=>[FS_FLIL,VS_FLIL],()=>[FS_FGLO,VS_FGLO],()=>[FS_FCUR,VS_FCUR],()=>[FS_FCUB,VS_FCUR],()=>[FS_FCOL,VS_FPAS],()=>[FS_FHUL,VS_FHUL],()=>[FS_FSD],()=>[FS_FSU],()=>[FS_FSC],()=>[FS_FBLR],()=>[FS_FBL2],()=>[FS_FTIL],()=>[FS_FWODJ,VS_FWOD],()=>[FS_FGNDJ,VS_FGND],()=>[FS_FCOL,VS_FCOVJ],()=>[FS_FTREJ,VS_FTREJ],()=>[FS_TPASS,VS_TPASS],()=>[FS_TSPARK,VS_TSPARK],()=>[FS_TPET,VS_TPET],()=>[FS_TBEAM,VS_TBEAM],()=>[FS_TDEW,VS_TDEW],()=>[FS_B,VS_B],()=>[FS_WH],()=>[FS_WC],()=>[FS_P,VS_P],()=>[FS_OBREAK],()=>[FS_OLEFT],()=>[FS_OENV],()=>[FS_OSKY],()=>[FS_WASH,VS_WASH],()=>[FS_FLEET,VS_FLEET],()=>[FS_FLINE,VS_FLINE],()=>[FS_BOWSP,VS_BOWSP],()=>[FS_HILAY],()=>[FS_HISMOKE],()=>[FS_ZSKY],()=>[FS_ZSPARK,VS_ZSPARK],()=>[FS_ZPETAL,VS_ZPETAL],()=>[FS_ZWALL,VS_ZWALL],()=>[FS_HARB,VS_HARB],()=>[FS_NWX],()=>[FS_GRID,VS_GRID],()=>[FS_GCROWD,VS_GCROWD],()=>[FS_GCAR,VS_GCAR],()=>[FS_GSHINE,VS_GSHINE],()=>[FS_FFAR],()=>[FS_FHOR],()=>[FS_HARBIN],()=>[FS_HARBZ],()=>[FS_PACKIN],()=>[FS_RSIDE,VS_RSIDE],()=>[FS_FIREW,VS_FIREW],()=>[FS_FIRES,VS_FIRES],()=>[FS_TOWNGO],()=>[FS_LAPSH],()=>[FS_QUAYZ],()=>[FS_LETZ],()=>[FS_ENVEL,VS_ENVEL],()=>[FS_MBLUR],()=>[FS_BOX],()=>[FS_DOWN],()=>[FS_UP],()=>[FS_COMP],()=>[FS_LBLUR],()=>[FS_COPY],()=>[FS_FINAL],()=>[FS_SCALE],()=>[FS_MIX],()=>[FS_RMIR],()=>[FS_RROAD],()=>[FS_SCRAPS,VS_SCRAPS],()=>[FS_LAO],()=>[FS_LAOB],()=>[FS_LAOC],()=>[FS_LBG],()=>[FS_LGA],()=>[FS_LMASK],()=>[FS_LRAY],()=>[FS_LADD],()=>[FS_RAIR],()=>[FS_TPART,VS_TPART],()=>[FS_TGLOW],()=>[FS_DAY],()=>[FS_DUSKFALL],()=>[FS_MEND],()=>[FS_OBJ,VS_OBJ],()=>[FS_DEPTH,VS_OBJ],()=>[FS_SPIN],()=>[FS_VEIL],()=>[FS_VCLOUD],()=>[FS_VBOLT],()=>[FS_VSPARK],()=>[FS_VSOFT],()=>[FS_GRAG],()=>[FS_GMIST],()=>[FS_GAP],()=>[FS_GAP2],()=>[FS_TORN],()=>[FS_TORNB],()=>[FS_TORNL],()=>[FS_TORNF],()=>[FS_HMIST],()=>[FS_HMISTL],()=>[FS_VTUNNEL],()=>[FS_VTSEA],()=>[FS_CLFHGT],()=>[FS_CLFCOL],()=>[FS_CLF],()=>[FS_CLFBL,VS_CLFBL],()=>[FS_CLFBLUR],()=>[FS_CLFFADE],()=>[FS_LVC,VS_LVC],()=>[FS_LVB],()=>[FS_LVT],()=>[FS_CRG,VS_CRG],()=>[FS_CRB,VS_CRB],()=>[FS_CRB,VS_CRF],()=>[FS_CRP],()=>[FS_CRB,VS_CRM],()=>[FS_CRB,VS_CRN],()=>[FS_SMOKE],()=>[FS_VRAIN],()=>[FS_RTHG,VS_RTHG],()=>[FS_RSEA],()=>[FS_THUNDER],()=>[FS_THBG],()=>[FS_FRONT],()=>[FS_FMASK],()=>[FS_FDIM],()=>[FS_FBOLT],()=>[FS_SIG,VS_SIG],()=>[FS_SPK,VS_SPK],()=>[FS_HOLEDOWN],()=>[FS_HOLE],()=>[FS_H,VS_H],()=>[FS_L,VS_S],()=>[FS_H,VS_K],()=>[FS_B],()=>[FS_SILK],()=>[FS_STSPR,VS_STSPR],()=>[FS_STSEA,VS_STSEA],()=>[FS_BARDEP,VS_BARREL],()=>[FS_BARVOL],()=>[FS_BARREL,VS_BARREL],()=>[FS_BARON],()=>[FS_BARPUFF,VS_BARPUFF],()=>[FS_ONECLOUD],()=>[FS_ASCENT],()=>[FS_ASCICE],()=>[FS_ASCLAY],()=>[FS_RAINX],()=>[FS_RAINX_SEA,VS_RAINX_SEA],()=>[FS_STBOAT,VS_STBOAT],()=>[FS_STLINE,VS_STLINE],()=>[FS_STLAMP,VS_STLAMP],()=>[FS_STWET,VS_STWET],()=>[FS_BTSPR,VS_BTSPR],()=>[FS_PWNEAR],()=>[FS_PWCLOUD],()=>[FS_PWPUT],()=>[FS_COME],()=>[FS_L,VS_L],()=>[FS_D,VS_D]/*end*/])try{L.push(f());}catch(e){}return L;}
 </script>
 </body>
 </html>

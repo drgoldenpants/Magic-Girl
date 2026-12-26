@@ -214,4 +214,4 @@ SCENES.Z={
   {const g=P.fg;g.bind();gl.drawBuffers(g.at.map((q,i)=>i?gl.NONE:q));gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendEquation(gl.MIN);fsq(this.cap||=new Prog('zcap','out vec4 o;void main(){o=vec4(1.6,1.6,1.6,1.);}'),{});gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.drawBuffers(g.at);}
   {const h=N.pel(N.act(N.calm(f)));this.onPath(()=>PATHMAP.water(f,cam,pc,{...U,uHer:[h[0],h[1]-.3,h[2]]}));}
   HOLEX.draw(f,cam,P.env);   // the second singularity: between the world and her
-  return{rt:composite(P.env,P.fg,{k:.8,seed:floor(f),n:32,...NIGHTAIR.opts(N.act(f),cam,pc,U,it,f)}),grade:{exp:1.10,fade:1-sstep(9424-ENDRUN.EARLY,9455-ENDRUN.EARLY,f),bloom:.09,th:.95,vig:.22,con:.05,sat:1.05}};}};
+  return{rt:composite(P.env,P.fg,{k:.8,seed:floor(f),n:32,...NIGHTAIR.opts(N.act(f),cam,pc,U,it,f)}),grade:{exp:1.10,bloom:.09,th:.95,vig:.22,con:.05,sat:1.05}};}};
