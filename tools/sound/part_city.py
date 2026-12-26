@@ -174,9 +174,25 @@ def make():
     for k,(a,b,no,s) in enumerate(HITS): T.put(scrape((b-a+3)/30,260+k),a,-30.5-15*np.log10(max(dist(no,(a+b)/2),4)/4),s)
     for k,(q,no) in enumerate(LIFT): T.put(room(pops(280+k,2+k%3),.5,.3,281,150,2500),q,-26.5-14*np.log10(max(dist(no,q),4)/4),side(no,q))
     # ---------- joins its neighbours: one second in, one second out behind the last picture; what has burst before that rings out
-    # the high five with the driver (39p_high_five.js, contact at picture 5406): two gloves, a dry smack with a little body, close and clear for a moment
-    m=int(.22*SR); q=np.arange(m)/SR; x=rng(301).standard_normal(m); y=band(x,900,3400,1)*np.exp(-q/.011)+.55*band(rng(302).standard_normal(m),350,1100,1)*np.exp(-q/.028)+.30*np.sin(2*np.pi*(150*q-160*q*q))*np.exp(-q/.040)
-    T.put(room(y,.5,.16,303,300,5000),5406,-14.5,0); T.put(whoosh(.24,304,400,2600,.6,1.6),5400,-31,-.15)
+    # the letter for the driver (39p_letter.js; its numbers are pictures of the film): the lid of the backpack, paper drawn out and fluttering in the wind of the ride, the seal snaps, golden sparks ring away upwards
+    pic=lambda p:p if p<=5400 else 7000+p-5401 if p<=5700 else p-300; r=rng(301)
+    def crackle(sec,seed,lo,hi,rate):                      # paper: many tiny folds, each a dry tick, over a thin rustle
+        n=int(sec*SR); g=rng(seed); y=np.zeros(n)
+        for k in range(int(sec*rate)):
+            a=int(g.random()*n*.96); m=min(n-a,int(SR*g.uniform(.002,.009))); y[a:a+m]+=g.standard_normal(m)*np.exp(-np.arange(m)/m*4)*g.random()**2
+        return (band(y,lo,hi,1)+.10*band(g.standard_normal(n),lo,hi,1)*np.abs(band(g.standard_normal(n),3,14,1))*9)*np.sin(np.pi*np.linspace(0,1,n))**.6
+    def tick(seed,lo,hi,d,f,b): m=int(.16*SR); q=np.arange(m)/SR; return band(rng(seed).standard_normal(m),lo,hi,1)*np.exp(-q/d)+b*np.sin(2*np.pi*f*q)*np.exp(-q/(d*2.2))
+    T.put(crackle(.42,302,250,1500,60),pic(5660),-30,-.35); T.put(room(tick(303,1800,5200,.006,2350,.25),.5,.10,304,400,6000),pic(5667),-27,-.35)      # leather and the buckle
+    T.put(crackle(.62,305,1500,7500,190),pic(5671),-22,-.3); T.put(whoosh(.30,306,900,4200,.6,1.4),pic(5678),-32,-.25)                                   # out it comes
+    for k,p in enumerate((5688,5695,5701)): T.put(crackle(.30,307+k,1200,6000,120),pic(p),-31+k,-.2+.05*k)                                                # it flutters
+    T.put(crackle(.20,311,1300,6500,240),pic(5705),-25,0)                                                                                                  # his glove closes round it
+    T.put(room(tick(312,1500,6500,.0045,820,.5)+np.roll(.6*tick(313,2200,7500,.003,1300,.3),int(.022*SR)),.5,.14,314,300,7000),pic(5724),-18,0)            # wax breaks
+    T.put(crackle(.32,315,1500,7000,200),pic(5726),-28,0)
+    n=int(2.6*SR); q=np.arange(n)/SR; y=np.zeros((n,2)); g=rng(316)                                                                                        # the sparks: a swarm of very small bells, dense at first, rising and going round from ear to ear
+    for k in range(120):
+        a=.03+2.0*g.random()**1.7; f=g.uniform(2300,4200)*(1+.42*a)*g.choice((1,1.5,2),p=(.5,.3,.2)); m=int(min(.5,.08+.3*g.random())*SR); i0=int(a*SR); m=min(m,n-i0); u=np.arange(m)/SR
+        c=np.sin(2*np.pi*f*u+g.random()*6.3)*np.exp(-u/(.035+.075*g.random()))*np.minimum(1,u/.0015)*(.25+.75*g.random())*np.exp(-a/1.1); w=np.sin(2*np.pi*(.9*a+.1)); y[i0:i0+m]+=c[:,None]*[1-.55*w,1+.55*w]
+    T.put(room(y,.5,.30,317,900,9000),pic(5725),-22,0); T.put(whoosh(.85,318,700,3800,.35,1.2),pic(5727),-29.5,.1)
     t=T.t(); a,b=float(film_second(FROM)),float(film_second(TO)); T.y*=(np.sin(np.pi/2*np.clip(t-a,0,1))*np.cos(np.pi/2*np.clip(t-b,0,1)))[:,None]
     # ---------- shells: over the city far off, over the bay nearer
     for k,(q,d,s,kind) in enumerate(CITY_SHELLS+BAY_SHELLS):
