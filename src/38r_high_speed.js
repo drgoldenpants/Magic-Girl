@@ -81,6 +81,8 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   const inF=k=>k>this.k(4041)&&k<this.k(4207)-7;for(let i=L.length;i--;)if(inF(L[i].k)&&L[i].y+T[L[i].t]*L[i].sy<1.5&&Math.abs(L[i].la)<11+.5*L[i].s)L.splice(i,1);this.wi=this.wi.filter(w=>!inF(w.k));
   // a dark tower rushed by at her left just as the floor closed under her (V 3243-3254)
   for(let i=L.length;i--;)if(L[i].pr===0&&L[i].la<0&&L[i].la>-12&&L[i].s>4&&Math.abs(L[i].k-this.k(4020))<14)L.splice(i,1);
+  // and three small ones slipped by low at her left in two pictures (V 3210)
+  for(let i=L.length;i--;){const c=L[i];if(c.k>1226&&c.k<1229&&c.la<-5.5&&c.la>-7){L.splice(i,1);const j=P.findIndex(q=>q[0]===c.x&&q[1]===c.z);if(j>=0)P.splice(j,1);}}
   this.cl=[...H.cl.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c.x-q[0])*q[2]+(c.z-q[1])*q[3]<0;}).map(c=>({...c,lo:1})),...L].map(c=>({...c,q:c.k??-1e3}));this.pat=[...H.pat.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c[0]-q[0])*q[2]+(c[1]-q[1])*q[3]<0;}),...P];
   // the great sheets, as in 38q: [from, to, left, right, top there and here, foot, light there and here, rim, ...]
   const F=this.F=H.F.filter(b=>b[0]<-100).map(b=>b.slice()),Q=rng(33);let k=F.at(-1)[1]+90,sd=1;
