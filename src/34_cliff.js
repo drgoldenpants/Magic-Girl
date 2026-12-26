@@ -367,7 +367,7 @@ SCENES.D={
   if(ly&&!only&&!body)(this.tf||=cliffTufts(this.jm,this.rim)).draw(U,fog,sun,cam.pos);
   if(one&&!ly){this.prog.use({...U,...fog,uKind:0,uJx:0,uTex:this.sheets[0].tex,uDet:this.det,uGain:[1,1,1],uJy:0,uMy:0,uMr:0,uFc:2,uSunD:sun,uShd:[0,0,0,0],uJr:0,uJg:0,uLk:[0,0,0,0]});(this.saddle||=faceSaddle(this.geo.spur)).draw();}
   if(jr&&!only&&!body)REEF.draw(U,fog);
-  if(ships&&!only){if(!Object.prototype.hasOwnProperty.call(gl,'drawArrays')){OSEA.look({f,cam,live:LIVESKY.uni('D',cam,LIVESKY.n()),pan,fog});OSEA.seen=null;P.env.bind();}SHIPS.draw(jn?f:f0+6000,ONEFLIGHT?{...U,uOcc:1,uFar:sFar.t,uMF:sFar.m,uRF:sFar.r}:U,fog,M.pt(it.m,[0,.2,.2]));}
+  if(ships&&!only){if(!Object.prototype.hasOwnProperty.call(gl,'drawArrays')){OSEA.look({f,cam,live:LIVESKY.uni('D',cam,LIVESKY.n()),pan,fog});OSEA.seen=null;P.env.bind();}SHIPS.draw(jn?f:f0+6000+(ly?COASTP.K:0)/* the clock of the way to the ships */,ONEFLIGHT?{...U,uOcc:1,uFar:sFar.t,uMF:sFar.m,uRF:sFar.r}:U,fog,M.pt(it.m,[0,.2,.2]));}
   if(body&&!only){if(ly)COASTX.beck({...U,...fog});BIRDS.air(t,U,fog,cam);}   // the beck over the long wall, gulls and gannets, after sea and sky are laid (34e_coast_look.js, 34f_birds.js)
   const L={uPano:this.pano.tex,uPanoR:this.pano.range,uSun:V.norm([-.15,.92,.36]),uSunC:V.mix([3.3,3.0,2.6],[3.3,3.1,2.7],dv),uSky:[.50,.60,.76],uHor:V.mix([.50,.62,.70],[.34,.42,.44],dv),uGnd:V.mix([.16,.26,.26],[.20,.20,.16],dv*(1-lw)),uL2:V.norm([-.5,.3,.7]),uL2C:[.45,.5,.55],uEnvI:.45};if(jn&&typeof COASTL!=='undefined')COASTL.her(it,L,f);
   L.uSM=renderShadow([it],M.pt(it.m,[0,.25,.25]),1.25,L);P.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);drawObjects([it],c.fg,b.fg,L,t);
