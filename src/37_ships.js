@@ -284,6 +284,8 @@ void main(){vL=vL0;if(uTurn.x>0.){float b_=max(0.,uTurn.w-vL.x);vL.y-=uTurn.x*b_
   float old=1.-uJy1*.88*(1.-smoothstep(20.,110.,ds))*smoothstep(30.,110.,back);   // the one flight: where she crosses an old wake it is thin, else it lies under the eye for four pictures as one pale area
   float cov=exp(-q*q*1.5)*exp(-t)*end*old*(1.-uJy1*.92*smoothstep(260.,520.,ds)),th=mix(.66,.20,min(1.,cov*1.15));foam=max(foam,on*smoothstep(th,th+.26,v+.10*(nz-.5))*sqrt(cov)*.95);
   foam=max(foam,on*exp(-pow((q-1.)*3.4,2.))*smoothstep(.50,.72,v)*exp(-t*1.4)*end*.5*old*(1.-uJy1*.92*smoothstep(260.,520.,ds)));pale=max(pale,on*exp(-q*q*1.1)*exp(-back/(hl*2.6+40.))*end*old*.62*(.7+.6*la));}
+ // the one flight: seen flat from afar the foam drew one hard white line under the horizon; there it is thin and torn
+ if(uJy1>0.){float fl=smoothstep(.09,.035,(uEye.y-vP.y)/ds)*smoothstep(12.,36.,ds)*smoothstep(-hl+6.,-hl-20.,x);if(fl>0.){float k=mix(1.,.02+.22*smoothstep(.56,.86,n2(wq*vec2(.030,.05)+3.)*.6+n2(wq*vec2(.11,.16))*.4),fl);foam*=k;pale*=mix(1.,k,.8);lit*=mix(1.,k,.8);}}
  // the wake sinks away behind the stern, sooner where rock is near
  if(uTurn.x>0.&&x<-hl){float k=1.-smoothstep(uTurn.y,uTurn.z,-hl-x+22.*(n2(wq*.03+5.)-.5));if(uOcc>0.){vec2 uf=(vec2(wp.x,-wp.y)-uMF.xy)/uMF.zw;if(min(uf.x,uf.y)>0.&&max(uf.x,uf.y)<1.)k*=smoothstep(12.,40.,textureLod(uFar,uf,0.).x*(uRF.y-uRF.x)+uRF.x);}foam*=k;pale*=k;lit*=k;dark*=k;}
  // shadow towards the sun
