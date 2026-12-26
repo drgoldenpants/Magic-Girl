@@ -5,7 +5,7 @@ A stretch is a file part_<name>.py in this folder with FROM, TO (pictures as dra
 SKIPS are the pictures the film leaves out (FILMSKIP in src, the same numbers; a third number: seconds over which the sound goes over on each side, else 1); mix.py takes them out at the very end, so every stretch is made as if nothing were left out.
 Times are given in pictures of the flight; film_second() knows the longer race (7000-7299 lie between 5400 and 5401).
 
-Levels: a bed (wind, sea, engine far away) lies at -36 to -30 dB rms, a thing that passes at -26 to -20 dB for a moment, only the blast, thunder, the rocket and the hole may reach -16 dB.
+Levels: a bed (wind, sea, engine far away) lies at -36 to -30 dB rms, a thing that passes at -26 to -20 dB for a moment, only the blast, thunder, the airliner close by and the hole may reach -16 dB.
 """
 import sys
 from pathlib import Path
