@@ -24186,7 +24186,7 @@ const SKIM=(()=>{
 
  // ---- the eye glides up to her for the touch and back again: metres to the right, up and ahead of its old place, degrees it turns to the right and down, how much longer the lens is.
  // Only the eye does: she, her way and the place of her hand in the cloud stay what they are, so everything of hers is reckoned from the old eye, and the new one comes in when the sky and she are drawn
- const EY={to:[.28,.32,.24],turn:[1,8],lens:1,blow:.4,T:[602,626,666,687]},near_=t=>hump(...EY.T,t),off=t=>V.mul(EY.to,near_(t)),
+ const EY={to:[.28,.32,.24],turn:[1,8],lens:1,even:.10,T:[602,626,666,687]},near_=t=>hump(...EY.T,t),off=t=>V.mul(EY.to,near_(t)),
   eye=(c,n)=>{const t=at(n),k=near_(t);if(k<=0||!in_(n))return c;const f=frame(c,n),p=V.sub(from(f,c,off(t)),[0,0,0]),keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;const q=mkCam(M.mul(M.ry(-rad(EY.turn[0])*k),M.mul([...c.w.slice(0,12),0,0,0,1],M.rx(-rad(EY.turn[1])*k))),p,c.F*mix(1,EY.lens,k),.05,2e5);[CAMX,CAMO,SWING]=keep;return Object.assign({},c,q);},
   // the place of the eye over the sheets [x, z]
   aside=(n,o,dt)=>{if(!in_(n))return o;const d=V.mul(off(at(n)+dt),LU);if(!d[0]&&!d[2])return o;const w=HSPD.way(n),q=[...o];q[0]+=-w[1]*d[0]+w[0]*d[2];q[1]+=w[0]*d[0]+w[1]*d[2];return q;};
@@ -24234,7 +24234,7 @@ const SKIM=(()=>{
  // ================= hand and cloud =================
  // where the fingers are, in the axes and units of the sky (the clouds are drawn before she is: so it is taken from the wrist's own way); how deep they plough
  const ELB=[.10,-.04,-.10],PLG=[.42,.93,.08,.30],/* the top beside her fingers: over them, how evenly; the furrow: half its width, its depth */tipAt=t=>V.add(wrist(t),[.045,-.075,-.01]),deep=t=>hump(RH[1]-8,RH[1]+6,RH[2]-4,RH[2]+10,t),
-  uni=(cam,n)=>{const no={uHnd:[0,0,0,0],uHnt:0,uPlg:PLG,uHnp:[0,0],uBlw:0};if(!cam||!in_(n))return no;const t=at(n),k=deep(t);if(k<=0&&near_(t)<=0)return no;const p=V.sub(tipAt(t),off(t)),w=HSPD.way(n);return{uBlw:EY.blow*near_(t),uHnp:[(-w[1]*p[0]+w[0]*p[2])*LU,(w[0]*p[0]+w[1]*p[2])*LU],uHnd:[...V.mul([p[0],p[2],p[1]],LU),k],uHnt:t,uPlg:PLG};};
+  uni=(cam,n)=>{const no={uHnd:[0,0,0,0],uHnt:0,uPlg:PLG,uEvn:1};if(!cam||!in_(n))return no;const t=at(n),k=deep(t);if(k<=0)return no;const p=V.sub(tipAt(t),off(t));return{uEvn:EY.even,uHnd:[...V.mul([p[0],p[2],p[1]],LU),k],uHnt:t,uPlg:PLG};};
  // uCl: the layer of clouds as the sky drew it (speed, distance in units, cover). What of it lies between the eye and her hand hides the hand by as much as it is deep there; nothing else of her is touched
  const G_=G_CAM+`in vec2 uv;uniform sampler2D uCl,uCo,uD;uniform sampler3D uNoise;uniform vec2 uZN,uHu;uniform vec3 uR,uU_,uF_,uTip;uniform vec4 uH;uniform float uLU,uTi,uGo,uIn;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 // distance of the cloud (metres of hers) and its cover, smoothed
@@ -24270,11 +24270,11 @@ HIGH.aside=(n,o,dt)=>SKIM.aside(n,o,dt);
 {const own=riderUpdate;riderUpdate=function(it){if(it.kind==='rider2'&&SKIM.on(JNOW)&&!it.land&&!it.takeoff&&!it.skimp){it.skimp=1;SKIM.pose(it,JNOW);}return own(it);};}
 {const own=drawRider;drawRider=function(it,cam,pcam,L,t,velK){own(it,cam,pcam,L,t,velK);if(SKIM.on(JNOW)&&it.kind==='rider2'&&!it.land&&!it.takeoff&&!cam.armIn&&!(typeof NORIDER!=='undefined'&&NORIDER))SKIM.draw(it,cam);};}
 // the furrow in the sheet of 38s_cloud_volume.js. uHnd: the fingers [right of her way, along it, height, how deep]: behind them the top is pressed in, its two rims stand up a little, further back it closes again
-{const own=CLOUDV.sheet;CLOUDV.sheet=function(...a){const s=own.apply(this,a),x='if(uPw.w>0.)furrow(w,k);return k;}',y='vec4 mp(vec2 w){',z='a*=1.-cl*vec3(.45,.88,1.);';if(!s.includes(x)||!s.includes(y)||!s.includes(z))throw new Error('cloud hands: the sheet has changed');return s.replace(y,`uniform vec4 uHnd,uPlg;uniform vec2 uHnp;uniform float uHnt,uBlw;
+{const own=CLOUDV.sheet;CLOUDV.sheet=function(...a){const s=own.apply(this,a),x='if(uPw.w>0.)furrow(w,k);return k;}',y='vec4 mp(vec2 w){';if(!s.includes(x)||!s.includes(y))throw new Error('cloud hands: the sheet has changed');return s.replace(y,`uniform vec4 uHnd,uPlg;uniform float uHnt,uEvn;
 void plough(vec2 w,inout vec4 k){vec2 a=w-uOrg;float b=uHnd.y-dot(a,uWay.xy),l=dot(a,vec2(-uWay.y,uWay.x))-uHnd.x;if(b<-1.4||b>2.4||abs(l)>1.6)return;
- k.x=mix(k.x,uHnd.z+uPlg.x,uPlg.y*uHnd.w*exp(-l*l/.30)*smoothstep(-1.2,-.1,b)*smoothstep(1.7,.6,b));
+ k.x=mix(k.x,uHnd.z+uPlg.x,uPlg.y*uHnd.w*exp(-(l*l+b*b*(b>0.?.45:1.))/uEvn));
  float n=sin(b*7.+uHnt*.9)*.6+sin(b*15.+uHnt*2.1+1.)*.4,x=(l-.018*n*min(b*3.,1.))/(uPlg.z+.075*max(b,0.)),g=uHnd.w*smoothstep(-.10,.08,b)*smoothstep(1.7,.25,b);if(abs(x)<4.)k.x+=g*uPlg.w*(-exp(-x*x)+.40*exp(-pow((abs(x)-1.75)/.6,2.)));}
-`+y).replace(x,'if(uPw.w>0.)furrow(w,k);if(uHnd.w>0.)plough(w,k);return k;}').replace(z,'cl*=1.-uBlw*smoothstep(.10,.55,length(p.xz-uHnp));'+z);};
+`+y).replace(x,'if(uPw.w>0.)furrow(w,k);if(uHnd.w>0.)plough(w,k);return k;}');};
  const u=CLOUDV.uni;CLOUDV.uni=function(){return{...u.call(this),...SKIM.uni(this.shs.cam,this.shs.n)};};
  const w=CLOUDV.swap;CLOUDV.swap=function(cam,n,t){const b=w.call(this,cam,n,t);this.shs.cam=cam;return b;};}
 
