@@ -4,14 +4,17 @@ Every picture below is read out of the film code (city pictures + 704, pictures 
   signs of the circle SPELL.lit() (68e_spell.js) | SPELLT, HOLE (39g_city_up.js, 39h_hole.js) | HOLEX (39hb_hole_out.js) | DIVE, HIT (27z_land_act.js, 38zb_night_dust.js) | NIGHTCAT.STEPS | WAVE (27zz_wave.js)
 Sides: where the thing stands in the picture (-1 left .. 1 right). The first signs light up before 5700, so the stretch begins a little earlier; its beds come in at 5700."""
 import numpy as np
-from kit import SR,FPS,Track,band,noise,wander,sweep,tone,env,room,wind,place,rms,db
+from kit import SR,FPS,when,Track as Plain,band,noise,wander,sweep,tone,env,room,wind,place,rms,db
 FROM,TO=5622,6336
+class Track(Plain):                                            # all numbers below are the clock of the ending; when() says at which picture it stands there
+    def curve(s,points): return Plain.curve(s,[(float(when(n)),v) for n,v in points])
+    def put(s,x,n,*a,**k): return Plain.put(s,x,float(when(n)),*a,**k)
 SIGNS=[(5630.3,.66),(5639.7,.99),(5648.1,.85),(5656.6,.32),(5665.,-.36),(5673.4,-.88),(5681.9,-.98),(5690.3,-.63),(5698.8,.02)]                      # each sign: picture, side
 CLOSED,HOLD,GO,OUT,FAR,GULP,DARK=5694,5706,5719,5726,5766,5823,5830                                                        # the line closes, the dust stands still, it starts inwards, the hand thrown out, the circle at the hole, the eye goes in after her, nothing but the swirl
 BORN,WHOLE,SHUT,HIT=5860,5904,5910,5964                                                                                              # first thread of her outside, she is whole, the last point of the hole, the broom is caught over the path
 LEAP,PUSH=6011,6020; PAWS=[6025.9,6026.6,6027.4,6028.2]; TOES,TOES2=6032,6036; FEET=[(6051.8,-30),(6069.6,-33),(6074,-32)]; BROOM=6092
 WALK=[(6037.1,.17),(6042.7,.16),(6046.6,.15),(6049.8,.13),(6053,.12),(6056.1,.10),(6059.3,.07),(6062.4,.04),(6065.7,.01),(6068.9,-.03),(6072.2,-.06),(6075.6,-.09),(6079,-.12),(6082.5,-.13),(6086,-.15),(6089.5,-.17),(6093.1,-.18),(6096.8,-.20),(6100.5,-.21),(6104.3,-.22),(6119.5,-.23),(6122.4,-.23),(6124.3,-.23),(6128.2,-.23)]
-TURN=[(6119,6136,.02),(6133,6152,-.08)]; WAVE0,WAVEP,WAVE1=6166,27,6260.5; PAW=6220                                                             # her two steps round, the waves, the cat's lifted paw
+TURN=[(6119,6136,.02),(6133,6152,-.08)]; WAVE0,WAVEP,WAVE1=6166,27,6233.5; PAW=6193                                                             # her two steps round, the waves, the cat's lifted paw
 SCALE=[329.63,369.99,415.30,493.88,554.37]                     # E major without its fourth and seventh: the key of the song
 def bell(f,d,seed=0,air=.05):                                  # soft glass: a round foot, two slightly untrue upper tones that die first, a breath at the touch
     n=int(d*4.5*SR); t=np.arange(n)/SR; r=np.random.default_rng(seed); o=np.zeros(n)
@@ -40,7 +43,7 @@ def cricket(n,t,f,per,pul,ph,seed):                            # one cricket: sh
 def boom(seed,d=.55): n=int(3*SR); t=np.arange(n)/SR; r=np.random.default_rng(seed); b=band(r.standard_normal(n),45,210); c=band(r.standard_normal(n),200,900); return (b/rms(b)*np.exp(-t/d)+.22*c/rms(c)*np.exp(-t/(d*.35)))*np.minimum(1,t/.018)   # a burst far off over the water
 def make():
     T=Track(FROM,TO,0.); n=T.n; t=np.arange(n)/SR; r=np.random.default_rng(57); L=lambda *p: T.level(p); W=Track(FROM,TO,0.)   # T: as it is; W: sounds that get the open air (room) at the end
-    at=lambda p: int(round((p-FROM)/FPS*SR))
+    at=lambda p: int(round((float(when(p))-FROM)/FPS*SR))
     # ---- the bay: soft water and the far town, pressed together and dulled as the hole pulls (two copies: open, and through a wall)
     sea=wind(n,101,110,520,.10,.35); hull=band(noise(n,102,.8),240,900); lap=wander(n,.32,103)*wander(n,.9,104,.4,1); hull=hull/rms(hull)*lap[:,None]; bay=sea/rms(sea)+.45*hull/rms(hull); dull=band(bay,0,240,3)
     T.bed(bay,[(5699,-72),(5714,-43),(5730,-35),(5766,-36),(5800,-50),(5819,-70),(5823,-100),(6336,-100)]); T.bed(dull,[(5740,-100),(5770,-48),(5800,-33),(5815,-34),(5822,-60),(5824,-100),(6336,-100)])
@@ -118,13 +121,13 @@ def make():
         T.put(swish(1.5,140,620,1330+i),p+18,-43,.72)
     # the owl on the left; another one answers from the wood
     for p,d in ((6102,.26),(6120,.17),(6128,.52)): W.put(hoot(d),p,-35.5,-.5)
-    for p,d in ((6274,.24),(6291,.15),(6298,.46)): W.put(band(hoot(d,338),0,900),p,-42.5,.65)
+    for p,d in ((6236,.24),(6253,.15),(6260,.46)): W.put(band(hoot(d,338),0,900),p,-42.5,.65)
     for i,p in enumerate((6103,6125,6145,6164,6185,6203,6224,6245,6266,6286)): W.put(band(boom(1400+i,.5),0,170),p+26,-46-2.5*(i%3),(.45,.6,.35,.5)[i%4])                                 # far behind the hills the feast goes on, heard late
     # ---- goodbye: the sleeve as the arm goes up, one breath of cloth for every swing of the wave, one small meow at the lifted paw, the arm sinks
     T.put(swish(1.1,300,1900,1500,.55),6137,-36,.05)
-    for i in range(7): m_=WAVE0+i*WAVEP/2; T.put(swish(.40,380,2300 if i%2 else 1900,1510+i),m_-6,-37.5-(3 if i==6 else 0)+(1 if 1<i<4 else 0),.10 if i%2 else -.02)
+    for i in range(5): m_=WAVE0+i*WAVEP/2; T.put(swish(.40,380,2300 if i%2 else 1900,1510+i),m_-6,-37.5-(3 if i==4 else 0)+(1 if 1<i<4 else 0),.10 if i%2 else -.02)
     W.put(meow(),PAW+2,-29.5,-.22); T.put(swish(1.3,260,1500,1520,.35),WAVE1,-40,.05)
-    k=at(6336)-at(6236); u=np.arange(k)/SR; x=band(np.random.default_rng(1530).standard_normal(k),70,420); x=x/rms(x)*(.5+.5*np.sin(2*np.pi*24*u))**2*(.35+.65*np.abs(np.sin(np.pi*u/1.15+.3)))*np.minimum(1,u/1.2); T.put(x,6236,-42,-.22)               # it purrs
+    k=at(6336)-at(6209); u=np.arange(k)/SR; x=band(np.random.default_rng(1530).standard_normal(k),70,420); x=x/rms(x)*(.5+.5*np.sin(2*np.pi*24*u))**2*(.35+.65*np.abs(np.sin(np.pi*u/1.15+.3)))*np.minimum(1,u/1.2); T.put(x,6209,-42,-.22)               # it purrs
     # the last tone: her own first bell, an octave deeper, very soft
-    W.put(bell(329.63,1.1,1540,.0),6282,-38,0.); W.put(bell(493.88,1.0,1541,.0),6286,-42,-.25); W.put(bell(207.65,1.2,1542,.0),6290,-42,.25)
+    W.put(bell(329.63,1.1,1540,.0),6255,-38,0.); W.put(bell(493.88,1.0,1541,.0),6259,-42,-.25); W.put(bell(207.65,1.2,1542,.0),6263,-42,.25)
     T.y+=room(W.y,2.1,.6,lo=250,hi=5200)[:n]; T.y*=L((FROM,0),(5981,0),(6046,1),(6106,3.5),(6336,3.5))[:,None]*T.curve([(FROM,0),(FROM+4,1)])[:,None]; return T

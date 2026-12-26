@@ -1,10 +1,10 @@
-// ---------- goodbye: she stands on the path by the house, turns round to the eye in two small steps, lifts her right arm in a curve, waves three times and lets the hand sink ----------
+// ---------- goodbye: she stands on the path by the house, turns round to the eye in two small steps, lifts her right arm in a curve, waves twice and a last time softly and lets the hand sink ----------
 // A layer over the standing pose of the landing (27z_land_act.js). WAVE.on(it,f) is called once, when the item of the landing is ready (38z_night.js). Everything is a pure function of the picture.
 // at: the picture she starts to turn (she must stand on both feet), N_: how many waves; the last one dies away softly, while the cat lifts its paw. Both belong to the way of the landing and are all that has to change with it.
 // The wave runs in pictures of the leg (f); what the landing says about her is told in its other clock (NIGHTFALL.act).
 // x: pictures since WAVE.at. 0 her eyes and head go first, 8 her body follows, 13-30 the right foot, 27-46 the left one; 30 the elbow lifts, forearm and hand trail behind; 60-W1 the slow waves; W1-W1+43 the arm sinks, the hand last.
 const WAVE=(()=>{
- const at=9225,PER=27,W0=60,N_=3.5,clock=f=>NIGHTFALL.act(NIGHTFALL.calm(f)),W1=W0+PER*N_,g5=NIGHTFALL.g5,late=NIGHTFALL.late,flow=NIGHTFALL.flow;
+ const at=9225,PER=27,W0=60,N_=2.5,clock=f=>NIGHTFALL.act(NIGHTFALL.calm(f)),W1=W0+PER*N_,g5=NIGHTFALL.g5,late=NIGHTFALL.late,flow=NIGHTFALL.flow;
  const TA=.1768,TB=.0625,tip=t=>TB*cos(t)+TA*sin(t),reach=t=>TA*cos(t)-TB*sin(t);   // the sole (27z): ankle to the tip of the toes
  // how far she has turned round to her right: body, shoulders ahead of it, head ahead of both (radians)
  const BODY=2.06,yaw=flow(f=>BODY*(.52*g5(at+7,at+32,f)+.48*g5(at+24,at+50,f)),2.5),sh=flow(f=>.34*g5(at+3,at+30,f)-.05*g5(at+142,at+180,f),2.5),hd=flow(f=>1.02*g5(at-1,at+20,f)-.24*g5(at+26,at+54,f),2);

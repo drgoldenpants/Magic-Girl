@@ -2,7 +2,7 @@
 """kit.py - tools for the sound effects of the one flight. Everything is made here from noise and tones, no recordings.
 
 A stretch is a file part_<name>.py in this folder with FROM, TO (pictures as drawJourney counts them) and make() -> Track. mix.py lays all of them under the song.
-SKIPS are the pictures the film leaves out (FILMSKIP in src, the same numbers); mix.py takes them out at the very end, so every stretch is made as if nothing were left out.
+SKIPS are the pictures the film leaves out (FILMSKIP in src, the same numbers; a third number: seconds over which the sound goes over on each side, else 1); mix.py takes them out at the very end, so every stretch is made as if nothing were left out.
 Times are given in pictures of the flight; film_second() knows the longer race (7000-7299 lie between 5400 and 5401).
 
 Levels: a bed (wind, sea, engine far away) lies at -36 to -30 dB rms, a thing that passes at -26 to -20 dB for a moment, only the blast, thunder, the rocket and the hole may reach -16 dB.
@@ -12,10 +12,17 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter,sosfilt,sosfiltfilt,fftconvolve
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
-SR=44100; FPS=30; LAST=6336; PICTURES=6637; SKIPS=((1212,1502),(2258,2422),(3060,3180),(3281,3377),(3661,3824),(3967,4058)); LAPX,LAPN=5400,300
+SR=44100; FPS=30; LAST=6336; PICTURES=6637; SKIPS=((1212,1502),(2258,2422),(3060,3180),(3281,3377),(3661,3824),(3967,4058),(5860,5952,.35),(6146,6160,.2),(6340,6380,.35),(6610,6637)); LAPX,LAPN=5400,300
 def film(n):                                                   # picture of the flight -> picture of the film
     n=np.asarray(n,float); return np.where(n>=6999.5,n-7000+LAPX+1,np.where(n>LAPX,n+LAPN*np.clip(n-LAPX,0,1),n))
 def film_second(n): return film(n)/FPS
+ENDRUN=((92,5560,((5478,1),(5504,1.65),(5540,2.0),(5596,1.95),(5626,1.65),(5688,1.60),(5718,1))),(14,5846,((5828,1),(5840,1.5),(5860,1.6),(5880,1))),(40,6040,((5974,1),(5994,1.38),(6026,1.26),(6048,1.5),(6088,1.5),(6112,1.12),(6150,1.08),(6166,1))))
+def when(x):                                                   # the ending runs faster in three places (src/69c_short_ending.js): the picture at which its clock shows x
+    x=np.asarray(x,float); o=x.copy()
+    for k,a,K in ENDRUN:
+        X=np.arange(K[0][0],K[-1][0]+.0625,.125); m=(X[1:]+X[:-1])/2; p=np.array([q[0] for q in K],float); r=np.array([q[1] for q in K]); i=np.clip(np.searchsorted(p,m,'right')-1,0,len(p)-2); u=(m-p[i])/(p[i+1]-p[i]); r=r[i]+(r[i+1]-r[i])*u*u*(3-2*u)
+        w=np.concatenate([[0],np.cumsum(1-1/r)*.125]); y=np.interp(x,X,X-w*k/w[-1]); o=np.where((x>X[0])&(x<X[-1]),np.where(y<a,y,y+k),o)
+    return o
 def db(x): return 10**(x/20)
 class Track:
     """stereo sound from picture a to picture b (with a tail that may ring on behind it)"""

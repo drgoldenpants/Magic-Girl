@@ -44,7 +44,7 @@ vec3 bAt(float g,float u,float t){vec3 k=bStage(g);vec4 q4=bSec(u,k.y);vec2 p=q4
  float in_=smoothstep(8.5,10.,u)*smoothstep(17.5,15.5,u),ou=smoothstep(1.,2.5,u)*smoothstep(7.,5.,u);
  p+=in_*fw*vec2(.42*sin(m*.21+u*.9+t*1.1)+.20*sin(m*.63-u*1.7+t*2.),.36*sin(m*.17-u*1.1-t*1.3)+.16*sin(m*.71+u*2.1));p.y+=ou*fw*(.55*sin(m*.11+u*1.3+t)+.35*sin(m*.29-u*2.3+t*1.4));
  p.y+=smoothstep(15.,17.,u)*(.22*sin(m*.33+u*3.1+t*2.)+.14*sin(m*.9-u*4.+t*3.1));
- p.y=mix(min(p.y,-.3)-2.4,p.y,k.x);
+ p.y=mix(min(p.y,-.3)-2.4,p.y,k.x)-10.*(1.-smoothstep(.15,.95,uGr.x));   // before it rises it lies deep, or it would look out of the troughs
  p*=1.+(.22*smoothstep(2806.,2766.,g)+.12*smoothstep(2822.,2840.,g))*vec2(1.,1.)*step(.0,p.y)*smoothstep(-.5,5.,p.y);   // at its mouth it stands highest, further in it draws close about her
  vec2 c=bWay(g),d=normalize(bWay(g+1.5)-bWay(g-1.5));return vec3(c.x+d.y*p.x,p.y-uSea,c.y-d.x*p.x);}
 // the place on the calm sea its water comes from, metres

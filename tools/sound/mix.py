@@ -24,7 +24,8 @@ def main():
     with ProcessPoolExecutor(3) as P:
         for name,t0,y in P.map(part,sorted(HERE.glob('part_*.py'))):
             i=int(round(t0*SR)); a,b=max(0,-i),min(len(y),n-i); fx[i+a:i+b]+=y[a:b]; print('%-16s from %6.2f s, %5.1f s'%(name,t0,len(y)/SR))
-    for q in sorted(SKIPS,reverse=True): fx=leave_out(fx,*[int(round(p/FPS*SR)) for p in q])
+    for q in sorted(SKIPS,reverse=True):
+        a,b=(int(round(p/FPS*SR)) for p in q[:2]); fx=fx[:a] if b>=len(fx) else leave_out(fx,a,b,int(SR*(q[2] if len(q)>2 else 1)))
     n=len(fx); t=np.arange(n)/SR
     fx=band(fx,35,None); fx*=db(ALONE-lufs(fx)); up=np.ones(n); s=np.zeros((n,2))
     if song!='-':

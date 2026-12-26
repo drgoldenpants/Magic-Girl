@@ -4416,9 +4416,9 @@ const NIGHTCAT=(()=>{const{make,into,filmPose,put}=TAKECAT,N=NIGHTFALL,{g5,K,LEA
  // it looks into the eye, up to her once while she lifts her arm, and into the eye again
  let EY=null;const toEye=f=>{EY||=N.cam(9320).pos;const c=on(LEN,0),dx=EY[0]-c[0],dz=EY[2]-c[2];return[Math.atan2(dx,-dz),Math.atan2(EY[1]-c[1]-.27,Math.hypot(dx,dz))];};
  let QS_=null;const near=(y,a)=>{while(y-a>PI)y-=TAU;while(y-a<-PI)y+=TAU;return y;},QS=()=>QS_??=yawAt(LEN)+clamp(near(toEye()[0],yawAt(LEN))-yawAt(LEN),-.6,.6)*.7;   // how it sits: a little across, so that one sees its chest and the tail round its paws
- const eyes=f=>{const her_=g5(C+T1+34,C+T1+50,f)*(1-g5(C+T1+66,C+T1+84,f)),t=f-9000,[y,p]=toEye(),yy=near(y,QS())-QS();return{yaw:mix(yy+.05*sin(t*.043),-1.15,her_),pit:mix(p*.82,.62,her_),roll:-.10*her_+.13*g5(C+T1+92,C+T1+112,f)*(1-g5(C+T1+150,C+T1+176,f))};};
+ const eyes=f=>{const her_=g5(C+T1+28,C+T1+43,f)*(1-g5(C+T1+54,C+T1+70,f)),t=f-9000,[y,p]=toEye(),yy=near(y,QS())-QS();return{yaw:mix(yy+.05*sin(t*.043),-1.15,her_),pit:mix(p*.82,.62,her_),roll:-.10*her_+.13*g5(C+T1+76,C+T1+94,f)*(1-g5(C+T1+124,C+T1+149,f))};};
  // at her last wave it lifts its right fore paw too, and dips it twice
- const greet=f=>{const a=N.act(WAVE.at+112),b=N.act(WAVE.at+158);return g5(a,a+15,f)*(1-g5(b,b+18,f));},dips=f=>sin((f-N.act(WAVE.at+112))*.27);
+ const greet=f=>{const a=N.act(WAVE.at+85),b=N.act(WAVE.at+131);return g5(a,a+15,f)*(1-g5(b,b+18,f));},dips=f=>sin((f-N.act(WAVE.at+85))*.27);
  // it sits down as the figure of the short film (28f), its fore paws where they have stepped; its ears turn, the tip of its tail lifts and falls; the paw it lifts is the reaching foreleg of the short film (CatArm, 28_cat.js)
  const sitting=f=>{const t=f-9000,q=mix(yawAt(LEN),QS(),g5(T1+C-8,C+T1+24,f)),hi=typeof WAVE==='undefined'?0:greet(f),c=on(LEN+.075,0),e=eyes(f),flick=(c,u,d)=>g5(c,c+u,f)*(1-g5(c+u+1.5,c+u+1.5+d,f)),fw=[sin(q),0,-cos(q)],tl=x=>[.30*sin(x*.034)+.12*sin(x*.083),.18*sin(x*.047+1)];
   const X=[cos(q),0,sin(q)],k=RCAT.k,o=[c[0],c[1]+RCAT.foot*k-.002,c[2]],s=CATR.figure(o,X,[0,1,0],V.mul(fw,-1),[0,1,0],fw,{hy:e.yaw,hp:e.pit-.04,hr:e.roll,cr:0,sq:.012*sin(t*.05),lx:0,lz:.012*sin(t*.037),ex:clamp(e.yaw*.4,-.5,.5),ey:.25*e.pit,bl:min(1,Math.exp(-(((f-9334)/2.4)**2))+Math.exp(-(((f-9396)/2.6)**2))+Math.exp(-(((f-9478)/2.6)**2))),
@@ -4472,13 +4472,13 @@ const NIGHTCAT=(()=>{const{make,into,filmPose,put}=TAKECAT,N=NIGHTFALL,{g5,K,LEA
  CATACT.push((mv,g,it)=>{if(!it||it.land==null)return mv;const f=it.land,o={...mv},t=f/FPS,d=g5(9130,9160,f);Object.assign(o,{lx:.04*sin(t*1.7),lz:.02*sin(t*1.1),sq:.015*sin(t*2.3),cr:.3+.2*d,hy:(.40*sin(t*.9)+.1)*(1-d)+.35*d,hp:.05*sin(t*.83)-.28*d,ex:.3*sin(t*.9)*(1-d),ey:-.2*d,eR:0,eL:0,bl:max(0,sin(t*1.9))**40,pR:0,pL:0,sw:0,tx:.45*sin(t*1.3),tz:.3*sin(t*.9+1)});o.paw=null;o.arm=o.aL=o.aR=undefined;return o;});
  return{world,ON,LEN,sit:P2,way,on,STEPS,MOVE};})();
 
-// ---------- goodbye: she stands on the path by the house, turns round to the eye in two small steps, lifts her right arm in a curve, waves three times and lets the hand sink ----------
+// ---------- goodbye: she stands on the path by the house, turns round to the eye in two small steps, lifts her right arm in a curve, waves twice and a last time softly and lets the hand sink ----------
 // A layer over the standing pose of the landing (27z_land_act.js). WAVE.on(it,f) is called once, when the item of the landing is ready (38z_night.js). Everything is a pure function of the picture.
 // at: the picture she starts to turn (she must stand on both feet), N_: how many waves; the last one dies away softly, while the cat lifts its paw. Both belong to the way of the landing and are all that has to change with it.
 // The wave runs in pictures of the leg (f); what the landing says about her is told in its other clock (NIGHTFALL.act).
 // x: pictures since WAVE.at. 0 her eyes and head go first, 8 her body follows, 13-30 the right foot, 27-46 the left one; 30 the elbow lifts, forearm and hand trail behind; 60-W1 the slow waves; W1-W1+43 the arm sinks, the hand last.
 const WAVE=(()=>{
- const at=9225,PER=27,W0=60,N_=3.5,clock=f=>NIGHTFALL.act(NIGHTFALL.calm(f)),W1=W0+PER*N_,g5=NIGHTFALL.g5,late=NIGHTFALL.late,flow=NIGHTFALL.flow;
+ const at=9225,PER=27,W0=60,N_=2.5,clock=f=>NIGHTFALL.act(NIGHTFALL.calm(f)),W1=W0+PER*N_,g5=NIGHTFALL.g5,late=NIGHTFALL.late,flow=NIGHTFALL.flow;
  const TA=.1768,TB=.0625,tip=t=>TB*cos(t)+TA*sin(t),reach=t=>TA*cos(t)-TB*sin(t);   // the sole (27z): ankle to the tip of the toes
  // how far she has turned round to her right: body, shoulders ahead of it, head ahead of both (radians)
  const BODY=2.06,yaw=flow(f=>BODY*(.52*g5(at+7,at+32,f)+.48*g5(at+24,at+50,f)),2.5),sh=flow(f=>.34*g5(at+3,at+30,f)-.05*g5(at+142,at+180,f),2.5),hd=flow(f=>1.02*g5(at-1,at+20,f)-.24*g5(at+26,at+54,f),2);
@@ -17059,7 +17059,7 @@ SCENES.Z={
   {const g=P.fg;g.bind();gl.drawBuffers(g.at.map((q,i)=>i?gl.NONE:q));gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendEquation(gl.MIN);fsq(this.cap||=new Prog('zcap','out vec4 o;void main(){o=vec4(1.6,1.6,1.6,1.);}'),{});gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.drawBuffers(g.at);}
   {const h=N.pel(N.act(N.calm(f)));this.onPath(()=>PATHMAP.water(f,cam,pc,{...U,uHer:[h[0],h[1]-.3,h[2]]}));}
   HOLEX.draw(f,cam,P.env);   // the second singularity: between the world and her
-  return{rt:composite(P.env,P.fg,{k:.8,seed:floor(f),n:32,...NIGHTAIR.opts(N.act(f),cam,pc,U,it,f)}),grade:{exp:1.10,fade:1-sstep(9424,9455,f),bloom:.09,th:.95,vig:.22,con:.05,sat:1.05}};}};
+  return{rt:composite(P.env,P.fg,{k:.8,seed:floor(f),n:32,...NIGHTAIR.opts(N.act(f),cam,pc,U,it,f)}),grade:{exp:1.10,fade:1-sstep(9424-ENDRUN.EARLY,9455-ENDRUN.EARLY,f),bloom:.09,th:.95,vig:.22,con:.05,sat:1.05}};}};
 
 // ---------- the air of the last night (world Z, 38z_night.js): the last light of the spell and what it wakes ----------
 // On the fast way down single sparks come off the straws and stay behind; when she hangs still two lights go round her, down to the path, and leave sparks, never a line; where her toes touch it (TOUCH) a ring of light runs out over path and grass,
@@ -25471,7 +25471,7 @@ const filmLength=()=>journeyLength()+LAP.K-1-FILMSKIP.reduce((s,[a,b])=>s+b-a,0)
 // where picture f of world k lay in the first order of the worlds: the clock of what she touches on the way is counted in it
 const firstN=(()=>{let T=null;return(k,f)=>{if(!T){T={};let n=0;FIRST.forEach((id,i)=>{const l=STRETCH[id];T[id]=n-l.a;n+=l.b-l.a+(i<FIRST.length-1?LINKDEF[id+'>'+FIRST[i+1]].hold:0);});}return T[k]+f;};})();
 // the end: the last JEND pictures' way takes twice as long, slower and slower, and fades out
-const JEND=PRE?0:36,/* the last picture lives on: time runs, only the eye and her way come to rest (calmEnd) */calmEnd=f=>{const b=LEGS.at(-1).b,s=clamp((f-b+JEND)/(2*JEND),0,1);return f<b-JEND?f:b-JEND+JEND*(2*s-s*s);};
+const JEND=PRE?0:36,/* the last picture lives on: time runs, only the eye and her way come to rest (calmEnd) */calmEnd=f=>{const b=LEGS.at(-1).b-(LEGS.at(-1).k==='Z'?ENDRUN.EARLY:0)/* the goodbye is shorter: 69c_short_ending.js */,s=clamp((f-b+JEND)/(2*JEND),0,1);return f<b-JEND?f:b-JEND+JEND*(2*s-s*s);};
 // which side of which link picture n lies on
 function journeyAt(n){const T=JT();let i=0;while(i<T.cut.length&&n>=T.cut[i])i++;const f=(j,m=n)=>{const v=LEGS[j].a+m-T.leg[j].from;return clamp(v,LEGS[j].a,LEGS[j].b+(j===LEGS.length-1?JEND:0)-.01);};let k=null;for(const j of[i-1,i])if(j>=0&&j<LINKS.length){const x=n-T.cut[j],L=LINKS[j],e=max(L.pose,min(j===i?L.inn:L.out,L.pose+14));if(abs(x)<=e&&(!k||abs(x)<abs(k.x)))k={j,x,L};}
  // everything in sight of leg q: the link she comes from and the one she flies to, the far one first
@@ -28309,7 +28309,7 @@ uniform float uBx[24];uniform vec4 uBq;
 vec2 barAt(vec2 p){float x=clamp((p.y-uBq.x)/uBq.y,0.,22.999),i=floor(x),a=uBx[int(i)],b=uBx[int(i)+1];return vec2((p.x-mix(a,b,x-i))/sqrt(1.+pow((b-a)/uBq.y,2.)),x*uBq.y);}
 float barZ(float z){return smoothstep(20.,95.,z)*smoothstep(375.,325.,z);}
 float barE(vec2 p){if(uBq.z<=0.)return 1.;vec2 q=barAt(p);return 1.-.90*uBq.z*barZ(q.y)*smoothstep(-105.,-55.,q.x)*smoothstep(90.,38.,q.x);}
-float barDip(vec2 p){if(uBq.z<=0.)return 0.;vec2 q=barAt(p);return 3.4*uBq.z*smoothstep(88.,116.,q.y)*smoothstep(345.,318.,q.y)*smoothstep(-66.,-46.,q.x)*smoothstep(29.,21.,q.x);}
+float barDip(vec2 p){if(uBq.w<=0.)return 0.;vec2 q=barAt(p);return 3.4*uBq.w*smoothstep(88.,116.,q.y)*smoothstep(345.,318.,q.y)*smoothstep(-66.,-46.,q.x)*smoothstep(29.,21.,q.x);}
 float stormE(vec2 p){return (.15*smoothstep(uSr.x,uSr.y,p.y)+.85*smoothstep(uSr.z,uSr.w,p.y))*barE(p);}
 float sW(float s,float u,float o){return 1.2*sin(s*.0113+o+.003*u)+.5*sin(s*.0291+2.3*o-.005*u);}
 float sV(float s,float u,float o){return (o<.01?uSy:0.)+1.9*sin(s*.0092+3.1*o+1.+.0031*u)+1.0*sin(s*.0175+1.3*o-.004*u)+.35*sin(s*.047+2.*o);}
@@ -28502,7 +28502,7 @@ const STORMSEA={SEA:3.3,A:2570,B:3046,
  // [picture, haze at the water line, haze above, deep water, light through the crests, foam, reach of the sight]
  LOOK:[[2570,[.60,.68,.75],[.30,.37,.47],[.035,.115,.190],[.09,.26,.32],[.80,.85,.88],620],[2700,[.44,.49,.54],[.25,.30,.37],[.032,.085,.125],[.12,.27,.30],[.82,.87,.90],600],[2764,[.34,.38,.43],[.20,.24,.30],[.030,.066,.084],[.15,.31,.31],[.80,.86,.90],560],[2880,[.32,.35,.41],[.20,.23,.30],[.030,.060,.088],[.15,.28,.31],[.78,.83,.90],600],[3050,[.32,.35,.41],[.20,.23,.30],[.030,.060,.088],[.15,.28,.31],[.78,.83,.90],760]],
  look(n){const L=this.LOOK;let i=0;while(i<L.length-2&&L[i+1][0]<n)i++;const a=L[i],b=L[i+1],t=sstep(a[0],b[0],n),m=k=>V.mix(a[k],b[k],t);return{uLo:m(1),uHi:m(2),uDeep:m(3),uTeal:m(4),uFoam:m(5),uFog:mix(a[6],b[6],t)};},
- draw(J){const n=J.n;if(!this.on(n))return null;this.way();RAINSEA.wv||=seaTile(256,60,4.5,5);RAINSEA.dt||=detailTile(512);const q=this.view(n),o=this.view(n-1),x=n-JT().cut[this.P.j],b=FRONT.best(x),g=min(1,b[1]),rt=this.rt||=new RT(W,H,1,{depth:1,ms:2}),p=this.p||=new Prog('stormsea',FS_STSEA,VS_STSEA),f=[-q.m[8],0,q.m[10]],l=Math.hypot(f[0],f[2])||1,D=LEGS[J.leg].k==='D';
+ draw(J){const n=J.n;if(!this.on(n))return null;this.way();BARREL.q[3]=sstep(2688,2722,n);/* the sea sinks under the great wave only as this one rises: before, one would look through on to the sea of the other world */RAINSEA.wv||=seaTile(256,60,4.5,5);RAINSEA.dt||=detailTile(512);const q=this.view(n),o=this.view(n-1),x=n-JT().cut[this.P.j],b=FRONT.best(x),g=min(1,b[1]),rt=this.rt||=new RT(W,H,1,{depth:1,ms:2}),p=this.p||=new Prog('stormsea',FS_STSEA,VS_STSEA),f=[-q.m[8],0,q.m[10]],l=Math.hypot(f[0],f[2])||1,D=LEGS[J.leg].k==='D';
   rt.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
   p.use({...this.uni,...this.look(n),uNoi:cloudTile(),uFl:q.m,uPos:q.pos,uFw:[f[0]/l,f[2]/l],uF:q.F,uAsp:ASP,uT:n/30,uSea:this.SEA,uMi:this.mist(x,n,q.pos[1]+this.SEA),uMl:typeof RAINX==='undefined'?[0,0]:RAINX.light(x).slice(0,2),uCe:this.rest(q.pos[0],q.pos[2],n),uGlow:[.84,.90,1],uGl:.75*g,uGx:g>.01?b[0]/Math.hypot(1,b[0]):0,uWv:RAINSEA.wv,uDt:RAINSEA.dt,uDep:POST.dep||POST.env.tex[1],uScn:D?q.k:0,...this.squall(n),uWay:[(q.pos[0]-o.pos[0])*.24,(q.pos[2]-o.pos[2])*.24],uEdA:this.ed});this.mesh().draw();for(const th of this.THINGS)th({n,q,x,look:this.look(n),uni:this.uni,D});this.spray({...this.uni,...this.look(n),uNoi:cloudTile(),uFl:q.m,uPos:q.pos,uFw:[f[0]/l,f[2]/l],uF:q.F,uAsp:ASP,uT:n/30,uSea:this.SEA,uGl:.75*g,uGx:0,uGlow:[1,1,1],uDep:POST.dep||POST.env.tex[1],uScn:D?q.k:0});rt.resolve();gl.disable(gl.DEPTH_TEST);return{tex:rt.tex,dull:.92};}
 };
@@ -28556,7 +28556,7 @@ vec3 bAt(float g,float u,float t){vec3 k=bStage(g);vec4 q4=bSec(u,k.y);vec2 p=q4
  float in_=smoothstep(8.5,10.,u)*smoothstep(17.5,15.5,u),ou=smoothstep(1.,2.5,u)*smoothstep(7.,5.,u);
  p+=in_*fw*vec2(.42*sin(m*.21+u*.9+t*1.1)+.20*sin(m*.63-u*1.7+t*2.),.36*sin(m*.17-u*1.1-t*1.3)+.16*sin(m*.71+u*2.1));p.y+=ou*fw*(.55*sin(m*.11+u*1.3+t)+.35*sin(m*.29-u*2.3+t*1.4));
  p.y+=smoothstep(15.,17.,u)*(.22*sin(m*.33+u*3.1+t*2.)+.14*sin(m*.9-u*4.+t*3.1));
- p.y=mix(min(p.y,-.3)-2.4,p.y,k.x);
+ p.y=mix(min(p.y,-.3)-2.4,p.y,k.x)-10.*(1.-smoothstep(.15,.95,uGr.x));   // before it rises it lies deep, or it would look out of the troughs
  p*=1.+(.22*smoothstep(2806.,2766.,g)+.12*smoothstep(2822.,2840.,g))*vec2(1.,1.)*step(.0,p.y)*smoothstep(-.5,5.,p.y);   // at its mouth it stands highest, further in it draws close about her
  vec2 c=bWay(g),d=normalize(bWay(g+1.5)-bWay(g-1.5));return vec3(c.x+d.y*p.x,p.y-uSea,c.y-d.x*p.x);}
 // the place on the calm sea its water comes from, metres
@@ -29470,6 +29470,32 @@ const STORMSOON=(()=>{const L=LINKS.find(l=>l.front),S={from:null,to:-170,x0:-44
  const on=L.on;L.on=x=>on(S.at(x));return S;})();
 // gulls that ride the same wind beside her when she comes out over the open water: [picture, right, up, ahead]; to the left of her, the ship lies on the right
 BIRDS.BESIDE=[[[[6872,-9,4.4,-3],[6894,-5.4,2.7,6],[6916,-4.6,2.2,8.5],[6940,-5.4,2.9,10],[6971,-28,12,4]],2],[[[6886,-11,5.4,-3],[6908,-7.4,3.6,8],[6932,-6.6,3.3,11],[6956,-8,4.4,13],[6982,-32,13,5]],6]];
+
+// ---------- the one flight: the ending without waiting ----------
+// Between the race and the last picture nothing is cut and nothing is dropped: where the film would linger, its one clock runs faster for a while, softly into it and softly out of it, and with it everything there is: way, eye, her, the cat, cloth,
+// fireworks, dust, light. The pictures won that way are left out in one block a..a+k (FILMSKIP); the clock stands still over the block, so the picture before it and the one behind it are neighbours like any others.
+// ENDRUN.at(n): which picture of the flight (drawJourney; need not be whole) is shown as number n of the flight; ENDRUN.when(x): the other way round. drawJourney itself knows nothing of it: X: of tools/render_part.mjs still draws the ending at its full length.
+const ENDRUN=(()=>{
+ // k: pictures won | a: where the block lies | keys: [picture of the flight, how fast the clock runs]; the first and the last key are 1. The speeds are taken together by a hair until exactly k pictures are won.
+ const PARTS=[
+  // out of the race over the bay, the fireworks, her circle in the air. Before the hand goes out and the dust starts inwards (5719) all runs as it did
+  {k:92,a:5560,keys:[[5478,1],[5504,1.65],[5540,2.0],[5596,1.95],[5626,1.65],[5688,1.60],[5718,1]]},
+  // the hole hangs over the farm
+  {k:14,a:5846,keys:[[5828,1],[5840,1.5],[5860,1.6],[5880,1]]},
+  // the dust of the landing rolls out, she gets off, the broom stands, the cat walks round her
+  {k:40,a:6040,keys:[[5974,1],[5994,1.38],[6026,1.26],[6048,1.5],[6088,1.5],[6112,1.12],[6150,1.08],[6166,1]]}];
+ const H=8;for(const q of PARTS){const K=q.keys,s0=q.s0=K[0][0],s1=q.s1=K.at(-1)[0],n=(s1-s0)*H,r=x=>{let i=0;while(i<K.length-2&&x>K[i+1][0])i++;return mix(K[i][1],K[i+1][1],sstep(K[i][0],K[i+1][0],x));},won=x=>1-1/r(x),w=[0];
+  for(let i=0;i<n;i++)w.push(w[i]+won(s0+(i+.5)/H)/H);q.fit=q.k/w[n];q.m=w.map((v,i)=>s0+i/H-v*q.fit);}
+ const find=(q,m)=>{const T=q.m;let a=0,b=T.length-1;while(b-a>1){const c=a+b>>1;if(T[c]<=m)a=c;else b=c;}return q.s0+(a+(m-T[a])/(T[b]-T[a]))/H;};
+ return{PARTS,EARLY:27,/* one wave less at the goodbye (27zz_wave.js): so many pictures earlier it gets dark and the film ends */
+  at(n){for(const q of PARTS)if(n>q.s0&&n<q.s1)return find(q,n<q.a?n:max(q.a,n-q.k));return n;},
+  when(x){for(const q of PARTS)if(x>q.s0&&x<q.s1){const u=(x-q.s0)*H,i=floor(u),m=mix(q.m[i],q.m[i+1],u-i);return m<q.a?m:m+q.k;}return x;}};})();
+if(!PRE&&TEMPO.own){const d=LAP.K-1,at=TEMPO.at;for(const q of ENDRUN.PARTS)FILMSKIP.push([q.a+d,q.a+q.k+d]);
+ {const N=journeyLength()+d;FILMSKIP.push([N-ENDRUN.EARLY,N]);}
+ TEMPO.at=m=>{const n=at(m);return n>6999?n:ENDRUN.at(n);};
+ // how fast the clock runs in a picture: for the trail of the cat's tail and the threads of air. (TEMPO.rateAt stays 1: her lean, 27f_ride_feel.js, asks it by pictures of the flight.)
+ const pace=m=>{const n=at(m);return n>6999||!ENDRUN.PARTS.some(q=>n>q.s0&&n<q.s1)?1:TEMPO.at(m+.5)-TEMPO.at(m-.5);};
+ drawFlight=(m,opt={})=>{TEMPO.rate=pace(m);try{drawJourney(TEMPO.at(m),{seed:floor(m*7)%997,...opt});}finally{TEMPO.rate=1;}};}
 
 // her weight on the way through the shorter city (39dz_short_city.js); behind 69c_short_coast.js, which lays down the hook
 {const own=RIDEFEEL.join;RIDEFEEL.join=(n,q)=>CSHORT.feel(n,own(n,q));}
