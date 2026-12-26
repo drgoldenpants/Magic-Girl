@@ -47,16 +47,21 @@ vec3 bendN(vec3 p,vec3 b,vec3 n){float l=length(n);if(l<1e-5)return n;n/=l;vec3 
  const row=(m,cam,f)=>{const v=V.sub(HOLE.C,cam.pos),D=V.len(v);return[...cam.pos,D,...V.mul(v,1/D),f-T0,...M.pt(m,[0,0,0]),0];};
  let made=0;
  // ---- when she is long and thin her picture is drawn out along herself: single straws, laces and sleeves flow together to one strand with a clean outline. uL: her line on the picture, from the last straw to the tip
- const NL=24,FS_SILK=`in vec2 uv;out vec4 o;uniform sampler2D uC;uniform vec2 uL[${NL}];uniform float uAsp,uLen,uK,uPx;void main(){vec2 p=(uv*2.-1.)*vec2(uAsp,1.);float bd=9.;vec2 t=vec2(1.,0.);float sc=0.;
- for(int i=0;i<${NL-1};i++){vec2 a=uL[i],v=uL[i+1]-a,w=p-a;float q=clamp(dot(w,v)/max(dot(v,v),1e-9),0.,1.),d=length(w-v*q);if(d<bd){bd=d;float l=length(v);if(l>1e-5)t=v/l;sc=l;}}
+ // uL: points of one smooth curve, equally far from each other, uS their distance. Every place near her has a place along the curve and one beside it; the light is gathered along the curve itself, pixel by pixel
+ const NL=32,FS_SILK=`in vec2 uv;out vec4 o;uniform sampler2D uC;uniform vec2 uL[${NL}];uniform float uAsp,uLen,uK,uPx,uS;
+void at_(float u,out vec2 c,out vec2 d){float k=clamp(floor(u),0.,${NL-2}.),t=u-k,e=clamp(t,0.,1.);int i=int(k);vec2 b=uL[i],q=uL[i+1],a=i>0?uL[i-1]:2.*b-q,g=i<${NL-2}?uL[i+2]:2.*q-b,k1=q-a,k2=2.*a-5.*b+4.*q-g,k3=3.*(b-q)+g-a;c=.5*(2.*b+e*(k1+e*(k2+e*k3)));d=.5*(k1+e*(2.*k2+3.*e*k3));/* past the ends straight on */c+=d*(t-e);}
+void main(){vec2 p=(uv*2.-1.)*vec2(uAsp,1.),c,d;float bd=9.,u=0.;
+ for(int i=0;i<${NL-1};i++){vec2 a=uL[i],v=uL[i+1]-a,w=p-a;float q=clamp(dot(w,v)/max(dot(v,v),1e-9),0.,1.),l=length(w-v*q);if(l<bd){bd=l;u=float(i)+q;}}
  vec4 c0=texture(uC,uv);if(bd>.45){o=c0;return;}
- vec2 n=vec2(-t.y,t.x)*uPx*.7,h=t*max(uLen,uPx*3.);vec4 s=vec4(0.);float W=0.;for(int i=-9;i<=9;i++){float x=float(i)/9.,g=exp(-x*x*2.6);for(int j=-1;j<=1;j+=2){vec4 e=texture(uC,((p+h*x+n*float(j))/vec2(uAsp,1.))*.5+.5);/* no colour of hers lights up like a lamp */e.rgb=min(e.rgb,vec3(mix(9.,.62,uK))*e.a);s+=e*g;W+=g;}}s/=W;
+ float u0=u;for(int i=0;i<4;i++){at_(u,c,d);u=clamp(u+clamp(dot(p-c,d)/max(dot(d,d),1e-9),-.5,.5),u0-1.,u0+1.);}at_(u,c,d);d=normalize(d+vec2(1e-9,0.));float n=dot(p-c,vec2(-d.y,d.x)),r=dot(p-c,d);
+ float h=max(uLen,uPx*3.),m=clamp(ceil(h/(uPx*1.25)),9.,44.);int M_=int(m);vec4 s=vec4(0.);float W=0.;for(int i=-M_;i<=M_;i++){float x=float(i)/m,g=exp(-x*x*2.6);at_(u+h*x/uS,c,d);d=normalize(d+vec2(1e-9,0.));vec2 b=vec2(-d.y,d.x);for(int j=-1;j<=1;j++){vec4 e=texture(uC,((c+d*r+b*(n+float(j)*uPx*.9))/vec2(uAsp,1.))*.5+.5);/* no colour of hers lights up like a lamp */e.rgb=min(e.rgb,vec3(mix(9.,.62,uK))*e.a);float w=g*(j==0?1.:.7);s+=e*w;W+=w;}}s/=W;
  /* gaps close, the outline stays firm */float a=smoothstep(.10,.62,s.a);s*=a/max(s.a,1e-4);o=mix(c0,s,uK);}`;
  const bent=(w,E,D,N,t,h)=>{const v=V.sub(w,E),H=V.sub(h,E),z=max(V.dot(v,N),.15),z0=V.dot(H,N),a=clamp((z-z0+.95)/1.75),q=clamp((t-LATE*(1-a)*mix(.30,1,sstep(30,50,t)))/LEN);if(q<=0)return w;const u=q*q*q*(.30+.70*q*q),z1=z*Math.pow(max(D,z)/z,u),turn=2.4*q*q*1.25/(q+.25)*(1-.35*q)+7*u,q0=V.mul(V.sub(H,V.mul(N,z0)),1/z0),d=V.sub(V.sub(v,V.mul(N,V.dot(v,N))),V.mul(q0,z));
   let l=V.add(V.mul(q0,z1*(1-u)*(1+1.2*q*q*(1-u))),V.mul(d,Math.pow(z1/z,.36)*(1-u*u)));l=V.add(V.mul(l,cos(turn)),V.mul(V.cross(N,l),sin(turn)));return V.add(V.add(E,V.mul(N,z1)),l);};
- const silk=(it,cam,f)=>{const k=sstep(22,34,f-T0);if(k<=.002)return;const F_=POST.fg,v=V.sub(HOLE.C,cam.pos),D=V.len(v),N=V.mul(v,1/D),h=M.pt(it.m,[0,0,0]),L=[];let len=0;
-  for(let i=0;i<NL;i++){const w=V.add(M.pt(it.m,[0,.22,0]),V.mul(N,-.95+1.75*i/(NL-1))),p=M.pt(cam.view||M.invRigid(cam.w),bent(w,cam.pos,D,N,f-T0,h)),z=max(-p[2],.05);L.push(p[0]/z*cam.F,p[1]/z*cam.F);if(i)len+=Math.hypot(L[2*i]-L[2*i-2],L[2*i+1]-L[2*i-1]);}
-  F_.resolve();const m=silk.rt||=new RT(F_.w,F_.h,1);if(m.w!==F_.w||m.h!==F_.h)m.alloc(F_.w,F_.h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);m.bind();fsq(silk.p||=new Prog('silk',FS_SILK),{uC:F_.tex[0],uL:new Float32Array(L),uAsp:ASP,uLen:.075*len*k,uK:k,uPx:2/F_.h});
+ const silk=(it,cam,f)=>{const k=sstep(22,34,f-T0);if(k<=.002)return;const F_=POST.fg,v=V.sub(HOLE.C,cam.pos),D=V.len(v),N=V.mul(v,1/D),h=M.pt(it.m,[0,0,0]),Q=[],L=[],NQ=120,at=[0];
+  for(let i=0;i<=NQ;i++){const w=V.add(M.pt(it.m,[0,.22,0]),V.mul(N,-.95+1.75*i/NQ)),p=M.pt(cam.view||M.invRigid(cam.w),bent(w,cam.pos,D,N,f-T0,h)),z=max(-p[2],.05);Q.push([p[0]/z*cam.F,p[1]/z*cam.F]);if(i)at.push(at[i-1]+Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]));}
+  const len=at[NQ];for(let i=0,j=1;i<NL;i++){const g=len*i/(NL-1);while(j<NQ&&at[j]<g)j++;const t=clamp((g-at[j-1])/max(at[j]-at[j-1],1e-9));L.push(mix(Q[j-1][0],Q[j][0],t),mix(Q[j-1][1],Q[j][1],t));}
+  F_.resolve();const m=silk.rt||=new RT(F_.w,F_.h,1);if(m.w!==F_.w||m.h!==F_.h)m.alloc(F_.w,F_.h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);m.bind();fsq(silk.p||=new Prog('silk',FS_SILK),{uC:F_.tex[0],uL:new Float32Array(L),uAsp:ASP,uLen:.095*len*k,uS:max(len/(NL-1),1e-5),uK:k,uPx:2/F_.h});
   F_.bind();gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);fsq(POST.copy,{uC:m.tex[0]});gl.drawBuffers(F_.at);gl.enable(gl.DEPTH_TEST);};
  return{T0,vs,fs,draw(dr,args,f){const[it,cam,pcam]=args,P=Prog.prototype,use=P.use,set=P.set;if(f>HOLE.GULP+.3)return;
   // the first picture of her in the city makes the twins: the player draws one while it gets ready, so nothing stands still later
