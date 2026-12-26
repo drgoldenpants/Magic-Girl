@@ -30,7 +30,7 @@ const FIVE=(()=>{
  const MEET=[-.475,1.175,-2.60],MY=[-.56,.81,-.12],MN=[.50,.21,.84];
  const meet=p=>frameOf(MY,MN,[MEET[0]+.004*sin(p*.9),MEET[1]+.006*sin(p*.55),MEET[2]+.004*sin(p*.7+1)]);
  // the letter in her hand (hand: a fingers, b palm, c = a x b): her fingers lie on the side with the seal, the thumb behind; and in his: palm behind it, fingers round its right edge, the thumb free in front of it
- const INHER=[.136,.0135,.004],INHIS=[.082,.0215,-.070];
+ const INHER=[.126,.0229,.060],TILT=[Math.cos(.1489),Math.sin(.1489)],INHIS=[.082,.0215,-.070];
  // the level frame seen from the car, which rolls a little (five: SF.rig below)
  const inCar=c=>c&&c.five?M.mul(M.invRigid(c.five.car),c.five.L):null;
 
@@ -125,9 +125,9 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
 
  // ================= how she moves =================
  // her right hand on the way to the bag and back, in the space of her body (rest pose: x right, y up, z behind her): picture, wrist, fingers point, palm looks
- const REACH=[[5652,.300,.300,-.12,.10,-.60,-.75,-.5,-.6,.3],[5657,.330,.420,.06,-.25,-.10,.70,-.9,.1,-.35],[5662,.255,.485,.215,-.80,-.10,.42,-.35,-.15,-.9],[5666,.172,.452,.262,-.86,-.48,.02,-.05,.25,-.95],[5669,.165,.500,.272,-.86,-.42,-.10,-.02,.1,-1],[5672,.150,.548,.258,-.80,-.58,-.12,0,.0,-1],[5676,.0665,.505,.2035,-.5,-.866,0,0,0,-1],[5678,.070,.512,.205,-.5,-.866,0,0,0,-1],[5682,.150,.640,.226,-.46,-.885,.03,.02,0,-1],[5686,.262,.660,.190,-.22,-.96,.10,.10,-.05,-1],[5690,.335,.585,.060,.10,-.97,-.10,.05,-.1,-1],[5695,.350,.520,-.10,.45,-.85,-.25,-.2,-.1,-1]];
+ const REACH=[[5652,.3,.3,-.12,.1,-.6,-.75,-.5,-.6,.3],[5657,.33,.42,.06,-.25,-.1,.7,-.9,.1,-.35],[5662,.255,.485,.215,-.8,-.1,.42,-.35,-.15,-.9],[5666,.172,.452,.262,-.86,-.48,.02,-.05,.25,-.95],[5669,.165,.5,.272,-.86,-.42,-.1,-.02,.1,-1],[5672,.108,.564,.258,-.8,-.58,-.12,0,0,-1],[5676,.016,.5325,.2035,-.5,-.866,0,0,0,-1],[5678,.0195,.5395,.205,-.5,-.866,0,0,0,-1],[5682,.108,.658,.226,-.46,-.885,.03,.02,0,-1],[5686,.232,.668,.19,-.22,-.96,.1,.1,-.05,-1],[5690,.335,.585,.06,.1,-.97,-.1,.05,-.1,-1],[5695,.35,.52,-.1,.45,-.85,-.25,-.2,-.1,-1]];
  // how far the lid is turned
- const LID=[[5665,0],[5668,.55],[5672,1.75],[5676,1.92],[5681,1.95],[5684,1.75],[5688,.50],[5690,.0],[5691.5,.10],[5693,0]];
+ const LID=[[5665,0],[5668,.55],[5672,1.95],[5676,2.18],[5681,2.20],[5684,1.95],[5688,.50],[5690,.0],[5691.5,.10],[5693,0]];
  const lid=p=>p<=5665||p>=5693?0:max(0,spline(LID,p)[0]);
  // how far her fingers are bent (27y), and the thumb laid against the paper
  const FINGERS=[[5650,2.7],[5656,.6],[5662,.35],[5666,.9],[5671,1.0],[5674,.12],[5677,.30],[5709,.30],[5712,-.15],[5720,.4],[5732,2.7]],pinch=p=>hump(5673,5677,5709.5,5713,p);
@@ -138,16 +138,18 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
   const h=off(p);if(h>.001){const i=M.invRigid(m),O=RIG.pose({...o,handR:null}),q=O[BONE.haR],ha=J.haR,T=O[1],p0=M.pt(q,J.wrR),a0=M.dir(q,ha.slice(0,3)),b0=M.dir(q,ha.slice(4,7)),k=key(REACH,p);
    let W=M.pt(T,k.slice(0,3)),a=M.dir(T,n_(k.slice(3,6))),b=M.dir(T,n_(k.slice(6,9)));
    // at the driver's hand (metres of the car -> her own): where the letter has to be
-   const g=g5(5688,5703,p);if(g>0){const Q=M.mul(i,L),F_=meet(p),x=F_.slice(0,3),y=F_.slice(4,7),n=F_.slice(8,11),c=V.mad(V.mad(V.mad(F_.slice(12,15),y,INHER[0]),n,INHER[1]),x,-INHER[2]);W=V.mix(W,M.pt(Q,c),g);a=V.mix(a,M.dir(Q,V.mul(y,-1)),g);b=V.mix(b,M.dir(Q,V.mul(n,-1)),g);}
+   const g=g5(5688,5703,p);if(g>0){const Q=M.mul(i,L),F_=meet(p),x=F_.slice(0,3),y=F_.slice(4,7),n=F_.slice(8,11),ah=V.mad(V.mul(y,-TILT[0]),n,TILT[1]),bh=V.mad(V.mul(y,-TILT[1]),n,-TILT[0]),c=V.mad(V.mad(V.mad(F_.slice(12,15),ah,-INHER[0]),bh,-INHER[1]),x,-INHER[2]);W=V.mix(W,M.pt(Q,c),g);a=V.mix(a,M.dir(Q,ah),g);b=V.mix(b,M.dir(Q,bh),g);}
    // after it: the open hand draws back, up and out beside her
    const u=after(p);if(u>0){W=V.mix(W,V.add(M.pt(T,J.shR),[.26,.06+.08*op,-.14]),u);a=V.mix(a,[.55,.70,-.30],u);b=V.mix(b,[.50,-.35,-.78],u);}
    if(h<1){const e=sin(PI*h);W=V.mix(p0,W,h);W=[W[0]+.05*e,W[1]+.02*e,W[2]];a=V.mix(a0,a,h);b=V.mix(b0,b,h);}[a,b]=ortho(a,b);
    let s=key(FINGERS,p)[0];o.handR={p:W,a,b,w:h,soft:abs(s)<.02?.02:s,pinch:pinch(p)};o.liftR=1;o.poleR=V.mix(V.mix(P.poleR||[.75,-.10,.55],[.95,.55,.10],g5(5650,5660,p)),[.45,-.75,.45],g5(5686,5700,p));}
   return o;};
+ // the letter in a hand of hers: wrist W, fingers a, palm b. It lies a little slanted between the straight fingers and the thumb
+ const held=(W,a,b)=>{const c=V.cross(a,b),[u,v]=TILT;return M.basis(c,V.mad(V.mul(a,-u),b,-v),V.mad(V.mul(b,-u),a,v),V.mad(V.mad(V.mad(W,a,INHER[0]),b,INHER[1]),c,INHER[2]));};
  // the letter in her hand (in the world)
- const inHer=(P,m)=>{const O=RIG.pose(P),q=O[BONE.haR],ha=RIGDATA.haR,W=M.pt(q,RIGDATA.wrR),a=M.dir(q,ha.slice(0,3)),b=M.dir(q,ha.slice(4,7)),c=V.cross(a,b);return M.mul(m,M.basis(c,V.mul(a,-1),V.mul(b,-1),V.mad(V.mad(V.mad(W,a,INHER[0]),b,INHER[1]),c,INHER[2])));};
+ const inHer=(P,m)=>{const O=RIG.pose(P),q=O[BONE.haR],ha=RIGDATA.haR,W=M.pt(q,RIGDATA.wrR),a=M.dir(q,ha.slice(0,3)),b=M.dir(q,ha.slice(4,7));return M.mul(m,held(W,a,b));};
  // in the bag, before she has it: standing a little slanted, in the space of her body
- const INBAG=(()=>{const k=[.0665,.505,.2035,-.5,-.866,0,0,0,-1],[a,b]=ortho(k.slice(3,6),k.slice(6,9)),c=V.cross(a,b);return M.basis(c,V.mul(a,-1),V.mul(b,-1),V.mad(V.mad(V.mad(k.slice(0,3),a,INHER[0]),b,INHER[1]),c,INHER[2]));})();
+ const INBAG=(()=>{const k=[.016,.5325,.2035,-.5,-.866,0,0,0,-1],[a,b]=ortho(k.slice(3,6),k.slice(6,9));return held(k.slice(0,3),a,b);})();
  // place of the letter in the world at p. five: {L, car} of the camera of that moment
  const letterAt=(P,m,q,p)=>{if(p<5676)return M.mul(m,M.mul(RIG.pose(P)[1],INBAG));const g=g5(GIVE-2,GIVE+2,p);let X=null;if(g>0)X=M.mul(q.car,inHis(p,M.mul(M.invRigid(q.car),q.L)));if(g>=1)return X;const Y=inHer(P,m);return g>0?unquat(slerp(quat(Y),quat(X),g),[0,1,2].map(i=>mix(Y[12+i],X[12+i],g))):Y;};
  const paper=(P,m,q,p)=>({m:letterAt(P,m,q,p),p,top:p<5676?1:1-g5(GIVE,LET+1,p),side:g5(GIVE-2,GIVE+1,p),open:p<SEAL?0:.86*g5(SEAL,SEAL+7,p)+.14*sin(p*.9)*g5(SEAL+2,SEAL+8,p)*.4,crack:p<SEAL?0:g5(SEAL,SEAL+1.5,p),glow:.55*g5(5666,5676,p)+.35*g5(5714,SEAL,p)+.5*hump(SEAL,SEAL+4,5744,5760,p)});
@@ -158,7 +160,14 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
    for(const t of D.T)if(t.k!=='hem'&&t.k!=='neck')t.L.forEach((v,i)=>{if(nb.has(v))nb.set(v,new Set([t.L[(i+1)%t.L.length],t.L[(i+t.L.length-1)%t.L.length]]));});
    return D.sleeve=[...nb].map(([v,s])=>[v,[...s]]);},
   run(D,X,w){const l=this.at(D),B=new Float32Array(3*l.length);for(let r=0;r<24;r++){const k=(r&1?-.54:.52)*w;l.forEach(([v,s],i)=>{for(let c=0;c<3;c++){let m=0;for(const j of s)m+=X[3*j+c];B[3*i+c]=X[3*v+c]+k*(m/s.length-X[3*v+c]);}});l.forEach(([v],i)=>{X[3*v]=B[3*i];X[3*v+1]=B[3*i+1];X[3*v+2]=B[3*i+2];});}}};
- {const own=Dress.prototype.pose;Dress.prototype.pose=function(f,O,out){own.call(this,f,O,out);const w=F.on?hump(5642,5656,5736,5764,F.p):0;if(w>0)SLEEVE.run(this,out,w);};}
+ // the edge of each sleeve is one soft ring without points and corners; the cloth near it goes with it
+ const CUFFS={at(D){if(D.cuffs)return D.cuffs;const R=D.RF;return D.cuffs=D.T.filter(t=>t.k.startsWith('cuff')).map(({L,k})=>{const near=[],b=k==='cuffL'?[2,4]:[3,5];for(let v=0;v<D.nf;v++){if(D.WF[6*v+b[0]]+D.WF[6*v+b[1]]<.3)continue;let d=.0036,q=-1;for(let i=0;i<L.length;i++){const j=3*L[i],e=(R[j]-R[3*v])**2+(R[j+1]-R[3*v+1])**2+(R[j+2]-R[3*v+2])**2;if(e<d){d=e;q=i;}}if(q>=0)near.push([v,q,sstep(.060,.0,Math.sqrt(d))]);}return{L,near};});},
+  run(D,X,w){for(const{L,near}of this.at(D)){const n=L.length;let A=new Float32Array(3*n),B=new Float32Array(3*n);for(let i=0;i<n;i++)for(let c=0;c<3;c++)A[3*i+c]=X[3*L[i]+c];
+   // the first waves round the ring are its form, the rest are creases
+   for(let c=0;c<3;c++){const o=new Float64Array(n);for(let h=0;h<4;h++){let u=0,v=0;for(let i=0;i<n;i++){const x=A[3*i+c],t=h*i/n*TAU;u+=x*Math.cos(t);v+=x*Math.sin(t);}u*=(h?2:1)/n;v*=2/n;for(let i=0;i<n;i++){const t=h*i/n*TAU;o[i]+=u*Math.cos(t)+(h?v*Math.sin(t):0);}}for(let i=0;i<n;i++)B[3*i+c]=mix(A[3*i+c],o[i],.9);}[A,B]=[B,A];
+   for(let i=0;i<n;i++)for(let c=0;c<3;c++)B[3*i+c]=A[3*i+c]-X[3*L[i]+c];
+   for(const[v,q,e]of near)for(let c=0;c<3;c++){let m=0,g=0;for(let z=-4;z<=4;z++){const h=e>.98?+(z===0):1;m+=h*B[3*((q+z+n)%n)+c];g+=h;}X[3*v+c]+=w*e*m/g;}}}};
+ {const own=Dress.prototype.pose;Dress.prototype.pose=function(f,O,out){own.call(this,f,O,out);const w=F.on?hump(5642,5656,5736,5764,F.p):0;if(w>0){SLEEVE.run(this,out,w);CUFFS.run(this,out,w);}};}
 
  // ================= into the race =================
  const F={GIVE,LET,SEAL,A,B,inCar,on:false,p:0,EYE,HER,HEAD,REACH,LID,key,bones,wrist,inHis,meet,off,level,open:p=>g5(5658,5678,p)*(1-g5(5759,5774,p))};
@@ -180,8 +189,15 @@ void main(){int m=vM;vec3 n=normalize(vRN),v=normalize(uEyeC-vR),q=vT.xyz;if(!gl
   her0.call(this,it,cam,pcam,L,t,velK);
   if(shown(p))ENVELOPE.draw(cam,pcam,L,paper(it.P,it.m,q,p),paper(it.P0,it.pm||it.m,q0,pp));
   if(p>LSPARK.T0)LSPARK.draw(p,{L:q.L,L0:q0.L,m:it.m,m0:it.pm||it.m,cam,pcam,from:x=>M.pt(inHis(x),[0,.045,.004]),dir:x=>n_(V.add(inHis(x).slice(4,7),V.mul(inHis(x).slice(8,11),.5)))});};
- // her thumb against the paper: turned over from beside the hand to before the palm
- SOFTHAND.mesh=function(k){const S=this,r=soft0.call(S,k),q=F.on&&F.pinch||0;if(!(q>0))return r;S.S.k=-99;return r;};
+ // her fingers and thumb on the paper: the fingers nearly straight before it, the thumb turned over behind it. No point of them may come through the paper: what would, lies flat on it
+ const FLAT=[[-46,-24,-10],[-24,-19,-15],[-11,-10,-8],[-3,-3,-3]],OPP=[.75,.40];
+ SOFTHAND.mesh=function(k){const g=F.on?pinch(F.p):0;if(!(g>0))return soft0.call(this,k);const S=this.S||=this.init(),kt=max(k,-.40),h=RIGDATA.haR,W=RIGDATA.wrR,r=rad(1),pl=a=>16+.15*(a-80);S.k=-99;
+  for(const v of S.L){let[a,b,c]=v.p,[x,y,z]=v.n;
+   if(v.t>0){const e=v.t*sstep(20,44,v.p[0]);let t=-(27*r*mix(kt,0,g)+OPP[0]*g)*e,o=Math.cos(t),s=Math.sin(t),da=a-22,dc=c-36;a=22+da*o-dc*s;c=36+da*s+dc*o;[x,z]=[x*o-z*s,x*s+z*o];t=-OPP[1]*g*e;o=Math.cos(t);s=Math.sin(t);da=a-22;const db=b-30;a=22+da*o-db*s;b=30+da*s+db*o;[x,y]=[x*o-y*s,x*s+y*o];}
+   for(let j=2;j>=0;j--){let t=0,A=0,B=0,n=0;for(let q=0;q<4;q++){const w=v.w[q],f=this.F[q];n+=w;t+=w*mix(f[2][j]*k,FLAT[q][j],g)*sstep(f[3][j]-8,f[3][j]+8,v.p[0]);A+=w*f[3][j];B+=w*this.b[q][j];}if(n<=0||!t)continue;const m=1-v.t;A/=m;B/=m;t*=r;const o=Math.cos(t),s=Math.sin(t),da=a-A,db=b-B;a=A+da*o-db*s;b=B+da*s+db*o;[x,y]=[x*o-y*s,x*s+y*o];}
+   if(a>58&&g>.5){const e=(g-.5)*2*sstep(58,66,a),q=pl(a),d=v.t>.5?max(b,q+.35):min(b,q-.35);b=mix(b,d,e);}
+   const i=15*v.i,D=S.D;a/=1e3;b/=1e3;c/=1e3;for(let e=0;e<3;e++){D[i+e]=W[e]+h[e]*a+h[4+e]*b+h[8+e]*c;D[i+3+e]=h[e]*x+h[4+e]*y+h[8+e]*z;}}
+  gl.bindBuffer(gl.ARRAY_BUFFER,S.mesh.sk);gl.bufferSubData(gl.ARRAY_BUFFER,0,S.D);gl.bindBuffer(gl.ARRAY_BUFFER,null);return S.mesh;};
  // the cat watches the letter all the way from the bag to the driver and looks ahead again
  CATX.five=(o,f,k)=>{if(!F.on)return;const u=hump(5664,5672,5722,5736,F.p);if(u<=0)return;o.hy=mix(o.hy,mix(2.2,1.05,g5(5684,5698,F.p)),u);o.hp=mix(o.hp,.02,u);o.ex=mix(o.ex||0,.3,u);o.eR=mix(o.eR||0,-.05,u);o.eL=mix(o.eL||0,-.05,u);};
  return F;})();

@@ -20,7 +20,7 @@ const SATCHEL=(()=>{
   // the new mesh. A point: place, normal, colour + shade, material, does it turn with the lid
   const V=[],X=[],keep=[],col=i=>[0,1,2,3].map(k=>A.col[4*i+k]),mat=i=>[0,1,2,3].map(k=>A.amat[4*i+k]),old=i=>({p:pt(i),n:[A.nrm[3*i],A.nrm[3*i+1],A.nrm[3*i+2]],c:col(i),m:mat(i)});
   const add=(v,l)=>{V.push({...v,l});return V.length-1;},mem=[new Map(),new Map()],put=(i,l)=>{let q=mem[l].get(i);if(q===undefined)mem[l].set(i,q=add(old(i),l));return q;},mixV=(a,b,t)=>{const f=(x,y)=>x.map((v,k)=>v+(y[k]-v)*t);return{p:f(a.p,b.p),n:V_.norm(f(a.n,b.n)),c:f(a.c,b.c),m:f(a.m,b.m)};};
-  const lin_=[.80,.66,.47,1],LM=[.85,0,.70,0],EDGE=[.30,.17,.12,.9],EM=[.62,0,.14,0],under=[],segs=[];
+  const lin_=[.80,.66,.47,1],LM=[.85,0,.70,0],EDGE=[.40,.22,.13,1],EM=[.62,0,.14,0],under=[],CVL=[.60,.36,.20,1];
   for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]],k=kind[t[0]];if(!k){keep.push(...t);continue;}
    if(k===1){X.push(...t.map(v=>put(v,1)));continue;}
    if(k===4){const x=(P[3*t[0]]+P[3*t[1]]+P[3*t[2]])/3,y=(P[3*t[0]+1]+P[3*t[1]+1]+P[3*t[2]+1])/3,z=(P[3*t[0]+2]+P[3*t[1]+2]+P[3*t[2]+2])/3;if(!(abs(x)<.099&&z>.152&&y>.40))keep.push(...t);continue;}
@@ -28,12 +28,7 @@ const SATCHEL=(()=>{
    if(c===3){const q=t.map(v=>put(v,1));X.push(...q);if(k===3)under.push(q);continue;}
    // cut in two along the line
    let o=0;while(up[(o+1)%3]===up[o]||up[(o+2)%3]===up[o])o++;const a=t[o],b=t[(o+1)%3],d=t[(o+2)%3],A_=old(a),cu=v=>{const B=old(v);return mixV(A_,B,(CUT-A_.p[1])/(B.p[1]-A_.p[1]));},e=cu(b),f=cu(d),la=up[o]?1:0,e1=add(e,1),f1=add(f,1),e0=add(e,0),f0=add(f,0),[ea,fa,eb,fb]=la?[e1,f1,e0,f0]:[e0,f0,e1,f1];
-   const T1=[put(a,la),ea,fa],B=put(b,1-la),D=put(d,1-la);X.push(...T1,eb,B,D,eb,D,fb);if(k===3){if(la)under.push(T1);else under.push([eb,B,D],[eb,D,fb]);segs.push(la?[e1,f1]:[f1,e1]);}}
-  // the inner side of the lid: the same cloth, two millimetres further in; a dark hem where it was cut
-  const inn=new Map(),lower=i=>{let q=inn.get(i);if(q===undefined){const v=V[i];inn.set(i,q=add({p:V_.mad(v.p,v.n,-.0024),n:V_.mul(v.n,-1),c:lin_,m:LM},1));}return q;};for(const[a,b,c]of under)X.push(lower(a),lower(c),lower(b));
-  for(const[a,b]of segs){const u=V[a],v=V[b],dn=[0,-1,0],q=[add({...u,n:dn,c:EDGE,m:EM},1),add({...v,n:dn,c:EDGE,m:EM},1),add({...V[lower(b)],n:dn,c:EDGE,m:EM},1),add({...V[lower(a)],n:dn,c:EDGE,m:EM},1)];X.push(q[0],q[1],q[2],q[0],q[2],q[3],q[0],q[2],q[1],q[0],q[3],q[2]);
-   // the hem folded over to the inside
-   const hi=w=>{const s=V[lower(w)];return add({p:[s.p[0],s.p[1]+.009,s.p[2]-.0006],n:s.n,c:EDGE,m:EM},1);},lo=w=>{const s=V[lower(w)];return add({p:[s.p[0],s.p[1],s.p[2]-.0008],n:s.n,c:EDGE,m:EM},1);},r=[lo(a),lo(b),hi(b),hi(a)];X.push(r[0],r[1],r[2],r[0],r[2],r[3],r[0],r[2],r[1],r[0],r[3],r[2]);}
+   const T1=[put(a,la),ea,fa],B=put(b,1-la),D=put(d,1-la);X.push(...T1,eb,B,D,eb,D,fb);if(k===3){if(la)under.push(T1);else under.push([eb,B,D],[eb,D,fb]);}}
   // the mouth: from the cut edge of the front cloth over a ledge up to the rolled rim, down inside, a dark bottom
   const N=56,ring=(a,b0,b1,y,yb,nn,c,m)=>{const o=V.length;for(let i=0;i<N;i++){const t=i/N*TAU,cx=cos(t),sz=sin(t),e=.62,x=Math.sign(cx)*abs(cx)**e*a,s=Math.sign(sz)*abs(sz)**e,z=s>0?.186+s*b1:.186+s*b0,w=sstep(.176,.156,z),o_=V_.norm([cx/a,0,sz/max(b0,b1)]);V.push({p:[x,mix(y,yb,w),z],n:V_.norm([o_[0]*nn[0],nn[1],o_[2]*nn[0]]),c,m,l:0});}return o;};
   const CV=[.60,.36,.20,.9],CM=[.78,0,.72,0],RM=[.36,.20,.14,.9],IN=[.23,.145,.10,.75],DK=[.10,.06,.045,.5];
@@ -43,6 +38,23 @@ const SATCHEL=(()=>{
   // closed, the lid is pulled round the corners of the bag; open, its sides lie as flat as the rest of it. Seen from the side the lid is a line of its own (radius over the angle round YC, ZC)
   const YC=.400,ZC=.150,NF=48,ref=new Float32Array(NF+1),fi=v=>clamp(Math.atan2(v.p[1]-YC,v.p[2]-ZC)/(PI*.62))*NF,ra=v=>Math.hypot(v.p[1]-YC,v.p[2]-ZC);for(const v of V)if(v.l&&abs(v.p[0])>.060&&abs(v.p[0])<.086){const i=Math.round(fi(v));ref[i]=max(ref[i],ra(v));}for(let i=1;i<=NF;i++)if(!ref[i])ref[i]=ref[i-1];for(let i=NF-1;i>=0;i--)if(!ref[i])ref[i]=ref[i+1];
   for(const v of V){v.x=v.p[0];v.y=v.p[1];v.z=v.p[2];if(!v.l)continue;const x=abs(v.p[0]),w=sstep(.080,.092,x)*bend(max(v.p[2],.150+.3*max(0,x-.09)));if(w<=0)continue;const u=fi(v),i=min(NF-1,floor(u)),r=mix(ref[i],ref[i+1],u-i),d=max(0,r-ra(v))*w,k=(ra(v)+d)/max(ra(v),1e-4);v.y=YC+(v.p[1]-YC)*k;v.z=ZC+(v.p[2]-ZC)*k;v.x=Math.sign(v.p[0])*(x+.35*d);}
+  // under it a whole sheet of leather, lined, with a piped edge along the three free sides: it carries the cut-out cloth and gives the open lid a clean line. Closed it is drawn in, inside the bag
+  const NA=30,NX=22,wd=new Float32Array(NA+1),rr=new Float32Array((NA+1)*(NX+1)).fill(9),au=v=>Math.atan2(v.y-YC,v.z-ZC)/(PI*.50),inn=new Set(under.flat());let a0=9;
+  for(const i of inn){const v=V[i],u=au(v);if(u<0||u>1)continue;a0=min(a0,u);const k=Math.round(u*NA);wd[k]=max(wd[k],abs(v.x));}
+  for(let k=NA-1;k>=0;k--)if(!wd[k])wd[k]=wd[k+1];for(let k=1;k<=NA;k++)if(!wd[k])wd[k]=wd[k-1];{const w=wd.slice();for(let i=0;i<NA;i++)for(let j=i+1;j<=NA;j++)for(let k=i+1;k<j;k++)wd[k]=max(wd[k],mix(w[i],w[j],(k-i)/(j-i)));}
+  for(const i of inn){const v=V[i],u=au(v);if(u<0||u>1)continue;const k=Math.round(u*NA),q=Math.round((v.x/wd[k]*.5+.5)*NX);if(q>=0&&q<=NX)rr[k*(NX+1)+q]=min(rr[k*(NX+1)+q],Math.hypot(v.y-YC,v.z-ZC));}
+  {const W=NX+1,t=rr.slice();for(let r=0;r<40;r++){t.set(rr);for(let k=0;k<=NA;k++)for(let q=0;q<W;q++){let s=0,n=0;for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=k+a,y=q+b;if(x<0||x>NA||y<0||y>=W)continue;const z=t[x*W+y];if(z<9){s+=z;n++;}}if(n&&(rr[k*W+q]===9||r>25))rr[k*W+q]=s/n;}}}
+  // along the lid each strip of it is one even curve (a parabola laid through what was measured)
+  {const W=NX+1,c=new Float32Array(NA+1);for(let q=0;q<W;q++){let S_=[0,0,0,0,0],Y=[0,0,0];for(let k=0;k<=NA;k++){const u=k/NA-.5,y=rr[k*W+q];let e=1;for(let i=0;i<5;i++){S_[i]+=e;if(i<3)Y[i]+=e*y;e*=u;}}
+    const[A0,,A2,,A4]=S_,d=A0*A4-A2*A2,B=Y[1]/A2,C=(A0*Y[2]-A2*Y[0])/d,A_=(A4*Y[0]-A2*Y[2])/d;for(let k=0;k<=NA;k++){const u=k/NA-.5;c[k]=A_+B*u+C*u*u;}for(let k=0;k<=NA;k++)rr[k*W+q]=mix(c[k],min(c[k],rr[k*W+q]),sstep(.95,.6,abs(q/NX*2-1)));}}
+  a0=max(0,a0-.012);const at=(u,x,d)=>{const f=clamp((u-0)*NA,0,NA-1e-3),k=floor(f),g=clamp((x/mix(wd[k],wd[k+1],f-k)*.5+.5)*NX,0,NX-1e-3),q=floor(g),W=NX+1,R=mix(mix(rr[k*W+q],rr[k*W+q+1],g-q),mix(rr[(k+1)*W+q],rr[(k+1)*W+q+1],g-q),f-k)+d,h=u*PI*.5;return[x,YC+R*sin(h),ZC+R*cos(h)];},wide=u=>{const f=clamp(u*NA,0,NA-1e-3),k=floor(f);return mix(wd[k],wd[k+1],f-k)+.0010;};
+  // half its width towards the free edge: the corners there are round
+  const RC=.024,LR=.092*PI*.5,half=u=>{const s=(u-a0)*LR;return wide(u)-(s<RC?RC-Math.sqrt(max(0,RC*RC-(RC-s)*(RC-s))):0);};
+  const pan=(p,n,c,m)=>{const i=add({p,n,c,m},1),v=V[i];v.x=p[0];v.y=p[1];v.z=p[2];const k=.90;v.p=[p[0]*k,YC+(p[1]-YC)*k-.004,ZC+(p[2]-ZC)*k-.004];v.k=1;return i;},U1=1.0,ro=[],ri=[],NU=26,NW=20;
+  for(let k=0;k<=NU;k++){const u=a0+(U1-a0)*k/NU,h=u*PI*.5,n=[0,sin(h),cos(h)],a=[],b=[];for(let q=0;q<=NW;q++){const x=(q/NW*2-1)*half(u);a.push(pan(at(u,x,-.0014),n,CVL,LM));b.push(pan(at(u,x,-.0042),V_.mul(n,-1),lin_,LM));}ro.push(a);ri.push(b);}
+  for(let k=0;k<NU;k++)for(let q=0;q<NW;q++){const g=(M,f)=>{const a=M[k][q],b=M[k][q+1],c=M[k+1][q+1],d=M[k+1][q];f?X.push(a,b,c,a,c,d):X.push(a,c,b,a,d,c);};g(ro,1);g(ri,0);}
+  {const L=[],S7=7,q0=[];for(let k=NU;k>=0;k--){const u=a0+(U1-a0)*(k/NU)**1.6;L.push(at(u,-half(u),-.0028));}const w0=half(a0);for(let q=1;q<12;q++)L.push(at(a0,-w0+2*w0*q/12,-.0028));for(let k=0;k<=NU;k++){const u=a0+(U1-a0)*(k/NU)**1.6;L.push(at(u,half(u),-.0028));}
+   L.forEach((p,i)=>{const t=V_.norm(V_.sub(L[min(L.length-1,i+1)],L[max(0,i-1)])),h=Math.atan2(p[1]-YC,p[2]-ZC),n=[0,sin(h),cos(h)],b=V_.norm(V_.cross(t,n)),r=.0036,g=[];for(let k=0;k<S7;k++){const a=k/S7*TAU,d=V_.add(V_.mul(n,cos(a)),V_.mul(b,sin(a)));g.push(pan(V_.mad(p,d,r),d,EDGE,EM));}q0.push(g);if(i)for(let k=0;k<S7;k++){const o=q0[i-1],j=(k+1)%S7;X.push(o[k],o[j],g[j],o[k],g[j],g[k]);X.push(o[k],g[j],o[j],o[k],g[k],g[j]);}});}
   // buffers in the form of skinMesh (27)
   const nv=V.length,D=S.D=new Float32Array(15*nv),st=new Float32Array(11*nv);V.forEach((v,i)=>{D.set([...v.p,...v.n,1/255,0,0,0,1,0,0,0,0],15*i);st.set([...v.p,...v.c,...v.m],11*i);});
   const sk=vbuf(D,gl.DYNAMIC_DRAW),tf=vbuf(nv*36,gl.DYNAMIC_COPY),sb=vbuf(st),ix=new Uint32Array(X),lo=coarse(new Float32Array(V.flatMap(v=>v.p)),ix,.015,i=>V[i].l),fo=gl.createTransformFeedback();gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,fo);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,tf);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);
