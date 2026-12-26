@@ -1124,7 +1124,7 @@ const flyCam=(T,p)=>{const k=spline(T,p),r=x=>x*Math.PI/180,t=T===FLY_D?-6*sstep
 // She drops away from the camera at the edge, and the camera catches up with her on the way down
 // out on the water she keeps her height against the horizon, although camera and lens have moved on: turned about the eye by the difference
 const flyLevel=(ft,f)=>{if(onCoast(ft))return null;const w=sstep(640,672,ft);if(w<=0)return null;const y0=-Math.tan(spline(FLY_D,f)[4]*Math.PI/180)*mix(1,1.428,sstep(636,748,f)),p=placeAt(ft),c=flyCam(FLY_D,p),y1=-Math.asin(clamp(-c.w[9],-1,1));return M.rx(w*(Math.atan(Math.tan(y1)*c.F/1.428)-Math.atan(y0/1.428)));};
-const flyGlide=ft=>{const g=flySeat(ft),l=flyLevel(ft,poseTime(ft));return l?M.mul(l,g):g;};
+const flyGlide=ft=>{const z=LAY.now&&SLALOM.her(ft);if(z)return z;/* the slalom begins in the last pictures of the dive (69e_slalom.js) */const g=flySeat(ft),l=flyLevel(ft,poseTime(ft));return l?M.mul(l,g):g;};
 // beyond the dive (6766 on) she has a place of her own (38n_boats.js)
 const flySeat=ft=>{if(onCoast(ft))return BOATS.her(ft);const f=poseTime(ft),far=(1+.75*sstep(524,556,ft)*sstep(640,580,ft)-.08*sstep(630,660,ft)*sstep(700,676,ft)),s=6*sstep(466,498,f)*sstep(562,526,f)+4.5*sstep(680,696,f)*sstep(722,706,f)+2.2*sstep(764,772,f)*sstep(784,780,f),o=[0,0,0,0,0,0];
  if(s<.1){const q=flyPose(f);return poseM({p:q.p.map(v=>v*far),ypr:q.ypr});}let n=0;for(let i=-12;i<=12;i++){const x=i/12*2.4,q=flyPose(clamp(f+x*s,409,783)),w=exp(-x*x/2);n+=w;for(let k=0;k<3;k++){o[k]+=w*q.p[k];o[k+3]+=w*q.ypr[k];}}return poseM({p:o.slice(0,3).map(v=>v/n*far),ypr:o.slice(3).map(v=>v/n)});};
@@ -4178,7 +4178,7 @@ const RIDEFEEL=(()=>{
  const HOLD={L:[[2821,.10,0],[2850,.14,0],[2910,.05,0],[2960,0,0]],C:[[208,0,0],[318,0,0],[346,.12,.03],[409,.14,.03]],D:[[6409,.10,0],[6445,.14,-.05],[6500,.06,0],[6560,0,0]],M:[[3071,0,0],[3190,0,0],[3215,.08,0],[3227,.08,0]],A:[[0,.10,0],[22,.10,0],[70,.03,0],[102,0,0]],S:[[5000,0,0],[5050,-.17,.10],[5140,-.15,.08],[5250,-.17,.12],[5380,-.16,.10],[5440,.05,0],[5480,.10,0]],E:[[3860,.10,0],[3910,.16,0],[4000,.20,0],[4055,.08,0],[4130,0,0],[4640,0,0],[4720,.06,0],[4800,.10,0]],
   F:[[784,.10,0],[830,.16,0],[880,.05,0],[960,0,0],[1079,.04,0]],G:[[1079,0,0],[1215,0,0],[1260,-.14,.10],[1371,-.10,.06]],H:[[2000,0,0],[2050,-.10,.06],[2120,-.08,.05],[2208,0,0]],K:[[2518,0,0],[2560,-.10,.10],[2700,-.09,.08],[2780,-.10,.10],[2821,0,0]],N:[[3227,0,0],[3270,.05,0],[3310,-.08,.10],[3350,-.12,.14],[3373,-.12,.14]]};
  // bend (degrees a second, right is +) and gathering of speed (e-folds a second) in every picture of a world, already softened
- const way=i=>{if(c.has(i))return c.get(i);const J=RIDEFEEL.part?RIDEFEEL.part(journeyFlight(i)):journeyFlight(i),n=J.N,t=[],g=[],V0=J.v.slice(0,n+1),med=(k,c)=>{const l=[];for(let j=-3;j<=3;j++)l.push(V0[clamp(k+j,0,n)][c]);return l.sort((a,b)=>a-b)[3];},
+ const way=i=>{if(c.has(i))return c.get(i);const J0=(RIDEFEEL.flight||journeyFlight)(i),J=RIDEFEEL.part?RIDEFEEL.part(J0):J0,n=J.N,t=[],g=[],V0=J.v.slice(0,n+1),med=(k,c)=>{const l=[];for(let j=-3;j<=3;j++)l.push(V0[clamp(k+j,0,n)][c]);return l.sort((a,b)=>a-b)[3];},
    // a single picture in which the world is changed for another place is no movement of hers
    vs=V0.map((v,k)=>{const m=[0,1,2].map(c=>med(k,c));return V.len(V.sub(v,m))>.6*V.len(m)+.05?m:v;}),r=k=>TEMPO.rateAt(TEMPO.film(J.a+k))*FPS,at=k=>vs[clamp(k,0,n)];
   for(let k=0;k<=n;k++){const a=at(k-2),b=at(k+2),h=V.dot(b,b),q=(clamp(k+2,0,n)-clamp(k-2,0,n))||1,w=(a[0]*b[2]-a[2]*b[0])/Math.max(1e-9,Math.sqrt(V.dot(a,a)*h)),z=r(k);t.push(clamp(Math.asin(clamp(w,-1,1))*180/PI/q*z,-130,130));g.push(clamp(.5*Math.log((h+1e-9)/(V.dot(a,a)+1e-9))/q*z,-2.5,2.5));}
@@ -4191,7 +4191,7 @@ const RIDEFEEL=(()=>{
  const bend=(P,q,free)=>{const b=clamp(q.turn/60,-1,1),a=clamp(q.ahead/60,-1,1);let d=.13*Math.tanh(q.gas*1.2)+q.lean+q.sh[0];
   const lean=(P,d)=>({...P,lean:P.lean+d});if(d<0){const r0=max(.97,reach(P));if(reach(lean(P,d))>r0){let lo=0,hi=1;for(let i=0;i<12;i++){const m=(lo+hi)/2;if(reach(lean(P,d*m))>r0)hi=m;else lo=m;}d*=lo;}}
   const o=lean(P,d),hp=P.hpitch==null?P.lean*.62:P.hpitch;o.hpitch=hp+.85*d+q.up;o.side=(P.side||0)+(.09*b+q.sh[1])*free;o.twist=(P.twist||0)+.05*b*free;o.hyaw=(P.hyaw||0)+.26*a*free*exp(-3*abs(P.hyaw||0));o.hroll=(P.hroll||0)-.10*b*free;return o;};
- const tilt=(m,q,free)=>{const w=clamp(q.turn*.42,-38,38),s=Math.sign(w),b=Math.asin(clamp(-m[1],-1,1))*180/PI*s,d=abs(w)-b,g=min(17,.38*(d+Math.sqrt(d*d+40)))*abs(w)/(abs(w)+7)*free;if(!(g>.02))return m;return M.mul(m,M.mul(M.tr(0,.12,.2),M.mul(M.rz(-rad(s*g)),M.tr(0,-.12,-.2))));};
+ const tilt=(m,q,free)=>{const w=clamp(q.turn*.42,-38,38),s=Math.sign(w),b=Math.asin(clamp(-m[1],-1,1))*180/PI*s,d=abs(w)-b,g=min(17,.38*(d+Math.sqrt(d*d+40)))*abs(w)/(abs(w)+7)*free*(1-(q.still||0));if(!(g>.02))return m;return M.mul(m,M.mul(M.tr(0,.12,.2),M.mul(M.rz(-rad(s*g)),M.tr(0,-.12,-.2))));};
  // always seen from behind: her head turns no farther than its back and a little of the cheek can be seen. Turning it by h changes the cosine to the view as A + B cos h + C sin h
  const SEEN=[24,44],fwd=(P,m,v,h)=>{const O=RIG.pose({...P,hyaw:h,handL:null,handR:null}),d=V.norm(M.dir(m,M.dir(O[3],[0,0,-1])));return V.dot(d,v);};
  const away=(P,m,cam)=>{if(!cam)return P;const O=RIG.pose({...P,handL:null,handR:null}),v=V.norm(V.sub(M.pt(m,M.pt(O[3],[0,.78,0])),cam.pos)),h=P.hyaw||0,f0=fwd(P,m,v,0),f1=fwd(P,m,v,PI/2),f2=fwd(P,m,v,-PI/2),A=(f1+f2)/2,B=f0-A,C=(f1-f2)/2,R=Math.hypot(B,C),h0=Math.atan2(C,B),x=Math.atan2(sin(h-h0),cos(h-h0)),now=Math.acos(clamp(A+R*cos(x),-1,1))*180/PI;
@@ -8648,7 +8648,7 @@ SCENES.D={
  // the land goes on behind the place where the clip begins (the one flight comes from there): the last piece of it once more, turned round at its edge
  inland(){if(this.inl)return this.inl;const Z=128.2,to=z=>2*Z+36-z-36*exp((z-Z)/120);return this.inl=['plat','wall'].map(n=>{const g=this.geo[n],v=new Float32Array(g.v);for(let k=0;k<v.length;k+=12){v[k+2]=to(v[k+2]);v[k+5]*=-1;}const ix=[];for(let i=0;i<g.ix.length;i+=3){const q=[g.ix[i],g.ix[i+1],g.ix[i+2]];if(q.every(j=>g.v[j*12+2]<=Z+.5))ix.push(...q);}return{n,mesh:new Mesh(v,[3,3,4,2],ix),tex:this.sheets.find(o=>o.n===n).tex};});},
  // the flight of 11_dive_path.js; she herself is drawn with the opening of the sea scene all the time
- camAt(f){const ly=LAY.cam('D',f);if(ly)return{env:ly,fg:ly.r};const c=onCoast(f)?COASTP.cam(f):flyCam(FLY_D,placeAt(f));return{env:mkCam(c.w,c.p,c.F,.08,9e3),fg:mkCam(c.w,c.p,focal('D'))};},
+ camAt(f){const ly=LAY.cam('D',f);if(ly)return{env:ly,fg:ly.r};const sg=onCoast(f)?0:SLALOM.dive(f),c=sg?SLALOM.cam(sg):onCoast(f)?COASTP.cam(f):flyCam(FLY_D,placeAt(f));return{env:mkCam(c.w,c.p,c.F,.08,9e3),fg:mkCam(c.w,c.p,focal('D'))};},
  // place of the water behind the end of the broom, as the camera of picture f sees it: x, north, way flown
  foot(f){const c=this.camAt(f).env,t=M.pt(flyGlide(f),[0,-.12,1.0]),k=focal('D')/c.F/-t[2],d=M.dir(c.w,[t[0]*k,t[1]*k,-1]),s=-c.pos[1]/min(d[1],-.02);return[c.pos[0]+d[0]*s,-(c.pos[2]+d[2]*s)];},
  // on the coast every place of it keeps the strength with which it was made: when she rises from the water the trail ends there and stays behind
@@ -8689,7 +8689,7 @@ SCENES.D={
 // Everything hangs in the world and is a pure function of the picture, so the flight itself makes it rush past.
 const DIVEFX={
  // way the end of the broom has flown over the water up to picture f (keeps the pattern of the wake in its place)
- way(f){const J=onCoast(f)?1:0;if(J)f=COASTP.back(f);const T=(this.W||=[])[J]||=(()=>{const W=[0],S=SCENES.D,ft=J?this.foot:i=>S.foot(i);let a=ft(672);for(let i=673;i<=784+30*J;i++){const b=ft(i);W.push(W[W.length-1]+Math.hypot(b[0]-a[0],b[1]-a[1]));a=b;}if(J){const k=COASTP.d-672;let l=0;for(let i=673;i<=COASTP.d;i++){const p=S.foot(i-1),q=S.foot(i);l+=Math.hypot(q[0]-p[0],q[1]-p[1]);}l-=W[k];/* counted from the dive's own way, so that the pattern before the slalom stays where it was */return W.map(w=>w+l);}return W;})(),u=clamp(f-672,0,111.999+30*J),i=floor(u);return mix(T[i],T[i+1],u-i);},
+ way(f){const J=onCoast(f)?1:0;if(J)f=COASTP.back(f);const T=(this.W||=[])[J]||=(()=>{const W=[0],S=SCENES.D,ft=J?this.foot:i=>S.foot(i);let a=ft(672);for(let i=673;i<=784+30*J;i++){const b=ft(i);W.push(W[W.length-1]+Math.hypot(b[0]-a[0],b[1]-a[1]));a=b;}if(J){const k=COASTP.d-672;let l=0;SLALOM.off++;for(let i=673;i<=COASTP.d;i++){const p=S.foot(i-1),q=S.foot(i);l+=Math.hypot(q[0]-p[0],q[1]-p[1]);}SLALOM.off--;l-=W[k];/* counted from the dive's own way, so that the pattern before the slalom stays where it was */return W.map(w=>w+l);}return W;})(),u=clamp(f-672,0,111.999+30*J),i=floor(u);return mix(T[i],T[i+1],u-i);},
  // end of the broom on the one way over the water: that of the dive, then that to the ships
  foot:i=>REACH.foot(i+6000+COASTP.K0),
  init(){this.spray=this.make(0);},
@@ -8709,7 +8709,7 @@ const DIVEFX={
     {f0:A+4,f1:Z,n:9,s:f=>abs(side(f))**1.5*BOATS.wet(f+6000+COASTP.K0),k:1,at:at(.4),v:fan(.09,.20,.35),life:11,drag:.08,size:R=>.12+.20*R(),grow:.05,a:.07}]:[]),
    // the reach: the mist of the pull-out thins out behind her instead of ending with one picture
    ...(J&&A!==672?[{f0:A+18,f1:A+34,n:34,s:f=>.9*(1-sstep(A+18,A+33,f)),k:1,at:at(1.3),v:th(.09,.13,.4),life:12,drag:.07,size:R=>.20+.26*R(),grow:.06,a:.055}]:[])],37);},
- draw(f,cam,pc){if(REACH.on(f)&&onCoast(f))return REACH.spray(f,cam,pc);const J=onCoast(f);if(J)f=COASTP.back(f);if(f>(LAY.now?672:674)&&f<820)(J?this.sprayJ||=this.make(1):LAY.now?this.sprayL||=this.make(0,1):this.spray).draw(f,cam,pc,{born:J?SLALOM.born(f+6000+COASTP.K0):0,shut:.8,sun:SUN_D,amb:D(176,204,218),lit:[.8,.8,.76],shade:D(150,180,198)});}};
+ draw(f,cam,pc){if(REACH.on(f)&&onCoast(f))return REACH.spray(f,cam,pc);const J=onCoast(f);if(J)f=COASTP.back(f);if(f>(LAY.now?672:674)&&f<820)(J?this.sprayJ||=this.make(1):LAY.now?this.sprayL||=this.make(0,1,672,REACH.plunge):this.spray).draw(f,cam,pc,{born:J?SLALOM.born(f+6000+COASTP.K0):0,shut:.8,sun:SUN_D,amb:D(176,204,218),lit:[.8,.8,.76],shade:D(150,180,198)});}};
 
 // ---------- the journey's coast (world D): one long cliff from the rim of the meadow to the last headland, laid beside her way (11b_coast_path.js) ----------
 // u: way along the edge (0 where she crosses it, growing to the north-west), y: height above the sea, w: way inland. The face looks north-east into the sun. Look of rock and land: 34e_coast_look.js.
@@ -9598,20 +9598,22 @@ const REACH=(()=>{const R={S:664,CUT:338,CUTB:222},sft=(c,v)=>{const T=M.tr(-v[0
  // the number a picture has in the row of the way to the ships
  const row=f=>f>=6000?f:f-COASTP.d+COASTP.a;
  // ---- she: her seat of the dive, with a little drift to either side
- R.her=f=>{const keep=[JX,SWING,JOURNEY];JX=SWING=null;JOURNEY=0;let m;try{m=flyGlide(COASTP.dv(f));}finally{[JX,SWING,JOURNEY]=keep;}
+ R.her=f=>{const keep=[JX,SWING,JOURNEY,LAY.now];JX=SWING=LAY.now=null;JOURNEY=0;let m;try{m=flyGlide(COASTP.dv(f));}finally{[JX,SWING,JOURNEY,LAY.now]=keep;}
   const u=(f-COASTP.a)/COASTP.LR;if(u<=0||u>=1)return m;const b=sin(PI*u)**2,x=g=>sin(PI*g)**2*.55*sin(TAU*(1.15*g+.06)),v=(x(min(1,u+.01))-x(max(0,u-.01)))/(.02*COASTP.LR);return M.mul(M.tr(x(u),.10*b*sin(TAU*1.6*u),0),M.mul(m,M.rz(-v*4)));};
  // cloth and hair run on, and come back into the pictures of the dive that follow
  R.cloth=f=>{const x=f-COASTP.a,L=COASTP.LR,a=poseTime(COASTP.d),d=poseTime(COASTP.d+1)-a;if(x>=68)return{f:poseTime(x>=L?COASTP.back(f):COASTP.d-L+x)};const c={f:min(783,a+d*x)};if(x>48)c.mix={b:poseTime(COASTP.d-L+x),t:sstep(48,68,x)};return c;};
  // ---- the water behind the broom, in the axes of B. foot: where the end of the broom is over the water
- const foot=g=>{const S=SCENES.D;if(g<COASTP.a){const p=S.foot(COASTP.dv(g)),D=COASTP.D;return[p[0]-D[0],p[1]+D[2]];}if(g>=COASTP.A0)return S.foot(g);
+ const foot=g=>{const S=SCENES.D;if(g<COASTP.a&&!SLALOM.on(g)){const p=S.foot(COASTP.dv(g)),D=COASTP.D;return[p[0]-D[0],p[1]+D[2]];}if(g>=COASTP.A0)return S.foot(g);
   const c=COASTP.cam(g),t=M.pt(BOATS.her(g),[0,-.12,1.0]),k=focal('D')/c.F/-t[2],d=M.dir(c.w,[t[0]*k,t[1]*k,-1]),s=-c.p[1]/min(d[1],-.02);return[c.p[0]+d[0]*s,-(c.p[2]+d[2]*s)];};R.foot=foot;
+ // the same for a picture i of the dive, in the axes of A
+ R.plunge=i=>{const p=foot(i-COASTP.d+COASTP.a),D=COASTP.D;return[p[0]+D[0],p[1]-D[2]];};
  const F0=()=>COASTP.a-COASTP.d+672,way=f=>{if(f>=COASTP.J1)return DIVEFX.way(f);const T=R.W||=(()=>{const run=()=>{const W=[0];let a=foot(F0());for(let g=F0()+1;g<=COASTP.J1;g++){const b=foot(g);W.push(W.at(-1)+Math.hypot(b[0]-a[0],b[1]-a[1]));a=b;}return W;};
   // the curves of the slalom (69e_slalom.js) make the way longer: the pattern in the water stretches by that little, and before them it stays where it was
-  const W=run();SLALOM.off=1;const O=run().at(-1);SLALOM.off=0;const i0=COASTP.a-F0(),k=(O-W[i0])/(W.at(-1)-W[i0]);return W.map((w,i)=>i<=i0?w:W[i0]+(w-W[i0])*k);})(),u=clamp(f-F0(),0,T.length-1.001),i=floor(u);return DIVEFX.way(COASTP.J1)-T.at(-1)+mix(T[i],T[i+1],u-i);};
+  const W=run();SLALOM.off++;const O=run().at(-1);SLALOM.off--;const i0=max(0,SLALOM.A-F0()),k=(O-W[i0])/(W.at(-1)-W[i0]);return W.map((w,i)=>i<=i0?w:W[i0]+(w-W[i0])*k);})(),u=clamp(f-F0(),0,T.length-1.001),i=floor(u);return DIVEFX.way(COASTP.J1)-T.at(-1)+mix(T[i],T[i+1],u-i);};
  R.wake=f=>{const o=new Float32Array(72),ly=f<6000,on=ly?sstep(676,684,f):1;if(on<=0)return o;const D=ly?COASTP.D:[0,0,0],g0=row(f),w0=way(g0);let l=0,q=null;for(let j=0;j<18;j++){const g=max(F0(),g0-j*(j<6?.5:1)-(j<6?0:-3)),p=foot(g);if(q)l+=Math.hypot(p[0]-q[0],p[1]-q[1]);o.set([p[0]+D[0],p[1]-D[2],w0-l,g<=F0()+.01?0:on],j*4);q=p;}return o;};
  // drops and mist: those of the plunge until they have fallen, those of the reach, those of the last pictures of the dive
  const part=(s,a,b)=>{const c=Object.create(s);c.L=s.L.filter(q=>q[0]>=a&&q[0]<b);return c;},LOOK={shut:.8,sun:SUN_D,amb:D(176,204,218),lit:[.8,.8,.76],shade:D(150,180,198)};
- R.spray=(f,cam,pc)=>{const P=R.sp||=(()=>{const X=DIVEFX,b0=COASTP.d-COASTP.LR;return[part(X.sprayL||=X.make(0,1),0,COASTP.d),part(X.make(1,0,672-COASTP.LR,i=>foot(i+6000+COASTP.K0)),b0,COASTP.d),part(X.sprayJ||=X.make(1),COASTP.d,1e9)];})(),D=COASTP.D,i=COASTP.back(f);
+ R.spray=(f,cam,pc)=>{const P=R.sp||=(()=>{const X=DIVEFX,b0=COASTP.d-COASTP.LR;return[part(X.sprayL||=X.make(0,1,672,R.plunge),0,COASTP.d),part(X.make(1,0,672-COASTP.LR,i=>foot(i+6000+COASTP.K0)),b0,COASTP.d),part(X.sprayJ||=X.make(1),COASTP.d,1e9)];})(),D=COASTP.D,i=COASTP.back(f);
   P[0].draw(f-COASTP.a+COASTP.d,sft(cam,D),sft(pc,D),LOOK);const o={...LOOK,born:SLALOM.born(f)};P[1].draw(i,cam,pc,o);P[2].draw(i,cam,pc,o);};
  // ---- the two worlds of this picture
  R.set=(f,t,jn,cam,pc)=>{const D=COASTP.D,N=V.mul(D,-1),dt=COASTP.LR/FPS,A=jn?{cam:sft(cam,D),pc:sft(pc,D),t:t+dt}:{cam,pc,t},B=jn?{cam,pc,t}:{cam:sft(cam,N),pc:sft(pc,N),t:t-dt};for(const o of[A,B])o.U=camU(o.cam,o.pc,o.t);return{f,g:row(f),jn,D,A,B};};
@@ -30003,42 +30005,53 @@ if(!PRE&&TEMPO.own){const d=LAP.K-1,at=TEMPO.at;for(const q of ENDRUN.PARTS)FILM
 {const own=RIDEFEEL.join;RIDEFEEL.join=(n,q)=>CSHORT.feel(n,own(n,q));}
 
 // ---------- the one flight: the slalom low over the water towards the great liner ----------
-// From the first picture of the reach (34m_reach.js) she lies into three curves one after the other: left, right, left. She rolls first, then nose and way follow; the eye rolls later and only by a fifth, so her lean stands against a calm horizon.
-// Everything is laid over the way that was there: at both ends place, bank and speed are the old ones. g: pictures of the way to the ships (film picture = g - 4825).
-const SLALOM=(()=>{const A=COASTP.a,Z=7016,st=glide5,S={A,Z,eye0:COASTP.eye,off:0,on:g=>!S.off&&g>A&&g<Z},eye0=COASTP.eye,her0=BOATS.her.bind(BOATS),D=180/PI;
+// Out of the plunge she lies into three curves one after the other: left, right, left, and comes to rest beside the ship. She rolls first, then nose and way follow; the eye rolls later and only by a fifth, so her lean stands against a calm horizon.
+// Everything is laid over the way that was there: at both ends place, bank and speed are the old ones. In between eye and rider are evened out as well: the joints of the way there gave the eye a jerk to the side.
+// g: pictures of the way to the ships (film picture = g - 4825). Up to COASTP.a it is still the dive that is drawn (38m_lay.js, D0), from there on the way to the ships.
+const SLALOM=(()=>{const A=COASTP.a-20,Z=7034,st=glide5,S={A,Z,eye0:COASTP.eye,off:0,on:g=>!S.off&&g>A&&g<Z},eye0=COASTP.eye,her0=BOATS.her.bind(BOATS),D=180/PI,near=(v,q)=>v-360*Math.round((v-q)/360),memo=(fn,c=new Map())=>f=>{let v=c.get(f);if(v===undefined){if(c.size>4e3)c.clear();c.set(f,v=fn(f));}return v;};
  // ---- the lean, degrees, right is +. was: how she lay before
- const lean=(g,was=0)=>{let p=mix(was,-38,st(A,A+27,g));p=mix(p,37,st(6819,6846,g));p=mix(p,-36,st(6858,6885,g));return mix(p,0,st(6898,6930,g));};S.lean=lean;
+ const lean=(g,was=0)=>(mix(was,-37,st(A,A+42,g))+74*st(6813,6851,g)-74*st(6863,6901,g))*(1-st(6912,6954,g));S.lean=lean;
  // the climb to the ships begins a little later, so that the third curve is still flown low over the water
- const late=g=>g-15*st(6858,6884,g)*(1-st(6886,6952,g));
+ const late=g=>g-18*st(6850,6892,g)*(1-st(6892,6984,g));
  // how much of the slalom is in the eye, in her place, in her bank
- const wE=g=>st(A,A+26,g)*(1-st(6930,6985,g)),wP=g=>st(A,A+34,g)*(1-st(6930,6985,g)),wB=g=>1-st(6936,6992,g);
- COASTP.eye=f=>{if(!S.on(f))return eye0(f);const e=eye0(f),q=late(f),o=q===f?e:eye0(q);return{...e,p:[e.p[0],o.p[1],e.p[2]],v:o.v,r:mix(e.r,-.21*lean(f-9,-e.r/.21),wE(f))};};
+ const wE=g=>st(A,A+42,g)*(1-st(6954,7024,g)),wP=g=>st(A,A+46,g)*(1-st(6950,7024,g)),wB=g=>1-st(6950,7010,g);
+ // evening out: a soft mean over the pictures round about, as wide (s, pictures) as the place in the slalom allows
+ const wide=g=>7*st(A,A+22,g)*(1-st(Z-26,Z-1,g)),even=(fn,s0=wide)=>memo(f=>{const s=s0(f),o=fn(f);if(s<.05)return o;const v=o.map(()=>0);let n=0;for(let i=-21;i<=21;i++){const w=exp(-i*i/(2*s*s));if(w<1e-6)continue;const q=fn(f+i);n+=w;for(let k=0;k<v.length;k++)v[k]+=w*q[k];}return v.map(x=>x/n);});
+ const raw=memo(f=>{const e=eye0(f),q=late(f),o=q===f?e:eye0(q);return[e.p[0],o.p[1],e.p[2],near(e.h,40),o.v,e.r,e.F];}),soft=even(raw);
+ COASTP.eye=f=>{if(!S.on(f))return eye0(f);const[x,y,z,h,v,r,F]=soft(f);return{p:[x,y,z],h,v,r:mix(r,-.21*lean(f-9,-r/.21),wE(f)),F};};
  // ---- she. Bearing against the eye, climb and bank of a turn in the axes of a level eye
  const ypr=m=>[Math.atan2(-m[8],m[10])*D,Math.asin(clamp(-m[9],-1,1))*D,-Math.asin(clamp(m[1]/Math.hypot(m[1],m[5]),-1,1))*D],tilt=e=>M.mul(M.rx(rad(e.v)),M.rz(rad(e.r)));
- const lev=f=>{const e=eye0(f),m=her0(f),p=M.dir(M.rz(rad(e.r)),[m[12],m[13],m[14]]);return{p,a:ypr(M.mul(tilt(e),[...m.slice(0,12),0,0,0,1]))};};
- // beside the ship her bank sprang by ten degrees in single pictures (where one of her curves is let in and out): there it is taken evenly
- const bk=new Map(),b1=f=>{let v=bk.get(f);if(v==null)bk.set(f,v=lev(f).a[2]);return v;},even=f=>{let v=0,n=0;for(let i=-12;i<=12;i++){const w=exp(-i*i/36);v+=w*b1(f+i);n+=w;}return v/n;};
- const X=g=>{let x=mix(-.80,-1.70,st(6787,6830,g));x=mix(x,1.80,st(6827,6873,g));return mix(x,-1.10,st(6866,6914,g));},Y=g=>-.60-.16*(lean(g-4)/37)**2;
- const c=new Map(),her=f=>{if(!S.on(f))return her0(f);let m=c.get(f);if(m)return m;const o=lev(f),b0=f>6925?mix(even(f),o.a[2],st(7002,Z-1,f)):o.a[2],n=COASTP.eye(f),w=wP(f),p=V.mix(o.p,[X(f),Y(f),-4.35],w),l=lean(f,b0),
-   bank=f<6930?l:mix(b0,l,wB(f)),pitch=lev(late(f)).a[1],yaw=mix(o.a[0],.42*lean(f-5,b0)+.5*Math.atan2(X(f),4.35)*D,w),r=M.mul(M.invRigid(tilt(n)),M.mul(M.ry(-rad(yaw)),M.mul(M.rx(rad(pitch)),M.rz(-rad(bank)))));
-  p.splice(0,3,...M.dir(M.rz(-rad(n.r)),p));m=[...r.slice(0,12),...p,1];if(c.size>3e3)c.clear();c.set(f,m);return m;};
- BOATS.her=her;
+ const lev=memo(f=>{const e=eye0(f),m=her0(f);return[...M.dir(M.rz(rad(e.r)),[m[12],m[13],m[14]]),...ypr(M.mul(tilt(e),[...m.slice(0,12),0,0,0,1]))];}),old=even(lev),pit=even(f=>[lev(late(f))[4]]);
+ // to the side: every move begins while the one before is still running out, so she never stands
+ const X=g=>-.80-.90*st(6777,6845,g)+3.40*st(6829,6897,g)-2.80*st(6879,6947,g),Y=g=>-.60-.16*(lean(g-4)/37)**2;
+ const her=memo(f=>{const o=old(f),l=lean(f,o[5]),n=COASTP.eye(f),w=wP(f),p=V.mix(o.slice(0,3),[X(f),Y(f),-4.35],w),bank=f<6950?mix(l,o[5],st(6912,6954,f)*(1-wB(f))):mix(o[5],l,wB(f)),pitch=pit(f)[0],yaw=mix(o[3],.42*lean(f-5,o[5])+.5*Math.atan2(X(f),4.35)*D,w),r=M.mul(M.invRigid(tilt(n)),M.mul(M.ry(-rad(yaw)),M.mul(M.rx(rad(pitch)),M.rz(-rad(bank)))));
+  return[...r.slice(0,12),...M.dir(M.rz(-rad(n.r)),p),1];});
+ BOATS.her=f=>S.on(f)?her(f).slice():her0(f);
+ // ---- the last pictures of the dive, drawn in the world of the short film: the same way in its axes. d: picture of the dive
+ const row=d=>d-COASTP.d+COASTP.a;S.dive=d=>LAY.now&&LAY.now.id==='D0'&&d<COASTP.d+1&&S.on(row(d))?row(d):0;
+ S.her=ft=>{const g=ft<6000?S.dive(ft):0;return g?her(g).slice():null;};   // asked by flyGlide (11_dive_path.js)
+ S.cam=g=>{const c=COASTP.cam(g),q=COASTP.D;return{...c,p:[c.p[0]+q[0],c.p[1],c.p[2]+q[2]]};};
+ // the picture of the way that a drawn rider belongs to; the same for a picture of the flight
+ S.air=f=>f>=6000?f:S.dive(f);const G=n=>n<COASTSKIP.s?n-COASTSKIP.s+COASTP.a:n<COASTSKIP.e?0:n-COASTSKIP.b+COASTP.A0;
  // ---- the water is thrown to the outside: -1 left .. 1 right
- S.out=g=>S.on(g)&&g<6930?-lean(g-2)/37*st(A+8,A+20,g):0;
+ S.out=g=>S.on(g)?-lean(g-2)/37*st(COASTP.a,COASTP.a+14,g)*(1-st(6930,6990,g)):0;
  // how far the drops start where the brush is while the picture is taken, not where it is at its end (Spray.draw)
- S.born=g=>st(A,A+12,g)*(1-st(6950,6990,g));
- // ---- body and head: she leans in with the hips and looks into the next curve before it comes
- {const own=RIDEFEEL.join,G=n=>n-COASTSKIP.b+COASTP.A0;RIDEFEEL.join=(n,o)=>{const r=own(n,o),g=G(n);if(!r||!S.on(g)||n<COASTSKIP.e)return r;const w=st(A,A+24,g)*(1-st(6930,6985,g));return w>0?{...r,turn:mix(r.turn,1.5*lean(g,0),w),ahead:mix(r.ahead,1.2*lean(g+11,0),w)}:r;};}
+ S.born=g=>st(COASTP.a,COASTP.a+12,g)*(1-st(6950,6990,g));
+ // ---- body and head: she leans in with the hips and looks into the next curve before it comes. Her bank is given above: the ride adds none (still)
+ {const own=RIDEFEEL.join,was=RIDEFEEL.was;RIDEFEEL.join=(n,o)=>{const r=own(n,o),g=G(n);if(!r||!S.on(g))return r;const w=st(A,A+36,g)*(1-st(6950,7024,g));return w>0?{...r,turn:mix(r.turn,1.5*lean(g,0),w),ahead:mix(r.ahead,1.2*lean(g+11,0),w),still:st(A,A+17,g)*(1-st(6950,7024,g))}:r;};
+  // what she feels of the ride is softened over many pictures: it goes by the way without the slalom, so that nothing changes beyond its ends
+  RIDEFEEL.flight=i=>{if(LEGS[i].k!=='D')return journeyFlight(i);const c=journeyFlight.c;journeyFlight.c={};S.off++;try{return journeyFlight(i);}finally{S.off--;journeyFlight.c=c;}};
+  RIDEFEEL.was=n=>{S.off++;try{return was(n);}finally{S.off--;}};}
  // ---- what hangs on her swings out in every curve, a little too far, and settles
- const sw={},swing=(g,k)=>{const T=sw[k]||=(()=>{const a=A-60,N=Z+60-a,L=[];let x=0,v=0;for(let i=0;i<=N;i++){L.push(x);for(let j=0;j<4;j++){const t=-lean(a+i+j/4,0)/37*(a+i>=A?1:0);v+=((t-x)*k*k-2*.32*k*v)/4;x+=v/4;}}return{a,L};})(),u=clamp(g-T.a,0,T.L.length-1.001),i=floor(u);return mix(T.L[i],T.L[i+1],u-i)*(1-st(6980,Z,g));};S.swing=swing;
+ const sw={},swing=(g,k)=>{const T=sw[k]||=(()=>{const a=A-60,N=Z+60-a,L=[];let x=0,v=0;for(let i=0;i<=N;i++){L.push(x);for(let j=0;j<4;j++){const t=-lean(a+i+j/4,0)/37*(a+i>=A?1:0);v+=((t-x)*k*k-2*.32*k*v)/4;x+=v/4;}}return{a,L};})(),u=clamp(g-T.a,0,T.L.length-1.001),i=floor(u);return mix(T.L[i],T.L[i+1],u-i)*(1-st(6980,7020,g));};S.swing=swing;
  const CL={hair(G,k,k2){for(let g=0;g<G.length/45;g++){const o=g*45;for(let i=1;i<15;i++){const u=i/14,j=o+3*i;G[j]+=.062*Math.pow(u,1.4)*mix(k,k2,u);}}},
   bow(o,B,k){const q=BOWCAGE.knot,p=B.pt;for(let i=0,j=0;i<B.n;i++,j+=3){if(p[i]>1.5)continue;const r=Math.hypot(o[j]-q[0],o[j+1]-q[1],o[j+2]-q[2]);o[j]+=.016*k*sstep(.01,.10,r);}return o;},
   hem(D_,P,O,k,k2){const{l,v}=DRESSFOLD.at(D_),x=M.dir(O[0],[1,0,0]);for(let u=0;u<l.length;u++){const j=3*l[u],s=clamp(v[u],0,1),y=.032*s*s*mix(k,k2,s);for(let i=0;i<3;i++)P[j+i]+=x[i]*y;}}};
- {const own=riderUpdate;riderUpdate=function(it){const g=it.air;if((JOURNEY||JX)&&it.kind==='rider2'&&g>=6000&&S.on(g)&&!it.sl&&!it.land&&!it.takeoff&&!(JX&&JX.peek)){it.sl=1;const k=.20,h=swing(g,k),h2=swing(g-4,k),q=.24,a=ff=>ff-it.f>-.01?g:g-.5,c=it.clothx||{hem:1,dress(){},hair(){},bow:o=>o,settle(){}};
+ {const own=riderUpdate;riderUpdate=function(it){const g=S.air(it.air);if((JOURNEY||JX||LAY.now)&&it.kind==='rider2'&&g&&S.on(g)&&!it.sl&&!it.land&&!it.takeoff&&!(JX&&JX.peek)){it.sl=1;const k=.20,h=swing(g,k),h2=swing(g-4,k),q=.24,a=ff=>ff-it.f>-.01?g:g-.5,c=it.clothx||{hem:1,dress(){},hair(){},bow:o=>o,settle(){}};
    it.clothx={...c,hair:(G,R)=>{if(c.hair)c.hair(G,R);CL.hair(G,h,h2);},bow:(o,B)=>CL.bow(c.bow?c.bow(o,B)||o:o,B,swing(g-2,q)),settle:(D_,P,O,ff)=>{if(c.settle)c.settle(D_,P,O,ff);CL.hem(D_,P,O,swing(a(ff)-1,k),swing(a(ff)-5,k));}};}return own(it);};}
- S.cat=n=>{const g=n-COASTSKIP.b+COASTP.A0;return g>A&&g<COASTP.A0?st(A,A+16,g):0;};
+ S.cat=n=>{const g=G(n);return S.on(g)&&g<COASTP.A0?st(A,A+22,g):0;};
  // the cat leans against the curve and holds its head level
- CATACT.push((mv,g,it)=>{if(!it||!(it.air>=6000))return mv;const f=it.air+g-it.f;if(!S.on(f))return mv;const k=swing(f-3,.22);return{...mv,lx:mv.lx+.34*k,sw:(mv.sw||0)+.10*k,tx:mv.tx+.5*swing(f-7,.18)};});
+ CATACT.push((mv,g,it)=>{if(!it||!(it.air>=0))return mv;const f=S.air(it.air)+g-it.f;if(!S.on(f))return mv;const k=swing(f-3,.22);return{...mv,lx:mv.lx+.34*k,sw:(mv.sw||0)+.10*k,tx:mv.tx+.5*swing(f-7,.18)};});
  return S;})();
 
 // ---------- player: gets everything ready, keeps picture and sound in step, controls ----------

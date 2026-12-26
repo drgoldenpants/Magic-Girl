@@ -7,20 +7,22 @@ const REACH=(()=>{const R={S:664,CUT:338,CUTB:222},sft=(c,v)=>{const T=M.tr(-v[0
  // the number a picture has in the row of the way to the ships
  const row=f=>f>=6000?f:f-COASTP.d+COASTP.a;
  // ---- she: her seat of the dive, with a little drift to either side
- R.her=f=>{const keep=[JX,SWING,JOURNEY];JX=SWING=null;JOURNEY=0;let m;try{m=flyGlide(COASTP.dv(f));}finally{[JX,SWING,JOURNEY]=keep;}
+ R.her=f=>{const keep=[JX,SWING,JOURNEY,LAY.now];JX=SWING=LAY.now=null;JOURNEY=0;let m;try{m=flyGlide(COASTP.dv(f));}finally{[JX,SWING,JOURNEY,LAY.now]=keep;}
   const u=(f-COASTP.a)/COASTP.LR;if(u<=0||u>=1)return m;const b=sin(PI*u)**2,x=g=>sin(PI*g)**2*.55*sin(TAU*(1.15*g+.06)),v=(x(min(1,u+.01))-x(max(0,u-.01)))/(.02*COASTP.LR);return M.mul(M.tr(x(u),.10*b*sin(TAU*1.6*u),0),M.mul(m,M.rz(-v*4)));};
  // cloth and hair run on, and come back into the pictures of the dive that follow
  R.cloth=f=>{const x=f-COASTP.a,L=COASTP.LR,a=poseTime(COASTP.d),d=poseTime(COASTP.d+1)-a;if(x>=68)return{f:poseTime(x>=L?COASTP.back(f):COASTP.d-L+x)};const c={f:min(783,a+d*x)};if(x>48)c.mix={b:poseTime(COASTP.d-L+x),t:sstep(48,68,x)};return c;};
  // ---- the water behind the broom, in the axes of B. foot: where the end of the broom is over the water
- const foot=g=>{const S=SCENES.D;if(g<COASTP.a){const p=S.foot(COASTP.dv(g)),D=COASTP.D;return[p[0]-D[0],p[1]+D[2]];}if(g>=COASTP.A0)return S.foot(g);
+ const foot=g=>{const S=SCENES.D;if(g<COASTP.a&&!SLALOM.on(g)){const p=S.foot(COASTP.dv(g)),D=COASTP.D;return[p[0]-D[0],p[1]+D[2]];}if(g>=COASTP.A0)return S.foot(g);
   const c=COASTP.cam(g),t=M.pt(BOATS.her(g),[0,-.12,1.0]),k=focal('D')/c.F/-t[2],d=M.dir(c.w,[t[0]*k,t[1]*k,-1]),s=-c.p[1]/min(d[1],-.02);return[c.p[0]+d[0]*s,-(c.p[2]+d[2]*s)];};R.foot=foot;
+ // the same for a picture i of the dive, in the axes of A
+ R.plunge=i=>{const p=foot(i-COASTP.d+COASTP.a),D=COASTP.D;return[p[0]+D[0],p[1]-D[2]];};
  const F0=()=>COASTP.a-COASTP.d+672,way=f=>{if(f>=COASTP.J1)return DIVEFX.way(f);const T=R.W||=(()=>{const run=()=>{const W=[0];let a=foot(F0());for(let g=F0()+1;g<=COASTP.J1;g++){const b=foot(g);W.push(W.at(-1)+Math.hypot(b[0]-a[0],b[1]-a[1]));a=b;}return W;};
   // the curves of the slalom (69e_slalom.js) make the way longer: the pattern in the water stretches by that little, and before them it stays where it was
-  const W=run();SLALOM.off=1;const O=run().at(-1);SLALOM.off=0;const i0=COASTP.a-F0(),k=(O-W[i0])/(W.at(-1)-W[i0]);return W.map((w,i)=>i<=i0?w:W[i0]+(w-W[i0])*k);})(),u=clamp(f-F0(),0,T.length-1.001),i=floor(u);return DIVEFX.way(COASTP.J1)-T.at(-1)+mix(T[i],T[i+1],u-i);};
+  const W=run();SLALOM.off++;const O=run().at(-1);SLALOM.off--;const i0=max(0,SLALOM.A-F0()),k=(O-W[i0])/(W.at(-1)-W[i0]);return W.map((w,i)=>i<=i0?w:W[i0]+(w-W[i0])*k);})(),u=clamp(f-F0(),0,T.length-1.001),i=floor(u);return DIVEFX.way(COASTP.J1)-T.at(-1)+mix(T[i],T[i+1],u-i);};
  R.wake=f=>{const o=new Float32Array(72),ly=f<6000,on=ly?sstep(676,684,f):1;if(on<=0)return o;const D=ly?COASTP.D:[0,0,0],g0=row(f),w0=way(g0);let l=0,q=null;for(let j=0;j<18;j++){const g=max(F0(),g0-j*(j<6?.5:1)-(j<6?0:-3)),p=foot(g);if(q)l+=Math.hypot(p[0]-q[0],p[1]-q[1]);o.set([p[0]+D[0],p[1]-D[2],w0-l,g<=F0()+.01?0:on],j*4);q=p;}return o;};
  // drops and mist: those of the plunge until they have fallen, those of the reach, those of the last pictures of the dive
  const part=(s,a,b)=>{const c=Object.create(s);c.L=s.L.filter(q=>q[0]>=a&&q[0]<b);return c;},LOOK={shut:.8,sun:SUN_D,amb:D(176,204,218),lit:[.8,.8,.76],shade:D(150,180,198)};
- R.spray=(f,cam,pc)=>{const P=R.sp||=(()=>{const X=DIVEFX,b0=COASTP.d-COASTP.LR;return[part(X.sprayL||=X.make(0,1),0,COASTP.d),part(X.make(1,0,672-COASTP.LR,i=>foot(i+6000+COASTP.K0)),b0,COASTP.d),part(X.sprayJ||=X.make(1),COASTP.d,1e9)];})(),D=COASTP.D,i=COASTP.back(f);
+ R.spray=(f,cam,pc)=>{const P=R.sp||=(()=>{const X=DIVEFX,b0=COASTP.d-COASTP.LR;return[part(X.sprayL||=X.make(0,1,672,R.plunge),0,COASTP.d),part(X.make(1,0,672-COASTP.LR,i=>foot(i+6000+COASTP.K0)),b0,COASTP.d),part(X.sprayJ||=X.make(1),COASTP.d,1e9)];})(),D=COASTP.D,i=COASTP.back(f);
   P[0].draw(f-COASTP.a+COASTP.d,sft(cam,D),sft(pc,D),LOOK);const o={...LOOK,born:SLALOM.born(f)};P[1].draw(i,cam,pc,o);P[2].draw(i,cam,pc,o);};
  // ---- the two worlds of this picture
  R.set=(f,t,jn,cam,pc)=>{const D=COASTP.D,N=V.mul(D,-1),dt=COASTP.LR/FPS,A=jn?{cam:sft(cam,D),pc:sft(pc,D),t:t+dt}:{cam,pc,t},B=jn?{cam,pc,t}:{cam:sft(cam,N),pc:sft(pc,N),t:t-dt};for(const o of[A,B])o.U=camU(o.cam,o.pc,o.t);return{f,g:row(f),jn,D,A,B};};

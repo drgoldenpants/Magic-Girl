@@ -339,7 +339,7 @@ SCENES.D={
  // the land goes on behind the place where the clip begins (the one flight comes from there): the last piece of it once more, turned round at its edge
  inland(){if(this.inl)return this.inl;const Z=128.2,to=z=>2*Z+36-z-36*exp((z-Z)/120);return this.inl=['plat','wall'].map(n=>{const g=this.geo[n],v=new Float32Array(g.v);for(let k=0;k<v.length;k+=12){v[k+2]=to(v[k+2]);v[k+5]*=-1;}const ix=[];for(let i=0;i<g.ix.length;i+=3){const q=[g.ix[i],g.ix[i+1],g.ix[i+2]];if(q.every(j=>g.v[j*12+2]<=Z+.5))ix.push(...q);}return{n,mesh:new Mesh(v,[3,3,4,2],ix),tex:this.sheets.find(o=>o.n===n).tex};});},
  // the flight of 11_dive_path.js; she herself is drawn with the opening of the sea scene all the time
- camAt(f){const ly=LAY.cam('D',f);if(ly)return{env:ly,fg:ly.r};const c=onCoast(f)?COASTP.cam(f):flyCam(FLY_D,placeAt(f));return{env:mkCam(c.w,c.p,c.F,.08,9e3),fg:mkCam(c.w,c.p,focal('D'))};},
+ camAt(f){const ly=LAY.cam('D',f);if(ly)return{env:ly,fg:ly.r};const sg=onCoast(f)?0:SLALOM.dive(f),c=sg?SLALOM.cam(sg):onCoast(f)?COASTP.cam(f):flyCam(FLY_D,placeAt(f));return{env:mkCam(c.w,c.p,c.F,.08,9e3),fg:mkCam(c.w,c.p,focal('D'))};},
  // place of the water behind the end of the broom, as the camera of picture f sees it: x, north, way flown
  foot(f){const c=this.camAt(f).env,t=M.pt(flyGlide(f),[0,-.12,1.0]),k=focal('D')/c.F/-t[2],d=M.dir(c.w,[t[0]*k,t[1]*k,-1]),s=-c.pos[1]/min(d[1],-.02);return[c.pos[0]+d[0]*s,-(c.pos[2]+d[2]*s)];},
  // on the coast every place of it keeps the strength with which it was made: when she rises from the water the trail ends there and stays behind
