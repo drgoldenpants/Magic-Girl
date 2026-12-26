@@ -48,21 +48,13 @@ void main(){vec2 d=aB.xy-aA.xy;float l=length(d);d=l>.01?d/l:vec2(1.,0.);float t
   this.rush=new Prog('rush',`in vec2 uv;uniform sampler2D uC;uniform vec3 uVan;uniform vec4 uR;uniform vec2 uRes;uniform int uN;out vec4 o;void main(){vec2 A=vec2(${ASP},1.),d=(uv-uVan.xy)*A;float l=length(d),r=length((uv-uR.xy)*A);float k=uVan.z*smoothstep(uR.z,uR.w,r)*min(l,.8);vec2 v=d/max(l,1e-4)*k/A;float n=length(v*uRes);if(n<.8){o=texture(uC,uv);return;}int m=int(clamp(n*.7,6.,float(uN)));float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec4 s=vec4(0.);for(int i=0;i<m;i++){vec2 p=clamp(uv+v*((float(i)+(uN>40?.5:j))/float(m)-.5),.5/uRes,1.-.5/uRes);vec4 c=texture(uC,p);c.rgb=min(c.rgb,vec3(40.));s+=c;}o=s/float(m);}`);
   this.D=new Float32Array(12*2400);}
  // all pieces of this frame in view space: [far half, near half], split at her distance
-<<<<<<< HEAD
- build(f,cam,it){const soft=!!LAY.now&&f<6000&&shotAt(f)[0]==='D',AIRK=airk(f),wd=AIRK.wide||1,sf=AIRK.soft||1,s=airSpeed(f),go=JOURNEY&&AIRK.pal!==undefined||JOURNEY&&AIRJ[shotAt(f)[0]]?Math.pow(TEMPO.rate,.8)*(AIRK.go||1):1,[C,N,al,tr,th]=AIRC[shotAt(f)[0]],m=M.mul(cam.view,it.m),z0=-M.pt(m,[0,.2,.3])[2],AIRJ_=JOURNEY&&AIRJ[shotAt(f)[0]],S=[[],[]],k=cam.F*H/2,min_=(JOURNEY&&shotAt(f)[0]==='I'?1.1:.55)*H/720;   // beside the dark train a thinner line would fall apart into dots
-=======
- build(f,cam,it){const coast=onCoast(f)/* it goes on from the dive as it was there */,fa=coast?COASTP.back(f):f,soft=coast||!!LAY.now&&f<6000&&shotAt(f)[0]==='D',AIRK=airk(f),wd=AIRK.wide||1,sf=AIRK.soft||1,s=airSpeed(f),go=JOURNEY&&AIRK.pal!==undefined||JOURNEY&&AIRJ[shotAt(f)[0]]?Math.pow(TEMPO.rate,.8):1,[C,N,al,tr,th]=AIRC[shotAt(f)[0]],m=M.mul(cam.view,it.m),z0=-M.pt(m,[0,.2,.3])[2],AIRJ_=JOURNEY&&AIRJ[shotAt(f)[0]],S=[[],[]],k=cam.F*H/2,min_=(JOURNEY&&shotAt(f)[0]==='I'?1.1:.55)*H/720;   // beside the dark train a thinner line would fall apart into dots
->>>>>>> origin/claude/short-coast
+ build(f,cam,it){const coast=onCoast(f)/* it goes on from the dive as it was there */,fa=coast?COASTP.back(f):f,soft=coast||!!LAY.now&&f<6000&&shotAt(f)[0]==='D',AIRK=airk(f),wd=AIRK.wide||1,sf=AIRK.soft||1,s=airSpeed(f),go=JOURNEY&&AIRK.pal!==undefined||JOURNEY&&AIRJ[shotAt(f)[0]]?Math.pow(TEMPO.rate,.8)*(AIRK.go||1):1,[C,N,al,tr,th]=AIRC[shotAt(f)[0]],m=M.mul(cam.view,it.m),z0=-M.pt(m,[0,.2,.3])[2],AIRJ_=JOURNEY&&AIRJ[shotAt(f)[0]],S=[[],[]],k=cam.F*H/2,min_=(JOURNEY&&shotAt(f)[0]==='I'?1.1:.55)*H/720;   // beside the dark train a thinner line would fall apart into dots
   // clip at the near side, project, add
   const add=(a,b,wa,wb,ea,eb,c,cap,face=0)=>{const zn=.22;let A=a,B=b;if(-A[2]<zn&&-B[2]<zn)return;if(-A[2]<zn||-B[2]<zn){const t=(zn+A[2])/(A[2]-B[2]),q=V.mix(A,B,t);if(-A[2]<zn){A=q;ea=mix(ea,eb,t);}else{B=q;eb=mix(ea,eb,t);}}
    const za=-A[2],zb=-B[2],x=A[0]/za*k,y=A[1]/za*k,X=B[0]/zb*k,Y=B[1]/zb*k,lm=max(W,H)*.75;if((abs(x)>lm&&abs(X)>lm&&x*X>0)||(abs(y)>lm&&abs(Y)>lm&&y*Y>0))return;const ra=wa*k/za,rb=wb*k/zb,na=sstep(.25,1.1,za),nb=sstep(.25,1.1,zb),cl=H*(cap===0&&JOURNEY?.030:.012);
    S[(za+zb)/2>z0?0:1].push([x,y,clamp(ra,min_,cl),ea*na*min(1,ra/min_)*min(1,sqrt(cl/ra)),X,Y,clamp(rb,min_,cl),eb*nb*min(1,rb/min_)*min(1,sqrt(cl/rb)),...c,cap]);};
   // particles in her own space: they come from the front (-z), part around her and rush off behind. Speed per frame in metres
-<<<<<<< HEAD
-  const L=26,v=1.5,dist=(this.dist(f)+AIRRUN*s+(JOURNEY&&JNOW!=null?HSPD.more(JNOW):0))*v,n=Math.round(N*AIRK.streak*clamp(.45+.6*s,.4,1.25));
-=======
-  const L=26,v=1.5,dist=((coast?this.dist(COASTP.d)-this.dist(COASTP.a):0)+this.dist(f)+AIRRUN*s)*v,n=Math.round(N*AIRK.streak*clamp(.45+.6*s,.4,1.25));
->>>>>>> origin/claude/short-coast
+  const L=26,v=1.5,dist=((coast?this.dist(COASTP.d)-this.dist(COASTP.a):0)+this.dist(f)+AIRRUN*s+(JOURNEY&&JNOW!=null?HSPD.more(JNOW):0))*v,n=Math.round(N*AIRK.streak*clamp(.45+.6*s,.4,1.25));
   const at=(x,y,z)=>{const r=Math.hypot(x,y-.25)+1e-4,b=sstep(-1.0,-.1,z)*(1-.6*sstep(.9,4,z)),q=sqrt(r*r+.30*b)/r;return M.pt(m,[x*q,.25+(y-.25)*q,z]);};
   // beside the train a single streak right before the eye looked like a scratch on the picture: there only those further off are seen
   const eyeAir=!!AIRJ_&&shotAt(f)[0]==='I';
