@@ -70,7 +70,7 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   for(const c of L)c.lo=c.k>E-175?1:0;
   // torn wisps right beside her line, thin as smoke, long in the wind; some lie on it: those she tears through (WISP)
   const at=(k,la)=>{const q=this.dp[clamp(floor(k-H.K0),0,this.dp.length-1)],f=(k-floor(k))*SKYV;return[q[0]-q[3]*la+q[2]*f,q[1]+q[2]*la+q[3]*f,q[2],q[3]];};
-  this.wi=[];for(let k=-200;k<E-150;k+=24+34*R()){const n=this.n(k);if(this.WISP.some(w=>Math.abs(w[0]-n)<9))continue;const h=R(),la=(R()<.5?-1:1)*(1.15+2.6*R()*R()),y=h<.62?-.75+.6*R():.45+1.1*R();this.wi.push({p:at(k,la),y,w:.55+.75*R(),h:.22+.20*R(),l:1.5+2.2*R(),a:.75+.5*R(),r:R()*50,k});}
+  this.wi=[];for(let k=-200;k<E-150;k+=24+34*R()){const n=this.n(k);if(this.WISP.some(w=>Math.abs(w[0]-n)<9))continue;const smear=n>3511&&n<3515;/* only a pale smear on the sea, for three pictures */const h=R(),la=(R()<.5?-1:1)*(1.15+2.6*R()*R()),y=h<.62?-.75+.6*R():.45+1.1*R();this.wi.push({p:at(k,la),y,w:.55+.75*R(),h:.22+.20*R(),l:1.5+2.2*R(),a:.75+.5*R(),r:R()*50,k});if(smear)this.wi.pop();}
   for(const w of this.WISP)this.wi.push({p:at(this.k(w[0]),w[1]),y:w[2],w:w[3],h:w[3]*.42,l:w[3]*2.1,a:w[4],r:w[0]*.37,k:this.k(w[0])});
   this.cl=[...H.cl.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c.x-q[0])*q[2]+(c.z-q[1])*q[3]<0;}).map(c=>({...c,lo:1})),...L].map(c=>({...c,q:c.k??-1e3}));this.pat=[...H.pat.filter(c=>{const q=H.dp[this.CUT-H.K0];return(c[0]-q[0])*q[2]+(c[1]-q[1])*q[3]<0;}),...P];
   // the great sheets, as in 38q: [from, to, left, right, top there and here, foot, light there and here, rim, ...]
@@ -83,6 +83,8 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  OUT:5.6,FAR:[[3858,5,5.6]],
  aside(L){const H=HIGH,near=c=>{const n=this.n(c.k);return n>3290&&n<4125&&c.pr!==0&&c.s<2.5&&Math.hypot(c.la,c.y-.9+c.sy*.4)<this.OUT;},mv=(c,to)=>{const q=this.dp[clamp(floor(c.k-H.K0),0,this.dp.length-1)];c.x-=q[3]*to;c.z+=q[2]*to;c.la+=to;};
   for(const[n,s,to]of this.FAR)for(const c of L)if(c.s>s&&Math.abs(this.n(c.k)-n)<6)mv(c,Math.sign(c.la)*to);
+  // a flat scrap of cloud with holes in it, close by at the right (V 2889-2893): it gets a body
+  for(const c of L)if(c.t==='strat'&&c.la>0&&c.la<8&&Math.abs(this.n(c.k)-3515)<2){c.t='bank';c.sy=.95;c.s=1.5;}
   const N=L.filter(near).sort((a,b)=>a.k-b.k);for(const sd of[-1,1]){let g=[];const end=()=>{if(!g.length)return;const m=min(...g.map(c=>Math.abs(c.la))),r=g[0].r*7.31,to=Math.hypot(m,this.OUT)-m+1.8*(r-floor(r));for(const c of g)mv(c,sd*to);g=[];};
    for(const c of N)if((c.la<0?-1:1)===sd){if(g.length&&(c.k-g.at(-1).k>5||!c.pp))end();g.push(c);if(!c.pp)end();}end();}},
  // [picture at which she is in it, to the right, up, size, how thick]
@@ -124,7 +126,8 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  // the shutter for sea and land
  sea:n=>1-.62*glide5(3222,3300,n)*(1-glide5(4120,4200,n)),
  // how far one sees the heaps: they come out of the haze farther away, the faster she is
- sight:n=>46+58*glide5(3216,3296,n)*(1-.35*glide5(4110,4190,n))+76*glide5(3228,3300,n)*(1-glide5(4035,4110,n))/* a great heap that came out of the haze at a hundred units grew on the spot, scrap by scrap: now it is a speck when it comes in sight */,
+ wide:n=>glide5(3228,3300,n)*(1-glide5(4035,4110,n)),   // over the open sea, until the floor of cloud closes
+ sight:n=>46+58*glide5(3216,3296,n)*(1-.35*glide5(4110,4190,n))+76*HSPD.wide(n)/* a great heap that came out of the haze at a hundred units grew on the spot, scrap by scrap: now it is a speck when it comes in sight */,
  near(n,o,up,L,L2){const R=this.sight(n),w=HIGH.way(this.k(n),this.dp),k=this.k(n);for(const e of this.cl){if(e.q>-900&&(e.q<k-40||e.q>k+R*2.4))continue;const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d>=R||x*w[0]+z*w[1]<-1.5*e.s-1)continue;(e.lo?L:L2).push({...e,p:[x,e.y+up,z],a:(e.a??1)*(1-sstep(R*.66,R,d))});}},
  // the long maps in pieces: each holds all that is seen from its stretch of the way
  tiles(H){const cut=(D,l,pre,post,flo)=>{const t=[];for(let a=this.A_K??=H.k(this.A);a<this.k(this.END);a+=l)t.push({a,b:a+l,m:null,make:()=>H.map(flo?this.F:this.B,flo,{D,k0:Math.floor(a-pre),k1:Math.ceil(a+l+post),X0:H.grid[flo],KR:this.KR-8,sc:1.85,tile:1,pat:this.pat})});return t;};
