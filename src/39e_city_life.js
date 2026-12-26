@@ -286,7 +286,7 @@ const helicopter=(w,cam)=>{const f=w-120;/* 39dz_short_city.js */if(f<4214||f>45
  return{a:[{mesh:AIRY.heli(),b,q:m(f-.5)},L([0,3.05,5.5],[1,.10,.05],.15+2.2*fl(0),.13),L([0,.98,-.2],[1,.12,.06],.1+2.2*fl(.5),.13),L([.95,1.3,.2],[.08,1,.25],.8,.07),L([-.95,1.3,.2],[1,.07,.04],.8,.07),L([0,1.1,-2.7],[1,.93,.75],1.6,.12)],l:[],pt:[[...M.pt(b[0],[0,-1,-4]),3]],pc:[[26,24,20]]};};
 // balloons with a burner, far off over the sea and over the hill
 const AIRSHIPS=[[238,112,540,0,.4],[300,205,250,1.9,-.9],[-250,226,420,3.7,2.2]];
-const airships=(w,cam)=>{if(w<4340||w>4560)return null;const a=[],t=(w-150)/FPS;for(const[x,y,z,o,r]of AIRSHIPS){const p=[x-1.1*(t-140),y+1.4*sin(t*.23+o),z+.5*(t-140)],b=M.mul(M.tr(...p),M.ry(r+t*.03)),fire=.42+.06*sin(t*.9+o*4.4),in_=.80+.12*sin(t*.9+o*4.4);   /* a small steady flame, no bursts */a.push({mesh:AIRY.hot(),b:[b],tint:[.55+in_*.75,.55+in_*.45,.55+in_*.20],glow:fire*2});}return{a,l:[]};};
+const airships=(w,cam)=>{if(w>4560)return null;const a=[],t=(w-150)/FPS;for(const[x,y,z,o,r]of AIRSHIPS){const p=[x-1.1*(t-140),y+1.4*sin(t*.23+o),z+.5*(t-140)],b=M.mul(M.tr(...p),M.ry(r+t*.03)),fire=.42+.06*sin(t*.9+o*4.4),in_=.80+.12*sin(t*.9+o*4.4);   /* a small steady flame, no bursts */a.push({mesh:AIRY.hot(),b:[b],tint:[.55+in_*.75,.55+in_*.45,.55+in_*.20],glow:fire*2});}return{a,l:[]};};
 // a flying camera of the race hangs over the grid
 const DRONES=[{a:4640,b:4830,at:f=>[-8.2+1.2*sin(f*.02),13.5+.35*sin(f*.05),-112-.05*(f-4700)]}];
 const drones=(f,cam)=>{const a=[];DRONES.forEach(D=>{if(f<D.a||f>D.b)return;const m=f=>{const p=D.at(f),v=V.mul(V.sub(D.at(f+1),D.at(f-1)),15),w=V.mul(V.sub(V.add(D.at(f+4),D.at(f-4)),V.mul(p,2)),56),up=V.norm([w[0]+v[0]*.12,9.8,w[2]+v[2]*.10]),k=1.7;return M.mul(LK.face(p,[.2,0,-1],[0,1,0]),M.mul(M.rx(clamp(v[2]*.010,-.42,.2)),M.mul(M.rz(clamp(-up[0]*.5,-.4,.4)),M.sc(k,k,k))));},b=m(f),q=m(f-.5);a.push({mesh:AIRY.drone(),b:[b],q:[q],glow:1});
@@ -301,8 +301,8 @@ CITY.rider=(()=>{const D_=PI/180;let T=null;
    m=M.mul(CITY.camR(f).w,poseM({p:V.add(q.slice(1-1,3).map((v,i)=>q[i]),sh),ypr:[q[3]+.010*n(4,.8)*a,q[4]+.012*n(5,.9)*a,q[5]+.02*n(6,.7)*a+SHOO.roll(f-4494)]}));
    if(mats.size>6000)mats.clear();mats.set(k,m);return m;};
  // ---- what happens on the way (pictures counted by the clock)
- const moments=()=>T||=(()=>{const way=mat,c=4356,t0=4602,g=4494;const o={c,t0,g,r:c+32};
-   o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,20,0,.5]});
+ const moments=()=>T||=(()=>{const way=mat,c=4348,t0=4602,g=4494;const o={c,t0,g,r:c+32};
+   o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,34,-14,.6]});
    o.glass={p:[-109,82,158],n:[1,0,0]};o.touch=MOMENT.touch({way,a:t0,b:t0+42,s:'L',plane:o.glass});
    o.gull=MOMENT.gull({way,c:g,s:1});{const L=o.gull,at=f=>M.pt(M.invRigid(way(f)),L.pos(clamp(f,L.f0,L.f1)));L.pose=(f,P)=>SHOO.pose(f,g,P,at);}   // how she shoos it away: 39ea_shoo.js
      // on her right, where the eye sees past her

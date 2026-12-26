@@ -28,7 +28,7 @@ const SHOO=(()=>{const F0=-62,F1=112,N=V.norm;
  let L=null;const lags=c=>L||=(()=>{const hy=x=>CITY.rider.wParams(c+x).hyaw,tl=x=>roll(x)+.5*(x<-60||x>44?0:flow(B,x)[1]);return{hy,tl,hair:late(hy,.24,.30),bow:late(hy,.34,.28),skirt:late(tl,.20,.32),top:late(tl,.26,.30)};})();
  // the cloth: the sleeve of the raised arm is a bell of cloth round it (WAVE.bell, 27zz_wave.js), the skirt swings a little behind the broom, hair and bow behind the head
  const RACE=f=>f>4811.5?0:glide5(4736,4752,f);   // in the race the sleeves of the stored cloth stand off her arms like paddles: there both lie round the arm
- const BALL=f=>glide5(4329,4346,f)*(1-glide5(4406,4432,f));   // the same round the arm that holds the balloons
+ const BALL=f=>glide5(4321,4338,f)*(1-glide5(4398,4424,f));   // the same round the arm that holds the balloons
  const cloth=(f,c)=>{const x=f-c,r=RACE(f),here=x>F0&&x<F1;if(!here&&r<=0&&BALL(f)<=0)return null;const w=BALL(f)>0?BALL(f):here?sstep(0,1,glide5(-47,-26,x)*(1-glide5(14,38,x))):0,q=here?lags(c):null,s=q?clamp(q.skirt(x)-q.tl(x),-.10,.10):0,hs=q?clamp(q.top(x)-q.tl(x),-.12,.12):0,hy=q?clamp(q.hair(x)-q.hy(x),-.6,.6):0,by=q?clamp(q.bow(x)-q.hy(x),-.5,.5):0;
   return{hem:1,dress(){},
    settle(D,P,O){if(w>0||r>0)WAVE.bell(D,P,O,f,{w:[r,max(w,r)],len:.90,air:[0,0,.55],rd:.075});if(abs(s)>1e-4){const R=D.RF;for(let i=0;i<D.nf;i++){const y=R[3*i+1];if(y<.20){const d=.20-y;P[3*i]+=s*d*sstep(0,.12,d)*.9;}}}},

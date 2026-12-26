@@ -4177,7 +4177,7 @@ const RIDEFEEL=(()=>{
  const SEEN=[24,44],fwd=(P,m,v,h)=>{const O=RIG.pose({...P,hyaw:h,handL:null,handR:null}),d=V.norm(M.dir(m,M.dir(O[3],[0,0,-1])));return V.dot(d,v);};
  const away=(P,m,cam)=>{if(!cam)return P;const O=RIG.pose({...P,handL:null,handR:null}),v=V.norm(V.sub(M.pt(m,M.pt(O[3],[0,.78,0])),cam.pos)),h=P.hyaw||0,f0=fwd(P,m,v,0),f1=fwd(P,m,v,PI/2),f2=fwd(P,m,v,-PI/2),A=(f1+f2)/2,B=f0-A,C=(f1-f2)/2,R=Math.hypot(B,C),h0=Math.atan2(C,B),x=Math.atan2(sin(h-h0),cos(h-h0)),now=Math.acos(clamp(A+R*cos(x),-1,1))*180/PI;
   if(now<=SEEN[0]||R<.05)return P;const s=SEEN[1]-SEEN[0],to=SEEN[0]+s*(1-exp(-(now-SEEN[0])/s)),y=Math.acos(clamp((cos(rad(to))-A)/R,-1,1))*Math.sign(x||1),d=y-x;return{...P,hyaw:h+1.7*Math.tanh(d/1.7)};};
- return{at,bend,away,seen(it){const O=RIG.pose(it.P),v=V.norm(V.sub(M.pt(it.m,M.pt(O[3],[0,.78,0])),it.cam.pos));return Math.acos(clamp(V.dot(V.norm(M.dir(it.m,M.dir(O[3],[0,0,-1]))),v),-1,1))*180/PI;},set(n){N=n;},apply(it,n=N){if(it.feel||it.takeoff)return;it.feel=1;const q=at(n);if(!q)return;const E=it.cam;it.P0=it.P0||it.P;const w=s=>it.P['hand'+s]?it.P['hand'+s].w??1:0,free=1-max(w('L'),w('R')),P0=it.P0;it.m=tilt(it.m,q,free);it.pm=tilt(it.pm||it.m,q,free);if(it.mr)it.mr=tilt(it.mr,q,free);it.P=away(bend(it.P,q,free),it.m,E);it.P0=away(bend(P0,q,free),it.pm,it.pcam||E);}};})();
+ return{at,bend,away,hold:(k,f)=>spline(HOLD[k],f),seen(it){const O=RIG.pose(it.P),v=V.norm(V.sub(M.pt(it.m,M.pt(O[3],[0,.78,0])),it.cam.pos));return Math.acos(clamp(V.dot(V.norm(M.dir(it.m,M.dir(O[3],[0,0,-1]))),v),-1,1))*180/PI;},set(n){N=n;},apply(it,n=N){if(it.feel||it.takeoff)return;it.feel=1;const q=at(n);if(!q)return;const E=it.cam;it.P0=it.P0||it.P;const w=s=>it.P['hand'+s]?it.P['hand'+s].w??1:0,free=1-max(w('L'),w('R')),P0=it.P0;it.m=tilt(it.m,q,free);it.pm=tilt(it.pm||it.m,q,free);if(it.mr)it.mr=tilt(it.mr,q,free);it.P=away(bend(it.P,q,free),it.m,E);it.P0=away(bend(P0,q,free),it.pm,it.pcam||E);}};})();
 
 // ---------- the one flight: folds in the cloth of her skirt itself. The simulation gives the great sweep of the skirt, but its cloth hangs almost smooth; here it falls in folds as gathered cloth does: ----------
 // they begin below the belt at different heights, widen towards the hem, are round on the ridge and narrow in the valley, no two alike; the wind lets them wander a little and runs down them in slow waves.
@@ -4709,7 +4709,7 @@ const catStory=(o,k,f,t)=>{const G=(a,b,c,d)=>sstep(a,b,f)*(1-sstep(c,d,f)),put=
  // the evening sun above the clouds: a long stretch, chin up, eyes shut
  if(k==='H'){const a=G(2062,2082,2104,2120),b=G(2102,2118,2140,2162);put(a,{cr:.7,sq:.16,lz:-.24,hp:.05,eR:.2,eL:.2});put(b,{cr:0,sq:.15,lz:.06,hp:.7,hy:0,bl:1,eR:.55,eL:.55,ex:0,ey:0,tx:.2,tz:1.1});}
  // the balloons: it rears its head after them, tail up (the city adds its paw)
- if(k==='E'&&f<4812){const u=G(4108,4140,4182,4214);add(u,{hy:.45,hp:.32,lz:.04});put(u,{eR:-.14,eL:-.14,pup:.1,tz:1});}
+ if(k==='E'&&f<4812){const w=CSHORT.w(f),u=sstep(4310,4342,w)*(1-sstep(4384,4416,w));/* 39dz_short_city.js */add(u,{hy:.45,hp:.32,lz:.04});put(u,{eR:-.14,eL:-.14,pup:.1,tz:1});}
  // low over the bay: ears back in the spray, whiskers down towards it
  if(k==='D'){const u=G(6686,6700,6776,6798);put(u,{lx:-.05,lz:0,sq:.05,cr:.25,eR:.75,eL:.75,puff:1.15});add(u,{hp:-.16});add(G(6738,6750,6766,6778),{hy:.45,hp:-.14,lx:.07,ex:.3,ey:-.35});}
  // the last flight over city and bay: it sits calm, leans against her and watches the fireworks and the moon
@@ -17422,15 +17422,15 @@ SCENES.E={first:CITY.E0,init(){GAP.mist=CITY.mist;CITY.plan();CITY.maps();for(co
  camAt:f=>CITY.view(f),
  // targets of picture size: the picture itself with four samples a pixel, the mirror image of the water at half size (over the bay three eighths: there the waves break it up anyway)
  targets(){const mk=(r,w,h,n,o)=>{if(!r)return new RT(w,h,n,o);if(r.w!==w||r.h!==h)r.alloc(w,h);return r;};this.rt=mk(this.rt,W,H,2,{depth:true,ms:4});const k=this.mk_||.5;this.mr=mk(this.mr,Math.floor(W*k),Math.floor(H*k),2,{depth:true});this.sz=W+'x'+H;},
- uni(cam,pc,f){return{...camU(cam,pc,f/FPS),...(cam.cut?{uCut:cam.cut}:{}),uFr:f,uPx:2/(cam.F*H),uMap:CITY.map,uPav:CITY.pav,uBox:CITY.box,uNoise:NOISE3,uClip:-1e4,uPass:0};},
+ uni(cam,pc,f){return{...camU(cam,pc,CSHORT.t(f)),...(cam.cut?{uCut:cam.cut}:{}),uFr:f,uPx:2/(cam.F*H),uMap:CITY.map,uPav:CITY.pav,uBox:CITY.box,uNoise:NOISE3,uClip:-1e4,uPass:0};},
  // draws the world for a camera into the bound target; pass: 'main', 'mirror' (seen in the water) or 'pano'
- world(f,cam,pc,pass,ref){const X={f,t:f/FPS,cam,pcam:pc,pass,ref,vis:frustum(cam.vp),u:this.uni(cam,pc,f)};if(pass==='mirror'){X.u.uClip=.05;X.u.uPass=1;X.u.uPx*=2;}gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
+ world(f,cam,pc,pass,ref){const X={f,w:CSHORT.w(f),t:CSHORT.t(f),cam,pcam:pc,pass,ref,vis:frustum(cam.vp),u:this.uni(cam,pc,f)};if(pass==='mirror'){X.u.uClip=.05;X.u.uPass=1;X.u.uPx*=2;}gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
   for(const k of CITY.order){const p=CITY.part[k];if(p){gl.bindVertexArray(null);p.draw(X);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);}}
   // lamps, glows, smoke: over everything solid, with blending, depth is tested but not written
   gl.depthMask(false);for(const k of CITY.order){const p=CITY.part[k];if(p&&p.glow){p.glow(X);gl.enable(gl.DEPTH_TEST);gl.depthMask(false);}}gl.disable(gl.BLEND);gl.depthMask(true);return X;},
  mirror(c){const S=[1,0,0,0,0,-1,0,0,0,0,1,0,0,0,0,1],w=M.mul(S,c.w),view=M.invRigid(w);return{w,pos:[c.pos[0],-c.pos[1],c.pos[2]],F:c.F,view,vp:M.mul(M.persp(c.F,ASP,.3,9000),view)};},
  light(){return{uPano:this.pano.tex,uPanoR:this.pano.range,uSun:V.norm([-.8,.35,-.3]),uSunC:[2.3,1.35,.95],uSky:[.30,.40,.78],uHor:[.62,.44,.44],uGnd:[.55,.32,.16],uL2:V.norm([.5,.6,.6]),uL2C:[.55,.75,1.25],uL3:V.norm([.1,-.9,.1]),uL3C:[.75,.42,.18],uEnvI:.55};},
- frame(f,t){GRID.ready4(f);this.mk_=JOURNEY&&f>4811.5?.375:0;this.targets();this.mk_=0;/* only for this picture: other scenes use the same mirror */const P=POST,cam=this.camAt(f),pc=this.camAt(max(CITY.E0,f-.36));if(f<CITY.E0+.36){const q=this.camAt(f+.36);pc.pos=V.sub(V.mul(cam.pos,2),q.pos);}
+ frame(f,t){if(f<=4811.5)t=CSHORT.t(f);/* 39dz_short_city.js */GRID.ready4(f);this.mk_=JOURNEY&&f>4811.5?.375:0;this.targets();this.mk_=0;/* only for this picture: other scenes use the same mirror */const P=POST,cam=this.camAt(f),pc=this.camAt(max(CITY.E0,f-.36));if(f<CITY.E0+.36){const q=this.camAt(f+.36);pc.pos=V.sub(V.mul(cam.pos,2),q.pos);}
   const it=CITY.rider.item(f,cam,pc,t),L=GAP.onHer(f,cam,this.light(f),it);L.uSM=renderShadow([it],M.pt(it.m,[0,.25,.25]),1.25,L);
   const mr=!(JX&&JX.peek)&&cam.pos[1]>1;if(mr){this.mr.bind([0,0,0,1]);this.world(f,this.mirror(cam),this.mirror(pc),'mirror');}
   this.rt.bind([0,0,0,1]);const X=this.world(f,cam,pc,'main',this.mr.tex[0]);this.rt.resolve();
@@ -18574,7 +18574,7 @@ CITY.part.sea={mirror:1,init(){const L=layout();this.L=L;
    void main(){vec3 d=iA.xyz-uEye;float l=length(d);d/=l;float pr=max(iA.w,uPx*l*1.35);vec3 r=normalize(cross(d,vec3(0.,1.,.0001))),u=cross(r,d);vec3 p=iA.xyz+(r*aQ.x+u*aQ.y)*pr*2.6-d*min(l*.5,pr*1.5);
     float k=pow(iA.w/pr,1.2);vQ=aQ;vC=iB.rgb*k*exp(-l*.00016);gl_Position=iA.y<uClip?vec4(2.,2.,2.,1.):uVP*vec4(p,1.);}`);},
  draw(X){const small=X.pass==='mirror';if(small&&!WET(X))return;this.ps.use({...X.u,uNl:JOURNEY?1:0});for(const t of this.still)if(X.vis(t.c,t.r))t.m.draw();for(const m of this.boats){this.pb.use({...X.u,...m.u,uNl:JOURNEY&&m.u.uBt[0]>200?small?.62:1:0});m.b.draw(X,small);}this.pb.use({uNl:0});/* the race draws with this program too */this.pi.use(X.u);for(const g of this.green)if(!small||g.refl)g.m.draw(X);
-  const W_=WAKES(X.f);W_.forEach((w,i)=>{const m=this.run[i];if(!this.tmp)this.tmp=new Float32Array(8);this.moveRun(m,[w[0],0,w[1],Math.atan2(w[2],w[3]),1,.3+i*.4,.2,0]);this.pb.use({...X.u,...this.runU[i]});m.draw();});
+  const W_=WAKES(X.w);W_.forEach((w,i)=>{const m=this.run[i];if(!this.tmp)this.tmp=new Float32Array(8);this.moveRun(m,[w[0],0,w[1],Math.atan2(w[2],w[3]),1,.3+i*.4,.2,0]);this.pb.use({...X.u,...this.runU[i]});m.draw();});
   if(!small&&X.cam.pos[1]>=.5){this.p.use({...X.u,uDnt:HOLE.dent(X.f),uRef:this.soft(X.ref),uGlow:this.gm,uRes:[W,H],uW0:W_[0],uW1:W_[1],uJ:JOURNEY?1:0,uMh:SCENES.E.mr.h,uBig:(X.f>4811.5||CUP.on)?1:0});this.m.draw();}},
  soft(src){const m=SCENES.E.mr,w=m.w,h=m.h;if(!m.tex.includes(src))return src;if(!this.rm||this.rw!==w||this.rh!==h){if(this.rm)gl.deleteTexture(this.rm);this.rm=tex2D(w,h,gl.RGBA16F,{mips:true});this.rw=w;this.rh=h;}gl.bindFramebuffer(gl.READ_FRAMEBUFFER,m.fb);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.rm);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);gl.generateMipmap(gl.TEXTURE_2D);return this.rm;},
  // the two boats under way: their one instance is written anew for the picture
@@ -19641,13 +19641,13 @@ CITY.part.street={S,
    for(let d=0;d<r.len;d+=19){const p=at_(d);if(vis(p,4))H.add(p[0],p[1],p[2],1.6,.75,.42,.15);}
    for(let k=0,n=r.len/120|0;k<n;k++){const dir=k&1?1:-1,d=(((k*52+dir*t*11+(k*17%29))%r.len)+r.len)%r.len,p=at_(d),e=sstep(0,30,min(d,r.len-d));if(!vis(p,4))continue;H.add(p[0],p[1]-.8,p[2],2.2,4.2*e,(dir<0?3.8:.18)*e,(dir<0?3.2:.1)*e);}}
   // ---- beside her way through the street: a cat on a ledge watches her cat, pigeons burst up from the paving
-  if(f>4040&&f<4260&&!mirror){const gr=CITY.H(...CITY.EX),eyeF=CITY.at(f),her=[eyeF[0]-.7,eyeF[1]-.45,eyeF[2]-4.2];
+  {const f=X.w-210;/* the street's own count: 39dz_short_city.js */if(f>4040&&f<4260&&!mirror){const gr=CITY.H(...CITY.EX),eyeF=X.cam.pos,her=[eyeF[0]-.7,eyeF[1]-.45,eyeF[2]-4.2];
    {const x=69.75,y=gr+15.4,z=972.5;T.ledge.add(x,y,z,0,1,1,1,0);const yaw=Math.atan2(her[0]-x,her[2]-z),base=-PI/2,turn=base+clamp(Math.atan2(sin(yaw-base),cos(yaw-base)),-2.2,2.2)*sstep(4070,4092,f);
     K.sit.add(x-.08,y,z+.1,base+.25, 1.22,0,clamp(turn-base-.25,-1.5,1.5),.05, x-.08,y,z+.1,.50, t*1.3,tp*1.3,0,0);}
    CCAT.onRails(K,f,t,tp,her,vis);
    // the pigeons burst up from the paving and bend round over the street (39b_b_birds.js)
    const t0=(f-4092)/30;for(let i=0;i<CBIRD.N;i++){const q=CBIRD.fly_(i,t0,gr),o=CBIRD.fly_(i,t0-.36/30,gr);if(!vis(q.p,1))continue;if(q.u<=0){B.sit.add(q.p[0],CITY.H(q.p[0],q.p[2])+.10,q.p[2],i*2.4, 0,0,0,0, q.p[0],CITY.H(q.p[0],q.p[2])+.10,q.p[2],.84+.14*((i*.53)%1), i*.137%1,0,0,sin(t*1.3+i)*.8);continue;}
-     B.fly.add(q.p[0],q.p[1],q.p[2],q.yaw, q.pitch,q.roll,q.ph,q.amp, o.p[0],o.p[1],o.p[2],.84+.14*((i*.53)%1), i*.137%1,o.ph,q.spread,0);}}
+     B.fly.add(q.p[0],q.p[1],q.p[2],q.yaw, q.pitch,q.roll,q.ph,q.amp, o.p[0],o.p[1],o.p[2],.84+.14*((i*.53)%1), i*.137%1,o.ph,q.spread,0);}}}
   // palms near by wear lights in their crowns and round their trunks
   for(const q of S.trees){if(q.t!=='palm')continue;const d=d2(q.x,q.y+8,q.z);if(d>520||!vis([q.x,q.y+6,q.z],5))continue;const k=q.s*(1-sstep(420,520,d));H.add(q.x+.4,q.y+7.6*q.s,q.z,4.2,.11*k,.075*k,.025*k,1);if(d<230){const n=(1-sstep(180,230,d))*k;for(let j=0;j<12;j++){const a=j*2.4;H.add(q.x+cos(a)*.3+.4*j/12,q.y+(1+j*.52)*q.s,q.z+sin(a)*.3,.11,2.8*n,1.9*n,.8*n);}}}
   // the big wheel turns once in forty seconds; its cabins hang level
@@ -21098,11 +21098,11 @@ const models=()=>{const M={},{turned,rod}=CWALK;
  return M;};
 const CPLANT_G=()=>({v:[],I:[]});
 // ---- where and when; made once, when the houses stand
-let L_=null;const place=()=>L_||(L_=(()=>{const g=CITY.H(...CITY.EX),A=CITY.plan().lots.find(q=>q.bal&&q.bal.length>6&&abs(q.x-36.4)<1.5&&abs(q.z-942)<1.5),B=CITY.plan().lots.find(q=>q.bal&&q.bal.length>6&&abs(q.x-38)<1.5&&abs(q.z-981.4)<1.5),on=(q,i,z,o,e)=>[q.x+Math.sign(sin(q.rot))*(q.d/2+o),q.y+q.bal[i][0]+e,z];
+const LATE=210;/* they keep the count of the pictures of the street, 39dz_short_city.js */let L_=null;const place=()=>L_||(L_=(()=>{const g=CITY.H(...CITY.EX),A=CITY.plan().lots.find(q=>q.bal&&q.bal.length>6&&abs(q.x-36.4)<1.5&&abs(q.z-942)<1.5),B=CITY.plan().lots.find(q=>q.bal&&q.bal.length>6&&abs(q.x-38)<1.5&&abs(q.z-981.4)<1.5),on=(q,i,z,o,e)=>[q.x+Math.sign(sin(q.rot))*(q.d/2+o),q.y+q.bal[i][0]+e,z];
  const out={A,B,on,curt:[],bub:[],lan:[],from:null};
  if(A)out.curt.push({at:[...on(A,5,938.2,.05,2.42),A.rot],to:[1.25,2.75,2.1,1.33]});if(B)out.curt.push({at:[...on(B,4,980.4,.05,2.42),B.rot],to:[1.25,2.65,5.3,1.33]});
  // her way and the way of the camera, to keep the air free there
- const W=[];for(let f=3840;f<=4360;f+=2){const c=CITY.view(f),m=CITY.rider.mat(f);W.push({t:f/FPS,c:c.pos,h:[m[12],m[13],m[14]]});}
+ const W=[];for(let w=4120;w<=4570;w+=2){const c=CITY.rider.wView(w),m=CITY.rider.wMat(w);W.push({t:(w-LATE)/FPS,c:c.pos,h:[m[12],m[13],m[14]]});}
  const clear=(p,t0,t1,rc,rh)=>{for(const w of W){if(w.t<t0||w.t>t1)continue;const q=p(w.t);if(!q)continue;if(Math.hypot(q[0]-w.c[0],q[1]-w.c[1],q[2]-w.c[2])<rc)return false;if(Math.hypot(q[0]-w.h[0],q[1]-w.h[1]-.3,q[2]-w.h[2])<rh)return false;}return true;};
  // the bubbles: a breath out of the toy, then the wind along the street carries them towards her; they rise a little
  if(A){const p0=on(A,4,935.4,A.bal[4][1]*.95+.10,1.17);out.from=p0;for(let k=0;k<330;k++){const h=j=>h1(k,j),t0=(3850+k*1.55+h(9)*2)/FPS,life=9+6*h(1),r=h(2)<.16?.10+.08*h(3):.04+.055*h(3)*h(3)+.02*h(4),v=1.0+1.5*h(5),d=[cos((h(6)-.5)*1.5),(h(7)-.35)*.8,sin((h(6)-.5)*1.5)],w=[.10+1.25*h(8),.07+.27*h(10),1.15+1.1*h(11)],s=h(12)*50;
@@ -21117,12 +21117,12 @@ let R=null;const res=()=>R||(R=(()=>{const NX=26,NY=30,v=[],I=[];for(let j=0;j<=
  const max=340,o={c:new Mesh(new Float32Array(v),[2],I),pc:new Prog('cevtc',CITYFS+FS_C(),CITYVS+VS_C),pb:new Prog('cevtb',CITYFS+FS_B(),CITYVS+VS_B),d:new Float32Array(max*12),max,n:0};o.va=gl.createVertexArray();gl.bindVertexArray(o.va);const q=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,q);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,8,0);
  o.ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,o.ib);gl.bufferData(gl.ARRAY_BUFFER,o.d.byteLength,gl.DYNAMIC_DRAW);for(let k=0;k<3;k++){gl.enableVertexAttribArray(1+k);gl.vertexAttribPointer(1+k,4,gl.FLOAT,false,48,k*16);gl.vertexAttribDivisor(1+k,1);}gl.bindVertexArray(null);return o;})());
 // the solid parts go to the things of the balconies (TB), a soft light round each lantern to the halos
-const list=(TB,X,vis,d2,Ha)=>{if(X.f<3835||X.f>4400)return;const P=place(),t=X.t,tp=t-.36/FPS,ey=X.cam.pos,ep=X.pcam?X.pcam.pos:ey;if(P.from&&vis(P.from,1))TB.bubm.add(P.from[0]-.10,P.from[1]-.14,P.from[2],PI/2,1,1,1,.3);
+const list=(TB,X,vis,d2,Ha)=>{const f=X.w-LATE;if(f<3835||f>4400)return;const P=place(),t=X.t-LATE/FPS,tp=t-.36/FPS,ey=X.cam.pos,ep=X.pcam?X.pcam.pos:ey;if(P.from&&vis(P.from,1))TB.bubm.add(P.from[0]-.10,P.from[1]-.14,P.from[2],PI/2,1,1,1,.3);
  for(const q of P.lan){const p=q.at(t),b=q.at(tp),d=d2(...p);if(d>520||!vis(p,2))continue;const fl=1+.05*sin(t*5.1+q.s*60)+.03*sin(t*8.7+q.s*90);TB.skyl.add(p[0],p[1],p[2],q.s*6+t*.12,q.k,q.k,q.k,q.s,...b.map((v,i)=>v+(ep[i]-ey[i])*.65*sstep(40,14,d)));/* close by she passes them so fast that they would smear to a blot: the eye goes along with them a little */const ha=fl*(.25+.75*sstep(8,45,d)+.7*sstep(60,140,d));Ha.add(p[0],p[1]+.35*q.k,p[2],1.5,.34*ha,.18*ha,.055*ha,1);}};
 // the see-through ones, from far to near; blending is on, depth is only tested
-const glow=X=>{if(X.pass!=='main'||X.f<3835||X.f>4400||!(JOURNEY||JX))return;const P=place(),r=res(),eye=X.cam.pos;gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+const glow=X=>{const T_=X.t-LATE/FPS;if(X.pass!=='main'||X.w-LATE<3835||X.w-LATE>4400||!(JOURNEY||JX))return;const P=place(),r=res(),eye=X.cam.pos;gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  for(const c of P.curt)if(X.vis([c.at[0],c.at[1]-.8,c.at[2]],3)){r.pc.use({...X.u,uAt:c.at,uTo:c.to});r.c.draw();}
- const B=[];for(const b of P.bub){const p=b.at(X.t);if(!p||!X.vis(p,.4))continue;const q=b.at(X.t-.36/FPS)||p,a=X.t-b.t0,e=sstep(0,.45,a),x=sstep(b.life,b.life-.14,a);B.push([Math.hypot(p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]),p,b.r*(.25+.75*e)*(1+.12*(1-x)),q,b.s,sstep(0,.15,a)*x,.012+.35*b.r*(1-.6*sstep(1,4,a))]);}
+ const B=[];for(const b of P.bub){const p=b.at(T_);if(!p||!X.vis(p,.4))continue;const q=b.at(T_-.36/FPS)||p,a=T_-b.t0,e=sstep(0,.45,a),x=sstep(b.life,b.life-.14,a);B.push([Math.hypot(p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]),p,b.r*(.25+.75*e)*(1+.12*(1-x)),q,b.s,sstep(0,.15,a)*x,.012+.35*b.r*(1-.6*sstep(1,4,a))]);}
  B.sort((a,b)=>b[0]-a[0]);r.n=min(B.length,r.max);for(let i=0;i<r.n;i++){const b=B[i];r.d.set([...b[1],b[2],...b[3],b[4],b[5],b[6],0,0],i*12);}
  if(r.n){r.pb.use(X.u);gl.bindVertexArray(r.va);gl.bindBuffer(gl.ARRAY_BUFFER,r.ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,r.d,0,r.n*12);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,r.n);}gl.bindVertexArray(null);gl.blendFunc(gl.ONE,gl.ONE);};
 return{models,list,glow,place,reset:()=>{L_=null;}};})();
@@ -22815,7 +22815,7 @@ if(typeof CITY!=='undefined')CITY.part.grid={init(){GRID.init();},opt:()=>({off:
  up:X=>CUP.on||X.f>4811.5,   // she climbs away from the race: the straight as it is seen from the air (39d_race_straight.js)
  draw(X){if(X.pass!=='main')return;if(this.up(X)){GRID.sp=GRID.lay=null;return RSTR.draw(X);}const s=GRID.sec(X.f);GRID.ahead(X);GRID.draw(X.cam,X.pcam,X.t,s,s-.55/30,{...this.opt(),go:X.f<4811.5?V.len(V.sub(CITY.cam(X.f).pos,CITY.cam(X.f-1).pos))*sstep(4811,4793,X.f):0,joy:1+sstep(-.3,.8,s)});if(GRID.lay)GRID.lay(1);},
  // sprites leave movement and distance of what lies under them as they are
- glow(X){if(X.pass!=='main')return;if(this.up(X))return RSTR.glow(X);GRID.shine(null,X.cam,X.t,GRID.sec(X.f),{...this.opt(),star:0});RUN.glow(X.cam,X.f+425,X.t);}};
+ glow(X){if(X.pass!=='main')return;if(this.up(X))return RSTR.glow(X);GRID.shine(null,X.cam,X.t,GRID.sec(X.f),{...this.opt(),star:0});RUN.glow(X.cam,X.w+425,X.t);}};
 // ---- the world of the track in the journey: the same stand, pits and gantry stand at its beginning, and the lit city, its hills and mountains are its horizon
 const FS_FHOR=G_NOISE+`in vec2 uv;uniform sampler2D uHor,uHd,uHn,uWp;uniform vec4 uHr,uHs;uniform mat4 uCamM,uVP,uPVP;uniform sampler2D uTr;uniform float uF,uAsp,uK,uDusk;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec3 d=normalize(mat3(uCamM)*vec3((uv*2.-1.)*vec2(uAsp,1.)/uF,-1.));if(d.y<-.002)discard;/* how far the town has passed: 39k_race_town.js */vec2 sl=vec2(d.x/-d.z,d.y/-d.z)+texture(uWp,uv).xy,t=sl/uHr.xy*.5+vec2(.5,uHr.z);t=clamp(t,.001,.999);vec3 c=texture(uHor,t).rgb;{vec2 n=sl/uHs.xy*.5+vec2(.5,uHs.z),e=abs(n-.5);if(max(e.x,e.y)<.5&&d.z<0.)c=mix(c,textureLod(uHn,n,0.).rgb,smoothstep(.499,.44,max(e.x,e.y)));}float dz=texture(uHd,t).z,dm=dz;vec2 px=1.2/vec2(textureSize(uHd,0));for(int i=0;i<4;i++)dm=max(dm,texture(uHd,t+(i==0?vec2(px.x,0.):i==1?vec2(-px.x,0.):i==2?vec2(0.,px.y):vec2(0.,-px.y))).z);
@@ -23076,6 +23076,40 @@ const RSTR={Z0:-560,Z1:-1150,
   this.p.use({...U,uPass:0,uGw:[2,0,1]});this.road.draw();if(g[0]<=0)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);this.p.use({uGw:g});this.solid.draw();gl.depthMask(false);this.p.use({uPass:1});this.wire.draw();gl.depthMask(true);gl.disable(gl.BLEND);},
  glow(X){this.init();const a=[],e=X.cam.pos;for(const p of this.lamps){const d=Math.hypot(p[0]-e[0],p[1]+GRID.Y-e[1],p[2]-e[2]),w=this.at(d);if(w>0)a.push(...p,8.5,.50*w,.78*w,1.1*w,0,...p,1.9,1.1*w,1.3*w,1.5*w,0);}if(!a.length)return;
   blendAdd();GRID.pg.use({uHard:1,uEye:V.sub(e,[0,GRID.Y,0]),uVP:X.cam.vp,uOff:[0,GRID.Y,0],uAsp:ASP,uF:X.cam.F,uDep:POST.black});gl.bindVertexArray(GRID.gv);gl.bindBuffer(gl.ARRAY_BUFFER,GRID.gb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,a.length/8);gl.disable(gl.BLEND);gl.bindVertexArray(null);}};
+
+// ---------- the one flight: the city in less time (scene E, pictures 3840-4811) ----------
+// 280 pictures are left out of the film in three places (FILMSKIP, 62g_city_skip.js): the slow float down the street before the balloons, the long glide over the roofs, and the harbour behind the gull. Nothing is cut there. All that is seen is laid
+// in ONE row w that has no gap: the eye (39i_short_way.js), she, balloons, gull, light, cars, boats, clouds. w(f) is the place of picture f in it. Every event keeps its picture number, from the tower on w and f are the same.
+// Each gap is a whole number of rounds of her cloth (70 pictures, CITY.cloth), so the cloth needs no seam.
+const CSHORT=(()=>{const S=[[4055,70],[4215,140],[4500,70]],o={S,K:S.reduce((s,q)=>s+q[1],0)};
+ // how many pictures still are to be left out behind picture f. Asked for a picture in a gap: its first half goes on from what lies before it, the second leads up to what lies behind it
+ o.rem=f=>{let r=0;for(const[a,k]of S)if(f<a+k*.5+1)r+=k;return r;};
+ o.w=f=>f>=4811?f:f+o.rem(f);
+ // the same for the pictures n of the flight; in a gap always the second half: for what looks back a while (the cat, the lean of her body)
+ o.late=f=>{let r=0;for(const[a,k]of S)if(f<a)r+=k;return f+r;};
+ // the place in the old row to which light and weight belong: runs faster over the gaps, never jumps
+ const P=[[4000,3720],[4310,4030],[4352,4142],[4400,4190],[4450,4262],[4520,4500],[4562,4562],[4900,4900]];o.place=w=>w<4120?w-280:w>4580?w:CATL.soft(P,w,12);
+ // what lives by the number of the flight and cannot run on through a gap goes over, within the last pictures before it, to the clock behind it: [number behind the gap, share]
+ const N0=425;o.over=n=>{for(const[a,k]of S){const e=a+N0;if(n>=e-52&&n<e)return[n+k,glide5(e-52,e-3,n)];}return null;};
+ o.N0=N0;return o;})();
+// seconds of the city: everything that moves by itself
+CSHORT.t=f=>CSHORT.w(f)/FPS;
+// the race that runs below (39j_race_run.js) and the lit track
+{const s=GRID.sec,on=GRID.on;GRID.sec=f=>s(CSHORT.w(f));GRID.on=function(f){return on.call(this,CSHORT.w(f));};}
+{const c=CSKY.clock;CSKY.clock=function(X){return c.call(this,X.race||X.f>=4811?X:{...X,f:CSHORT.w(X.f)});};}
+// the folds of her skirt wander by the number of the flight
+{const own=DRESSFOLD.height;DRESSFOLD.height=function(a,v,t,T){const q=!LAY.now&&typeof JNOW==='number'?CSHORT.over(JNOW):null;if(!q||q[1]<=0)return own.call(this,a,v,t,T);return mix(own.call(this,a,v,t,T),own.call(this,a,v,t+(q[0]-JNOW)/FPS,T),q[1]);};}
+// the cat: what it does by the clock of the flight
+{const blend=(a,b,w)=>{if(Array.isArray(a))return a.map((v,i)=>mix(v,b[i],w));const o={...a};for(const k in b)if(typeof b[k]==='number')o[k]=mix(a[k]??b[k],b[k],w);return o;},put=k=>{const own=CATL[k];CATL[k]=n=>{const q=!LAY.now?CSHORT.over(n):null;return q&&q[1]>0?blend(own(n),own(q[0]),q[1]):own(n);};};put('now');put('tailAt');}
+// the lean of her body comes from the way really flown: laid in the row without gaps
+{const own=RIDEFEEL.at;let T=null;const row=()=>{if(T)return T;const i=LEGS.findIndex(l=>l.id==='E'||l.k==='E'&&l.a===CITY.E0),J=journeyFlight(i),A=J.a+CSHORT.K,V0=[];
+   for(let n=0;n<=J.N;n++){const f=J.a+n;if(!CSHORT.S.some(([a,k])=>f>=a&&f<a+k))V0[CSHORT.w(f)-A]=J.v[n];}
+   const n=V0.length-1,at=k=>V0[clamp(k,0,n)],t=[],g=[];for(let k=0;k<=n;k++){const a=at(k-2),b=at(k+2),h=V.dot(b,b),q=(clamp(k+2,0,n)-clamp(k-2,0,n))||1,w=(a[0]*b[2]-a[2]*b[0])/Math.max(1e-9,Math.sqrt(V.dot(a,a)*h));t.push(clamp(Math.asin(clamp(w,-1,1))*180/PI/q*FPS,-130,130));g.push(clamp(.5*Math.log((h+1e-9)/(V.dot(a,a)+1e-9))/q*FPS,-2.5,2.5));}
+   const soft=(L,s)=>L.map((_,k)=>{let v=0,m=0;for(let j=-3*s;j<=3*s;j++){const w=Math.exp(-.5*(j/s)**2);v+=w*L[clamp(k+j,0,n)];m+=w;}return v/m;});return T={i,A,n,t:soft(t,10),g:soft(g,14)};},
+  read=(L,x)=>{const k=clamp(x,0,L.length-1.001),i=floor(k);return mix(L[i],L[i+1],k-i);};
+ RIDEFEEL.at=n=>{const f=n-CSHORT.N0;if(f<CITY.E0||f>=CITY.B||!journeyFlight.c)return own(n);const o=own(n);if(!o)return o;const R=row();if(journeyAt(n).i!==R.i)return o;
+  const w=CSHORT.late(f),x=w-R.A,e=glide5(4,34,x)*glide5(4,34,R.n-x),h=RIDEFEEL.hold('E',CSHORT.place(w)),t=w/FPS;
+  return{turn:read(R.t,x)*e,ahead:read(R.t,x+16)*e,gas:read(R.g,x+3)*e,lean:h[0]*e,up:h[1]*e,sh:[Math.sin(t*7.3)+.6*Math.sin(t*11.9+1),Math.sin(t*6.1+2)+.6*Math.sin(t*10.3)].map(v=>v*.0045*e)};};}
 
 // ---------- life in the city: cats, balloons, gulls, drones, a helicopter ... and what the girl and the cat touch on their way ----------
 // LK: a small kit for solid things that move. A mesh has up to 16 bones; every point hangs on two of them. Metres, y up, things look along -z.
@@ -23348,24 +23382,24 @@ const BYSTANDERS=(()=>{let B;   // on a balcony of the narrow street, a little b
     return CATS.bones(M.mul(M.tr(...p),M.mul(M.ry(b),M.sc(k,k,k))),{yaw:t*e,pitch:clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.5,.6)*e,tilt:.10*sin(T*.9+ph),tail:.35*sin(T*1.7+ph),tail2:.55*sin(T*1.7+ph-.9),hang:.9});};return{mesh:CATS.build(ci),b:m(f),q:m(f-.5)};});
    const q=s.at(973.6,.2);return{a,l:[],pt:[[q[0],q[1]+2.45,q[2],.25],[...V.add(s.at(977,.2),[0,2.3,0]),.25]],pc:[[26,17,9],[16,10.5,5.6]]};}};})();
 // gulls rest on the foredeck of the yacht that comes closest in her picture on the way out of the harbour
-const PARTY=(()=>{let B;const A=4458,E=4502;const boat=()=>B??=(()=>{const L=CITY.part.sea.L;if(!L)return false;let best=null,m=0;for(const k of['m32','m32n','m55','m65','m85']){const q=L.I[k]||[],d=L.D[k];for(let i=0;i<q.length;i+=8){const[x,,z,h,sc]=q.slice(i,i+5),p=[x+sin(h)*d.L*sc*.26,d.Dk*sc*1.3+.9,z+cos(h)*d.L*sc*.26];let v=0;for(let f=A+8;f<=E;f+=3){const c=CITY.view(f),e=M.pt(c.view,p);if(e[2]>-9)continue;const X=e[0]*c.F/-e[2]/ASP,Y=e[1]*c.F/-e[2];if(abs(X)<.85&&abs(Y)<.85&&!(X>-.45&&X<.25&&abs(Y)<.45))v+=1/(e[2]*e[2]);}if(v>m){m=v;best={x,z,h,sc,d,p,k,v};}}}return best||false;})();
+const PARTY=(()=>{let B;const A=4482,E=4540;const boat=()=>B??=(()=>{const L=CITY.part.sea.L;if(!L)return false;let best=null,m=0;for(const k of['m32','m32n','m55','m65','m85']){const q=L.I[k]||[],d=L.D[k];for(let i=0;i<q.length;i+=8){const[x,,z,h,sc]=q.slice(i,i+5),p=[x+sin(h)*d.L*sc*.26,d.Dk*sc*1.3+.9,z+cos(h)*d.L*sc*.26];let v=0;for(let f=A+8;f<=E;f+=3){const c=CITY.rider.wView(f),e=M.pt(c.view,p);if(e[2]>-9)continue;const X=e[0]*c.F/-e[2]/ASP,Y=e[1]*c.F/-e[2];if(abs(X)<.85&&abs(Y)<.85&&!(X>-.45&&X<.25&&abs(Y)<.45))v+=1/(e[2]*e[2]);}if(v>m){m=v;best={x,z,h,sc,d,p,k,v};}}}return best||false;})();
  const WHO=[[.225,-.28,.3],[.245,-.10,-.7],[.26,.10,1.9],[.23,.27,2.8],[.30,-.12,.9],[.31,.09,-1.6],[.36,-.05,.1],[.38,.10,-.5],[.20,.02,2.2]];   // along, across, where it looks
  const at=(b,s,u,f)=>{const L=b.d.L*b.sc,B=b.d.B*b.sc,z=s*L,x=u*B,h=b.d.Dk*b.sc*(1+.38*(.5+s)**3)-.10*b.sc,c=cos(b.h),q=sin(b.h);return[b.x+c*x+q*z,h+.04*sin(f/FPS*1.1),b.z-q*x+c*z];};
  // they sit until she comes near, then one after the other they jump up, beat hard and wheel away over the water beside her
- const place=(b,[s,u,a],i,f)=>{const t0=4440+((i*5)%9)*4.5,x=max(0,(f-t0)/FPS),p=at(b,s,u,min(f,t0)),d=[cos(a*.35+i),sin(a*.35+i)],up=x*x/(x+.35);return{x,p:[p[0]+d[0]*up*(4.2+.4*i)+1.2*up*up*.35,p[1]+.13+up*(2.6+.25*(i%4)),p[2]+d[1]*up*4.4-1.5*up],a};};
+ const place=(b,[s,u,a],i,f)=>{const t0=4500+((i*5)%9)*4.5,x=max(0,(f-t0)/FPS),p=at(b,s,u,min(f,t0)),d=[cos(a*.35+i),sin(a*.35+i)],up=x*x/(x+.35);return{x,p:[p[0]+d[0]*up*(4.2+.4*i)+1.2*up*up*.35,p[1]+.13+up*(2.6+.25*(i%4)),p[2]+d[1]*up*4.4-1.5*up],a};};
  const bonesOf=(b,w,i,f)=>{const q=place(b,w,i,f),fly=sstep(0,.25,q.x),d=q.x>0?V.sub(place(b,w,i,f+.7).p,place(b,w,i,f-.7).p):[sin(q.a),0,-cos(q.a)],F=LK.face(q.p,V.len(d)>1e-4?[d[0],d[1]*.4*fly,d[2]]:[0,0,-1]),k=1.25;return GULL.bones(M.mul(F,M.mul(M.rx(.35*fly*sstep(.9,.2,q.x)),M.sc(k,k,k))),{ph:q.x*(q.x<1.2?26:17)+i,amp:fly*mix(1.25,.7,sstep(.6,2,q.x)),fold:1.25*(1-fly),dih:.1,yaw:(1-fly)*.7*sin(lifeT(f)*1.1+i*2),nod:0});};
  return{boat,to(){const b=boat();return b?b.p:[60,4,300];},sparks(){return[];},
-  things(f,her){if(f<4350||f>4545)return null;const b=boat();if(!b)return null;const a=WHO.map((w,i)=>({mesh:GULL.build(1),b:bonesOf(b,w,i,f),q:bonesOf(b,w,i,f-.5)}));
+  things(f,her){if(f<4400||f>4590)return null;const b=boat();if(!b)return null;const a=WHO.map((w,i)=>({mesh:GULL.build(1),b:bonesOf(b,w,i,f),q:bonesOf(b,w,i,f-.5)}));
   const q=at(b,.23,0,f),r=at(b,.30,0,f);return{a,l:[],pt:[[q[0],q[1]+3,q[2],.5],[r[0],r[1]+3,r[2],.5]],pc:[[62,42,22],[62,42,22]]};}};})();
 const FLOCK=[[112,50,588,15,1,9,.0],[96,58,452,24,-1,8,2.1],[232,60,560,30,1,7,4.0],[22,66,276,13,1,7,1.2]];   // gulls that sail in circles: centre, radius, sense, how many
 const flock=(f,cam)=>{const a=[];FLOCK.forEach(([x,y,z,r,g,n,o],j)=>{if(V.len(V.sub([x,y,z],cam.pos))>330)return;for(let i=0;i<n;i++){const v=r*(.62+.11*((i*5)%7)),w=g*8.4/v,at=f=>{const t=lifeT(f),q=o+i*2.4+w*t;return[x+v*cos(q)+3*sin(t*.21+i),y+(i*37%11)*.8-4+1.2*sin(t*.5+i*1.7),z+v*sin(q)+2.4*t*.3];},m=f=>{const p=at(f),d=V.sub(at(f+.5),at(f-.5)),k=1.12,h=LK.face(p,d),beat=max(0,sin(lifeT(f)*.8+i*2.3+j));return GULL.bones(M.mul(h,M.mul(M.rz(-g*.50),M.sc(k,k,k))),{ph:f*.50+i,amp:.12+.75*beat*beat,dih:.14});};a.push({mesh:GULL.build(1),b:m(f),q:m(f-.5)});}});return a.length?{a,l:[]}:null;};
 // a helicopter comes in from the right, near enough to be seen as one, crosses the great view and goes on over the city
 const HELI=[[4214,213,78,891],[4236,162,112,862],[4260,134,106,801],[4282,120,106,751],[4302,107,103,703],[4330,48,105,664],[4370,-40,114,590],[4420,-128,130,450],[4480,-250,150,330],[4540,-370,165,210]];
-const helicopter=(f,cam)=>{if(f<4214||f>4520)return null;const at=f=>spline(HELI,f),m=f=>{const p=at(f),d=V.sub(at(f+2),at(f-2)),a=V.sub(V.add(at(f+9),at(f-9)),V.mul(p,2)),b=LK.face(p,[d[0],0,d[2]]),B=M.mul(b,M.mul(M.rx(-.13),M.mul(M.rz(clamp(-V.dot(a,[b[0],b[1],b[2]])*.05,-.3,.3)),M.sc(1.25,1.25,1.25)))),r=(c,q)=>LK.mul(B,LK.T(...c),q,LK.T(...c.map(v=>-v)));return[B,r([0,2.95,.05],M.ry(f*1.31)),r([.16,2.95,5.35],M.rx(f*2.3))];},b=m(f),L=(p,c,on,r)=>LAMP(M.pt(b[0],p),c,on,cam,r),fl=p=>.42+.06*sin((f/FPS*.15+p)*2*PI);   /* steady: nothing blinks in the city */
+const helicopter=(w,cam)=>{const f=w-120;/* 39dz_short_city.js */if(f<4214||f>4520)return null;const at=f=>spline(HELI,f),m=f=>{const p=at(f),d=V.sub(at(f+2),at(f-2)),a=V.sub(V.add(at(f+9),at(f-9)),V.mul(p,2)),b=LK.face(p,[d[0],0,d[2]]),B=M.mul(b,M.mul(M.rx(-.13),M.mul(M.rz(clamp(-V.dot(a,[b[0],b[1],b[2]])*.05,-.3,.3)),M.sc(1.25,1.25,1.25)))),r=(c,q)=>LK.mul(B,LK.T(...c),q,LK.T(...c.map(v=>-v)));return[B,r([0,2.95,.05],M.ry(f*1.31)),r([.16,2.95,5.35],M.rx(f*2.3))];},b=m(f),L=(p,c,on,r)=>LAMP(M.pt(b[0],p),c,on,cam,r),fl=p=>.42+.06*sin((f/FPS*.15+p)*2*PI);   /* steady: nothing blinks in the city */
  return{a:[{mesh:AIRY.heli(),b,q:m(f-.5)},L([0,3.05,5.5],[1,.10,.05],.15+2.2*fl(0),.13),L([0,.98,-.2],[1,.12,.06],.1+2.2*fl(.5),.13),L([.95,1.3,.2],[.08,1,.25],.8,.07),L([-.95,1.3,.2],[1,.07,.04],.8,.07),L([0,1.1,-2.7],[1,.93,.75],1.6,.12)],l:[],pt:[[...M.pt(b[0],[0,-1,-4]),3]],pc:[[26,24,20]]};};
 // balloons with a burner, far off over the sea and over the hill
 const AIRSHIPS=[[238,112,540,0,.4],[300,205,250,1.9,-.9],[-250,226,420,3.7,2.2]];
-const airships=(f,cam)=>{if(f<4200||f>4560)return null;const a=[],t=f/FPS;for(const[x,y,z,o,r]of AIRSHIPS){const p=[x-1.1*(t-140),y+1.4*sin(t*.23+o),z+.5*(t-140)],b=M.mul(M.tr(...p),M.ry(r+t*.03)),fire=.42+.06*sin(t*.9+o*4.4),in_=.80+.12*sin(t*.9+o*4.4);   /* a small steady flame, no bursts */a.push({mesh:AIRY.hot(),b:[b],tint:[.55+in_*.75,.55+in_*.45,.55+in_*.20],glow:fire*2});}return{a,l:[]};};
+const airships=(w,cam)=>{if(w>4560)return null;const a=[],t=(w-150)/FPS;for(const[x,y,z,o,r]of AIRSHIPS){const p=[x-1.1*(t-140),y+1.4*sin(t*.23+o),z+.5*(t-140)],b=M.mul(M.tr(...p),M.ry(r+t*.03)),fire=.42+.06*sin(t*.9+o*4.4),in_=.80+.12*sin(t*.9+o*4.4);   /* a small steady flame, no bursts */a.push({mesh:AIRY.hot(),b:[b],tint:[.55+in_*.75,.55+in_*.45,.55+in_*.20],glow:fire*2});}return{a,l:[]};};
 // a flying camera of the race hangs over the grid
 const DRONES=[{a:4640,b:4830,at:f=>[-8.2+1.2*sin(f*.02),13.5+.35*sin(f*.05),-112-.05*(f-4700)]}];
 const drones=(f,cam)=>{const a=[];DRONES.forEach(D=>{if(f<D.a||f>D.b)return;const m=f=>{const p=D.at(f),v=V.mul(V.sub(D.at(f+1),D.at(f-1)),15),w=V.mul(V.sub(V.add(D.at(f+4),D.at(f-4)),V.mul(p,2)),56),up=V.norm([w[0]+v[0]*.12,9.8,w[2]+v[2]*.10]),k=1.7;return M.mul(LK.face(p,[.2,0,-1],[0,1,0]),M.mul(M.rx(clamp(v[2]*.010,-.42,.2)),M.mul(M.rz(clamp(-up[0]*.5,-.4,.4)),M.sc(k,k,k))));},b=m(f),q=m(f-.5);a.push({mesh:AIRY.drone(),b:[b],q:[q],glow:1});
@@ -23375,23 +23409,21 @@ CITY.rider=(()=>{const D_=PI/180;let T=null;
  // place before the camera along the flight: [plan number, x, y, z (metres), yaw, pitch, roll, how far she leans forward]
  const KEYS=[[3840,-.10,-.50,-2.6,0,.10,0,1.0],[3900,.12,-.50,-2.95,.05,.02,-.05,1.0],[3960,-.20,-.48,-3.0,-.05,0,.03,1.0],[4020,-.32,-.46,-2.9,-.09,.05,.04,.95],[4058,-.37,-.43,-2.75,-.15,.08,.04,.88],[4082,-.42,-.42,-2.75,-.20,.08,.04,.84],[4100,-.48,-.44,-2.75,-.26,.06,.03,.80],[4122,-.48,-.46,-2.66,-.25,.06,.03,.80],[4142,-.47,-.55,-2.44,-.24,.06,.03,.80],[4176,-.46,-.55,-2.42,-.23,.06,.03,.80],[4194,-.42,-.48,-2.56,-.20,.08,.02,.84],[4212,-.30,-.44,-2.7,-.12,.16,0,.95],[4240,-.38,-.44,-2.4,-.06,.16,.04,1.04],[4270,-.55,-.41,-2.4,-.10,.12,.08,1.05],[4345,-.62,-.40,-2.45,-.15,.12,.12,1.05],
   [4370,-.40,-.40,-2.85,-.28,.09,.06,1.0],[4392,-.12,-.40,-2.75,-.35,.06,0,.92],[4425,-.08,-.40,-2.7,-.35,.06,0,.92],[4458,-.05,-.40,-2.7,-.30,.06,0,.92],[4482,.25,-.42,-2.85,-.24,.08,-.06,1.0],[4508,.36,-.42,-2.95,-.06,.09,-.09,1.04],[4536,.20,-.41,-2.92,.02,.09,-.05,1.02],[4564,.22,-.39,-2.75,-.02,.08,0,.96],[4590,.12,-.37,-2.55,-.06,.07,.02,.88],[4616,-.26,-.35,-2.45,-.05,.06,.02,.84],[4642,-.32,-.36,-2.48,-.03,.07,0,.86],[4668,-.12,-.40,-2.75,-.02,.10,-.02,.98],[4700,.10,-.44,-3.25,-.04,.16,.05,1.10],[4742,.05,-.42,-3.5,-.02,.14,.03,1.12],[4775,-.10,-.34,-3.25,-.02,.10,0,1.10],[4800,-.20,-.32,-3.1,-.04,.08,0,1.05]];
- const mats=new Map(),mat=f=>{const k=Math.round(f*64);let m=mats.get(k);if(m)return m;const u=f,q=spline(KEYS,u).slice(),t=f/FPS,s=.012,n=(i,r)=>noise1(t*r+i*31.7)-.0,a=1-sstep(4545,4597,u)*(1-sstep(4643,4690,u))*.6,sh=[s*n(1,.9)*a,s*1.6*n(2,.7)*a,s*n(3,.5)*a];
+ const mats=new Map(),mat=f=>{const k=Math.round(f*64);let m=mats.get(k);if(m)return m;const u=CSHORT.place(f),q=spline(KEYS,u).slice(),t=f/FPS,s=.012,n=(i,r)=>noise1(t*r+i*31.7)-.0,a=1-sstep(4545,4597,f)*(1-sstep(4643,4690,f))*.6,sh=[s*n(1,.9)*a,s*1.6*n(2,.7)*a,s*n(3,.5)*a];
    q[2]-=.32*sstep(4276,4332,u)*sstep(4374,4345,u);   // the longer lens over the roofs: as much farther away, so that she keeps her size; the balloons before it stay as they are
-   m=M.mul(CITY.cam(u).w,poseM({p:V.add(q.slice(1-1,3).map((v,i)=>q[i]),sh),ypr:[q[3]+.010*n(4,.8)*a,q[4]+.012*n(5,.9)*a,q[5]+.02*n(6,.7)*a+SHOO.roll(u-4424)]}));
+   m=M.mul(CITY.camR(f).w,poseM({p:V.add(q.slice(1-1,3).map((v,i)=>q[i]),sh),ypr:[q[3]+.010*n(4,.8)*a,q[4]+.012*n(5,.9)*a,q[5]+.02*n(6,.7)*a+SHOO.roll(f-4494)]}));
    if(mats.size>6000)mats.clear();mats.set(k,m);return m;};
  // ---- what happens on the way (pictures counted by the clock)
- const moments=()=>T||=(()=>{const way=mat,c=4146,t0=4602,g=4424;const o={c,t0,g,r:c+32};
-   o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,20,0,.5]});
+ const moments=()=>T||=(()=>{const way=mat,c=4348,t0=4602,g=4494;const o={c,t0,g,r:c+32};
+   o.balloons=MOMENT.balloons({way,base,c,r:o.r,f0:c-104,rise:.8,wind:()=>[.12,0,-3.2],free:[0,34,-14,.6]});
    o.glass={p:[-109,82,158],n:[1,0,0]};o.touch=MOMENT.touch({way,a:t0,b:t0+42,s:'L',plane:o.glass});
    o.gull=MOMENT.gull({way,c:g,s:1});{const L=o.gull,at=f=>M.pt(M.invRigid(way(f)),L.pos(clamp(f,L.f0,L.f1)));L.pose=(f,P)=>SHOO.pose(f,g,P,at);}   // how she shoos it away: 39ea_shoo.js
      // on her right, where the eye sees past her
    o.duck=MOMENT.duck({a:4696,b:4772});
-   o.wave=MOMENT.wave({way,a:4086,b:4115,s:'L',still:1,to:()=>BYSTANDERS.to()});
-   o.hail=MOMENT.wave({way,a:4474,b:4498,s:'R',still:1,to:()=>PARTY.to()});
-   o.list=[o.wave,o.balloons,o.touch,o.gull,o.hail,o.duck];return o;})();
+   o.list=[o.balloons,o.touch,o.gull,o.duck];return o;})();
  // the camera goes round her: [plan number, turn (degrees, + = seen from her right), up, nearer]
- const ORB=[[4350,0,0,1],[4376,0,-1,.95],[4392,1,-3,.84],[4408,2,-5,.68],[4418,2,-6,.62],[4432,2,-6,.62],[4446,1,-4,.72],[4470,0,0,1],[4500,0,0,1],[4690,0,0,1]];
- const view=f=>{const u=f,c=CITY.cam(u);if(u<=4350||u>=4560)return c;const[y,p,k]=spline(ORB,u),m=mat(f),P=M.pt(m,[0,.28,-.30]),o=V.sub(c.pos,P),R=M.ry(y*D_),x=M.dir(R,[c.w[0],c.w[1],c.w[2]]),Rp=M.mul(M.rz(0),R),d=V.mul(M.dir(Rp,o),k),w=M.mul(R,[...c.w.slice(0,12),0,0,0,1]);d[1]+=p*D_*V.len(o);const g=mkCam(M.mul(w,M.rx(-p*D_)),V.add(P,d),c.F,.12,9000),q=swingFor(M.mul(g.view,m),sstep(4350,4394,u)*(1-sstep(4500,4558,u)));return q?mkCam(M.mul(g.w,q.R),V.add(g.pos,M.dir(g.w,q.o)),c.F,.12,9000):g;};   // always seen from behind: swingFor in 62_journey.js
+ const ORB=[[4420,0,0,1],[4446,0,-1,.95],[4462,1,-3,.84],[4478,2,-5,.68],[4488,2,-6,.62],[4502,2,-6,.62],[4516,1,-4,.72],[4540,0,0,1],[4570,0,0,1],[4690,0,0,1]];
+ const view=f=>{const u=f,c=CITY.camR(u);if(u<=4420||u>=4594)return c;const[y,p,k]=spline(ORB,u),m=mat(f),P=M.pt(m,[0,.28,-.30]),o=V.sub(c.pos,P),R=M.ry(y*D_),x=M.dir(R,[c.w[0],c.w[1],c.w[2]]),Rp=M.mul(M.rz(0),R),d=V.mul(M.dir(Rp,o),k),w=M.mul(R,[...c.w.slice(0,12),0,0,0,1]);d[1]+=p*D_*V.len(o);const g=mkCam(M.mul(w,M.rx(-p*D_)),V.add(P,d),c.F,.12,9000),q=swingFor(M.mul(g.view,m),sstep(4420,4464,u)*(1-sstep(4540,4592,u)));return q?mkCam(M.mul(g.w,q.R),V.add(g.pos,M.dir(g.w,q.o)),c.F,.12,9000):g;};   // always seen from behind: swingFor in 62_journey.js
  // her light: [plan number | sun or lamp ahead: direction x y z, colour | sky | horizon | ground | cool light from above and behind | warm light from below]
  const LT=[[4000,0,0.2,1,0.1,0.12,0.16,0.128,0.152,0.203,0.06,0.07,0.1,0.04,0.04,0.05,0.268,0.321,0.429,0.05,0.04,0.03],
   [4040,0,0.6,0.4,0.35,0.3,0.28,0.221,0.264,0.364,0.2,0.16,0.15,0.3,0.17,0.09,0.438,0.519,0.688,0.55,0.32,0.15],
@@ -23408,15 +23440,17 @@ CITY.rider=(()=>{const D_=PI/180;let T=null;
  const ENDS=[{sun:[-.21,.86,.47],c:[1.6,1.32,1.12],sky:[.42,.42,.38],hor:[.34,.33,.25],gnd:[.17,.17,.12],l2:[0,0,0],l3:[0,0,0],env:.45,look:{dress:[.8,1.35,1.3],pack:[1.05,.78,.42],straw:[1.8,1.5,1.0],hair:[.42,.27,.19],bow:[.60,.10,.30],skin:[.72,.56,.60],face:[1,1,1],hairSun:.4}},
   {sun:[.1,.97,.2],c:[3,3.5,5],sky:[.20,.24,.22],hor:[.53,.57,.45],gnd:[.19,.18,.14],l2:[.66,.88,1.1],l3:[0,0,0],env:.30,look:{dress:[.60,1.45,1.05],pack:[1.38,1.30,1.32],straw:[1.02,1.08,1.5],hair:[.28,.20,.20],bow:[.90,.28,1.3],skin:[1.25,1.05,1.5],face:[1,1,1],hairSun:.25}}];
  const ends=f=>[0,sstep(4764,4797,f)];   // the cloud link into the city brings her light itself
- const light=f=>{const L=light0(f);ends(f).forEach((w,i)=>{if(w<=0)return;const E=ENDS[i],a=LOOK.amb,x=(k,v,d=1)=>{L[k]=V.mix(L[k],v.map(q=>q/d),w);},W=CITY.view(f).w;L.uSun=V.norm(V.mix(L.uSun,V.norm(M.dir(W,E.sun)),w));x('uSunC',E.c);x('uSky',E.sky,a);x('uHor',E.hor,a);x('uGnd',E.gnd,a);x('uL2C',E.l2);x('uL3C',E.l3);if(i)L.uL2=V.norm(V.mix(L.uL2,V.norm(M.dir(W,[.56,.61,-.56])),w));L.uEnvI=mix(L.uEnvI,E.env/a,w);});return JOURNEY&&typeof CITYL!=='undefined'?CITYL.her(L,f):L;};
+ const light=f=>{const L=light0(f);ends(f).forEach((w,i)=>{if(w<=0)return;const E=ENDS[i],a=LOOK.amb,x=(k,v,d=1)=>{L[k]=V.mix(L[k],v.map(q=>q/d),w);},W=view(f).w;L.uSun=V.norm(V.mix(L.uSun,V.norm(M.dir(W,E.sun)),w));x('uSunC',E.c);x('uSky',E.sky,a);x('uHor',E.hor,a);x('uGnd',E.gnd,a);x('uL2C',E.l2);x('uL3C',E.l3);if(i)L.uL2=V.norm(V.mix(L.uL2,V.norm(M.dir(W,[.56,.61,-.56])),w));L.uEnvI=mix(L.uEnvI,E.env/a,w);});return JOURNEY&&typeof CITYL!=='undefined'?CITYL.her(L,f):L;};
  const look=f=>{let o=LOOK;ends(f).forEach((w,i)=>{if(w>0){const q=ENDS[i].look,n={...o};for(const k in q)n[k]=Array.isArray(q[k])?V.mix(o[k],q[k],w):mix(o[k],q[k],w);o=n;}});return o;};
- const light0=f=>{const q=spline(LT,max(f,4080)),g=i=>q.slice(i,i+3).map(v=>max(v,0));return{uPano:SCENES.E.pano.tex,uPanoR:SCENES.E.pano.range,uSun:V.norm(q.slice(0,3)),uSunC:g(3),uSky:g(6),uHor:g(9),uGnd:g(12),uL2:V.norm([.45,.65,.6]),uL2C:g(15),uL3:V.norm([.1,-.9,.15]),uL3C:g(18),uEnvI:.55};};
+ const light0=f=>lightAt(CSHORT.place(f)),lightAt=u=>{const q=spline(LT,max(u,4080)),g=i=>q.slice(i,i+3).map(v=>max(v,0));return{uPano:SCENES.E.pano.tex,uPanoR:SCENES.E.pano.range,uSun:V.norm(q.slice(0,3)),uSunC:g(3),uSky:g(6),uHor:g(9),uGnd:g(12),uL2:V.norm([.45,.65,.6]),uL2C:g(15),uL3:V.norm([.1,-.9,.15]),uL3C:g(18),uEnvI:.55};};
  const LOOK={gaze:[0,-.02],lid:.12,amb:1.55,face:[1.25,1.12,1.10],hairSun:.35,hair:[.70,.56,.56],pack:[.95,.90,.92],straw:[1.25,1.15,1.1],dress:[.74,1.55,1.02],bow:[1,.75,.8],skin:[1.05,1.0,1.0],cat:{yaw:26,look:[[0,4,3,0]]}};
- const base=f=>{const ln=spline(KEYS.map(k=>[k[0],k[7]]),f)[0],br=sin(f*.085)*.012;return{...riderParams(715),lean:ln+br,hpitch:ln*.62+.02*sin(f*.06),hyaw:.05*sin(f*.031),hroll:.03*sin(f*.043),side:.015*sin(f*.05),twist:.02,proll:.012};};
+ const base=f=>{const ln=spline(KEYS.map(k=>[k[0],k[7]]),CSHORT.place(f))[0],br=sin(f*.085)*.012;return{...riderParams(715),lean:ln+br,hpitch:ln*.62+.02*sin(f*.06),hyaw:.05*sin(f*.031),hroll:.03*sin(f*.043),side:.015*sin(f*.05),twist:.02,proll:.012};};
  const params=f=>{let P=base(f);for(const m of moments().list)if(f>=m.f0&&f<=m.f1)P={...P,...m.pose(f,P)};return P;};
  const cat=f=>{const o={},P=params(f);for(const m of moments().list)if(f>=m.f0&&f<=m.f1){const c=m.cat(f,P);for(const k in c)o[k]=k==='paw'?c.paw:(o[k]||0)+c[k];}return o;};
- return{KEYS,mat,moments,view,light,params,
-  item(f,cam,pcam,t){const c=CITY.cloth(f),it=riderItem(c.f,cam,pcam,t),g=max(CITY.E0,f-.5);it.P=params(f);it.P0=params(g);it.m=mat(f);it.pm=mat(g);it.look=look(f);it.air=f;it.t=t;if(c.mix)it.mix=c.mix;it.clothx=SHOO.cloth(f,4424);it.cat=q=>cat(f+q-it.f);return it;}};})();
+ // all of this counts in the row without gaps (39dz_short_city.js); what is asked for from outside comes with the number of the picture
+ const R_=CSHORT.w,by=q=>f=>q(R_(f));
+ return{KEYS,moments,wMat:mat,wView:view,wParams:params,lightAt,mat:by(mat),view:by(view),light:by(light),params:by(params),
+  item(f,cam,pcam,t){const c=CITY.cloth(f),it=riderItem(c.f,cam,pcam,t),g=max(CITY.E0,f-.5);it.P=params(R_(f));it.P0=params(R_(g));it.m=mat(R_(f));it.pm=mat(R_(g));it.look=look(R_(f));it.air=f;it.t=t;if(c.mix)it.mix=c.mix;it.clothx=SHOO.cloth(R_(f),4494);it.cat=q=>cat(R_(f+q-it.f));return it;}};})();
 CITY.view=f=>CITY.rider.view(f);
 SCENES.E.light=f=>CITY.rider.light(f);
 // ---- life: everything in this file that is seen, and the picture in the glass
@@ -23425,14 +23459,14 @@ CITY.part.life={init(){LK.init();CITY.rider.moments();},
  // held: things that are in her hand are drawn with her, everything else with the city
  // 0..1: over some pictures both layers show them, so that nothing about their look (edges, blur, light) changes from one picture to the next
  held(n,m){const o=CITY.rider.moments();return m===o.balloons?sstep(o.c-10,o.c-1,n)*(1-sstep(o.r+2,o.r+13,n)):m===o.gull?sstep(o.g-85,o.g-75,n)*(1-sstep(o.g+110,o.g+120,n)):0;},
- draw(X){if(X.pass!=='main')return;const U=this.env(X,CITY.rider.light(X.f)),a=[],l=[];for(const m of CITY.rider.moments().list){const w=this.held(X.f,m);if(w<1){const q=m.things(X.f);a.push(...q.a);l.push(...(w?q.l.map(e=>({...e,a:(e.a??1)*(1-w)/(1-.6*w)})):q.l));/* the two halves of a string that lets light through add up to one */}}LK.draw(a,U);this.ln=[[l,U]];this.far(X,U);},
- far(X,U){const her=f=>M.pt(CITY.rider.mat(f),[0,.55,-.2]),P0=U.uPt,C0=U.uPtC;for(const q of[BYSTANDERS.things(X.f,her),flock(X.f,X.cam),helicopter(X.f,X.cam),airships(X.f,X.cam),drones(X.f,X.cam),cannons(X.f,X.cam),PARTY.things(X.f,her)])if(q){const V_={...U};if(q.pt){V_.uPt=P0.slice();V_.uPtC=C0.slice();q.pt.forEach((p,i)=>{V_.uPt.set(p,i*4);V_.uPtC.set(q.pc[i],i*3);});}LK.draw(q.a,V_);if(q.l.length)this.ln.push([q.l,V_]);}},
+ draw(X){if(X.pass!=='main')return;const U=this.env(X,CITY.rider.light(X.f)),a=[],l=[];for(const m of CITY.rider.moments().list){const w=this.held(X.w,m);if(w<1){const q=m.things(X.w);a.push(...q.a);l.push(...(w?q.l.map(e=>({...e,a:(e.a??1)*(1-w)/(1-.6*w)})):q.l));/* the two halves of a string that lets light through add up to one */}}LK.draw(a,U);this.ln=[[l,U]];this.far(X,U);},
+ far(X,U){const her=f=>M.pt(CITY.rider.wMat(f+210),[0,.55,-.2]),w=X.w,P0=U.uPt,C0=U.uPtC;for(const q of[BYSTANDERS.things(w-210,her),flock(w,X.cam),helicopter(w,X.cam),airships(w,X.cam),drones(w,X.cam),cannons(w,X.cam),PARTY.things(w,her)])if(q){const V_={...U};if(q.pt){V_.uPt=P0.slice();V_.uPtC=C0.slice();q.pt.forEach((p,i)=>{V_.uPt.set(p,i*4);V_.uPtC.set(q.pc[i],i*3);});}LK.draw(q.a,V_);if(q.l.length)this.ln.push([q.l,V_]);}},
  // strings are thinner than a pixel and let through what is behind them: they wait until the sky is there (39a_city_sky.js fills it in last)
- glow(X){if(X.pass!=='main')return;for(const[l,U]of this.ln)LK.lines(l,U);const L=CITY.rider.light(X.f),U={...this.env(X,L),uFog:.0006},p=[...jets(X.f),...PARTY.sparks(X.f,CITY.rider.mat)];PUFFS.draw({...U,uT:X.f/FPS},p);},
- near(X,it,L){if(JX&&JX.peek)return;const U=this.env(X,L,0),gu=glide5(4340,4380,X.f)*(1-glide5(4470,4500,X.f));for(const k of['uSky','uHor','uGnd'])U[k]=V.mul(U[k],1+.9*gu);for(const m of CITY.rider.moments().list){const w=this.held(X.f,m);if(!w)continue;const q=m.things(X.f);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+ glow(X){if(X.pass!=='main')return;for(const[l,U]of this.ln)LK.lines(l,U);const L=CITY.rider.light(X.f),U={...this.env(X,L),uFog:.0006},p=[...jets(X.f),...PARTY.sparks(X.f,CITY.rider.mat)];PUFFS.draw({...U,uT:X.t},p);},
+ near(X,it,L){if(JX&&JX.peek)return;const U=this.env(X,L,0),gu=glide5(4410,4450,X.w)*(1-glide5(4540,4570,X.w));for(const k of['uSky','uHor','uGnd'])U[k]=V.mul(U[k],1+.9*gu);for(const m of CITY.rider.moments().list){const w=this.held(X.w,m);if(!w)continue;const q=m.things(X.w);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
    if(w<1){gl.colorMask(false,false,false,false);LK.draw(q.a,U);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendColor(0,0,0,w);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);}
    LK.draw(q.a,U);gl.disable(gl.BLEND);gl.depthFunc(gl.LESS);LK.lines(q.l.map(e=>({...e,a:(e.a??1)*w})),U);}},
- over(X,it,L,rt){const o=CITY.rider.moments(),k=glide5(o.t0-44,o.t0-8,X.f)*(1-glide5(o.t0+62,o.t0+76,X.f));/* her image has her own size at the mirrored distance, always; the front edge of the pane, as soft as it is fast, uncovers it */if(k>0)MIRROR.draw(rt,POST.env,it,X.cam,X.pcam,o.glass.p,o.glass.n,L,X.t,{tol:.8,k:.24,z:[126,190],arm:.032,face:1,cover:.86,edge:.9,floors:MIRROR.rows()});}};
+ over(X,it,L,rt){const o=CITY.rider.moments(),k=glide5(o.t0-44,o.t0-8,X.w)*(1-glide5(o.t0+62,o.t0+76,X.w));/* her image has her own size at the mirrored distance, always; the front edge of the pane, as soft as it is fast, uncovers it */if(k>0)MIRROR.draw(rt,POST.env,it,X.cam,X.pcam,o.glass.p,o.glass.n,L,X.t,{tol:.8,k:.24,z:[126,190],arm:.032,face:1,cover:.86,edge:.9,floors:MIRROR.rows()});}};
 
 // ---------- she shoos the gull away from the cat (city, MOMENT.gull in 39e_city_life.js; x: pictures from its picture c on) ----------
 // -52 she notices it: the head turns, a small start back, the shoulders go up. -42 the right hand leaves the broom, the elbow bends, the hand is drawn back to the shoulder. -25 a first small flick, -9 the second, big one with the hand wide open at its end (at 0 the gull takes fright);
@@ -23461,10 +23495,10 @@ const SHOO=(()=>{const F0=-62,F1=112,N=V.norm;
   o.handR={p,a:h,b:N(V.mad(b1,h,-V.dot(b1,h))),w:1,fist:wh<.10?1:0};if(wh>=.10)o.handR.soft=clamp(mix(1,flow(K,x-3.5)[0],sstep(.1,.5,wh)),-1.5,1)||.001;o.poleR=e;return o;};
  // what hangs on a spring follows late and swings past (fn over the pictures of the moment)
  const late=(fn,w,z)=>{let T=null;const h=.25;return x=>{if(!T){T=[];let y=fn(F0),v=0;const s=[];for(let i=F0;i<=F1+1;i++)s.push(fn(i));for(let t=F0;t<=F1;t+=h){T.push(y);const i=floor(t-F0),g=mix(s[i],s[i+1],t-F0-i);v+=(w*w*(g-y)-2*z*w*v)*h;y+=v*h;}}const u=clamp((x-F0)/h,0,T.length-1.01),i=floor(u);return mix(T[i],T[i+1],u-i);};};
- let L=null;const lags=c=>L||=(()=>{const hy=x=>CITY.rider.params(c+x).hyaw,tl=x=>roll(x)+.5*(x<-60||x>44?0:flow(B,x)[1]);return{hy,tl,hair:late(hy,.24,.30),bow:late(hy,.34,.28),skirt:late(tl,.20,.32),top:late(tl,.26,.30)};})();
+ let L=null;const lags=c=>L||=(()=>{const hy=x=>CITY.rider.wParams(c+x).hyaw,tl=x=>roll(x)+.5*(x<-60||x>44?0:flow(B,x)[1]);return{hy,tl,hair:late(hy,.24,.30),bow:late(hy,.34,.28),skirt:late(tl,.20,.32),top:late(tl,.26,.30)};})();
  // the cloth: the sleeve of the raised arm is a bell of cloth round it (WAVE.bell, 27zz_wave.js), the skirt swings a little behind the broom, hair and bow behind the head
  const RACE=f=>f>4811.5?0:glide5(4736,4752,f);   // in the race the sleeves of the stored cloth stand off her arms like paddles: there both lie round the arm
- const BALL=f=>glide5(4119,4136,f)*(1-glide5(4196,4222,f));   // the same round the arm that holds the balloons
+ const BALL=f=>glide5(4321,4338,f)*(1-glide5(4398,4424,f));   // the same round the arm that holds the balloons
  const cloth=(f,c)=>{const x=f-c,r=RACE(f),here=x>F0&&x<F1;if(!here&&r<=0&&BALL(f)<=0)return null;const w=BALL(f)>0?BALL(f):here?sstep(0,1,glide5(-47,-26,x)*(1-glide5(14,38,x))):0,q=here?lags(c):null,s=q?clamp(q.skirt(x)-q.tl(x),-.10,.10):0,hs=q?clamp(q.top(x)-q.tl(x),-.12,.12):0,hy=q?clamp(q.hair(x)-q.hy(x),-.6,.6):0,by=q?clamp(q.bow(x)-q.hy(x),-.5,.5):0;
   return{hem:1,dress(){},
    settle(D,P,O){if(w>0||r>0)WAVE.bell(D,P,O,f,{w:[r,max(w,r)],len:.90,air:[0,0,.55],rd:.075});if(abs(s)>1e-4){const R=D.RF;for(let i=0;i<D.nf;i++){const y=R[3*i+1];if(y<.20){const d=.20-y;P[3*i]+=s*d*sstep(0,.12,d)*.9;}}}},
@@ -23517,10 +23551,10 @@ const CALMSKY={A:3215,IN:3236,B:3885,
 {const own=drawRider;drawRider=function(it,cam,pcam,L,t,velK){own(it,cam,pcam,L,t,velK);if(CALMSKY.on(it)&&JNOW>3572&&JNOW<3740&&T1.scene.G)T1.scene.G({...it,f:JNOW-2464,fEnd:1276},cam,riderLight(it,L));};}
 
 // ---------- the city: fireworks over the bay for the evening of the race (scene E, pictures 4230-4799), shot from two barges on the water; the sea shows them through its mirror image ----------
-// A shell: [picture of the burst, barge, metres sideways, height, radius, kind, colour, second colour, place it is shot from if not a barge]. Kinds: 0 ball of stars, 1 willow (gold, long, falls far), 2 ring round a heart, 3 palm (few thick arms)
+// A shell: [picture of the burst (in the row without gaps, 39dz_short_city.js), barge, metres sideways, height, radius, kind, colour, second colour, place it is shot from if not a barge]. Kinds: 0 ball of stars, 1 willow (gold, long, falls far), 2 ring round a heart, 3 palm (few thick arms)
 const FIREW={barge:[[700,-430],[520,-1010]],
  col:{gold:[1.0,.46,.10],rose:[1.0,.09,.20],white:[1.0,.86,.66],teal:[.03,.80,.72],blue:[.09,.24,1.0],lilac:[.52,.13,1.0],green:[.14,.90,.18]},
- shells:[[4244,1,-190,330,165,0,'rose','gold'],[4263,0,-60,300,150,1,'gold','gold'],[4284,1,60,400,190,0,'teal','gold'],[4303,0,90,370,150,2,'lilac','gold'],[4322,1,-150,310,175,3,'gold','rose'],[4341,0,-40,340,165,0,'blue','rose'],
+ shells:[[4454,1,-190,330,165,0,'rose','gold'],[4473,0,-60,300,150,1,'gold','gold'],[4494,1,60,400,190,0,'teal','gold'],[4513,0,90,370,150,2,'lilac','gold'],[4532,1,-150,310,175,3,'gold','rose'],[4551,0,-40,340,165,0,'blue','rose'],
   [4572,1,-130,320,170,3,'gold','rose'],[4591,1,90,410,185,0,'teal','gold'],[4611,1,-60,330,195,1,'gold','gold'],[4631,1,40,225,145,2,'rose','teal'],[4650,1,-250,400,185,0,'lilac','gold'],[4670,1,-100,285,170,0,'green','rose'],
   [4688,1,-300,300,165,1,'gold','gold'],[4706,1,-70,215,140,0,'blue','rose'],[4724,1,-40,215,150,3,'gold','teal'],[4741,1,-190,250,150,0,'rose','gold'],[4759,1,90,240,160,1,'gold','gold']],
  n:[330,230,130,26],life:[2.7,4.2,2.7,3.2],rise:1.05};
@@ -23553,7 +23587,7 @@ CITY.part.fire={init(){const v=[],I=[],N=9;for(let i=0;i<=N;i++){const s=(i/N)**
   this.b=CITY.boxes(FIREW.barge.flatMap(([x,z],i)=>[{x,y:-.5,z,rot:.5+i,w:38,h:2.6,d:11,type:0,seed:.3,near:900,up:0},{x:x+4,y:2.1,z:z+2,rot:.5+i,w:7,h:3,d:5,type:0,seed:.6,near:900,up:0}]));
   this.pb=new Prog('fire2',CITYFS+`in vec3 vP,vN;in vec4 vA,vB;void main(){if(vP.y<uClip)discard;vec3 c=D(74.,70.,72.)*clight(vN,.0,vP.y)+vec3(1.,.55,.22)*.5*smoothstep(1.7,2.1,vP.y)*smoothstep(2.4,2.1,vP.y)*smoothstep(.6,.3,abs(vN.y));o=vec4(cair(c,vP),1.);vel=velo(vA,vB);}`,CITYVS+`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 iA;layout(location=3)in vec4 iB;out vec3 vP,vN;out vec4 vA,vB;void main(){float c=cos(iA.w),s=sin(iA.w);vec3 p=aP*iB.xyz;vP=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z)+iA.xyz;vN=vec3(c*aN.x+s*aN.z,aN.y,-s*aN.x+c*aN.z);vA=uVP*vec4(vP,1.);vB=uPVP*vec4(vP,1.);gl_Position=vA;}`);},
  draw(X){if(X.pass==='pano')return;this.pb.use(X.u);this.b.draw();},
- glow(X){if(X.pass==='pano')return;const F=FIREW,at=q=>q[8]||F.barge[q[1]],l=F.shells.map((q,i)=>({q,i,t:(X.f-q[0])/FPS})).filter(({q,t})=>t>-F.rise&&t<6&&((X.f>4811.5||CUP.on)?q[0]>4812:q[0]<4812)&&(!q[8]||X.sky||(X.f>4811.5||CUP.on))&&X.vis([at(q)[0]+q[2],q[3],at(q)[1]],q[4]*1.7));if(!l.length)return;
+ glow(X){if(X.pass==='pano')return;const F=FIREW,at=q=>q[8]||F.barge[q[1]],l=F.shells.map((q,i)=>({q,i,t:(X.w-q[0])/FPS})).filter(({q,t})=>t>-F.rise&&t<6&&((X.f>4811.5||CUP.on)?q[0]>4812:q[0]<4812)&&(!q[8]||X.sky||(X.f>4811.5||CUP.on))&&X.vis([at(q)[0]+q[2],q[3],at(q)[1]],q[4]*1.7));if(!l.length)return;
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);
   for(const{q,i,t}of l){const[x,z]=at(q),c=[x+q[2],q[3],z],A=F.col[q[6]],B=F.col[q[7]],u={...X.u,uAsp:ASP,uFk:X.cam.F,uC:c,uA:A,uB:B,uFoot:[x,3,z],uLife:F.life[q[5]],uSoft:JOURNEY?1:0};   // uSoft, the one flight only: the spark climbs to the very place, then the burst swells out of its middle over eight pictures; no hard ball, no ring with a hole
 
@@ -23600,7 +23634,7 @@ const CUP={
  CITY.view=f=>own(f)?view(f):view0(f);R.view=CITY.view;R.mat=f=>own(f)?mat(f):mat0(f);
  R.item=(f,cam,pcam,t)=>{const it=item0.call(R,f,cam,pcam,t);if(own(f)){it.m=mat(f);it.pm=mat(f-.5);if(JOURNEY||JX)SPELL.her(it,f);}return it;};
  // the glow of the city from below, the moon as a fine edge from ahead, the last red from the west
- R.light=f=>{if(!own(f))return light0(f);const L={...light0(4300)},far=sstep(4840,4940,f);L.uSun=CITY.moon;L.uSunC=V.mul([1.5,1.75,2.3],1-.75*sstep(4818,4880,f));L.uGnd=V.mix([.72,.46,.27],[.40,.27,.24],far);L.uL3=V.norm([-.25,-.95,-.15]);L.uL3C=V.mix([1.05,.62,.30],[.55,.33,.18],far);const to=[0,0,0],g=CUP.flash(f,to),k=sstep(4822,4842,f),b=L.uL2C||[0,0,0],lu=c=>c[0]*.3+c[1]*.5+c[2]*.2;
+ R.light=f=>{if(!own(f))return light0(f);const L={...R.lightAt(4300)},far=sstep(4840,4940,f);L.uSun=CITY.moon;L.uSunC=V.mul([1.5,1.75,2.3],1-.75*sstep(4818,4880,f));L.uGnd=V.mix([.72,.46,.27],[.40,.27,.24],far);L.uL3=V.norm([-.25,-.95,-.15]);L.uL3C=V.mix([1.05,.62,.30],[.55,.33,.18],far);const to=[0,0,0],g=CUP.flash(f,to),k=sstep(4822,4842,f),b=L.uL2C||[0,0,0],lu=c=>c[0]*.3+c[1]*.5+c[2]*.2;
   // the bursts light her from where they are: her edges, the hair, the hem against the light; a breath of their colour lies on all of her
   if(k>0&&lu(g)>1e-4){const w=lu(g)*k*2.4,d=V.norm(to);L.uL2=V.norm(V.mix(V.norm(L.uL2),d,w/(w+lu(b)*.5+1e-4)));L.uL2C=V.add(V.mul(b,1-.6*clamp(w/(w+lu(b)+1e-4))),V.mul(g,3.2*k));L.uSky=V.add(L.uSky,V.mul(g,.16*k));L.uHor=V.add(L.uHor,V.mul(g,.22*k));}
   // the light of the race stays on her at first and gives way to that of the night
@@ -23771,6 +23805,34 @@ const CWAY=(()=>{const cam=CITY.cam,A=CITY.E0,B=4075;let T=null;
   // how the city was seen from the old way at nine places: by that the towers were given their shapes (39c_c_towers.js)
   looks:()=>[[70,93.962,866,9.9562,-14.8219,1.3633,1.2757],[84,88,795,16.4327,-17,2.8829,1.2692],[126,70,672,20.1595,-13,0.138,1.311],[159.0083,37.6676,575.4739,-18.1073,-0.3387,-7.3682,1.5779],[164.414,26.2102,498.3556,-27.9469,10.9084,0.0969,1.6466],[144.0913,24.5458,435.1203,-49.3292,6.0217,-1.9365,1.6294],[107.9178,28.9854,374.4405,-66.0169,-1.9795,-5.4034,1.5521],[60,43,318,-48.4901,-2,-5.837,1.3711],[-7.995,62.0005,264.0009,-59.5559,-4.2038,-2.5226,1.3446]].map(([x,y,z,...q])=>look([x,y,z],q.map((v,i)=>i===3?Math.log(v):v)))};})();
 
+// ---------- the way of the eye through the city in the row without gaps (39dz_short_city.js): w = 4120 .. 4811 ----------
+// 4120-4352  the dive as laid down in 39i_city_way.js; on the way down it is moved some twenty metres along the street, so that it ends where the balloons come up
+// 4352-4384  the calm street, 4142-4174 of the old row
+// 4384-4592  one swing: up out of the street over the roofs, along the edge of the harbour, and slowing down to the glass tower
+// 4592-4811  as before
+const CSWAY=(()=>{const old=CITY.cam,J0=4384,J1=4592,D=180/PI,yaw=c=>Math.atan2(-c.w[8],c.w[10])*D,pit=c=>Math.asin(clamp(-c.w[9],-1,1))*D,rol=c=>-Math.atan2(c.w[1],c.w[5])*D,ang=c=>[yaw(c),pit(c),rol(c),Math.log(c.F)],
+  look=(p,[y,q,r,l])=>mkCam(M.mul(M.ry(-rad(y)),M.mul(M.rx(rad(q)),M.rz(-rad(r)))),p,Math.exp(l),.12,9000);
+ // a curve through the keys without a step in its bend; d0, d1: slopes at its ends
+ const soft=(K,k,d0,d1)=>{const n=K.length,x=K.map(q=>q[0]),y=K.map(q=>q[k]),h=i=>x[i+1]-x[i],b=[1],r=[d0],m=[];for(let i=1;i<n;i++){const e=i===n-1,w=e?0:h(i)/b[i-1];b[i]=e?1:2*(h(i-1)+h(i))-w*(i>1?h(i-2):0);r[i]=e?d1:3*((y[i]-y[i-1])/h(i-1)*h(i)+(y[i+1]-y[i])/h(i)*h(i-1))-w*r[i-1];}
+   m[n-1]=r[n-1];for(let i=n-2;i>=0;i--)m[i]=i?(r[i]-h(i-1)*m[i+1])/b[i]:r[0];
+   return f=>{let i=0;while(i<n-2&&f>x[i+1])i++;const H=h(i),u=(f-x[i])/H,v=u*u,w=v*u;return(2*w-3*v+1)*y[i]+(w-2*v+u)*H*m[i]+(3*v-2*w)*y[i+1]+(w-v)*H*m[i+1];};};
+ // where the eye flies between street and tower (metres), how fast (row, metres a picture; what is missing is spread over the middle), where it looks: heading, pitch, lean, lens
+ const G=[[60.4,40,949],[61.6,53.5,929],[65.5,71,896],[73.5,86,847],[81.5,94,782],[85.5,96,704],[82.5,95,614],[70.5,92,515],[45,88,414],[4,83.5,318],[-48,80.3,251]],
+  V_=[[4394,.45],[4405,1.0],[4416,2.15],[4426,3.4],[4436,4.6],[4447,5.5],[4462,5.9],[4500,5.9],[4524,5.5],[4541,4.45],[4557,2.95],[4574,1.65]],
+  S_=[[4400,3,6,0,1.50],[4416,6,11.5,1.5,1.39],[4432,9,8.5,2.4,1.31],[4447,10,-1.5,2,1.31],[4462,8.5,-9,.4,1.38],[4478,2.5,-10.8,-2.2,1.46],[4494,-9,-8.6,-4.6,1.51],[4510,-23,-6,-5,1.53],[4526,-35,-4.2,-2.2,1.51],[4542,-38.5,-3.3,2.2,1.48],[4558,-32.5,-3,4.8,1.48],[4575,-22.5,-3.1,4,1.49]];
+ let T=null;const build=()=>{const a=f=>old(f),A=J0-210,st=.125,va=V.sub(a(A+.5).pos,a(A-.5).pos),vb=V.sub(a(J1+.5).pos,a(J1-.5).pos),P=[a(A).pos,...G,...[4570,4581].map(f=>a(f).pos),a(J1).pos];
+  const s=[0];for(let i=1;i<P.length;i++)s.push(s[i-1]+V.len(V.sub(P[i],P[i-1])));const K=P.map((p,i)=>[s[i],...p]),c=[0,1,2].map(k=>soft(K,k+1,va[k]/V.len(va),vb[k]/V.len(vb))),at=u=>c.map(q=>q(u));
+  // its length, and the clock along it
+  const M_=4000,L=[0];let p=at(0);for(let i=1;i<=M_;i++){const q=at(s.at(-1)*i/M_);L.push(L[i-1]+V.len(V.sub(q,p)));p=q;}
+  const n=(J1-J0)/st,d=(f,g)=>Math.log(V.len(V.sub(a(f+1.5).pos,a(f+.5).pos))/V.len(V.sub(a(f-.5).pos,a(f-1.5).pos)))/2,v=soft([[J0,Math.log(V.len(va))],...V_.map(q=>[q[0],Math.log(q[1])]),[J1,Math.log(V.len(vb))]],1,d(A),d(J1)),hill=u=>sin(PI*u)**2,N=[0],H=[0];
+  for(let i=1;i<=n;i++){const f=J0+(i-.5)*st;N[i]=N[i-1]+Math.exp(v(f))*st;H[i]=H[i-1]+hill((i-.5)/n)*st;}const add=(L[M_]-N[n])/H[n],U=[0];for(let i=1,j=0;i<=n;i++){const l=N[i]+add*H[i];while(j<M_-1&&L[j+1]<l)j++;U[i]=s.at(-1)*(j+clamp((l-L[j])/(L[j+1]-L[j]),0,1))/M_;}
+  const e0=ang(a(A)),e1=ang(a(J1)),sl=(f,k)=>(ang(a(f+1))[k]-ang(a(f-1))[k])/2,E=[[J0,...e0],...S_.map(q=>[...q.slice(0,4),Math.log(q[4])]),[J1,...e1]],q=[0,1,2,3].map(k=>soft(E,k+1,sl(A,k),sl(J1,k)));
+  // the dive: how far its end lies from the street of the balloons
+  const off=V.sub(a(4345-210).pos,a(4345-280).pos);return T={len:L[M_],add,off,fly:w=>{const x=clamp((w-J0)/st,0,n-1e-6),i=x|0;return look(at(mix(U[i],U[i+1],x-i)),q.map(q=>q(w)));}};};
+ const cam=w=>{const t=T||build();if(w>=J1)return old(w);if(w>J0)return t.fly(w);if(w>=4356)return old(w-210);
+  const c=old(w-280),p=V.mad(c.pos,t.off,glide5(4140,4356,w)),k=glide5(4322,4356,w),h=glide5(4296,4356,w);if(h<=0)return mkCam([...c.w.slice(0,12),0,0,0,1],p,c.F,.12,9000);const s=old(w-210);return look(V.mix(p,s.pos,k),V.mix(ang(c),ang(s),h).concat(mix(Math.log(c.F),Math.log(s.F),h)).slice(0,3).concat(mix(Math.log(c.F),Math.log(s.F),h)));};
+ CITY.camR=cam;CITY.cam=w=>w<4811?cam(CSHORT.w(w)):old(w);return{cam,old,J0,J1,G,V_,S_,info:()=>T||build()};})();
+
 // ---------- the race is already running when she sees it from high above (the one flight only): twenty cars at full speed on the straight along the sea, no start, no red lights ----------
 // n: picture of the film's own count (city + 425, track + 4453). A car is so many metres ahead of the eye as it flies in the race scene, laid backwards at even speed into the city; so nothing changes for any car where the two worlds meet.
 //  - the red car and the seven of PACKROWS (39d_race_pack.js) stay where they are from 5237 on. Before that they keep a little behind her instead of falling far back.
@@ -23857,7 +23919,7 @@ void main(){o=vec4(0.);vec3 d=normalize(mat3(uCamM)*vec3((uv*2.-1.)*vec2(uAsp,1.
 // uClK is 0 outside the one flight
 Object.assign(CSKY,{mir(f,cam){const fb=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),rb=gl.getParameter(gl.READ_FRAMEBUFFER_BINDING),S=CITY.part.sky,k=JOURNEY||JX?1:0;if(!S.pc)return{uClK:0,uClP:S.mn||=tex2D(1,1,gl.RGBA8)};const back=()=>{gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,rb);};if(!S.mt){S.mt=new RT(256,64,2,{repeat:true});back();}const r=S.mt;
   if(k&&(S.mf!==f||S.mx!==cam.pos[0])){S.mf=f;S.mx=cam.pos[0];const vp=gl.getParameter(gl.VIEWPORT),z=gl.isEnabled(gl.DEPTH_TEST),b=gl.isEnabled(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);r.bind();
-   fsq(S.pc,{uEye:[cam.pos[0],abs(cam.pos[1]),cam.pos[2]],uT:f/FPS,uFr:f,uNoise:NOISE3,uCamM:cam.w,uF:1,uAsp:1,uShy:0,uMoon:CITY.moon,uMd:[0,0,1/CSKY.R,0],uMt:[0,1],uSk:CSKY.clock({f}),uWx:S.wx.tex[0],uDz:S.wx.tex[0],uOpen:0,uWo:CSKY.wo,uCp:2*PI/256,uPan:1,uDrw:HOLE.drawn(f,cam.pos)});
+   fsq(S.pc,{uEye:[cam.pos[0],abs(cam.pos[1]),cam.pos[2]],uT:CSHORT.t(f),uFr:f,uNoise:NOISE3,uCamM:cam.w,uF:1,uAsp:1,uShy:0,uMoon:CITY.moon,uMd:[0,0,1/CSKY.R,0],uMt:[0,1],uSk:CSKY.clock({f}),uWx:S.wx.tex[0],uDz:S.wx.tex[0],uOpen:0,uWo:CSKY.wo,uCp:2*PI/256,uPan:1,uDrw:HOLE.drawn(f,cam.pos)});
    back();gl.viewport(...vp);if(z)gl.enable(gl.DEPTH_TEST);if(b)gl.enable(gl.BLEND);}
   return{uClK:k,uClP:r.tex[0]};}});
 {const u0=SCENES.E.uni;SCENES.E.uni=function(cam,pc,f){return{...u0.call(this,cam,pc,f),...CSKY.mir(f,cam)};};}
@@ -24459,6 +24521,11 @@ void main(){vec2 d=aB.xy-aA.xy;float l=length(d);d=l>.01?d/l:vec2(1.,0.);float t
  smear(cur,nxt,f,cam,it){const AIRK=airk(f),s=airSpeed(f),d=V.norm(M.dir(cam.view,M.dir(it.m,[0,0,-1]))),zz=(d[2]<0?-1:1)*max(abs(d[2]),.12),g=[.5+d[0]/-zz*cam.F/ASP*.5,.5+d[1]/-zz*cam.F*.5],p=M.pt(cam.view,M.pt(it.m,[0,.25,.2])),c=[clamp(.5+p[0]/-p[2]*cam.F/ASP*.5,.25,.75),clamp(.5+p[1]/-p[2]*cam.F*.5,.25,.75)],k=.085*AIRK.rush*s*s*mix(.45,1,sstep(.2,.7,abs(d[2])));nxt.bind();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);fsq(this.rush,{uC:cur.tex[0],uVan:[clamp(g[0],-4,5),clamp(g[1],-4,5),k],uR:[...c,.30,1.05],uRes:[W,H],uN:FINE?72:22});}
 }
 
+// ---------- the air round her in the shorter city (39dz_short_city.js) ----------
+// the trails at the broom sway by the clock of the row; the streaks of the first pictures stay as they are
+{const own=AirLayer.prototype.build;AirLayer.prototype.build=function(f,cam,it){if(!JOURNEY||f<CITY.E0||f>=4811||shotAt(f)[0]!=='E')return own.call(this,f,cam,it);const r=CSHORT.rem(f);if(!r)return own.call(this,f,cam,it);
+  const k=AIRRUN,s=airSpeed(f);AIRRUN=r;this.dist=g=>AirLayer.prototype.dist.call(this,g)-r*s;try{return own.call(this,f,cam,it);}finally{AIRRUN=k;delete this.dist;}};}
+
 // ---------- last colour step of each shot: [black, scale, gamma] per channel, fitted to the clips by tools/fit_tone.py (screen colours, after the grade of the scene) ----------
 const TONE={A:[[0.004,0.031,0.041],[0.989,1.006,1.046],[0.988,0.915,0.975]],
  B:[[0.027,0.018,0.015],[0.972,0.977,0.992],[0.922,0.937,0.944]],
@@ -24783,7 +24850,7 @@ const COASTL={
 // ---------- her light in the dive onto the city (journey, world E, scene pictures 3840-4130): the lit streets from below, the more the closer they are; the rose sky as a rim ----------
 // Hook in 39e_city_life.js, at the end of light(f). Behind 4130 the light is the city's own again.
 const CITYL={
- her(L,f){const w=sstep(3846,3890,f)*sstep(4130,4085,f);if(w<=0)return L;const near=glide5(3880,4060,f),v=CITY.view(4090).w,rose=V.norm(M.dir(v,[.55,.12,-.83])),add=(k,c,s)=>{L[k]=V.add(L[k],V.mul(c,s*w));};
+ her(L,r){const f=r-280,w=sstep(3846,3890,f)*sstep(4388,4335,r);/* r: place in the row without gaps, 39dz_short_city.js */if(w<=0)return L;const near=glide5(3880,4060,f),v=CITY.rider.wView(4350).w,rose=V.norm(M.dir(v,[.55,.12,-.83])),add=(k,c,s)=>{L[k]=V.add(L[k],V.mul(c,s*w));};
   // from below: at first the whole city as a warm glow, then the street itself
   add('uGnd',[1.0,.58,.26],mix(.55,1.25,near));add('uHor',[.42,.17,.26],mix(.9,.6,near));add('uL3C',[1.0,.60,.28],mix(.7,1.5,near));
   L.uSun=V.norm(V.mix(L.uSun,rose,w*.85));L.uSunC=V.mix(L.uSunC,[4.6,1.75,2.1],w*.85);return L;}};
@@ -25505,6 +25572,9 @@ const STORMWAY=(()=>{const A=2407,N0=2770,// [middle of the bend (picture of the
 
 // the pictures of the green hills that the film leaves out (33g_short_hills.js)
 FILMSKIP.push([HILLSKIP.a,HILLSKIP.a+HILLSKIP.n]);
+
+// the pictures of the city that the film leaves out (39dz_short_city.js)
+for(const[a,k]of CSHORT.S)FILMSKIP.push([a+CSHORT.N0,a+CSHORT.N0+k]);
 
 // ---------- link of the journey: a bank of cloud she flies into and out of ----------
 // Units: about a metre and a half. The bank lies across the flight; its front is a bay (the arms at the sides pass first, the middle closes last), and it opens again in the middle.
