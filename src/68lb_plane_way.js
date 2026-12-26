@@ -115,8 +115,4 @@ void main(){vec3 d=camRay(uv),o=(uI*vec4(0.,0.,0.,1.)).xyz,e=mat3(uI)*d;vec4 zz=
  S.item=function(...a){const it=item.apply(this,a);return !JX&&PWAY.on(JNOW)?act(it,JNOW):it;};
  CATACT.push((mv,g,it)=>{if(!it||it.pway==null)return mv;const n=it.pway,t=PWAY.u(n),k=PWAY.look(t),d=.85*PWAY.gust(t),s=t/FPS,o={...mv};if(k>0){const L=catLook(it.P,it.pwayT,1);for(const i of['hy','hp','ex'])o[i]=mix(mv[i],L[i],k);}
   if(d>0){o.cr=mix(mv.cr,.95,d);o.eR=mix(mv.eR,.95+.10*sin(s*23),d);o.eL=mix(mv.eL,.95+.10*sin(s*21+1),d);o.hp=mix(o.hp,.2,d);}return o;});}
-// ---- where the clouds are drawn as real volume (38s_cloud_volume.js) its sheet gets the same shadow and the same rolls; without that file nothing happens here
-if(typeof CLOUDV!=='undefined'){const sh=CLOUDV.sheet,put=(s,a,b)=>{if(!s.includes(a))throw new Error('plane on the cloud volume: '+a);return s.replace(a,()=>b);};
- HIGH.fire||=()=>({uFur:[0,0,0,0],uFire:[0,0,0,0]});
- CLOUDV.sheet=function(p){let s=sh.call(this,p),i=s.indexOf('void furrow('),j=s.indexOf('vec4 mp(');s=s.slice(0,i)+PLDECK()+s.slice(j);
-  s=put(s,'if(uFire.x+uFire.z>0.)furrow(w,k);','if(uPw.w>0.)furrow(w,k);');return p?s:put(put(s,'castAt(p),mu,a)','castAt(p)*(1.-dkP),mu,a)*(1.-.35*dkP)'),'float mu=dot(d,uSun),','float dkP=hull(d),mu=dot(d,uSun),');};}
+// where the clouds are drawn as real volume (38s_cloud_volume.js) that file takes the same shadow and the same rolls (PLDECK) itself
