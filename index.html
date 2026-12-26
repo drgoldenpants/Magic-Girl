@@ -3131,7 +3131,7 @@ const G_SLIVER='{vec3 a_=dFdx(vP),b_=dFdy(vP);if(length(a_)+length(b_)>uPxS*leng
 // (the short sleeves under the dress are dyed like it: where a raised arm shows them, nothing of another blue stands there)
 // uFree: the hands have left the stick (landing): the shade they baked into it goes with them
 const FS_GBODY=FS_RBODY.replace('void main(){','uniform float uFree;void main(){'+G_SLIVER).replace('float fine=1.-smooth','if(uFree>0.&&sk>.4&&sk<.6)ao=mix(ao,max(ao,.92),uFree);float fine=1.-smooth').replace(' if(sk>.5){vec3 S=N;',` if(abs(r.x)>.062&&r.y>.25&&r.z<.07&&alb.b>alb.r*1.6&&sk>.2){sk=0.;we=0.;me=0.;ro=.9;alb=vec3(${FLYBLUE.map(v=>(v*.85).toFixed(4))});}
- if(sk>.5){vec3 S=N;`).replace('outp(k,0.);return;}','if(uFree>0.&&vC.w>=0.){/* her hands in the landing: a fine darker edge round every finger, else they melt into the lit wall and the flowers */float h=smoothstep(.16,.13,length(r-vec3(sign(r.x)*WRX)));k*=mix(vec3(1.),vec3(.56,.40,.36),uFree*h*smoothstep(.45,1.,1.-clamp(dot(S,V),0.,1.)));}outp(k,0.);return;}').replace('vec3(sign(r.x)*WRX)',`vec3(sign(r.x)*${RIGDATA.wrR[0].toFixed(4)},${(RIGDATA.wrR[1]-.05).toFixed(4)},${RIGDATA.wrR[2].toFixed(4)})`);if(!FS_GBODY.includes(">.062&&")||!FS_GBODY.includes('round every finger'))console.log('girl: the body shader has changed, FS_GBODY does not fit');
+ if(sk>.5){vec3 S=N;`).replace('outp(k,0.);return;}','if(uFree>0.&&vC.w>=0.){/* her hands in the landing: a fine darker edge round every finger, else they melt into the lit wall and the flowers */float h=smoothstep(.16,.13,length(r-vec3(sign(r.x)*WRX)));k*=mix(vec3(1.),vec3(.80,.67,.62),uFree*h*smoothstep(.55,1.,1.-clamp(dot(S,V),0.,1.)));}{float h=smoothstep(.16,.13,length(r-vec3(sign(r.x)*WRX)));k=max(k,alb*uSkinT*uFace*uSunC*.115*uFree*h);}outp(k,0.);return;}').replaceAll('vec3(sign(r.x)*WRX)',`vec3(sign(r.x)*${RIGDATA.wrR[0].toFixed(4)},${(RIGDATA.wrR[1]-.05).toFixed(4)},${RIGDATA.wrR[2].toFixed(4)})`);if(!FS_GBODY.includes(">.062&&")||!FS_GBODY.includes('round every finger'))console.log('girl: the body shader has changed, FS_GBODY does not fit');
 // vR: place on the cut of the dress in metres; vC: distance to hem, neckline, cuffs (x 60 mm), w: under a strap; vF.z: curvature of the folds, + in the valleys; vE, vB: light of the sky outside and inside
 const FS_GDRESS=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uBlue;uniform vec2 uJx;uniform float uPxS;
 float charlie(float nh,float r){float i=1./r;return(2.+i)*pow(sqrt(max(1.-nh*nh,1e-4)),i)*.15915;}
@@ -3146,6 +3146,7 @@ uniform float uRace;uniform sampler2DShadow uAtl;uniform vec3 uAd[32],uAx[32],uA
 vec2 fillAt(vec3 q){vec2 f=vec2(0.),w=vec2(1e-4);for(int i=0;i<32;i++){vec2 k=pow(max(vec2(0.),vec2(dot(uAd[i],uF2),dot(uAd[i],uF3))),vec2(22.));if(max(k.x,k.y)<.01)continue;vec2 uv=vec2(dot(q,uAx[i]),dot(q,uAy[i]))/uAr;float v=0.,z=.5-.5*dot(q,uAd[i])/uAr-.0035;if(max(abs(uv.x),abs(uv.y))>.95)v=1.;else for(int j=0;j<4;j++)v+=.25*texture(uAtl,vec3((uv*.5+.5+(vec2(j&1,j>>1)-.5)*.0085+vec2(i&7,i>>3))/vec2(8.,4.),z));w+=k;f+=k*v;}return f/w;}
 void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot(Ng,V);bool bf=!gl_FrontFacing;
  // slivers of back faces along the outline belong to the front: turned round they would be lit from the wrong side and stand there as single light points
+ float in_=bf&&uStand>0.&&abs(vR.x)>.13&&vR.y>.24?uStand*smoothstep(1.,6.,min(vC.x,min(vC.y,vC.z))*60.):0.;/* the inside of a wide sleeve, looked into: folds seen along their edge shone there like slits to the bright ground behind */
  if(bf&&vd>-.30)bf=false;if(bf){Ng=-Ng;vd=-vd;}if(vd<.04)Ng=normalize(Ng+V*(.04-vd));
  vec3 N=Ng,r=vR,rx=dFdx(r),ry=dFdy(r);float fw=length(abs(rx)+abs(ry)),cv=vF.z,far=1.-smoothstep(.010,.026,fw);bool sv=abs(r.x)>.13&&r.y>.24;
  float h=folds(r,fw);N=relief(N,folds(r+rx,fw)-h,folds(r+ry,fw)-h);
@@ -3182,6 +3183,7 @@ void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot
  for(int i=0;i<3;i++)if(uPt[i].w>0.){vec3 l=uPt[i].xyz-vP;float z=dot(l,l);l/=sqrt(z);float nl=dot(N,l);c+=uPtC[i]/(z+uPt[i].w)*.318*(alb*sat(nl*.8+.2)+tc*sat(-nl))*mix(ao,1.,.3);}
  // the race: the lamps stand high and light the seat much brighter than back and sleeves, as if it were another cloth. Pack and back shade it from the waist down
  c*=1.-uRace*smoothstep(.31,.27,r.y)*(.20+.34*smoothstep(.10,.27,r.y));
+ c=mix(c,clamp(c,uBlue*vec3(.12,.15,.27),uBlue*vec3(.18,.22,.40)),in_);
  outp(c,0.);}`;
 
 // ---------- the light from the surroundings on her, her dress, bow and cat (ambientAt, 26_rider_gpu.js): worked out once for each point of a mesh ----------
@@ -4253,27 +4255,29 @@ float smi(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-
 // quadratic curve: distance and place on it
 vec2 bez(vec2 p,vec2 A,vec2 B,vec2 C){float bd=1e9,bt=0.;for(int i=0;i<=8;i++){float t=float(i)/8.;vec2 q=mix(mix(A,B,t),mix(B,C,t),t)-p;float d=dot(q,q);if(d<bd){bd=d;bt=t;}}
  for(int i=0;i<4;i++){vec2 q=mix(mix(A,B,bt),mix(B,C,bt),bt)-p,e=2.*mix(B-A,C-B,bt),f=2.*(A-2.*B+C);bt=clamp(bt-dot(q,e)/max(dot(e,e)+dot(q,f),1e-3),0.,1.);}return vec2(length(mix(mix(A,B,bt),mix(B,C,bt),bt)-p),bt);}
+// how far the two side lights reach her: known only roughly from point to point, its steps stood on the smooth cheek like the seam of a second skin. On the front of the face they are even: the one from the side full, the one from behind not at all
+vec2 gVis;
 // soft skin: light reaches far round the form and shadows are filled with warm light
 vec3 skin(vec3 alb,vec3 N,vec3 S,vec3 V,float ao,vec3 E){float s=softSh(vP+S*.012+uSun*.006,.024);s=mix(s,1.,.5);s=mix(1.,s,sm(.05,.45,dot(S,uSun)));/* where the light only grazes her the skin darkens by itself: the edge of the shadow map would show as a ragged line */vec3 sh=pow(vec3(s),vec3(.62,.95,1.08)),Nr=normalize(mix(N,S,.75)),Ng=normalize(mix(N,S,.5)),Nb=normalize(mix(N,S,.35)),a3=pow(vec3(max(ao,.02)),vec3(.70,1.,1.10)),c=alb*E*a3;float nv=clamp(dot(N,V),.03,1.);
- vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC*sh,uL2C*vF.x,uL3C*vF.y);const vec3 W=vec3(.62,.52,.46);
+ vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC*sh,uL2C*gVis.x,uL3C*gVis.y);const vec3 W=vec3(.62,.52,.46);
  for(int i=0;i<3;i++){vec3 L=Ls[i],nl=vec3(dot(Nr,L),dot(Ng,L),dot(Nb,L)),w=clamp((nl+W)/(1.+W),0.,1.);w*=mix(vec3(1.),w,.30);c+=Lc[i]*.318*alb*w*mix(vec3(1.),a3,.5);
-  vec3 H=normalize(L+V),M=normalize(mix(N,S,.4));float nh=sat(dot(M,H)),vh=sat(dot(V,H)),d=sat(dot(M,L)),F=.028+.972*pow(1.-vh,5.);c+=Lc[i]*F*ggx(nh,.36)*.55*d*.25/max(.35,nv+d*.5);}
- vec3 en=pano(reflect(-V,N),4.5)*uEnvI;c+=en*sat(ao*ao)*sat(dot(E,vec3(.6)))*(.012+.20*pow(1.-nv,5.));c+=alb*E*pow(1.-nv,2.5)*.18*a3;c+=(E*.55+uL3C*.10*vF.y)*pow(1.-nv,4.)*.55*vec3(1.,.96,.93);/* a light rim */return c;}
+  vec3 H=normalize(L+V),M=normalize(mix(N,S,.4));float nh=sat(dot(M,H)),vh=sat(dot(V,H)),d=sat(dot(M,L))*(i==1?.3:1.),F=.028+.972*pow(1.-vh,5.);c+=Lc[i]*F*ggx(nh,.36)*.55*d*.25/max(.35,nv+d*.5);}
+ vec3 en=pano(reflect(-V,N),4.5)*uEnvI;c+=en*sat(ao*ao)*sat(dot(E,vec3(.6)))*(.012+.20*pow(1.-nv,5.));c+=alb*E*pow(1.-nv,2.5)*.18*a3;c+=(E*.55+uL3C*.10*gVis.y)*pow(1.-nv,4.)*.55*vec3(1.,.96,.93);/* a light rim */return c;}
 // ---- inside the mouth, mm in the space of her head
 float jaw(){return 7.5*uFc.x;}
-float upT(vec3 p){vec2 e=p.xz-vec2(0.,-98.);float R=length(e/vec2(25.,27.5)),d=abs((R-1.)*24.)-2.;float an=atan(e.x,-e.y),lo=MY-mix(.9,4.2,sm(.12,.85,uFc.x));/* a mouth hardly open shows only a rim of them */vec2 q=vec2(d,max(lo-p.y,p.y-(MY+9.)))+1.4;return length(max(q,0.))+min(max(q.x,q.y),0.)-1.4;}
+float upT(vec3 p){vec2 e=p.xz-vec2(0.,-98.);float R=length(e/vec2(25.,27.5)),d=abs((R-1.)*24.)-2.;float an=atan(e.x,-e.y),lx=min(abs(p.x)/mW(),1.),lo=MY+mix(2.-(1.-uFc.x*.85)*mix(1.2,5.,uFc.y)*(1.-lx*lx)+3.4*uFc.x*sqrt(max(0.,1.-lx*lx*lx*lx)),-4.2,sm(.12,.9,uFc.x));/* their edge follows the lip and comes out from behind it only when she laughs */vec2 q=vec2(d,max(lo-p.y,p.y-(MY+9.)))+1.4;return length(max(q,0.))+min(max(q.x,q.y),0.)-1.4;}
 float loT(vec3 p){p.y+=jaw();vec2 e=p.xz-vec2(0.,-97.);float R=length(e/vec2(23.,25.)),d=abs((R-1.)*21.)-2.;float an=atan(e.x,-e.y),hi=MY-31.+15.5*sm(.60,1.2,abs(an))+.5*cos(an*11.);vec2 q=vec2(d,max(p.y-hi,(MY-40.)-p.y))+1.4;return length(max(q,0.))+min(max(q.x,q.y),0.)-1.4;}
 float tong(vec3 p){p.y+=jaw();vec3 q=p-vec3(0.,MY-21.5,-95.);q.y+=q.z*.10-.012*q.z*q.z*.35;q.y+=1.1*exp(-q.x*q.x/9.);vec3 r=vec3(20.5,12.5,30.);float a=length(q/r);return a*(a-1.)/max(length(q/(r*r)),1e-3);}
 float inn(vec3 p,out int id){float a=upT(p),b=loT(p),c=tong(p);id=0;float d=a;if(b<d){d=b;id=1;}if(c<d){d=c;id=2;}return d;}
-vec3 mouthCol(vec3 L){vec3 rd=normalize(vH-uEyeH*1000.),C=vec3(0.,MY-9.-jaw()*.5,-88.),R=vec3(31.,21.+jaw()*.5,35.);vec3 o=vH-rd*46.;
+vec3 mouthCol(vec3 L,vec3 vh){vec3 rd=normalize(vh-uEyeH*1000.),C=vec3(0.,MY-9.-jaw()*.5,-88.),R=vec3(31.,21.+jaw()*.5,35.);vec3 o=vh-rd*46.;
  // the wall of the hollow behind everything
  vec3 a=(o-C)/R,b=rd/R;float B=dot(a,b),A=dot(b,b),D=B*B-A*(dot(a,a)-1.),far=D>0.?(-B+sqrt(D))/A:60.;float t=20.;int id=3;for(int i=0;i<56;i++){float d=inn(o+rd*t,id);if(d<.025||t>far)break;t+=max(d*.75,.02);}
  vec3 c;vec3 p;if(t>=far){p=o+rd*far;float dp=sm(-128.,-78.,p.z);c=mix(vec3(.62,.115,.080),vec3(.20,.018,.016),dp);return c*L*.9;}
  p=o+rd*t;int k;vec2 e=vec2(.25,0.);vec3 n=normalize(vec3(inn(p+e.xyy,k)-inn(p-e.xyy,k),inn(p+e.yxy,k)-inn(p-e.yxy,k),inn(p+e.yyx,k)-inn(p-e.yyx,k)));
  float dp=sm(-126.,-84.,p.z),up=n.y*.5+.5,fr=sat(-n.z);inn(p,id);
- if(id<2){c=vec3(.93,.88,.78)*mix(1.,.30,dp)*(.72+.28*fr)*(id==0?mix(.62,1.,sm(MY+4.,MY-3.,p.y)):.95);}
- else c=mix(vec3(.80,.27,.25),vec3(.86,.42,.40),up*fr)*mix(1.,.34,dp)*(.45+.55*up+.18*fr);return c*L;}
-void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 r=vR,q=r*1000.,S=normalize(vSn);float front=step(r.z,-.045)*sm(.35,.55,dot(vec3(0.,0.,1.),vec3(1.))),px=max(length(fwidth(q))*.75,.05),ao=1.;
+ if(id<2){c=vec3(1.62,1.40,1.18)*mix(1.,.34,dp)*(.92+.08*fr)*(id==0?mix(.80,1.,sm(MY+4.,MY-2.,p.y)):.80);}
+ else c=mix(vec3(.80,.27,.25),vec3(.86,.42,.40),up*fr)*mix(1.,.34,dp)*(.45+.55*up+.18*fr);return mix(vec3(.30,.055,.042),c,id<2?sm(.12,.36,uFc.x):1.)*L;}
+void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 r=vR,q=r*1000.,S=normalize(vSn);{float b=sm(-.030,.012,r.z);gVis=vec2(mix(.45,vF.x,b),vF.y*b);}float front=step(r.z,-.045)*sm(.35,.55,dot(vec3(0.,0.,1.),vec3(1.))),px=max(length(fwidth(q))*.75,.05),ao=1.;
  vec3 alb=pow(vec3(.965,.883,.778),vec3(2.2))*vC.rgb,Ein=vE*uFace;{/* hair throws only a soft, even shade on her: the small maps of the surroundings would make spots of it */vec3 am=ambient(S)*uFace;Ein=mix(Ein,am*clamp(dot(Ein,vec3(1.))/max(dot(am,vec3(1.)),1e-4),.70,1.1),.9);}float ear=vM.z;
  // the warm places: a breath of peach under the outer corners of the eyes, nose, ears
  {vec2 b=vec2(abs(q.x)-57.,q.y-713.);b=vec2(b.x*.97+b.y*.24,b.y*.97-b.x*.24);alb*=mix(vec3(1.),vec3(1.,.80,.72),.75*uFc.w*front*exp(-dot(b/vec2(10.5,5.8),b/vec2(10.5,5.8))));{vec2 u=vec2((abs(q.x)-1.)/6.5,(q.y-706.3)/2.4);alb*=mix(vec3(1.),vec3(.94,.80,.73),.65*front*exp(-dot(u,u)));/* the soft shade under the nose */}vec2 n=vec2(q.x,q.y-713.);alb*=mix(vec3(1.),vec3(1.,.94,.91),front*exp(-dot(n/vec2(8.,6.5),n/vec2(8.,6.5))));alb*=mix(vec3(1.),vec3(1.,.90,.84),ear*.8);}
@@ -4287,7 +4291,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
   // lips: hardly darker and a little warmer than the skin, the rim turns in
   float in_=sm(3.5,.5,abs(q.x)-mW()),lip=sm(3.4,.4,md)*sm(-1.,.2,md)*in_;alb=mix(alb,alb*vec3(.98,.78,.72),lip*mix(.35,.55,uFc.x));if(uFc.x>.01){vec3 g=normalize(vec3(dFdx(md),dFdy(md),0.)+1e-6);}
   alb=mix(alb,vec3(.20,.062,.045),line);
-  if(uFc.x>.01&&md<px){float sun=softSh(vP+uSun*.004,.010);L=Ein*.95+uSunC*.318*(.35+.40*sun)*sat(dot(S,uSun)*.6+.4)+uL2C*.318*vF.x*sat(dot(S,uL2)*.6+.4)+uL3C*.318*vF.y*sat(dot(S,uL3)*.6+.4);L=mix(L,vec3(1.08,1.,.92)*dot(L,vec3(.33)),.65);/* the moon does not turn her teeth blue */ink=mouthCol(L);cov=sm(px,-px,md);}
+  if(uFc.x>.01&&md<px){float sun=softSh(vP+uSun*.004,.010);L=Ein*.95+uSunC*.318*(.35+.40*sun)*sat(dot(S,uSun)*.6+.4)+uL2C*.318*gVis.x*sat(dot(S,uL2)*.6+.4)+uL3C*.318*gVis.y*sat(dot(S,uL3)*.6+.4);L=mix(L,vec3(1.12,1.,.86)*dot(L,vec3(.33)),.85);/* the moon does not turn her teeth blue */{/* from afar a tooth is hardly a pixel high: several looks into every pixel, or the band of teeth gets steps */vec3 a=dFdx(vH),b=dFdy(vH);int n=px>1.?6:px>.35?3:1;ink=vec3(0.);for(int i=0;i<n;i++){float t=float(i);vec2 j=n==1?vec2(0.):fract(vec2(.5+t*.7549,.5+t*.5698))-.5;ink+=min(mouthCol(L,vH+a*j.x*1.2+b*j.y*1.2),vec3(1.2));}ink/=float(n);}cov=sm(px,-px,md);}
   // ---- eye: e = place from its middle (mm), x outwards
   float sd=sign(q.x);vec2 e=vec2(abs(q.x)-${GFACE.eye[0].toFixed(1)},q.y-${GFACE.eye[1].toFixed(1)});const vec2 H_=vec2(${GFACE.eye[2].toFixed(2)},${GFACE.eye[3].toFixed(2)});
   if(max(abs(e.x),abs(e.y))<30.){
@@ -4301,7 +4305,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
    float gx=uGaze.x*sd,gy=uGaze.y;vec2 ic=e-vec2(-1.0+gx*15.,-1.0+gy*15.);float ir=ELL(ic,vec2(8.6,11.9));vec3 wh=vec3(.90,.885,.80);wh*=mix(1.,.80,sm(-3.,-13.,-abs(e.x)+4.))*mix(.70,1.,sm(.2,3.4,-un));
    vec3 iris=mix(vec3(.018,.009,.007),vec3(.052,.026,.020),sm(-6.,10.,ic.y));vec3 bc=mix(wh,iris,sm(px*.6,-px*.6,ir));
    vec2 hc=ic-vec2(4.0*sd,4.6);float hi=length(hc)-2.5;float sun=softSh(vP+S*.006+uSun*.004,.010);vec3 Se=normalize(S+normalize(V)*.35);
-   vec3 Le=Ein*.95+uSunC*.318*(.30+.70*sun)*sat((dot(Se,uSun)+.5)/1.5)+uL2C*.318*vF.x*sat(dot(Se,uL2)*.7+.3)+uL3C*.318*vF.y*sat(dot(Se,uL3)*.7+.3);
+   vec3 Le=Ein*.95+uSunC*.318*(.30+.70*sun)*sat((dot(Se,uSun)+.5)/1.5)+uL2C*.318*gVis.x*sat(dot(Se,uL2)*.7+.3)+uL3C*.318*gVis.y*sat(dot(Se,uL3)*.7+.3);
    vec3 ec=bc*Le;ec=mix(ec,vec3(.95,.93,.88)*max(Le,vec3(dot(Le,vec3(.33)))),sm(px*.6,-px*.6,hi));
    if(on>0.){ink=mix(ink,ec,on);cov=max(cov,on);}
    // a soft shade where the lid turns to the ball
@@ -4335,14 +4339,14 @@ const G_GLOCK=G_LOCK.replace('(id.w>0.?2.2*(1.-smoothstep(.35,.75,s)):0.)','(.40
 void main(){vec3 V=normalize(uEyeO-vP),T=normalize(vT),N=normalize(vN),W=normalize(vW);if(dot(N,V)<0.)N=normalize(N-1.02*V*dot(N,V));float s=vU.y,r=vQ.z,x=vU.x,fw=fwidth(x)+1e-6;
  // soft grooves drawn with the finger, from the root towards the tip
  float w=max(abs(vU.x)/max(abs(vQ.w),.05),.004),u=x*150.+r*37.,k=1.-smoothstep(.25,.9,fw*150.),e=.12,g0=n2(vec2(u-e,s*1.3+r*9.)),g1=n2(vec2(u+e,s*1.3+r*9.));N=normalize(N-W*(g1-g0)*.42*k*smoothstep(.02,.25,s)*smoothstep(1.,.7,s));
- float in_=smoothstep(.10,-.55,vU.w),ed=abs(vQ.w),gap=(1.-.50*in_)*mix(.55,1.,smoothstep(.0,.12,s))*(1.-.50*smoothstep(.55,1.,ed)*smoothstep(1.,.70,s));if(vU.z>2.5&&vU.z<3.5)gap*=.74;
+ float fa=1.-smoothstep(.0011,.0032,fw);/* from afar the thin light edges of the locks would break up into dots */float in_=smoothstep(.10,-.55,vU.w),ed=abs(vQ.w),gap=(1.-.50*in_)*mix(.55,1.,smoothstep(.0,.12,s))*(1.-.50*smoothstep(.55,1.,ed)*smoothstep(1.,.70,s));if(vU.z>2.5&&vU.z<3.5)gap*=.74;
  vec3 alb=GHAIR*(.82+.28*smoothstep(.0,.9,s)+.16*(r-.5)+.16*(g0-.5)*k);
  vec3 am=ambient(N);float ar=clamp(dot(am,vec3(1.))/max(dot(ambient(vec3(0.,.25,0.)),vec3(1.)),1e-4),.35,1.7),nv=sat(dot(N,V)),tv=dot(T,V),to=asin(clamp(tv,-1.,1.));vec3 c=alb*vL.rgb*gap*mix(1.,ar,.75)*1.15;
  // the sky as a wide soft gleam on the rounded upper sides
- vec3 R=reflect(-V,N);c+=vec3(1.,.70,.70)*ambient(R)*vL.w*gap*(.022+.11*pow(1.-nv,4.));
+ vec3 R=reflect(-V,N);c+=vec3(1.,.70,.70)*ambient(R)*vL.w*gap*(.022+.11*fa*pow(1.-nv,4.));
  vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC*vQ.y,uL2C*vL.w,uL3C*vL.w);
  for(int i=0;i<3;i++){vec3 L=Ls[i],H=normalize(L+V);float nl=dot(N,L),df=sat(nl*.72+.28),nh=sat(dot(N,H)),sl=dot(T,L),h=(asin(clamp(sl,-1.,1.))+to)*.5,an=g1_(h+.05,.24);
-  c+=Lc[i]*gap*(alb*.318*df*1.05+vec3(1.,.72,.68)*(.050*ggx(nh,.36)*.318*sat(nl*1.2+.1)+.034*an*df*pow(nh,3.))+vec3(1.,.84,.88)*.04*pow(1.-nv,4.)*sat(nl+.35));}
+  c+=Lc[i]*gap*(alb*.318*df*1.05+vec3(1.,.72,.68)*(.050*ggx(nh,.36)*.318*sat(nl*1.2+.1)+.034*an*df*pow(nh,3.))+vec3(1.,.84,.88)*.04*fa*pow(1.-nv,4.)*sat(nl+.35));}
  for(int i=0;i<3;i++)if(uPt[i].w>0.){vec3 d=uPt[i].xyz-vP;float q=dot(d,d);c+=uPtC[i]/(q+uPt[i].w)*alb*.16*sat(.4+.6*dot(N,d)/sqrt(q));}
  outH(c,0.);}`.replace('void main(){','float g1_(float x,float w){return exp(-x*x/(2.*w*w));}\nvoid main(){');
 if(!VS_GLOCK.includes('(1.-fr)*.10')||!G_GLOCK.includes('.40*(1.-smooth'))console.log('girl: the lock shader has changed, 27l does not fit');
@@ -4352,8 +4356,8 @@ const GIRLLOCKS={init(R){if(this.R===R)return this;this.R=R;const H=HAIRDATA,Y=G
   Y.slot.forEach((g,q)=>{for(let i=0;i<15;i++)for(let k=0;k<9;k++)at[(g*15+i)*9+k]=v[(q*15+i)*9+k]*Y.sc[k]+Y.lo[k];kind[g]=0;cr[g]=Y.crease[q];});
   // the old cap under the claws lies flat and ends higher
   for(let g=70;g<77;g++)if(!Y.slot.includes(g))for(let i=0;i<15;i++){const o=(g*15+i)*9,c=[0,.7735,-.033],d=[0,1,2].map(k=>at[o+k]-c[k]),l=Math.hypot(d[0]/.0835,d[1]/.0855,d[2]/.105),k=mix(1,min(1,1.045/l),min(1,i/4));for(let e=0;e<3;e++){at[o+e]=c[e]+d[e]*k;at[o+6+e]*=.6;}if(g>69){const s=at[o+1];at[o+1]=max(s,mix(s,.812+.3*max(0,s-.80),.8*sstep(6,14,i)));}}
-  // no thin wires: every lock behind the band is at least 11 mm wide to each side; the single one that stood off beside the bow is taken away
-  for(let g=0;g<n;g++)if(!Y.slot.includes(g)&&g<62){const m=(g*15+7)*9+3,w=Math.hypot(at[m],at[m+1],at[m+2]),f=g===21?0:max(1.1,min(2,.0125/w));for(let i=0;i<15;i++)for(let k=3;k<9;k++)at[(g*15+i)*9+k]*=k<6?f:g===21?0:sqrt(f);}
+  // no thin wires: every lock behind the band is at least 14 mm wide to each side; the single one that stood off beside the bow is taken away
+  for(let g=0;g<n;g++)if(!Y.slot.includes(g)&&g<62){const m=(g*15+7)*9+3,w=Math.hypot(at[m],at[m+1],at[m+2]),f=g===21?0:max(1.15,min(2.3,.0142/w));for(let i=0;i<15;i++)for(let k=3;k<9;k++)at[(g*15+i)*9+k]*=k<6?f:g===21?0:sqrt(f);}
   // over the ears the hair lies behind them, so that they are seen
   for(let g=0;g<n;g++)if(!Y.slot.includes(g))for(let i=0;i<15;i++){const o=(g*15+i)*9,y=at[o+1],z=at[o+2];if(abs(at[o])>.06)at[o+2]+=.030*sstep(.785,.735,y)*sstep(.030,-.015,z);}
   const rest=this.rest=new Float32Array(45*n),tx=new Float32Array(180*n);for(let l=0;l<n;l++)for(let i=0;i<15;i++){const p=j=>(l*15+j)*9,a=p(max(i-1,0)),b=p(min(i+1,14)),d=[0,1,2].map(k=>at[b+k]-at[a+k]),q=1/(V.len(d)+1e-9),o=(3*l*15+i)*4;for(let k=0;k<3;k++){rest[(l*15+i)*3+k]=at[p(i)+k];tx[o+k]=d[k]*q;tx[o+60+k]=at[p(i)+3+k];tx[o+120+k]=at[p(i)+6+k];}tx[o+3]=H.rnd[l];tx[o+63]=cr[l];tx[o+123]=kind[l];}
