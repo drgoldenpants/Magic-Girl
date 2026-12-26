@@ -101,22 +101,23 @@ const DRESSSEAT={
    const d1=1+.045*sstep(.6,1,u[k])*sstep(.52,.62,z);if(d<d1){const g=mix(1,d1/d,min(1,4*w[k])*sh*sstep(.40,.44,z));X[j]=o[1]+ex*g*r;X[j+1]=o[2]+ey*g*H;}}},
  // where the hem lies on the straw, 32 steps round the bundle: how far back (metres behind her), 0: no cloth there. For the shade on the straw (uSeatH)
  line(D,X,it,n){const o=this.H||=new Float32Array(32),w=this.Hw||=new Float32Array(32);o.fill(0);w.fill(0);this.live=0;const sh=this.share(it);if(sh<=0||!this.on)return;const B=this.table(it,n),q=new Float32Array(7);for(const i of D.T.find(t=>t.k==='hem').L){const j=3*i,z=X[j+2];if(z<.45)continue;B.read(z,q);const x=(X[j]-q[1])/(q[3]+this.GAP),y=(X[j+1]-q[2])/(q[4]+this.GAP),d=Math.hypot(x,y);if(d>1.6)continue;const f=(Math.atan2(y,x)/TAU+.5)*32,g=1-sstep(1.25,1.6,d);for(let k=-2;k<=2;k++){const b=floor(f)+k,c=g*exp(-1.2*(b+.5-f)**2);o[(b+32)&31]+=c*z;w[(b+32)&31]+=c;}}
-  for(let k=0;k<32;k++)o[k]=w[k]>.05?o[k]/w[k]:0;B.read(.66,q);this.live=sh;this.C=[q[1],q[2]];},
+  for(let k=0;k<32;k++)o[k]=w[k]>.05?o[k]/w[k]:0;const at=z=>{B.read(z,q);return[q[1],q[2],q[3],q[4]];};this.C=at(.66);this.A_=at(.56);this.B_=at(.80);this.live=sh;},
  run(D,P,Q,it){this.live=0;if(!this.on||!it||it.kind!=='rider2')return;const n=this.n,sh=this.share(it);if(sh<=0)return;const{l,w}=this.at(D),b=this.b&&this.b.length===3*l.length?this.b:this.b=new Float32Array(3*l.length);
   // where it was a moment ago (for the blur of movement): as far away as the skirt it is laid from, held by the seat
   for(let k=0;k<l.length;k++)for(let c=0;c<3;c++)b[3*k+c]=Q[3*l[k]+c]-P[3*l[k]+c];this.down(it);this.lay(D,P,it,RID.O,n);this.line(D,P,it,n);for(let k=0;k<l.length;k++){const f=1-.85*w[k]*sh;for(let c=0;c<3;c++)Q[3*l[k]+c]=P[3*l[k]+c]+b[3*k+c]*f;}}};
 {const own=HEMSAFE.run;HEMSAFE.run=function(D,P,Q,it){own.call(this,D,P,Q,it);DRESSSEAT.run(D,P,Q,it);};}
 // ---- the straw under and behind the hem: in the shade of the cloth, and a few single straws beside the hem that spring up over its edge. A program of its own for the flight; the short film keeps the old one
-const seatVS=s=>s.replace('void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);',`uniform float uSeatH[32];uniform vec4 uSeatC;out vec2 vHem;
+const seatVS=s=>s.replace('void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);',`uniform float uSeatH[32];uniform vec4 uSeatC,uSeatA,uSeatB;out vec2 vHem;
 float hemAt(vec3 p){float f=(atan(p.y-uSeatC.y,p.x-uSeatC.x)/6.28318+.5)*32.-.5;int i=int(floor(f));float a=uSeatH[(i+32)&31],b=uSeatH[(i+33)&31];return min(a,b)<.1?max(a,b):mix(a,b,f-floor(f));}
 void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);vHem=vec2(9.,0.);if(uSeatC.w>0.&&aU.w<.5){float h=hemAt(p);if(h>.1){vec2 od=normalize(p.xy-uSeatC.xy+1e-5);float d=p.z-h,k=hs(id,51.);
- p.xy=mix(uSeatC.xy,p.xy,mix(1.,.88,uSeatC.w*(1.-smoothstep(-.015,.075,d))*step(.44,p.z)));   // pressed together under the cloth
+ // pressed together under the cloth, and held under it: no lock stands out farther than the surface the cloth lies on (uSeatA, uSeatB: middle, half width, half height of the bundle .56 and .80 m behind her)
+ float un=uSeatC.w*(1.-smoothstep(-.004,.060,d))*step(.44,p.z);vec4 su=mix(uSeatA,uSeatB,clamp((p.z-.56)/.24,-.2,1.3));vec2 sr=max(su.zw,vec2(.045)),sd_=p.xy-su.xy;float se=length(sd_/sr);sd_*=mix(1.,min(.95,.93/max(se,1e-3)),un);p.xy=su.xy+sd_;
  if(k<.0028&&aS.y>.85&&od.y>-.2){float g=(.25+.75*hs(id,52.))*uSeatC.w,e=max(0.,d+.012);p.xy+=od*g*.42*e*exp(-e*4.5);t=normalize(t+vec3(od*g*.32*step(0.,d),0.));}
  vHem=vec2(d,uSeatC.w*smoothstep(.55,.95,aS.y+.35*step(d,0.)));}}`),
  seatFS=s=>s.replace('in float vG;','in float vG;in vec2 vHem;').replace(' oC=vec4(clamp(c,0.,uMaxC),1.);',' {float d=vHem.x;c*=mix(vec3(1.),vec3(.12,.09,.09)+vec3(.88,.91,.91)*(d<0.?0.:.50*(1.-exp(-d*45.))+.50*smoothstep(.0,.13,d)),clamp(vHem.y,0.,1.));}\n oC=vec4(clamp(c,0.,uMaxC),1.);');
 // the straw program of the flight, made when it is first asked for: out of the living straw's shaders (27m) if they are there, else out of the old ones
 const seatProg=(vs,fs)=>{const v=seatVS(vs),f=seatFS(fs);if(!v.includes('vHem=vec2(d')||!f.includes('in vec2 vHem')||!f.includes('float d=vHem.x')){console.log('seat: the straw shader has changed, no shade under the hem');return new Prog('gstraw',fs,vs);}
- const p=new Prog('gstraw',f,v),use=p.use;p.use=function(U){const S=DRESSSEAT;return use.call(this,{...U,uSeatH:S.H||new Float32Array(32),uSeatC:S.live>0?[...S.C,0,S.live]:[0,0,0,0]});};return p;};
+ const p=new Prog('gstraw',f,v),use=p.use;p.use=function(U){const S=DRESSSEAT;return use.call(this,{...U,uSeatH:S.H||new Float32Array(32),uSeatC:S.live>0?[S.C[0],S.C[1],0,S.live]:[0,0,0,0],uSeatA:S.A_||[0,0,1,1],uSeatB:S.B_||[0,0,1,1]});};return p;};
 {const own=initRider;initRider=function(){const first=!RID,R=own();if(!first)return R;
   if(typeof STRAWLIFE!=='undefined'){const mk=STRAWLIFE.prog;STRAWLIFE.prog=(R,k)=>{if(k==='straw'&&!R.p.strawG)R.p.strawG=seatProg(VS_GSTRAW,FS_GSTRAW);return mk(R,k);};}
   else{const s0=R.p.straw;let s1=null;Object.defineProperty(R.p,'straw',{get:()=>girlFlies()?s1||=seatProg(VS_RSTRAW,FS_RSTRAW):s0,configurable:true});}return R;};}
