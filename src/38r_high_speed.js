@@ -24,8 +24,8 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
   // the bends of the course come at the same pictures as before: the eye turns with them
   const Y=[];for(let k=this.CUT;k<=K1;k++)Y.push(yaw(H.k(min(this.n(k),4262))));const S=Y.map((_,i)=>{let s=0,w=0;for(let j=-24;j<=24;j++){const g=Math.exp(-((j/11)**2));s+=g*Y[clamp(i+j,0,Y.length-1)];w+=g;}return s/w;});
   let p=D[i0].slice(0,2);for(let k=this.CUT+1;k<=K1;k++){const a=S[k-1-this.CUT],b=S[k-this.CUT];p=[p[0]+sin(a)*v,p[1]-cos(a)*v];D.push([p[0],p[1],sin(b),-cos(b),k*v]);}
-  this.dp=D;const E=this.KF=this.k(4262);let x=0,z=0,l=0;
-  this.dpF=D.map((q,i)=>{const w=[x,z,q[2],q[3],l],e=D[i+1];if(e){const f=1-H.DR*(1-sstep(E-52,E-20,i+H.K0)),u=(e[0]-q[0])*f,o=(e[1]-q[1])*f;x+=u;z+=o;l+=Math.hypot(u,o);}return w;});
+  this.dp=D;const E=this.KF=this.k(4262),KR=this.k(3959);let x=0,z=0,l=0;
+  this.dpF=D.map((q,i)=>{const w=[x,z,q[2],q[3],l],e=D[i+1];if(e){const k=i+H.K0,f=1-(H.DR+.18*sstep(KR-70,KR+30,k))*(1-sstep(E-52,E-20,k))/* the closed floor lies lower still, else its heads would flash by */,u=(e[0]-q[0])*f,o=(e[1]-q[1])*f;x+=u;z+=o;l+=Math.hypot(u,o);}return w;});
   this.z0=H.way(H.k(this.A))[2]-H.at(H.k(this.A),H.dpF)[2];},
  clouds(H){const R=rng(90210),T={cu1:.62,cu2:.85,bank:.40,frac:.34,strat:.24},CLR={cu1:.85,cu2:1.10,bank:.62,frac:.66,strat:.6},N=[],P=[],E=this.KF,KR=this.KR=this.k(3959),pick=(h,...a)=>{for(let i=0;i<a.length;i+=2)if(h<a[i])return a[i+1];return a.at(-1);},
    // top: height of its top over the deck (the eye flies at +1 there); how close to her line it may come follows from its size
@@ -81,7 +81,7 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
    const i0=max(1,lo),i1=min(M-1,hi+31),was=[];
    // how many fields change too often within a second, before and after this cloud is there
    const over=(g,i)=>{let s=0;for(let j=max(1,i-29);j<=i;j++)s+=(cov[j*C+g]>0)!==(cov[(j-1)*C+g]>0)?1:0;return s>most?1:0;};
-   let no=false;for(let i=i0;i<=i1;i+=3){let b=0;for(let g=0;g<C;g++)b+=over(g,i);if(b/C>share*(c.pr===0?2:1)&&b>(bad[i]||0)){no=true;break;}was.push([i,b]);}
+   let no=false;for(let i=i0;i<=i1;i+=3){let b=0;for(let g=0;g<C;g++)b+=over(g,i);if(b/C>share*(c.pr===0?2:1)*(A+i>3408&&A+i<3492?.4:1)/* in the roll everything turns as well */&&b>(bad[i]||0)){no=true;break;}was.push([i,b]);}
    if(no){for(const h of hit)cov[h]--;continue;}
    for(const[i,b]of was)bad[i]=b;out.push(c);}
   this.set=[N.length,out.length];return out.sort((a,b)=>a.k-b.k);},
@@ -93,16 +93,16 @@ const HSPD={A:3215,K:-100,CUT:-252,END:4264,off:0,
  // how much of the great speed there is, 0 .. 1
  rush:n=>n==null||n<=3215||n>=4245?0:glide5(3218,3312,n)*(1-glide5(4150,4244,n)),
  // the way she is ahead of the old one: what flies in the air by her comes faster by that much
- more(n){return n>this.A?this.k(min(n,this.END))-HIGH.k(min(n,this.END)):0;},
+ more(n){return n>this.A&&n<4265?this.k(min(n,this.END))-HIGH.k(min(n,this.END)):0;},
  // the shutter for sea and land
- sea:n=>1-.5*glide5(3222,3300,n)*(1-glide5(4120,4200,n)),
+ sea:n=>1-.62*glide5(3222,3300,n)*(1-glide5(4120,4200,n)),
  // the wisp she is in lies before her as well, for a few pictures and thin
  veil(n){let m=0;for(const w of this.WISP)m+=.075*w[4]*Math.exp(-(((n-w[0]+.4)/2.1)**2));return min(m,.09);},
  // how far one sees the heaps: they come out of the haze farther away, the faster she is
  sight:n=>46+58*glide5(3216,3296,n)*(1-.35*glide5(4110,4190,n)),
  near(n,o,up,L,L2){const R=this.sight(n),w=HIGH.way(this.k(n),this.dp),k=this.k(n);for(const e of this.cl){if(e.q>-900&&(e.q<k-40||e.q>k+R*2.4))continue;const x=e.x-o[0],z=e.z-o[1],d=Math.hypot(x,z);if(d>=R||x*w[0]+z*w[1]<-1.5*e.s-1)continue;(e.lo?L:L2).push({...e,p:[x,e.y+up,z],a:(e.a??1)*(1-sstep(R*.66,R,d))});}},
  // the long maps in pieces: each holds all that is seen from its stretch of the way
- tiles(H){const cut=(D,l,pre,post,flo)=>{const t=[];for(let a=this.A_K??=H.k(this.A);a<this.k(this.END);a+=l)t.push({a,b:a+l,m:null,make:()=>H.map(flo?this.F:this.B,flo,{D,k0:Math.floor(a-pre),k1:Math.ceil(a+l+post),X0:H.grid[flo],KR:this.KR-8,tile:1,pat:this.pat})});return t;};
+ tiles(H){const cut=(D,l,pre,post,flo)=>{const t=[];for(let a=this.A_K??=H.k(this.A);a<this.k(this.END);a+=l)t.push({a,b:a+l,m:null,make:()=>H.map(flo?this.F:this.B,flo,{D,k0:Math.floor(a-pre),k1:Math.ceil(a+l+post),X0:H.grid[flo],KR:this.KR-8,sc:1.85,tile:1,pat:this.pat})});return t;};
   this.tm=cut(this.dp,520,40,80,0);this.tf=cut(this.dpF,620,60,215,1);for(const t of[...this.tm,...this.tf])t.m=t.make();},
  maps(n){this.now=n;const k=this.k(n),p=T=>(T.find(t=>k<t.b)||T.at(-1)).m,a=p(this.tm),b=p(this.tf);return{dp:this.dp,tMap:a.t,mapR:a.R,tFlo:b.t,mapF:b.R};}};
 
