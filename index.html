@@ -4261,7 +4261,7 @@ vec3 skin(vec3 alb,vec3 N,vec3 S,vec3 V,float ao,vec3 E){float s=softSh(vP+S*.01
  vec3 en=pano(reflect(-V,N),4.5)*uEnvI;c+=en*sat(ao*ao)*sat(dot(E,vec3(.6)))*(.012+.20*pow(1.-nv,5.));c+=alb*E*pow(1.-nv,2.5)*.18*a3;c+=(E*.55+uL3C*.10*vF.y)*pow(1.-nv,4.)*.55*vec3(1.,.96,.93);/* a light rim */return c;}
 // ---- inside the mouth, mm in the space of her head
 float jaw(){return 7.5*uFc.x;}
-float upT(vec3 p){vec2 e=p.xz-vec2(0.,-98.);float R=length(e/vec2(25.,27.5)),d=abs((R-1.)*24.)-2.;float an=atan(e.x,-e.y),lo=MY-4.2;vec2 q=vec2(d,max(lo-p.y,p.y-(MY+9.)))+1.4;return length(max(q,0.))+min(max(q.x,q.y),0.)-1.4;}
+float upT(vec3 p){vec2 e=p.xz-vec2(0.,-98.);float R=length(e/vec2(25.,27.5)),d=abs((R-1.)*24.)-2.;float an=atan(e.x,-e.y),lo=MY-mix(.9,4.2,sm(.12,.85,uFc.x));/* a mouth hardly open shows only a rim of them */vec2 q=vec2(d,max(lo-p.y,p.y-(MY+9.)))+1.4;return length(max(q,0.))+min(max(q.x,q.y),0.)-1.4;}
 float loT(vec3 p){p.y+=jaw();vec2 e=p.xz-vec2(0.,-97.);float R=length(e/vec2(23.,25.)),d=abs((R-1.)*21.)-2.;float an=atan(e.x,-e.y),hi=MY-31.+15.5*sm(.60,1.2,abs(an))+.5*cos(an*11.);vec2 q=vec2(d,max(p.y-hi,(MY-40.)-p.y))+1.4;return length(max(q,0.))+min(max(q.x,q.y),0.)-1.4;}
 float tong(vec3 p){p.y+=jaw();vec3 q=p-vec3(0.,MY-21.5,-95.);q.y+=q.z*.10-.012*q.z*q.z*.35;q.y+=1.1*exp(-q.x*q.x/9.);vec3 r=vec3(20.5,12.5,30.);float a=length(q/r);return a*(a-1.)/max(length(q/(r*r)),1e-3);}
 float inn(vec3 p,out int id){float a=upT(p),b=loT(p),c=tong(p);id=0;float d=a;if(b<d){d=b;id=1;}if(c<d){d=c;id=2;}return d;}
@@ -4283,7 +4283,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
  vec3 L=vec3(0.);   // light on what is drawn flat
  if(front>.5){float md=mouthD(q.xy);
   float line=0.;
-  if(uFc.x<.999){float x=q.x/mW(),th=mix(.75,.50,x*x)*(1.-sm(.92,1.06,abs(x)));line=sm(th+px*.7,th-px*.7,abs(md))*(1.-sm(.05,.30,uFc.x))*step(.02,th);}
+  if(uFc.x<.999){float x=q.x/mW(),th=mix(.75,.50,x*x)*(1.-sm(.92,1.06,abs(x)));line=sm(th+px*.7,th-px*.7,abs(md))*mix(1.,.55,sm(.10,.45,uFc.x))*(1.-sm(.45,.80,uFc.x))*step(.02,th);}
   // lips: hardly darker and a little warmer than the skin, the rim turns in
   float in_=sm(3.5,.5,abs(q.x)-mW()),lip=sm(3.4,.4,md)*sm(-1.,.2,md)*in_;alb=mix(alb,alb*vec3(.98,.78,.72),lip*mix(.35,.55,uFc.x));if(uFc.x>.01){vec3 g=normalize(vec3(dFdx(md),dFdy(md),0.)+1e-6);}
   alb=mix(alb,vec3(.20,.062,.045),line);
@@ -4296,7 +4296,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
    float white=ELL(e,H_);vec2 hv=vec2(H_.x,abs(hl));float lidD=e.y*sign(hl)>0.||hl<0.?0.:0.;
    // under the upper lid: below its curve
    float un;if(hl>0.)un=e.y<0.?white:ELL(e,hv);else un=max(white,-ELL(e,hv));if(hl<0.&&e.y>0.)un=max(un,e.y+.5);
-   float eye=max(white,un),on=sm(px*.6,-px*.6,eye);
+   float eye=max(white+7.*sm(.55,.97,uClose),un)/* the lower rim comes up to the lid: shut, there is only the line */,on=sm(px*.6,-px*.6,eye);
    // the ball
    float gx=uGaze.x*sd,gy=uGaze.y;vec2 ic=e-vec2(-1.0+gx*15.,-1.0+gy*15.);float ir=ELL(ic,vec2(8.6,11.9));vec3 wh=vec3(.90,.885,.80);wh*=mix(1.,.80,sm(-3.,-13.,-abs(e.x)+4.))*mix(.70,1.,sm(.2,3.4,-un));
    vec3 iris=mix(vec3(.018,.009,.007),vec3(.052,.026,.020),sm(-6.,10.,ic.y));vec3 bc=mix(wh,iris,sm(px*.6,-px*.6,ir));
@@ -4705,7 +4705,7 @@ const bell=(D,P,O,f,{w:W_,len=1,air=[0,0,0],sw:sR=0,rd=0})=>{const blow=V.len(ai
   bow(o,B){if(c.bow)o=c.bow(o,B)||o;const a=clamp(headL(f)-total(f),-.6,.6),q=BOWCAGE.knot,p=B.pt;if(abs(a)<1e-4)return o;for(let i=0,j=0;i<B.n;i++,j+=3)if(p[i]<1.5){const x=o[j]-q[0],z=o[j+2]-q[2],an=a*.5*sstep(.01,.09,Math.hypot(x,o[j+1]-q[1],z)),co=Math.cos(an),si=Math.sin(an);o[j]=q[0]+x*co-z*si;o[j+2]=q[2]+x*si+z*co;}return o;}});
  const blink=x=>{let c=0;for(const b of[9,44,W1+24]){const d=x-b;if(d>-4&&d<7)c=max(c,d<0?sstep(-4,0,d):sstep(7,1,d));}return c;};
  return{at,yaw,arm,layer,bell,step(s,f,g){return foot(s,f,M.pt(NIGHTFALL.body(g),[0,0,0]));},on(it,f){if(f<=at-8){if(f>SLV[0]&&it.clothx)it.clothx=follow(it.clothx,f,it.m);return it;}const a=layer(it.P,it.m,f,it.cam),b=layer(it.P0,it.pm,f-.5,it.pcam||it.cam),x=f-at;it.P=a.P;it.m=a.m;it.P0=b.P;it.pm=b.m;if(it.clothx)it.clothx=follow(it.clothx,f,it.m);
-  it.look={...it.look,gaze:{cam:max(.001,g5(-2,14,x))},lid:max(.13+.07*g5(30,60,x),.97*blink(x))};it.wave=g5(16,52,x)*(1-.35*g5(W1+29,W1+59,x));/* her face: a closed gentle smile, the laugh opens with the first wave and dies away into a soft open smile */{const l=g5(50,76,x),e=g5(W1+2,W1+44,x);it.face={open:l*(1-.72*e),smile:.6+.4*g5(20,60,x),brow:1+.7*l*(1-.6*e),blush:1};}return it;}};})();
+  it.look={...it.look,gaze:{cam:max(.001,g5(-2,14,x))},lid:max(.13+.07*g5(30,60,x),.97*blink(x))};it.wave=g5(16,52,x)*(1-.35*g5(W1+29,W1+59,x));/* her face: a closed gentle smile, the laugh opens with the first wave and dies away into a soft open smile */{const l=g5(50,76,x),e=g5(W1+2,W1+44,x);it.face={open:l*(1-.62*e),smile:.6+.4*g5(20,60,x),brow:1+.7*l*(1-.6*e),blush:1};}return it;}};})();
 
 // ---------- the black cat on the stick in front of her hands (tools/rider/parts_cat.py): pose, fur, drawing ----------
 // RCAT.on switches it off everywhere, RCAT.shots[<shot>] = false in one shot. Otherwise per shot: rows [frame, looks (degrees to the side of straight ahead, + to its right), up (degrees), share of looking at the camera],
