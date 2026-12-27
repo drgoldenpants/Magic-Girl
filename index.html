@@ -4769,6 +4769,24 @@ const bell=(D,P,O,f,{w:W_,len=1,air=[0,0,0],sw:sR=0,rd=0,up:U,t:tt=f})=>{const b
  return{at,yaw,arm,layer,bell,step(s,f,g){return foot(s,f,M.pt(NIGHTFALL.body(g),[0,0,0]));},on(it,f){if(f<=at-8){if(f>SLV[0]&&it.clothx)it.clothx=follow(it.clothx,f,it.m);return it;}const a=layer(it.P,it.m,f,it.cam),b=layer(it.P0,it.pm,f-.5,it.pcam||it.cam),x=f-at;it.P=a.P;it.m=a.m;it.P0=b.P;it.pm=b.m;if(it.clothx)it.clothx=follow(it.clothx,f,it.m);
   it.look={...it.look,gaze:{cam:max(.001,g5(-2,14,x))},lid:max(.13+.07*g5(30,60,x),.97*blink(x))};it.wave=g5(16,52,x)*(1-.35*g5(W1+29,W1+59,x));/* her face: a closed gentle smile, the laugh opens with the first wave and dies away into a soft open smile */{const l=g5(50,76,x),e=g5(W1+2,W1+44,x);it.face={open:l*(1-.62*e),smile:.6+.4*g5(20,60,x),brow:1+.7*l*(1-.6*e),blush:1};}return it;}};})();
 
+// ---------- the one flight: where the backpack would hide her head from behind, she lifts it and looks ahead along her way ----------
+// AT: [first picture, up, still up, down again], pictures of the film (V): one lift each, soft, 30 pictures or more either way. It comes on top of what her head does there already.
+// It joins the lift of the dive (DIVEH, 68ld): while that one goes, this one takes over, so that her head stays up. Her bag stays as it is.
+const HEADUP={off:0,v:null,LIFT:.35,NECK:.022,LAG:6,
+ AT:[[201,232,430,464],[1688,1720,1890,1924],[2478,2510,2560,2594],[2778,2810,2840,2874],[3424,3458,3660,3696],[4056,4090,4110,4144],[4396,4428,4431,4461]],
+ k(v){let s=0;for(const[a,b,c,d]of this.AT)if(v>a&&v<d)s=glide5(a,b,v)*(1-glide5(c,d,v));return s;},
+ // radians that are added at picture v of the film
+ up(v){const n=JNOW==null?null:JNOW+v-this.v,own=v>3370&&v<3510&&typeof DIVEH!=='undefined'&&DIVEH.on(JNOW)?DIVEH.LIFT*DIVEH.k(n):0;return max(0,this.k(v)*(own||v>3370&&v<3560?DIVEH.LIFT:this.LIFT)-own);},
+ look(P,a){return a<=0?P:{...P,hpitch:(P.hpitch??P.lean*.62)+a,neckY:(P.neckY??RIG.DEF.neckY)+this.NECK*a/this.LIFT};},
+ // hair and bow come after: they hang back by what the head has turned in the last LAG pictures, the more the farther out
+ lag(G,a){for(let o=0;o<G.length;o+=45)for(let i=1;i<15;i++){const j=o+3*i,q=-a*i/14,c=cos(q),s=sin(q),y=G[j+1]-G[o+1],z=G[j+2]-G[o+2];G[j+1]=G[o+1]+c*y-s*z;G[j+2]=G[o+2]+s*y+c*z;}},
+ bow(o,B,a){const K=BOWCAGE.knot,p=B.pt;for(let i=0,j=0;i<B.n;i++,j+=3){if(p[i]>1.5)continue;const y=o[j+1]-K[1],z=o[j+2]-K[2],q=-a*sstep(.01,.10,Math.hypot(o[j]-K[0],y,z)),c=cos(q),s=sin(q);o[j+1]=K[1]+c*y-s*z;o[j+2]=K[2]+s*y+c*z;}return o;},
+ on(it){return!this.off&&this.v!=null&&JOURNEY&&it.kind==='rider2'&&!it.land&&!(JX&&JX.peek);},
+ to(it){if(it.hup)return;it.hup=1;const v=this.v,a=this.up(v),b=this.up(v-.5),l=this.k(v)>0||this.k(v-this.LAG)>0?a-this.up(v-this.LAG):0;if(a<=0&&b<=0&&abs(l)<1e-6)return;
+  it.P0=this.look(it.P0||it.P,b);it.P=this.look(it.P,a);if(abs(l)<1e-5)return;const c=it.clothx||{hem:1,dress(){},hair(){},bow:o=>o,settle(){}};
+  it.clothx={...c,hair:(G,R)=>{if(c.hair)c.hair(G,R);this.lag(G,l);},bow:(o,B)=>this.bow(c.bow?c.bow(o,B)||o:o,B,l)};}};
+{const own=riderUpdate;riderUpdate=function(it){if(HEADUP.on(it))HEADUP.to(it);return own(it);};}
+
 // ---------- the black cat on the stick in front of her hands (tools/rider/parts_cat.py): pose, fur, drawing ----------
 // RCAT.on switches it off everywhere, RCAT.shots[<shot>] = false in one shot. Otherwise per shot: rows [frame, looks (degrees to the side of straight ahead, + to its right), up (degrees), share of looking at the camera],
 // yaw: its sign says to which side the tail goes, tilt: leans out to that side (radians). k: size (1 = in proportion to the girl of the figure), back: rump behind the neck, gap: rump to the front hand, foot: neck down to the stick, rod: radius of the stick, neck: height of the head on the neck
@@ -31438,6 +31456,29 @@ void main(){float a0,a1;vec3 w1=way(uN,a1),w0=way(uN-.45,a0);vec4 p1=uVPo*vec4(w
   gl.bindFramebuffer(gl.FRAMEBUFFER,to);gl.viewport(0,0,OW,OH);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);fsq(G_.mix,{uA:A.tex[0],uB:C.tex[0],uW:1-sstep(N0,N1,n)});};}
  if(!PRE&&TEMPO.own)FILMEND=END;
  return{N0,N1,F0,T,END,LETS,on,cam,pose,dark,base,topAt,mid,vel,shape,init,dip,LAND};})();
+
+// ---------- the one flight: on the lane before the railway (V 375-425) and down at the cliff (V 1750-1800) the lifted head (HEADUP, 27zzz) is not enough: there the eye rises a little round her too, and looks at the same point ----------
+// Only the eye does it. Her way, the lane, the train, the cliff and all that is reckoned from the way of the old eye stay as they were.
+// At the cliff she is bent past level and the pack stands over her head from every height: there it goes round to her left as well.
+// RISE: [first picture, up, still up, down again, degrees up, degrees to her left], pictures of the film
+const HEADEYE={off:0,RISE:{T:[338,376,424,466,8,0],D:[1712,1748,1802,1842,8,13]},
+ a(k,v){const[a,b,c,d]=this.RISE[k];return this.off||HEADUP.off||HEADUP.v==null||!JOURNEY&&!LAY.now||JX||v<=a||v>=d?0:glide5(a,b,v)*(1-glide5(c,d,v));},
+ // turn round the point p (axes of the eye); a: how much of it, 0 to 1
+ round(p,a,k){const[,,,,u,l]=this.RISE[k];return M.mul(M.tr(...p),M.mul(M.mul(M.ry(-rad(l)*a),M.rx(-rad(u)*a)),M.tr(-p[0],-p[1],-p[2])));},
+ eye(c,A,near,far){const w=M.mul(c.w,A),p=V.add(c.pos,M.dir(c.w,[A[12],A[13],A[14]])),k=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;try{return Object.assign({},c,mkCam([...w.slice(0,12),0,0,0,1],p,c.F,near,far));}finally{[CAMX,CAMO,SWING]=k;}}};
+// which picture of the film is being drawn
+{let I=null;const film=n=>{if(!I){I=[];for(let m=0,e=TEMPO.length();m<e;m++)I.push([TEMPO.at(m),m]);I.sort((a,b)=>a[0]-b[0]);}let a=0,b=I.length-1;if(n<=I[0][0])return I[0][1];if(n>=I[b][0])return I[b][1];while(b-a>1){const c=a+b>>1;if(I[c][0]<=n)a=c;else b=c;}
+  const[x,p]=I[a],[y,q]=I[b],t=(n-x)/(y-x||1);return abs(q-p)<1.5?p+(q-p)*t:t<.5?p:q;};
+ const own=drawJourney;drawJourney=function(n,opt){const k=HEADUP.v;HEADUP.v=TEMPO.own?film(n):null;try{return own(n,opt);}finally{HEADUP.v=k;}};}
+// the lane: the first two eyes a picture asks for are its own and that of the picture before; what else asks is planted along the way or keeps a table of it
+{const T=TAKEOFF,S=SCENES.T,cam=T.cam,frame=S.frame,f0=7500;let n=0;
+ S.frame=function(f,t){n=HEADEYE.a('T',f-f0)>0||HEADEYE.a('T',f-f0-.45)>0?2:0;try{return frame.call(this,f,t);}finally{n=0;}};
+ T.cam=function(f){const c=cam.call(this,f);if(n<=0)return c;n--;const a=HEADEYE.a('T',f-f0);return a>0?HEADEYE.eye(c,HEADEYE.round(M.pt(M.invRigid(c.w),V.add(T.her(f).slice(12,15),[0,.25,0])),a,'T'),.05,60000):c;};}
+// the cliff: she is placed in the axes of the eye there, so she is turned back by as much. (flyGlide asks SLALOM.her first)
+{const D=SCENES.D,f0=-1264,camAt=D.camAt,her=SLALOM.her;let own=0;
+ const at=f=>{if(!LAY.now||own)return null;const a=HEADEYE.a('D',f-f0);if(!(a>0))return null;own=1;try{const g=flyGlide(f);return HEADEYE.round([g[12],g[13]+.25,g[14]],a,'D');}finally{own=0;}};
+ D.camAt=function(f){const c=camAt.call(this,f),A=at(f);return A?{env:HEADEYE.eye(c.env,A,.08,9e3),fg:HEADEYE.eye(c.fg,A)}:c;};
+ SLALOM.her=function(f){const z=her.call(this,f),A=at(f);if(!A)return z;own=1;try{return M.mul(M.invRigid(A),flyGlide(f));}finally{own=0;}};}
 
 // ---------- player: gets everything ready, keeps picture and sound in step, controls ----------
 // With ?headless=1 it stays out of the way: tools/shoot.cjs and tools/render_film.mjs call loadAssets, boot and drawScene themselves.
