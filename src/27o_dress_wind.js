@@ -11,9 +11,12 @@ const DRESSWIND={
  // the back lies on the bare stick like a tent, never lower than the wood: as overStick in tools/rider/windsim.mjs, for every point of the fine mesh and after the packing
  tent(D,P,B,l,sh){const I=B?M.invRigid(B):null,u=B?[B[4],B[5],B[6]]:[0,1,0],R=D.RF;for(let c=0;c<l.length;c++){const i=3*l[c];if(R[i+2]<.4*abs(R[i]))continue;const p=I?M.pt(I,[P[i],P[i+1],P[i+2]]):[P[i],P[i+1],P[i+2]];if(p[2]<.10||p[2]>.95||abs(p[0])>.075)continue;const h=.026-.10*(p[0]/.075)**2;if(p[1]>=h||p[1]<-.09)continue;
   const w=sh*(h-p[1])*sstep(-.09,-.05,p[1])*sstep(.10,.16,p[2]);P[i]+=u[0]*w;P[i+1]+=u[1]*w;P[i+2]+=u[2]*w;}},
+ // which picture of the film picture n of the journey is: the wind is kept by the film's own count. Not DRESSSEAT.clock, which knows nothing of the places where the film runs at another pace (69c: V 4725 to 4845, 4985)
+ film(n){if(!TEMPO.own)return DRESSSEAT.clock(n);if(!this.T){const L=[];for(let v=0;v<TEMPO.length();v++)L.push([TEMPO.at(v),v]);this.T=L.sort((a,b)=>a[0]-b[0]);}const T=this.T;let a=0,b=T.length-1;if(n<=T[0][0])return T[0][1];if(n>=T[b][0])return T[b][1];while(b-a>1){const c=(a+b)>>1;if(T[c][0]<=n)a=c;else b=c;}
+  const[p,v]=T[a],[q,w]=T[b],f=(n-p)/(q-p||1);return w===v+1?v+f:f<.5?v:w;},
  // share: only inside the pictures that were worked out
  share(v,S){return S.h.shots.some(([,a,n])=>v>a-.6&&v<a+n-.4)?1:0;},
- add(D,P,Q,it,n){const S=this.on&&this.sim();if(!S)return;const v=DRESSSEAT.clock(n),sh=DRESSSEAT.share(it)*this.share(v,S);if(sh<=0)return;const L=3*D.nf,A=this.A&&this.A.length===L?this.A:this.A=new Float32Array(L);this.far(D,v,A);
+ add(D,P,Q,it,n){const S=this.on&&this.sim();if(!S)return;const v=this.film(n),sh=DRESSSEAT.share(it)*this.share(v,S);if(sh<=0)return;const L=3*D.nf,A=this.A&&this.A.length===L?this.A:this.A=new Float32Array(L);this.far(D,v,A);
   const o=new Float32Array(7),B=DRESSSEAT.table(it,n),g=DRESSSEAT.GAP,l=DRESSFOLD.at(D).l,z0=.40+(BROOMBACK.at(it)||0);for(let i=0;i<L;i++)P[i]+=sh*A[i];
   // between the points of the coarse mesh the cloth may still dip into the straw: out of it
   for(let u=0;u<l.length;u++){const j=3*l[u],z=P[j+2];if(z<z0||A[j]===0&&A[j+1]===0)continue;B.read(z,o);const r=o[3]+g,H=o[4]+g,ex=(P[j]-o[1])/r,ey=(P[j+1]-o[2])/H,d=Math.sqrt(ex*ex+ey*ey)+1e-6;if(d<1.02&&d>.3){P[j]=o[1]+ex/d*1.02*r;P[j+1]=o[2]+ey/d*1.02*H;}}
@@ -29,8 +32,9 @@ const DRESSSHORT={k:.775,v0:.10,
     const wa=(bx*cy-cx*by)/A,wb=(cx*ay-ax*cy)/A,wc=1-wa-wb,e=-min(0,wa,wb,wc);if(e<e0){e0=e;b=[p,q,r,wa,wb,wc];if(!e)break;}}if(!b||e0>.5)continue;const s=[3,4,5].map(c=>max(0,b[c])),z=s[0]+s[1]+s[2];F.push([i,b[0],b[1],b[2],s[0]/z,s[1]/z,s[2]/z]);}
   return D.sho=F;},
  to(D,X,k){const F=this.net(D),d=this.d&&this.d.length===3*D.n0?this.d:this.d=new Float32Array(3*D.n0),o=this.o&&this.o.length===3*D.nf?this.o:this.o=new Float32Array(3*D.nf);d.fill(0);for(const[i,p,q,r,a,b,c]of F)for(let e=0;e<3;e++)d[3*i+e]=k*(a*X[3*p+e]+b*X[3*q+e]+c*X[3*r+e]-X[3*i+e]);D.S.run(d,3,o);for(let i=0;i<o.length;i++)X[i]+=o[i];}};
-{const own=HEMSAFE.run;HEMSAFE.run=function(D,P,Q,it){own.call(this,D,P,Q,it);const W=DRESSWIND,S=W.on&&W.sim(),sh=it&&it.kind==='rider2'&&S&&DRESSSEAT.on?DRESSSEAT.share(it)*W.share(DRESSSEAT.clock(DRESSSEAT.n),S):0;if(sh<1&&W.on){DRESSSHORT.to(D,P,1-sh);DRESSSHORT.to(D,Q,1-sh);}};}
-{const own=DRESSSEAT.lay;DRESSSEAT.lay=function(D,X,it,O,n){own.call(this,D,X,it,O,n);DRESSWIND.add(D,X,null,it,n);};
+{const own=HEMSAFE.run;HEMSAFE.run=function(D,P,Q,it){own.call(this,D,P,Q,it);const W=DRESSWIND,S=W.on&&W.sim(),sh=it&&it.kind==='rider2'&&S&&DRESSSEAT.on?DRESSSEAT.share(it)*W.share(W.film(DRESSSEAT.n),S):0;if(sh<1&&W.on){DRESSSHORT.to(D,P,1-sh);DRESSSHORT.to(D,Q,1-sh);}};}
+// The wind was worked out from the seat as it is laid with the broom in its old place (winddump.cjs reads it so); the same seat has to lie under it here, not the one for the broom that stands farther back (BROOMBACK, 27q). Checked by tools/rider/seatcheck.cjs
+{const own=DRESSSEAT.lay;DRESSSEAT.lay=function(D,X,it,O,n){const W=DRESSWIND,S=W.on&&W.sim(),k=BROOMBACK.on;if(S&&W.share(W.film(n),S)>0)BROOMBACK.on=false;try{own.call(this,D,X,it,O,n);}finally{BROOMBACK.on=k;}DRESSWIND.add(D,X,null,it,n);};
  // the blur of movement: where the cloth was half a picture ago
- const run=DRESSSEAT.run;DRESSSEAT.run=function(D,P,Q,it){run.call(this,D,P,Q,it);const W=DRESSWIND,S=this.on&&W.on&&it&&it.kind==='rider2'&&W.sim();if(!S)return;const v=this.clock(this.n),sh=this.share(it)*W.share(v,S);if(sh<=0||!W.A)return;
+ const run=DRESSSEAT.run;DRESSSEAT.run=function(D,P,Q,it){run.call(this,D,P,Q,it);const W=DRESSWIND,S=this.on&&W.on&&it&&it.kind==='rider2'&&W.sim();if(!S)return;const v=W.film(this.n),sh=this.share(it)*W.share(v,S);if(sh<=0||!W.A)return;
   const B=W.B&&W.B.length===W.A.length?W.B:W.B=new Float32Array(W.A.length);W.far(D,v-.5,B);for(let i=0;i<B.length;i++)Q[i]+=sh*(B[i]-W.A[i]);};}
