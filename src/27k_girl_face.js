@@ -102,5 +102,5 @@ const GIRLFACE={init(R){if(this.R===R)return this;this.R=R;this.mesh=skinMesh('r
  // what her face does: [open, smile, brows, blush]
  fc(it){const f=it.face||{};return[f.open||0,f.smile??.55,f.brow??1,f.blush??1];},
  // how far the lids are shut: what is a resting lid elsewhere is an open eye here
- shut(it){gl.useProgram(this.p.p);this.p.set('uArm',it.face&&it.face.arm||0);/* called for each picture just before her head is drawn */return clamp((lidOf(it)-.21)/.75,0,1);},
+ shut:it=>clamp((lidOf(it)-.21)/.75,0,1),
  skin(it,B,B0){const S=this.sk,m=this.mesh;gl.useProgram(S.p);gl.uniformMatrix4fv(S.b,false,B);gl.uniformMatrix4fv(S.q,false,B0);gl.uniform4fv(S.fc,this.fc(it));gl.enable(gl.RASTERIZER_DISCARD);gl.bindVertexArray(m.vs);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,m.fo);gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,m.n);gl.endTransformFeedback();gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);gl.disable(gl.RASTERIZER_DISCARD);}};

@@ -227,12 +227,12 @@ void main(){vec3 d=camRay(uv),e=uEye-uOf,S=vec3(0.);float z=texture(uV,uv).z;if(
  // how far the eye has got used to the dark: it opens slowly as she comes down
  used:f=>1+.75*sstep(-60,-20,CANOPY.before(f)),
  // how long the shutter is open (pictures): longer where the tops rush by close to the eye, or their sunny and dark sides would flicker
- // reach: how far (metres) their light is evened out; furthest while she tilts away from the bridge and all the crowns sweep through the picture
- reach:f=>mix(120,64,sstep(CANOPY.A+30,CANOPY.A+58,f)),rush:f=>sstep(CANOPY.A,CANOPY.A+9,f)*(1-sstep(CANOPY.A+96,CANOPY.A+124,f)),shut(f){const n=f-CANOPY.A;return .5+.42*this.rush(f)+.40*sstep(2,9,n)*(1-sstep(17,28,n));/* longest where she tears past the bridge */},
+ // reach: how far (metres) their light is evened out: the nearer a crown, the more. rush came in within nine pictures, by the clock, and the whole slope went flat and milky at once (702-712): now over more than a second
+ reach:f=>72,rush:f=>sstep(CANOPY.A-2,CANOPY.A+36,f)*(1-sstep(CANOPY.A+96,CANOPY.A+124,f)),shut(f){const n=f-CANOPY.A;return .5+.42*this.rush(f)+.34*sstep(0,20,n)*(1-sstep(20,40,n));/* longest where she tears past the bridge */},
  frame(f,t){const sh_=this.shut(f),g=gl,P=POST,I=SCENES.I,X=CANOPY.fI(f),c0=this.cam(f),p0=this.cam(f-sh_),u=CANOPY.mood(f),gr=this.grade(f);if(typeof LIGHTS!=='undefined')Object.assign(LIGHTS.V,{ao:.55*(1-u),rim:.51*(1-u)});
   if(!(JX&&JX.peek)){if(this.out.w!==W||this.out.h!==H)this.out.alloc(W,H);
    const cc=this.rail(c0,f),pc=this.rail(p0,f-sh_),sh=iShift(X),shp=iShift(X-sh_),cr=q=>{const a=IV*q/30/.86;return[sin(a),cos(a)];},D=CANOPY.door(),gone=Math.hypot(c0.pos[0]-D.p[0],c0.pos[2]-D.p[2]),in_=gone<120,
-    k=this.flat?0:mix(.55,1,sstep(CANOPY.A,CANOPY.A+110,f)),near={u,lod:[44*k,60*k,13,44],B:FIRWOOD.pick(c0.pos,frustum(c0.vp),62*k)};
+    k=this.flat?0:mix(.55,1,sstep(CANOPY.A,CANOPY.A+110,f)),near={u,lod:[50*k,60*k,13,44],B:FIRWOOD.pick(c0.pos,frustum(c0.vp),62*k)};
    const e_=CANOPY.before(f),under=in_&&e_>-75?this.beyond(f,t):null,GW=this.glow(f,gr),DR={uDoor:GW.uDoor,uDoorN:GW.uDoorN};
    const base={uLow:iLow,uVP:cc.vp,uPVP:pc.vp,uSh:sh,uShP:shp,uEye:cc.pos,uHz:D3(52,136,198),uMs:D3(224,232,245),uMv:D3(116,172,186),uSunD:ISUN,uSunC:[.86,.80,.70],...LIVESKY.shade('A',LIVESKY.n(),.72),uTS:I.shTex,uTM:I.sm,uT:t,uNr:1},own={...base,...GW,uOf:[0,0,sh],uOfP:[0,0,shp],uLod:near.lod,uWm:IMT.wm,uTc:TCOL,uWi:[f,f-sh_,1],uSft:[this.rush(f),this.reach(f)]};
    P.fg.bind([0,0,0,0]);g.disable(g.DEPTH_TEST);g.disable(g.BLEND);fsq(I.sky,{...camU(cc,pc,t),...LIVESKY.uni('A',cc,LIVESKY.n()),uFar:0});
@@ -241,8 +241,9 @@ void main(){vec3 d=camRay(uv),e=uEye-uOf,S=vec3(0.);float z=texture(uV,uv).z;if(
    g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);if(f<CANOPY.A+150){I.tn.use({...base,uTx:I.plate,uAl:I.al,uPr:I.pr,uCr:[...cr(X),...cr(X-sh_)],uTr:iTr,uTq:iTr,uTon:ITON});I.train.draw();TRAINEND.draw();}
    I.br.use(base);I.bay.draw();LINEEND.draw(base);
    // the far trees with their sun evened out like that of the near ones (uSft); without it the same picture as in the scene before
-   const tr=this.trs||=new Prog('vtr',WOODEDGE.swap(FS_ITR,[['uniform float uWm;','uniform float uWm;uniform vec2 uSft;'],['float sun=pow(s.r,2.5),','float sun=mix(pow(s.r,2.5),.21,.82*uSft.x*smoothstep(uSft.y,8.,vD)),']]),VS_ITR);
-   tr.use({...base,uWm:IMT.wm,uAt:I.atlas,uTc:TCOL,uNear:[42*k,57*k],uSft:own.uSft});CANOPY.wood().mesh.draw();g.disable(g.SAMPLE_ALPHA_TO_COVERAGE);this.gd.use({...base,uFlo:sstep(CANOPY.A+26,CANOPY.A+58,f),/* the floor of the wood; as long as the bridge is in sight the ground is that of world I */uCut:LINEEND.cut(),uHole:in_?[D.p[0],D.p[2],HOLLOW.Rd]:[0,0,0],uMoss:SCENES.L.moss,uBark:SCENES.L.bark,...FIRWOOD.light()});I.ground.draw();I.tr.use({uNear:[0,0]});
+   const tr=this.trs||=new Prog('vtr',WOODEDGE.swap(FS_ITR,[['uniform float uWm;','uniform float uWm;uniform vec2 uSft;'],['float sun=pow(s.r,2.5),',TREELIGHT.at+'float sun=mix(pow(s.r,2.5)*mix(1.,pl.w*TL_S,pw),mix(TL_M,(.36*pl.b+.10)*TL_E*(.62+.9*min(pow(s.r,2.5),.45)),pw),.82*uSft.x*smoothstep(uSft.y,8.,vD)),'],
+     ['void main(){vec2 q=clamp(vQ',TREELIGHT.decl+'void main(){vec2 q=clamp(vQ'],['al=clamp((s.b-.46)/w+.5,0.,1.);',TREELIGHT.cover],['vec3 c=mix(uTc[0],uTc[1],vI.z)*sun*vI.w+',TREELIGHT.col],['float g=h*vF.z,m=','c*=mix(vec3(1.),vGn,pw);float g=h*vF.z,m=']]),WOODEDGE.swap(VS_ITR,[['layout(location=3)in vec3 aV;','layout(location=3)in vec3 aV;layout(location=4)in vec3 aGn;flat out vec3 vGn;'],['{vW=aT.xyz;','{vGn=aGn;vW=aT.xyz;']]));
+   tr.use({...base,uWm:IMT.wm,uAt:I.atlas,uTc:TCOL,uNear:[42*k,52*k],uSft:own.uSft,uPl:[57*k*1.05,57*k*1.05+90*sstep(CANOPY.A,CANOPY.A+36,f)+1],...FIRWOOD.light()});TREELIGHT.mesh().draw();g.disable(g.SAMPLE_ALPHA_TO_COVERAGE);this.gd.use({...base,uFlo:sstep(CANOPY.A+26,CANOPY.A+58,f),/* the floor of the wood; as long as the bridge is in sight the ground is that of world I */uCut:LINEEND.cut(),uHole:in_?[D.p[0],D.p[2],HOLLOW.Rd]:[0,0,0],uMoss:SCENES.L.moss,uBark:SCENES.L.bark,...FIRWOOD.light()});I.ground.draw();I.tr.use({uNear:[0,0]});
    if(typeof CROSS!=='undefined')CROSS.after(X,cc,pc,base);
    if(JOURNEY||JX){const v=frustum(c0.vp);TOPBIRDS.draw(f,f-sh_,cc.vp,pc.vp,cc.pos,sh,shp,v);}
    P.fg.resolve();P.env.bind([0,0,0,0]);g.disable(g.DEPTH_TEST);fsq(I.cp,{uC:P.fg.tex[0],uV:P.fg.tex[1]});
@@ -256,3 +257,14 @@ void main(){vec3 d=camRay(uv),e=uEye-uOf,S=vec3(0.);float z=texture(uV,uv).z;if(
   P.fg.bind([0,0,0,0]);g.enable(g.DEPTH_TEST);g.depthFunc(g.LESS);g.depthMask(true);drawObjects([it],rc,rp,L,t);
   return{rt:composite({tex:this.out.tex,dep:this.out.tex[1]},P.fg,{dot:1,k:1-.12*u/* the ground this side of the door stood sharp and grainy before the streaked ground beyond it (890-908); what is seen through the door has no velocity here and stays as it is */,seed:floor(f),n:32,fuzz:mix(2.6,3,u),...(f<CANOPY.A+40?{over:rt=>I.steam.veil(rt,X,0,van(cc.vp),1-sstep(0,40,f-CANOPY.A)),post:rt=>I.steam.veil(rt,X,1,van(cc.vp),1-sstep(0,40,f-CANOPY.A))}:{})}),grade:gr};}};
 const D3=(r,g,b)=>D(r,g,b);
+// The far trees are pictures that stand in full light; the grown ones have the light of their place (38l_a_trees.js: shade of the neighbours, sky between the crowns, light through the leaves). At the change from one to the other a tree
+// went from dull to bright or from light to dark in five pictures. So the picture of a tree takes on the light of its place too, little by little over the last ninety metres before the change (uPl: from, to), with the same numbers.
+// What is left between the two was measured tree by tree at the change (GAIN: place of the tree -> red, green, blue of the grown one divided by its picture); a tree that is not in the list keeps 1.
+var TREELIGHT={GAIN:{},key:q=>Math.round(q[0]*10)+','+Math.round(q[2]*10),
+ mesh(){return this.m||=(()=>{const L=CANOPY.wood().list,o=new Float32Array(L.length*14);L.forEach((l,i)=>{const g=this.GAIN[this.key(l)]||[1,1,1];for(let k=0;k<11;k++)o[i*14+k]=k===4&&l[4]>11?7+(l[4]-12)%3:k===9?max(0,l[k]):l[k];for(let k=0;k<3;k++)o[i*14+11+k]=g[k];});return new Mesh(new Float32Array([-.5,-.5,.5,-.5,-.5,.5,.5,.5]),[2],[0,1,2,1,3,2],o,[4,4,3,3]);})();},
+ decl:`flat in vec3 vGn;uniform vec3 uEye;uniform vec2 uPl;const float TL_S=.70,TL_E=.44,TL_G=.09,TL_K=1.22;`+FIRWOOD.LIGHT,
+ // the thin tip of a fir was lost in the small picture, and between its twigs there was no gap
+ cover:`pw=uPl.y>0.?1.-smoothstep(uPl.x,uPl.y,vD):0.,al=clamp((s.b-mix(.46,mix(.66,.22,smoothstep(.55,.95,vQ.y)),pw))/w+.5,0.,1.);`,
+ at:`float TL_M=vI.x<4.5?mix(.087,.153,vI.y):mix(.155,.265,vI.y);/* evened out, the sun on a crown is the mean of its picture: neither paler nor darker than before */vec4 pl=vec4(1.,0.,1.,1.);if(pw>0.){float hh=vQ.y,H_=vF.z;bool co=vI.x<6.5||vI.x>10.5;vec3 c0=vW+vec3(0.,hh*H_,0.),v0=normalize(uEye-vec3(0.,0.,uSh)-c0),r0=normalize(cross(vec3(0.,1.,0.),v0));
+ float R_=H_*(co?.20*(1.-hh)+.01:.24*sqrt(clamp(1.22-hh*1.2,0.,1.))),x0=(vQ.x-.5)*H_*.6;vec3 p0=c0+r0*x0+v0*(sqrt(max(R_*R_-x0*x0,0.))+.7);pl.rgb=air(p0);pl.w=sunSee(p0+uSunD*(R_*1.2+.8),.5);}`,
+ col:`sky*=mix(1.,pl.r*TL_K,pw);vec3 S0=mix(uTc[0],uTc[1],min(1.,vI.z+(vI.x>6.5&&vI.x<10.5?.10:0.)*pw)),S1=mix(S0,mix(S0,uTc[1],.65)*vec3(1.12,1.10,.50)*.86,.8*pw);vec3 c=S1*sun*vI.w*(vI.x<6.5?1.-.10*pw:1.)+S0*pl.g*TL_G*pw+`};
