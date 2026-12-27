@@ -2,7 +2,7 @@
 """mix.py <song.wav or -> <out.wav> [second at which the song begins, 0] - the soundtrack of the one flight: the song, and under it the sounds of the places (part_*.py).
 
 The song is laid in as it is: no cut, no other speed. While it plays the sounds stay well under it and give way once more where it is loud; when it has ended they come up softly and carry the
-film alone to its last picture. With - instead of a song: the sounds alone, as loud as they are after the song."""
+film alone to its last picture. With - instead of a song: the sounds alone. That is the film as the owner wants it now: no music, only the sounds of the places and of all that moves."""
 import importlib.util,subprocess,sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -10,7 +10,7 @@ import numpy as np
 HERE=Path(__file__).resolve().parent; sys.path.insert(0,str(HERE))
 from kit import SR,FPS,PICTURES,SKIPS,band,db
 from song import lufs,true_peak,encode
-UNDER,ALONE=-24.,-19.                                          # loudness of the sounds (LUFS over their loud places): while the song (-14) plays, and alone
+UNDER,ALONE=-24.,-17.                                          # loudness of the sounds (LUFS over their loud places): while the song (-14) plays, and alone
 def load(p): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',p,'-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True,check=True).stdout,np.float32).reshape(-1,2).astype(float)
 def part(p): q=importlib.util.spec_from_file_location(p.stem,p); m=importlib.util.module_from_spec(q); q.loader.exec_module(m); T=m.make(); return p.stem,T.t0,T.y
 def follow(x,up,down):                                         # loudness of a sound over time, quick to rise, slow to fall (100 values a second)
