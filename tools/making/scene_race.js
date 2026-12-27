@@ -31,7 +31,7 @@ const MKR=(()=>{
  const ASM=`uniform vec4 uE[8],uO[8],uWh,uBd;uniform float uSp;
 vec3 asmR(vec3 q){if(aQ.z>.5&&aQ.z<1.5){float zc=q.z<-2.?-4.2:0.,c=cos(uSp),s=sin(uSp);vec2 d=q.yz-vec2(.36,zc);q.yz=vec2(.36,zc)+vec2(c*d.x+s*d.y,-s*d.x+c*d.y);}return q;}
 vec3 asmP(vec3 q){int p=int(aQ.x+.5);float sd=sign(q.x),wy=q.z<-2.?(sd<0.?uWh.x:uWh.y):(sd<0.?uWh.z:uWh.w),by=uBd.x+uBd.y*(q.z+2.1)+uBd.z*q.x;float w=p==5||p==6?1.:p==4?smoothstep(.18,.62,abs(q.x)):0.;q=asmR(q);q.y+=mix(by,wy,w);
- float e=1.-uE[p].x;vec3 o=uO[p].xyz;if(p>=4&&p<7)o.x*=sd;q+=o*e;/* each piece of a part has a little way of its own */q+=(vec3(fract(aQ.y*7.1),fract(aQ.y*13.7),fract(aQ.y*29.3))-.5)*vec3(.22,.20,.30)*e;return q;}
+ float e=1.-uE[p].x;vec3 o=uO[p].xyz;if(p>=4&&p<7)o.x*=sd;if(p==6&&sd<0.)o=vec3(.20,.62,-.35);/* she flies close beside this wheel: it comes from above, not through her */q+=o*e;/* each piece of a part has a little way of its own */q+=(vec3(fract(aQ.y*7.1),fract(aQ.y*13.7),fract(aQ.y*29.3))-.5)*vec3(.22,.20,.30)*e;return q;}
 `;
  const IN='layout(location=5)in vec4 aQ;',P={};
  const progs=()=>{if(P.car)return;MK.busy++;
@@ -126,6 +126,13 @@ precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aK;
  {const own=RCAR.draw;RCAR.draw=function(me,it,cam,pc,L,t,lane,bg){if(!S.on||it.no||me!==CAR||S.k>=KT.end||MK.pass==='peek')return own.call(this,me,it,cam,pc,L,t,lane,bg);progs();const c=S.car(S.k),keep=RCAR.prog;RCAR.prog=P.car;try{return own.call(this,me,it,cam,pc,{...L,u:{...L.u,uLampI:L.u.uLampI*S.red(),uLC:V.mul(L.u.uLC,S.red()),uE:c.uE,uO:c.uO,uWh:c.uWh,uBd:c.uBd,uC:c.uC,uSp:c.spin}},t,lane,bg);}finally{RCAR.prog=keep;}};}
  // the distance of what stands in the foreground (she and the car) is kept for the lines
  {const own=MK.put;MK.put=(rt,t)=>{own(rt,t);if(S.on&&rt===MK.FC&&S.CZ)own(S.CZ,POST.fg.tex[1]);};}
+ // what lies behind the track (sky and painted town) has no form of its own, only two distances: one distance for both, or the leap between them stands in the sky as black edges
+ {const own=MK.catch;MK.catch=(P,z,c)=>{own(P,z,c);if(z&&S.on)S.uK=P.mv.uK;if(z&&S.on)MK.keep(()=>{MK.DD.bind();fsq(MK.pr.far||=new Prog('mkrfar','in vec2 uv;out vec4 o;uniform sampler2D uC;void main(){o=texture(uC,uv);if(o.z>2500.)o.z=20000.;}'),{uC:MK.EZ.tex[0]});MK.put(MK.EZ,MK.DD.tex[0]);});};}
+ // at this speed the colours come with the blur of the film from the first moment on: without it the ends of walls and stacks of tyres close by are hard cuts.
+ // What is still clay or net there is drawn out along its way over the picture just the same (first in 24 steps, then between them); what is finished has its blur already, she and the car stay sharp
+ {const own=MK.scene;MK.scene=out=>{if(S.on){MK.busy++;gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);MK.put(MK.CO,MK.FI.tex[0]);MK.busy--;}own(out);const w=S.on?SS(20,34,S.k)*(1-SS(60,74,S.k)):0;if(w<=0||!MK.gotZ)return;MK.busy++;gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
+  MK.pr.fast||=new Prog('mkrfast','in vec2 uv;out vec4 o;uniform sampler2D uC,uF,uV,uH;uniform float uK,uW,uN;uniform vec2 uE;float raw(vec2 p){if(texture(uH,p).a>.02)return 0.;vec3 f=abs(texture(uC,p).rgb-texture(uF,p).rgb);return smoothstep(.01,.06,max(f.r,max(f.g,f.b)));}void main(){vec4 c=texture(uC,uv);o=c;if(texture(uH,uv).a>.02)return;vec2 v=texture(uV,uv).xy;for(int i=0;i<4;i++){vec2 q=texture(uV,uv+vec2(i<2?-6.:6.,(i&1)==0?-6.:6.)*uE).xy;if(dot(q,q)>dot(v,v))v=q;}v*=uK;float l=length(v*vec2(1.,uE.x/uE.y));if(!(l<1e3))return;if(l>.12)v*=.12/l;float w=raw(uv);for(int i=1;i<4;i++)w=max(w,min(raw(uv+v*.12*float(i)),raw(uv-v*.12*float(i))));/* a finished post before an unfinished wall goes with the wall */w*=uW;if(w<=0.)return;v/=uN>1.5?24.:1.;float n=uN>1.5?8.:24.;vec4 s=vec4(0.);for(float i=0.;i<n;i++){vec2 p=uv+v*((i+.5)/n-.5);float k=(1.-step(.02,texture(uH,p).a))*step(0.,min(p.x,p.y))*step(max(p.x,p.y),1.)+1e-4;s+=vec4(texture(uC,p).rgb*k,k);}o.rgb=mix(c.rgb,s.rgb/s.a,w);}');
+  for(const uN of[1,2]){MK.OUT.bind();fsq(MK.pr.fast,{uC:out.tex[0],uF:MK.FI.tex[0],uV:MK.EZ.tex[0],uH:MK.FC.tex[0],uK:S.uK||1,uW:w,uN,uE:[1/W,1/H]});MK.put(out,MK.OUT.tex[0]);}MK.busy--;};}
  // when the race comes loose the car goes with it: from then on it belongs to the world, not to her
  {const own=S.herOf=MK.herOf.own||MK.herOf;MK.herOf=P=>S.on&&S.k>=KT.end&&P.name==='rcar'?false:own(P);MK.herOf.own=own;}
  // ---- the lines are laid over the finished composition of this scene
