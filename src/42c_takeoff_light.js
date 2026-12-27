@@ -43,11 +43,11 @@ const TLIGHT={
  pull:f=>glide5(7680,7704,f)*(1-sstep(7705,7709,f)),
  make(){const R=rng(4207),I=[];for(let i=0;i<1500;i++){const near=i%5===0,r=near?1.6+R()*2.6:.5+Math.pow(R(),.75)*5.5,a=near?PI/2+(R()-.5)*1.5:R()*2*PI;I.push(r,a,.35+3.1*Math.pow(R(),1.1),r*7+R()*26,R(),R(),R(),R());}
   this.m=new Mesh([-1,-1,1,-1,-1,1,1,1],[2],[0,1,2,2,1,3],I,[4,4]);this.p=new Prog('tpart',FS_TPART,VS_TPART);this.g=new Prog('tglow',FS_TGLOW);},
- parts(rt,f,cam,pc,U,front){rt.bind();gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);blendAdd();const h=TAKEOFF.pos(f),h0=TAKEOFF.pos(f-.45),foc=-M.pt(cam.view,V.add(h,[0,.25,0]))[2];
+ parts(rt,f,cam,pc,U,front){rt.bind();gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);blendAdd();const h=EYEBACK.by(TAKEOFF.pos(f),TAKEOFF.her(f),cam),h0=EYEBACK.by(TAKEOFF.pos(f-.45),TAKEOFF.her(f-.45),pc),foc=-M.pt(cam.view,V.add(h,[0,.25,0]))[2];
   this.p.use({uVP:cam.vp,uPVP:pc.vp,uEye:cam.pos,uHer:h,uHer0:h0,uFr:f,uT:f/FPS,uAsp:ASP,uF:cam.F,uFoc:max(foc,.8),uTm:this.time(f),uTm0:this.time(f-.45),uPull:this.pull(f),uPull0:this.pull(f-.45),uPx:1.1/H*1,uFront:front?1:0,uD:POST.env.tex[1],uRes:[W,H],uAll:(front?TLIGHTK.near:TLIGHTK.float)*3.2});
   this.m.draw();gl.bindVertexArray(null);gl.disable(gl.BLEND);},
  opts(f,cam,pc,U){if(!JOURNEY||f>7790)return{};if(!this.m)this.make();return{
   over:rt=>{rt.bind();gl.disable(gl.DEPTH_TEST);const p=this.pull(f),m=sstep(7604,7672,f)*(1-sstep(7705,7711,f)),b=f-7705,q=b>0?sstep(0,2.5,b)*Math.exp(-b/9)*(1-sstep(26,40,b)):0;
-    if(m>0||q>0){rt.bind();blendAdd();fsq(this.g,{...camU(cam,pc,f/FPS),uD:POST.env.tex[1],uHer:TAKEOFF.pos(f),uG:[TLIGHTK.gather*m*(.55+1.0*p),mix(.55,.24,p),0,0],uQ:[.5+max(b,0)*1.1,q*1.1*TLIGHTK.ring*(1-sstep(.6,3.4,b)),.5+max(b,0)*.9,0]});gl.disable(gl.BLEND);}
+    if(m>0||q>0){rt.bind();blendAdd();fsq(this.g,{...camU(cam,pc,f/FPS),uD:POST.env.tex[1],uHer:EYEBACK.by(TAKEOFF.pos(f),TAKEOFF.her(f),cam),uG:[TLIGHTK.gather*m*(.55+1.0*p),mix(.55,.24,p),0,0],uQ:[.5+max(b,0)*1.1,q*1.1*TLIGHTK.ring*(1-sstep(.6,3.4,b)),.5+max(b,0)*.9,0]});gl.disable(gl.BLEND);}
     this.parts(rt,f,cam,pc,U,false);},
   post:rt=>this.parts(rt,f,cam,pc,U,true)};}};
