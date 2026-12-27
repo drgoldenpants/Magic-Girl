@@ -1,6 +1,6 @@
 // ---------- the one flight: the storm that comes out of the distance ----------
 // It is there from the first look at the sea: from the top of the cliff (picture 1560 of the film on) it stands far out to the right behind the ships, and when she comes out of the dive (1935) it lies ahead, a tenth of the picture high.
-// It never appears and never swells: one place in the world, one shape, and from picture to picture her way to it grows shorter by the same share (far()): 26 km at 1940, 12 at 2100, 6 at 2200, 3 at 2260.
+// It never appears and never swells: one place in the world, one shape, and from picture to picture her way to it grows shorter by the same share (far()): 26 km at 1940, 11 at 2100, 5 at 2200, 3 at 2260. Its shape is the same all the way.
 // Then its ragged front edge climbs the picture and goes over her (about 2280 to 2300); from there on she looks up at the underside of the same cloud. The shadow edge runs over the water towards her meanwhile.
 // It is made of the stuff of the fair clouds: the billows of the living sky (29_live_sky.js), its sun, its light, its three colours, the air that lies before it, and rain that hangs from the base in veils.
 // It is drawn into the picture of the living sky, behind its clouds (sky()): ships, rocks and she stand before it. Inside the great wave, where no sky is seen (NEAR: 2393 to 2425), the old storm of 68d takes over.
@@ -25,7 +25,7 @@ float gap(float z){return uGap*(.35+.13*clamp(z-2.,0.,18.));}float base(float x,
 
 vec3 flash(vec3 p,float hol){vec3 c=vec3(0.);for(int k=0;k<uFn;k++){vec3 e=(p-uFs[k].xyz)*.9;float d2=dot(e,e);c+=vec3(.72,.78,.98)*uFs[k].w*(.36*exp(-d2*.15)+.20*exp(-sqrt(d2)*.30))*hol;}return c/(1.+.55*c);}
 float NB=0.;   // height over the base
-float cloud(vec3 p,float fp,out vec3 G,out float cr){float z=p.z-edge(p.x),yb=base(p.x,z);NB=p.y-yb;vec4 c=bank(p);G=vec3(0.);cr=1.;vec3 pd=p*vec3(1.,.6,1.);float hd=uLf+.85+sag(p.x,z)*.7+2.*nt(pd,.055,fp)+1.4*nt(pd+7.,.14,fp)+.6*nt(pd+3.,.37,fp)-4.*smoothstep(20.,37.,abs(p.x+1.))*(1.-uBe)+uBe*(gap(z)*smoothstep(2.,8.,z)+.4+2.*smoothstep(3.,9.,z)),s=smn(c.r,smx(smx(1.3+.22*max(abs(p.x+1.)-14.,0.)-z,z-17.,.5),(p.y-hd)*.6,.7),.6);
+float cloud(vec3 p,float fp,out vec3 G,out float cr){float z=p.z-edge(p.x),yb=base(p.x,z);NB=p.y-yb;vec4 c=bank(p);G=vec3(0.);cr=1.;vec3 pd=p*vec3(1.,.6,1.);float hd=uLf+.85+sag(p.x,z)*.7+2.*nt(pd,.055,fp)+1.4*nt(pd+7.,.14,fp)+.6*nt(pd+3.,.37,fp)+gap(z)*smoothstep(2.,8.,z)+.4+2.*smoothstep(3.,9.,z)/* the shelf: as thick and as wide from afar as close by. It once grew up to its full height only on the last stretch, and dark cloud seemed to come out of nothing */,s=smn(c.r,smx(smx(1.3+.22*max(abs(p.x+1.)-14.,0.)-z,z-17.,.5),(p.y-hd)*.6,.7),.6);
  if(s>2.6)return s-1.5;float s0=s;
  float up=smoothstep(.1,1.7,NB);vec3 fl=vec3(0.,-uT*.012,uT*.016),b=RB*p;
  vec4 n=textureLod(uBil,b/4.8+fl*.3,max(0.,log2(fp*128./4.8)));float a=mix(.30,.95,up);s-=a*(n.r-.5);G-=a/4.8*SLB*((n.gba-.5)*RB);cr=mix(.70,1.,crs(n.r));
@@ -68,17 +68,21 @@ void main(){vec3 rd=normalize(mat3(uFl)*vec3((uv*2.-1.)*vec2(uAsp,1.)/uF,-1.));r
 const STORMCOME={SUN:[-.6407,.7431,.1930],
  // x: pictures of the film - 2385. km to its foremost edge. Its tops stand BACK behind that, and they come nearer by the same share in every picture: so it grows evenly, 0.4 % a picture, and while she stands high over the cliff hardly at all.
  // At the end the edge goes up the picture and over her, below 0 it lies behind her
- BACK:7,far(x){const u=x+445,w=40;/* 1940 */return 36*exp(-.0009*u-.0031*w*Math.log(1+exp(clamp(u/w,-30,30))))-this.BACK;},
+ BACK:7,far0(x){const u=x+445,w=40;/* 1940 */return 36*exp(-.0009*u-.0031*w*Math.log(1+exp(clamp(u/w,-30,30))))-this.BACK;},
+ // over the ships (2000 to 2280) a little nearer than that, up to 15 % at 2130: so the height at which it stands in the picture grows by the same half a hundredth all the way, and not twice as fast on the last stretch
+ far(x){return this.far0(x)*(1-.15*Math.sin(Math.PI*Math.pow(clamp((x+385)/280),1.2))**2);},
  // the way to it in the axes of the living sky: right, up, ahead; and x from the picture of the flight, also before the way to the ships (1951), where 89 pictures are left out
  AX:[[.5187,0,.8551],[0,1,0],[.8551,0,-.5187]],x:n=>n<2290?n-2675:n-2764,
  FROM:1790,
  // the storm of 68d takes over behind it, unseen, at its old distance
  dist(x,own){const w=sstep(-90,-64,x);if(w>=1)return own(x);const d=this.far(x);return w>0?mix(d,own(x),w):d;},
+ // how dark it is, and how dark the fair clouds before it are: slowly from picture 2100 (2180) of the film on, together with the light of the world and the sky that it covers; from 2290 on as it closes over her
+ dark:x=>x<-95?.7656*Math.pow(clamp((x+285)/190),2.8):sstep(-150,-70,x),veil:x=>x<-95?.464*Math.pow(clamp((x+205)/110),2.6):sstep(-125,-62,x),
  // how much of the picture of the storm is drawn here (1) and in 68d (0). One ceiling all the way: the change waits until she is inside the great wave (pictures 2390 to 2430), where its water covers all of the sky
  NEAR:[8,40],on(x){return 1-sstep(...this.NEAR,x);},
  // the fair clouds before it: they reach up to its foot (km, by its distance), and the nearer to it they stand, the taller they are and the darker below (29_live_sky.js)
  // From HOLD on (picture 2205) the edge of the clear air drifts with the clouds: it ran towards her faster than they do, and ate the small ones away in the open sky (2234 to 2267). Now they go out over the rim of the picture or behind the tops of the storm
- HOLD:-180,clear(x){const own=x=>mix(46,.85*this.far(x)-.5,sstep(-880,-780,x))-6*sstep(-90,-55,x),h=this.HOLD;if(x<=h)return own(x);const n=x+2764,m=h+2764,R=LIVESKY.RUN,W=LIVESKY.WIND,go=v=>LIVESKY.run(v)-v/FPS*(W[0]*R[0]+W[1]*R[1]);return mix(own(h)-go(n)+go(m),own(x),sstep(-92,-72,x));},grow:()=>0,
+ HOLD:-180,clear(x){const own=x=>mix(46,.85*this.far0(x)-.5,sstep(-880,-780,x))-6*sstep(-90,-55,x),h=this.HOLD;if(x<=h)return own(x);const n=x+2764,m=h+2764,R=LIVESKY.RUN,W=LIVESKY.WIND,go=v=>LIVESKY.run(v)-v/FPS*(W[0]*R[0]+W[1]*R[1]);return mix(own(h)-go(n)+go(m),own(x),sstep(-92,-72,x));},grow:()=>0,
  // the far water under it: no pale band, it is as grey as the rain that hangs there. [picture, as in STORMSEA.LOOK]; from 2729 on the old one
  SEA:[[2570,[.42,.50,.58],[.28,.36,.46],[.035,.115,.190],[.09,.26,.32],[.80,.85,.88],1100],[2650,[.37,.43,.50],[.25,.31,.39],[.033,.098,.152],[.11,.265,.31],[.81,.86,.89],900],[2700,[.38,.43,.48],[.25,.30,.37],[.032,.085,.125],[.12,.27,.30],[.82,.87,.90],680]],
  // the shadow of the cloud: it creeps over the water towards her, km from her to its edge; what stands beyond it is dark already, what stands before it still in the sun. how: 1 so long as this is seen
@@ -98,7 +102,7 @@ const STORMCOME={SUN:[-.6407,.7431,.1930],
   const r=this.draw(x,1,{F,pos:[0,.05/.0024-STORMSEA.SEA,0]},t,{uFl:fl,uF:F,uAsp:ASP,uD:0,uT:(x+500)/30,uNoi:cloudTile(),uX0:[0,0],uRe:[0,1,99,0],uVb:0,uEs:[0,1,0,1]},new Float32Array(24),0,1);
   this.cover(rt,r.tex[0],fl,F,x);put(this.sp||=new Prog('comesky',G_D+'in vec2 uv;out vec4 o;uniform sampler2D uC;void main(){vec4 c=texture(uC,uv);if(c.a<.002)discard;vec3 k=c.rgb/c.a*255.;o=vec4(D(k.r,k.g,k.b),1.)*c.a;}'),{uC:r.tex[0]});},
  draw(x,k,q,rt,U,fs,n,F){const D=this.far(x),w=rt.w,h=rt.h,r=this.rt||=new RT(w,h,1);if(r.w!==w||r.h!==h)r.alloc(w,h);r.bind();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
-    fsq(this.p||=new Prog('come',FS_COME),{...U,uD:D,uBil:LIVESKY.bulges(),uCb:STORMBANK.bake(this.SUN),uBk:STORMBANK.bake(this.SUN),uLf:mix(.35,.75,sstep(2.5,10,D)),uBw:.004,uFi:1,uLu:0,uRa:1,uNe:0,uDm:mix(.42,.8,1-sstep(2.2,6,D)),uVi:sstep(-324,-164,x),uGap:mix(.45,1,sstep(1.2,4,D)),uBe:1-sstep(2.2,6,D),uSk:0,uAn:0,uYo:0,uRn:1,uGw:0,uPa:2/(q.F*h),uAir:mix(92,125,sstep(9,26,D)),uDkn:sstep(-150,-70,x),uEh:max(.01,(q.pos[1]+STORMSEA.SEA)*.0024),uSn:this.SUN,uFs:fs.map((v,i)=>i%4==2&&i<4*n?v+U.uD-D:v),uFn:n});
+    fsq(this.p||=new Prog('come',FS_COME),{...U,uD:D,uBil:LIVESKY.bulges(),uCb:STORMBANK.bake(this.SUN),uBk:STORMBANK.bake(this.SUN),uLf:mix(.35,.75,sstep(2.5,10,D)),uBw:.004,uFi:1,uLu:0,uRa:1,uNe:0,uDm:mix(.42,.8,1-sstep(2.2,6,D)),uVi:sstep(-324,-164,x),uGap:D<1.88?mix(.45,1,sstep(1.2,4,D)):mix(.533,1,sstep(Math.log(1.464),Math.log(9),Math.log(D))),uBe:1-sstep(Math.log(2.2),Math.log(14),Math.log(max(D,.1)))/* over the whole of the way, by the share by which she comes nearer */,uSk:0,uAn:0,uYo:0,uRn:1,uGw:0,uPa:2/(q.F*h),uAir:mix(92,125,sstep(9,26,D)),uDkn:this.dark(x),uEh:max(.01,(q.pos[1]+STORMSEA.SEA)*.0024),uSn:this.SUN,uFs:fs.map((v,i)=>i%4==2&&i<4*n?v+U.uD-D:v),uFn:n});
   if(F||k>=1)return r;const m=this.mx||=new RT(w,h,1);if(m.w!==w||m.h!==h)m.alloc(w,h);m.bind();fsq(this.mp||=new Prog('comemix',G_NOISE+'in vec2 uv;out vec4 o;uniform sampler2D uA,uB;uniform float uK,uF,uAsp,uT;uniform mat4 uFl;void main(){vec3 d=normalize(mat3(uFl)*vec3((uv*2.-1.)*vec2(uAsp,1.)/uF,-1.));float e=max(d.y,.012)/max(length(d.xz),.05),q=clamp(sqrt(e)*.80+.30*(n2(d.xz/max(d.y,.03)*.55+vec2(0.,uT*.12))-.5),0.,1.);/* the ceiling of the old storm comes with the wind out of the distance and goes over her: q: 0 at the horizon, 1 overhead */o=mix(texture(uA,uv),texture(uB,uv),1.-smoothstep(.55*q,.55*q+.45,1.-uK));}'),{uA:rt.tex[0],uB:r.tex[0],uK:k,uF:U.uF,uAsp:ASP,uFl:U.uFl,uT:U.uT});return m;}};
 {const own=FRONT.dist.bind(FRONT);FRONT.dist=x=>STORMCOME.dist(x,own);FRONT.come=STORMCOME;const look=STORMSEA.look.bind(STORMSEA);STORMSEA.look=n=>STORMCOME.sea(n,look);}
 // what else hangs on the storm keeps the time it had: at(x) leads its old count of pictures (nine seconds) into the six that are left behind the ships
