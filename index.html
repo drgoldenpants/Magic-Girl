@@ -3210,7 +3210,7 @@ const G_SLIVER='{vec3 a_=dFdx(vP),b_=dFdy(vP);if(length(a_)+length(b_)>uPxS*leng
 const FS_GBODY=FS_RBODY.replace('void main(){','uniform float uFree;void main(){'+G_SLIVER).replace('float fine=1.-smooth','if(uFree>0.&&sk>.4&&sk<.6)ao=mix(ao,max(ao,.92),uFree);float fine=1.-smooth').replace(' if(sk>.5){vec3 S=N;',` if(abs(r.x)>.062&&r.y>.25&&r.z<.07&&alb.b>alb.r*1.6&&sk>.2){sk=0.;we=0.;me=0.;ro=.9;alb=vec3(${FLYBLUE.map(v=>(v*.85).toFixed(4))});}
  if(sk>.5){vec3 S=N;`).replace('outp(k,0.);return;}','if(uFree>0.&&vC.w>=0.){/* her hands in the landing: a fine darker edge round every finger, else they melt into the lit wall and the flowers */float h=smoothstep(.16,.13,length(r-vec3(sign(r.x)*WRX)));k*=mix(vec3(1.),vec3(.80,.67,.62),uFree*h*smoothstep(.55,1.,1.-clamp(dot(S,V),0.,1.)));}{float h=smoothstep(.16,.13,length(r-vec3(sign(r.x)*WRX)));k=max(k,alb*uSkinT*uFace*uSunC*.115*uFree*h);}outp(k,0.);return;}').replaceAll('vec3(sign(r.x)*WRX)',`vec3(sign(r.x)*${RIGDATA.wrR[0].toFixed(4)},${(RIGDATA.wrR[1]-.05).toFixed(4)},${RIGDATA.wrR[2].toFixed(4)})`);if(!FS_GBODY.includes(">.062&&")||!FS_GBODY.includes('round every finger'))console.log('girl: the body shader has changed, FS_GBODY does not fit');
 // vR: place on the cut of the dress in metres; vC: distance to hem, neckline, cuffs (x 60 mm), w: under a strap; vF.z: curvature of the folds, + in the valleys; vE, vB: light of the sky outside and inside
-const FS_GDRESS=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uBlue;uniform float uLined;uniform vec2 uJx;uniform float uPxS;
+const FS_GDRESS=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uBlue;uniform float uLined,uLay;uniform vec2 uJx;uniform float uPxS;
 float charlie(float nh,float r){float i=1./r;return(2.+i)*pow(sqrt(max(1.-nh*nh,1e-4)),i)*.15915;}
 // small folds that the mesh does not have (metres): in the skirt they run down from the belt and travel with the wind, above it from the straps to the belt, in the sleeves round the arm
 // each size goes before it gets smaller than two pixels (w: metres of cloth in a pixel)
@@ -3257,6 +3257,8 @@ void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot
   // against the light the outermost fibres catch it
   c+=Lc[i]*sg*fib*.30*pow(1.-nv,4.)*pow(sat(.15-.95*dot(L,V)),1.5);}
  c+=fib*E*ao*pow(1.-nv,2.8)*.95*mix(1.,.55,smoothstep(.0015,.0050,fw))/* far away the pale edge of a fold is thinner than a pixel and would break into dots */;c+=pano(reflect(-V,N),6.)*uEnvI*(.008+.05*pow(1.-nv,5.))*sat(ao*ao)*sat(dot(E,vec3(.6)));
+ // the closed layer at the hem and the inside of the skirt face away from every lamp and would be a black hole at night: they get a share of what falls on the outside, thrown to and fro between the cloths, a little less in the hollows
+ if(uLay>.5||(bf&&!sv&&uLined<1.&&r.y<.235)){vec3 out_=max(vE,vB)+.318*(uSunC*.45+uL2C*.5+uL3C*.5);c=max(c,alb*out_*(.50+.16*dot(N,V)));}
  for(int i=0;i<3;i++)if(uPt[i].w>0.){vec3 l=uPt[i].xyz-vP;float z=dot(l,l);l/=sqrt(z);float nl=dot(N,l);c+=uPtC[i]/(z+uPt[i].w)*.318*(alb*sat(nl*.8+.2)+tc*sat(-nl))*mix(ao,1.,.3);}
  // the race: the lamps stand high and light the seat much brighter than back and sleeves, as if it were another cloth. Pack and back shade it from the waist down
  c*=1.-uRace*smoothstep(.31,.27,r.y)*(.20+.34*smoothstep(.10,.27,r.y));
@@ -3451,7 +3453,7 @@ function drawRider(it,cam,pcam,L,t,velK=1){
   // a raised arm of the journey lies 9 mm deeper than it is, so that no skin shows through the sleeve
   const up=(R.liftL||cam.armIn&&it.P.handL)&&(p===R.arm.Lo||p===R.arm.Lg)||(R.liftR||cam.armIn&&it.P.handR)&&(p===R.arm.Ro||p===R.arm.Rg);if(up){const c=M.pt(m,[0,.3,0]),v=cam.vp,z=q=>(v[2]*q[0]+v[6]*q[1]+v[10]*q[2]+v[14])/(v[3]*q[0]+v[7]*q[1]+v[11]*q[2]+v[15]);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(0,(z(V.mad(c,V.norm(V.sub(c,cam.pos)),cam.armIn||.009))-z(c))*.5*2**24);}
   const thin=up&&cam.armIn;if(thin)(fly?R.p.bodyF:R.p.body).set('uThin',.016);gl.bindVertexArray(p.vd);gl.drawElements(gl.TRIANGLES,p.ni,gl.UNSIGNED_INT,0);if(up)gl.disable(gl.POLYGON_OFFSET_FILL);if(thin)(fly?R.p.bodyF:R.p.body).set('uThin',0);}
- gl.vertexAttrib4f(5,.8,0,0,0);(fly?R.p.dressF:R.p.dress).use(fly?{...U,uBlue:FLYBLUE,uLined:LINING.on&&DRESSWIND.on?.72:1,uStand:it.free||0,uRace:it.race||0}:U);gl.bindVertexArray(R.dress.sh.vd);gl.drawElements(gl.TRIANGLES,R.dress.sh.ni,gl.UNSIGNED_INT,0);if(fly&&DRESSWIND.on)LINING.draw(R,{...U,uStand:it.free||0,uRace:it.race||0},FLYBLUE);R.p.bow.use(U);gl.bindVertexArray(R.bow.sh.vd);gl.drawElements(gl.TRIANGLES,R.bow.sh.ni,gl.UNSIGNED_INT,0);
+ gl.vertexAttrib4f(5,.8,0,0,0);(fly?R.p.dressF:R.p.dress).use(fly?{...U,uBlue:FLYBLUE,uLay:0,uLined:LINING.on&&DRESSWIND.on?.72:1,uStand:it.free||0,uRace:it.race||0}:U);gl.bindVertexArray(R.dress.sh.vd);gl.drawElements(gl.TRIANGLES,R.dress.sh.ni,gl.UNSIGNED_INT,0);if(fly&&DRESSWIND.on)LINING.draw(R,{...U,uStand:it.free||0,uRace:it.race||0},FLYBLUE);R.p.bow.use(U);gl.bindVertexArray(R.bow.sh.vd);gl.drawElements(gl.TRIANGLES,R.bow.sh.ni,gl.UNSIGNED_INT,0);
  if(R.catOn)R.cat.draw(U,it.look||{},eyeR);
  drawHair(R,U,C,k,hd,tint);
  const sw=clamp(2.1*V.len(V.sub(BROOMBACK.of(it)?M.pt(BROOMBACK.of(it),[0,0,.41+.60*R.bu.uBr[0]]):[0,0,.41+.60*R.bu.uBr[0]],eyeR))*2/(cam.F*720),.0018,.0046)*R.bk[1]**-.25;   // a straw is about two pixels wide in a picture 1280 wide: the closer, the thinner and the more
@@ -4937,8 +4939,8 @@ const DRESSWIND={
   this.tent(D,P,it.P&&it.P.broomM,l,sh);},
 };
 // ---- the garment of the one flight is a little shorter than the skirt that was sewn: hem a little under her knees. In the wind (above) that is in the cloth already; where another cloth is worn (start, landing) every point
-// takes the place that lies a little higher in the same cloth, so it falls and folds as before. The same length as LONG in tools/rider/windsim.mjs
-const DRESSSHORT={k:.775,v0:.10,
+// takes the place that lies a little higher in the same cloth, so it falls and folds as before. Standing, the hem lies 4 to 13 cm under her knees (tools/rider/lengthcheck.cjs); with .775, as long along the cloth as LONG in tools/rider/windsim.mjs, it ended at the knee and her shorts showed
+const DRESSSHORT={k:.94,v0:.10,
  net(D){if(D.sho)return D.sho;const F=[],n=D.n0,R=D.RF,W=D.WF,m=RID.dress===D?parseMesh('rider_dress.bm').idx:[],B=Array.from({length:72},()=>[]),a=new Float32Array(n),v=new Float32Array(n),ok=new Uint8Array(n),bn=x=>((floor((x/TAU+.5)*72)%72)+72)%72;
   for(let i=0;i<n;i++){a[i]=Math.atan2(R[3*i],R[3*i+2]);v[i]=(.255-R[3*i+1])/.415;ok[i]=R[3*i+1]<.245&&W[6*i+2]+W[6*i+3]+W[6*i+4]+W[6*i+5]<.3?1:0;}
   for(let t=0;t<m.length;t+=3){if(!ok[m[t]]||!ok[m[t+1]]||!ok[m[t+2]])continue;const s=new Set();for(let c=0;c<3;c++){const b=bn(a[m[t+c]]);s.add(b);s.add((b+1)%72);s.add((b+71)%72);}for(const b of s)B[b].push(t);}
@@ -4986,7 +4988,7 @@ const LINING={
   const j=3*(this.n-1);const q=give(m[0],m[1],m[2]);for(let c=0;c<3;c++)o[j+c]=m[c]+nn[c]*q;},
  run(D,O,O0){if(!this.sh)this.init(D);O=SLIMHIP.knees(O);O0=SLIMHIP.knees(O0);const s=this.sh;this.lay(D.sh.P,O,s.P);this.lay(D.sh.Q,O0,s.Q);s.finish(.75,0);},
  // what is drawn: the shader of the dress, the same blue in shade
- draw(R,U,blue){if(!this.on||!this.sh)return;R.p.dressF.use({...U,uBlue:blue.map(x=>x*this.SHADE),uLined:1,uUnder:.012});gl.vertexAttrib4f(5,.95,0,0,0);/* a good centimetre deeper for the eye, so that it never comes through the skirt from inside */gl.bindVertexArray(this.sh.vd);gl.drawElements(gl.TRIANGLES,this.sh.ni,gl.UNSIGNED_INT,0);gl.vertexAttrib4f(5,.8,0,0,0);}};
+ draw(R,U,blue){if(!this.on||!this.sh)return;R.p.dressF.use({...U,uBlue:blue.map(x=>x*this.SHADE),uLined:1,uLay:1,uUnder:.012});gl.vertexAttrib4f(5,.95,0,0,0);/* a good centimetre deeper for the eye, so that it never comes through the skirt from inside */gl.bindVertexArray(this.sh.vd);gl.drawElements(gl.TRIANGLES,this.sh.ni,gl.UNSIGNED_INT,0);gl.vertexAttrib4f(5,.8,0,0,0);}};
 {const own=Dress.prototype.update;Dress.prototype.update=function(f,O,f0,O0){own.call(this,f,O,f0,O0);if(LINING.on&&girlFlies()&&DRESSWIND.on)LINING.run(this,O,O0);};}
 // She sits farther in front on the stick, so that the straw with its binding is seen behind the skirt: the broom lies BACK metres farther back under her, along itself, and its stick is longer in front: it ends FRONT metres before
 // her place. Her pose, her hands and the cat stay where they are. At the landing, when she takes the broom in her hand, it is where it always was. The short film keeps its broom.

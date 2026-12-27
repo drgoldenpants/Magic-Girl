@@ -23,8 +23,8 @@ const DRESSWIND={
   this.tent(D,P,it.P&&it.P.broomM,l,sh);},
 };
 // ---- the garment of the one flight is a little shorter than the skirt that was sewn: hem a little under her knees. In the wind (above) that is in the cloth already; where another cloth is worn (start, landing) every point
-// takes the place that lies a little higher in the same cloth, so it falls and folds as before. The same length as LONG in tools/rider/windsim.mjs
-const DRESSSHORT={k:.775,v0:.10,
+// takes the place that lies a little higher in the same cloth, so it falls and folds as before. Standing, the hem lies 4 to 13 cm under her knees (tools/rider/lengthcheck.cjs); with .775, as long along the cloth as LONG in tools/rider/windsim.mjs, it ended at the knee and her shorts showed
+const DRESSSHORT={k:.94,v0:.10,
  net(D){if(D.sho)return D.sho;const F=[],n=D.n0,R=D.RF,W=D.WF,m=RID.dress===D?parseMesh('rider_dress.bm').idx:[],B=Array.from({length:72},()=>[]),a=new Float32Array(n),v=new Float32Array(n),ok=new Uint8Array(n),bn=x=>((floor((x/TAU+.5)*72)%72)+72)%72;
   for(let i=0;i<n;i++){a[i]=Math.atan2(R[3*i],R[3*i+2]);v[i]=(.255-R[3*i+1])/.415;ok[i]=R[3*i+1]<.245&&W[6*i+2]+W[6*i+3]+W[6*i+4]+W[6*i+5]<.3?1:0;}
   for(let t=0;t<m.length;t+=3){if(!ok[m[t]]||!ok[m[t+1]]||!ok[m[t+2]])continue;const s=new Set();for(let c=0;c<3;c++){const b=bn(a[m[t+c]]);s.add(b);s.add((b+1)%72);s.add((b+71)%72);}for(const b of s)B[b].push(t);}
