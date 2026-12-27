@@ -1,11 +1,11 @@
 """part_end.py - the ending: the last fireworks fade over the bay, the spell, the hole, the dark, the night over the farm, the fast way down, the hard landing, goodbye; and in the dark behind it the cat that writes the title.
 
 Every picture below is read out of the film code (city pictures + 704, pictures of the landing leg - 3119; what she and the cat DO runs on NIGHTFALL.act):
-  signs of the circle SPELL.lit() (68e_spell.js) | SPELLT, HOLE (39g_city_up.js, 39h_hole.js) | HOLEX (39hb_hole_out.js) | DIVE, HIT (27z_land_act.js, 38zb_night_dust.js) | NIGHTCAT.STEPS | WAVE (27zz_wave.js) | ENDLET (69f_end_letters.js)
+  signs of the circle SPELL.lit() (68e_spell.js) | SPELLT, HOLE (39g_city_up.js, 39h_hole.js) | HOLEX (39hb_hole_out.js) | DIVE, HIT (27z_land_act.js, 38zb_night_dust.js) | NIGHTCAT.STEPS | WAVE (27zz_wave.js) | ENDLET (69k_end_letters.js)
 Sides: where the thing stands in the picture (-1 left .. 1 right). The first signs light up before 5700, so the stretch begins a little earlier; its beds come in at 5700."""
 import numpy as np
 from kit import SR,FPS,when,Track as Plain,band,noise,wander,sweep,tone,env,room,wind,place,rms,db
-FROM,TO=5622,6452
+FROM,TO=5622,6476
 class Track(Plain):                                            # all numbers below are the clock of the ending; when() says at which picture it stands there
     def curve(s,points): return Plain.curve(s,[(float(when(n)),v) for n,v in points])
     def put(s,x,n,*a,**k): return Plain.put(s,x,float(when(n)),*a,**k)
@@ -16,7 +16,7 @@ LEAP,PUSH=6011,6020; PAWS=[6025.9,6026.6,6027.4,6028.2]; TOES,TOES2=6032,6036; F
 WALK=[(6037.1,.17),(6042.7,.16),(6046.6,.15),(6049.8,.13),(6053,.12),(6056.1,.10),(6059.3,.07),(6062.4,.04),(6065.7,.01),(6068.9,-.03),(6072.2,-.06),(6075.6,-.09),(6079,-.12),(6082.5,-.13),(6086,-.15),(6089.5,-.17),(6093.1,-.18),(6096.8,-.20),(6100.5,-.21),(6104.3,-.22),(6119.5,-.23),(6122.4,-.23),(6124.3,-.23),(6128.2,-.23)]
 TURN=[(6119,6136,.02),(6133,6152,-.08)]; WAVE0,WAVEP,WAVE1=6166,27,6233.5; PAW=6193                                                             # her two steps round, the waves, the cat's lifted paw
 # the title: the picture at which the fore paws come down on each letter of Magic Delivery (ENDLET.T), where in the picture that is; when the cat pushes off, when it has sat down, when the shimmer runs over the word, the last picture
-LETTER=[(6307,-.05),(6315,.02),(6322,.06),(6329,.10),(6336,.12),(6346,.20),(6353,.28),(6361,.36),(6368,.40),(6377,.44),(6384,.52),(6391,.58),(6400,.66)]; NIGHT0,NIGHT1,SPRING,SITS,SHIMMER,LASTP=6267,6303,6296,6417,(6429,6448),6452
+LETTER=[(6307,-.05),(6315,.02),(6322,.06),(6329,.10),(6336,.12),(6346,.20),(6353,.28),(6361,.36),(6368,.40),(6377,.44),(6384,.52),(6391,.58),(6400,.66)]; NIGHT0,NIGHT1,SPRING,SITS,SHIMMER,LASTP=6267,6303,6296,6417,(6424,6442),6476
 SCALE=[329.63,369.99,415.30,493.88,554.37]                     # E major without its fourth and seventh: the key of the song
 def bell(f,d,seed=0,air=.05):                                  # soft glass: a round foot, two slightly untrue upper tones that die first, a breath at the touch
     n=int(d*4.5*SR); t=np.arange(n)/SR; r=np.random.default_rng(seed); o=np.zeros(n)
@@ -146,5 +146,5 @@ def make():
     for i,(f,g,pan) in enumerate(((329.63,-40,.1),(493.88,-41.5,-.25),(659.26,-42.5,.35),(830.61,-45,0.))): E.put(bell(f,1.0,1850+i,0.),SITS+1+i*.9,g,pan)                # it sits: a very small chord
     a,b=SHIMMER
     for i in range(14): z=i/13; E.put(bell(SCALE[(i*2)%5]*2**(2+(i>8)),.24,1870+i,0.),a+z*(b-a),-50+3*np.sin(np.pi*z),-.75+1.45*z)
-    k=at(LASTP)-at(SITS+4); u=np.arange(k)/SR; x=band(np.random.default_rng(1890).standard_normal(k),70,420); x=x/rms(x)*(.5+.5*np.sin(2*np.pi*24*u))**2*(.35+.65*np.abs(np.sin(np.pi*u/1.15+.3)))*np.minimum(1,u/.5)*np.minimum(1,(k/SR-u)/.35); T.put(x,SITS+4,-43.5,.62)   # it purrs
+    k=at(LASTP)-at(SITS+4); u=np.arange(k)/SR; x=band(np.random.default_rng(1890).standard_normal(k),70,420); x=x/rms(x)*(.5+.5*np.sin(2*np.pi*24*u))**2*(.35+.65*np.abs(np.sin(np.pi*u/1.15+.3)))*np.minimum(1,u/.5)*np.minimum(1,(k/SR-u)/.95); T.put(x,SITS+4,-43.5,.62)   # it purrs
     T.y+=room(W.y,2.1,.6,lo=250,hi=5200)[:n]+room(E.y*db(-7),1.7,.5,lo=300,hi=6500)[:n]; T.y*=L((FROM,0),(5981,0),(6046,1),(6106,3.5),(6336,3.5))[:,None]*T.curve([(FROM,0),(FROM+4,1)])[:,None]; return T
