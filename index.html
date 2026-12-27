@@ -3399,7 +3399,7 @@ function straws(n){const R=rng(77),o=new Float32Array(n*8),ring=(m,q,dq,l,dl)=>{
   const q=one?1:g<2?c.q-.035*u*u-.07*Math.pow(R(),1.7):c.q*Math.sqrt(R());
   o.set([x,q,one?.45+.50*R():c.l*(1+.10*(R()-.5))*(R()<.04?.9:1),one?R():.5*c.r+.5*R(),c.a,c.q,one?R():.5*c.c+.5*R(),one?.3:0],i*8);}return o;}
 function initRider(){if(RID)return RID;riderTiles();const D=x=>new Prog(...x),sim=new RiderSim(),hs=ASSET['rider_head_sim.bin']?new RiderSim(ASSET['rider_head_sim.bin']):sim,R=RID={sim,hs,skin:skinProg(),body:skinMesh('rider_body'),head:skinMesh('rider_head'),arm:{Lg:skinMesh('rider_armLg'),Lo:skinMesh('rider_armLo'),Rg:skinMesh('rider_armRg'),Ro:skinMesh('rider_armRo')},dress:new Dress(sim)};
- R.p={body:D(['rbody',FS_RBODY,RAIR.vs(VS_RMESH)]),head:D(['rhead',FS_RHEAD,RAIR.vs(VS_RHEAD)]),headF:D(['gface',FS_GFACE,RAIR.vs(VS_GFACE)]),dress:D(['rdress',FS_RDRESS,RAIR.vs(VS_RMESH)]),dressF:D(['gdress',FS_GDRESS,RAIR.vs(VS_RMESH)]),bodyF:D(['gbody',FS_GBODY,RAIR.vs(VS_RMESH)]),bow:D(['rbow',FS_RBOW,RAIR.vs(VS_RBOW)]),dep:D(['rdep',FS_RDEP,VS_RDEP]),gl:D(['rgl',FS_RGL.replace('uniform sampler2DShadow','uniform sampler2DShadow')]),straw:D(['rstraw',FS_RSTRAW,VS_RSTRAW]),strawD:D(['rstrawd',FS_RDEP,VS_RSTRAWD])};
+ R.p={body:D(['rbody',FS_RBODY,RAIR.vs(VS_RMESH)]),head:D(['rhead',FS_RHEAD,RAIR.vs(VS_RHEAD)]),headF:D(['gface',FS_GFACE,RAIR.vs(VS_GFACE)]),dress:D(['rdress',FS_RDRESS,RAIR.vs(VS_RMESH)]),dressF:D(['gdress',FS_GDRESS,RAIR.vs(VS_RMESH)]),bodyF:D(['gbody',FS_GBODY,LEGDEEP.vs(RAIR.vs(VS_RMESH))]),bow:D(['rbow',FS_RBOW,RAIR.vs(VS_RBOW)]),dep:D(['rdep',FS_RDEP,VS_RDEP]),gl:D(['rgl',FS_RGL.replace('uniform sampler2DShadow','uniform sampler2DShadow')]),straw:D(['rstraw',FS_RSTRAW,VS_RSTRAW]),strawD:D(['rstrawd',FS_RDEP,VS_RSTRAWD])};
  R.bow=new Bow(hs);R.cat=ASSET['rider_cat.bm']?new Cat():null;
  hairInit(R,hs);
  R.skTex=assetTex('rider_face.webp',{aniso:8});R.ns=18000;R.straw=vao([[vbuf(straws(R.ns)),8,[[0,4,0],[1,4,4]],1]]);
@@ -4972,6 +4972,14 @@ const SLIMHIP={KNEE:24,thick:.60,near:.018,hips:.68,A:null,
  knees(O){let o=O;const f=180/PI;for(const g of'LR'){const t=g==='L'?12:13,s=t+2,k=M.pt(O[s],RIGDATA['kn'+g]),u=V.norm(V.sub(M.pt(O[t],RIGDATA['hip'+g]),k)),w=V.norm(V.sub(M.pt(O[s],RIGDATA['an'+g]),k)),x=Math.acos(clamp(V.dot(u,w),-1,1))*f,d=(.5*(x+this.KNEE+Math.sqrt((x-this.KNEE)**2+4))-x)/f;if(d<.002)continue;
   const X=[O[0][0],O[0][1],O[0][2]],n=V.norm(V.mad(X,w,-V.dot(X,w)));if(o===O)o=O.slice();for(const[b,q]of[[s,1],[s+2,1],[g==='L'?19:20,.5]]){const B=O[b],R=Array.from(B),c=Math.cos(d*q),z=Math.sin(d*q);for(let i=0;i<4;i++){const p=[B[4*i],B[4*i+1],B[4*i+2]],e=i<3?p:V.sub(p,k),r=V.add(V.add(V.mul(e,c),V.mul(V.cross(n,e),z)),V.mul(n,V.dot(n,e)*(1-c))),y=i<3?r:V.add(r,k);for(let m=0;m<3;m++)R[4*i+m]=y[m];}o[b]=R;}}return o;},
  skin(O_,it){if(!girlFlies()||!DRESSWIND.on)return O_;const O=this.knees(O_),A=this.A||this.set(),o=O.slice(),h=this.hips;o[0]=M.mul(O[0],[h,0,0,0,0,1,0,0,0,0,.80,0,0,0,0,1]);/* the shorts, all that hangs on this bone */o[12]=M.mul(O[12],A[0]);o[13]=M.mul(O[13],A[1]);const s=BROOMBACK.at(it);if(s)o[18]=M.mul(O[18],[1,0,0,0,0,1,0,0,0,0,1,0,0,0,s,1]);return o;}};
+
+// ---------- the one flight: the skin of her legs under the skirt never shows through it ----------
+// In places the shin just below the knee stood up to three centimetres out of the cloth: a small light spot in the blue. Down to there her legs are painted blue already (uUnd, 26_rider_gpu.js), and they lie uHide deeper for the
+// eye (VS_RMESH). From the hips to where the skirt still covers the shin (FULL to NONE, metres on the mesh of her body) they lie MORE metres deeper still. Only for the eye: her pose, her shadow and the cloth stay, nothing is cut away,
+// and what comes out below the hem is as it was. The short film has another program for her body. Checked by tools/look/legspots.cjs
+const LEGDEEP={more:.070,full:-.425,none:-.465,
+ at(y){return this.more*sstep(this.none,this.full,y)*sstep(.10,.05,y);},
+ vs(s){const a='uHide*h+uShoe*',f=x=>x.toFixed(4),o=s.replace(a,`uHide*h+(aM.w>.7&&abs(aR.x)<.26?${f(this.more)}*smoothstep(${f(this.none)},${f(this.full)},aR.y)*(1.-smoothstep(.05,.10,aR.y)):0.)+uShoe*`);if(o===s)console.log('girl: VS_RMESH has changed, LEGDEEP does not fit');return o;}};
 
 // ---------- the one flight: the skirt is closed, and the broom reaches farther back ----------
 // A closed layer of the same blue lies just inside the hem: a centimetre up along the inside, then straight across from side to side. Shins, shoes and the stick come out of it; above it nothing can be
@@ -30632,7 +30640,8 @@ void main(){float g=mix(uA,uA+164.,aG.x),u=aG.y,e=.35,f=.10;vec3 a=bAt(g,u,uT);f
  if(vJ.x>0.&&vJ.y>0.){vec2 w=a.xz,q=w;float E=stormE(w),r=distance(w,uPos.xz);for(int i=0;i<4;i++)q=mix(q,w-stormD(q,uT,E,r).xz,.85);vec3 s=stormD(q,uT,E,r),sx=stormD(q+vec2(.4,0.),uT,E,r)-s+vec3(.4,0.,0.),sz=stormD(q+vec2(0.,.4),uT,E,r)-s+vec3(0.,0.,.4),n_=cross(sz,sx);s.y+=barDip(q);
   a.y+=s.y*vJ.x;vec2 gd=-n_.xz/max(n_.y,.05);b.y+=dot(gd,b.xz)*vJ.x;c.y+=dot(gd,c.xz)*vJ.x;}
  vN=cross(b,c);{float lp=smoothstep(6.,8.,u)*smoothstep(11.,9.,u),in_=smoothstep(8.4,9.4,u)*smoothstep(16.5,15.,u);vec2 m=vec2(g*2.3+uT*3.,bArc(u,g)+(uT-92.9)*mix(-9.,9.,in_));float h1=textureLod(uWv,m*vec2(.045,.022),1.).z,h2=textureLod(uWv,m*vec2(.13,.07)+.3,2.).z;a+=normalize(vN)*(h1*mix(.16,.09,in_)+h2*mix(.10,.05,in_)+lp*(textureLod(uDt,m*vec2(.030,.012),4.).r-.5)*.8)*smoothstep(.1,.5,bStage(g).x);}vS=normalize(b);vC=normalize(c);vP=a;vK=bStage(g);vT=bSec(u,vK.y).w;vM=vec3(g*2.3,bArc(u,g),u);
- vec3 v=a-uPos;v=transpose(mat3(uFl))*vec3(v.xy,-v.z);float w=-v.z;gl_Position=vec4(v.x*uF/uAsp,v.y*uF,w*1.00002-.6-.008*w*vJ.x,w);}   // where both lie level the breaker is seen, not a patchwork of the two
+ vec3 v=a-uPos;v=transpose(mat3(uFl))*vec3(v.xy,-v.z);float w=-v.z;gl_Position=vec4(v.x*uF/uAsp,v.y*uF,w*1.00002-.6-mix(.008*w,min(.008*w,.03),smoothstep(2846.,2856.,g)*step(2730.5,uN)*step(uN,2800.5))*vJ.x,w);}   // where both lie level the breaker is seen, not a patchwork of the two;
+ // its far end is drawn forward by a twentieth of its way only: more, and it would stand before the wall of the hollow like a dark plate (pictures 2731 to 2800 of the flight; before and after there is no wall before it)
 `;
 const FS_BARREL=G_RSEA+G_BARREL+`in vec3 vP,vN,vK,vM,vS,vC;in float vT;in vec2 vJ;layout(location=0)out vec4 o;uniform vec4 uBq;uniform sampler2D uWv,uDt,uDep;uniform vec3 uFoam;uniform vec2 uWay;uniform vec4 uMi;uniform float uFog,uIn,uScn,uSd,uNe;const mat2 Q=mat2(.8,.6,-.6,.8);
 // while the shutter is open the water runs by: every reading is the mean of places along that way (gk on the wave, wk on the sea), sharp across it
