@@ -39,6 +39,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(dot(N,V)<0.)N=normaliz
  if(uWetS>0.)alb*=mix(vec3(1.),vM.y>.5?vec3(.55,.52,.50):vec3(.42,.36,.31),uWetS);
  vec3 c=surf(alb,N,V,mix(ro,.42,.6*uWetS),.04,.10,tr,0.,0.,ao,max(vE,vec3(0.)),vB);
  if(vM.y<.5){vec3 own=vec3(1.,.55,.25);c=mix(c,own*dot(c,vec3(.3,.6,.1))/dot(own,vec3(.3,.6,.1)),.50);}outp(c,0.);}`;
-// Where the hem lies on the straw (DRESSSEAT.line) is measured behind her; the straw asks for it in the space of the broom. Since the broom lies farther back, straw up to 42 cm behind the hem counted as covered: pressed flat and nearly black, with a hard edge
-{const own=DRESSSEAT.line;DRESSSEAT.line=function(D,X,it,n){own.call(this,D,X,it,n);const s=BROOMBACK.at(it);if(!(s>0)||!(this.live>0))return;const H=this.H;for(let k=0;k<32;k++)H[k]=H[k]>.1?max(0,H[k]-s):0;
- const B=this.table(it,n),q=new Float32Array(7),at=z=>{B.read(z+s,q);return[q[1],q[2],q[3],q[4]];};this.C=at(.66);this.A_=at(.56);this.B_=at(.80);};}
+// Where the hem lies on the straw (DRESSSEAT.line) is measured behind her; the straw asks for it in the space of the broom. Since the broom lies farther back, straw up to 42 cm behind the hem counted as covered: pressed flat and nearly
+// black, with a hard edge. And where no cloth reaches the straw behind the cord there is nothing to shade or to press, and no single straws spring up over a hem (they would stand off in front of the cord and hide it)
+{const own=DRESSSEAT.line;DRESSSEAT.line=function(D,X,it,n){own.call(this,D,X,it,n);const s=BROOMBACK.at(it);if(!(s>0)||!(this.live>0))return;const H=this.H;let h=0;for(let k=0;k<32;k++){H[k]=H[k]>.1?max(0,H[k]-s):0;h=max(h,H[k]);}
+ this.live*=sstep(.50,.60,h);if(!(this.live>0))return;const f=this.alive(STRAWLIFE.now,it.broom||BROOM0),at=z=>{let a=.41,b=1.27;for(let i=0;i<14;i++){const c=(a+b)/2;if(f(c).p[2]<z)a=c;else b=c;}const q=f(a);return[q.p[0],q.p[1],q.R+this.GAP,q.H+this.GAP];};this.C=at(.66);this.A_=at(.56);this.B_=at(.80);};}
