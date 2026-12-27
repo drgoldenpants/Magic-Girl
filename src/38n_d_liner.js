@@ -34,7 +34,7 @@ SHIPKIT.liner=function(){const G=this.geo(),F=this.geo(),Mv=this.geo(),X_=this.g
    for(let j=0;j<2;j++)if(i<13)F.tube([[x+3.33+j*.0,9.02+j*.62,g*(B-.75)],[x+4.42,9.02+j*.62,g*(B-.75)]],.27,14,[232,232,226],8);G.box(x+3.6,x+4.1,11.05,11.17,g*(B-1.35)-.12,g*(B-1.35)+.12,17,[255,214,150]);}
   F.rail([[-60,8.6,g*(B-.3)],[41,8.6,g*(B-.3)]],{h:.58,step:.95,n:4});
   // thin edges that run along the whole hull; their shadow draws its length
-  for(const[y,h,x0,x1,c]of[[7.55,.13,-84,60,WH],[2.05,.12,-80,52,NV]])this.edge(G,f,Array.from({length:61},(_,i)=>{const x=mix(x0,x1,i/60);return[x,y,this.side(f,x,y)];}),g,h,h*.7,.13,c);});
+  for(const[y,h,x0,x1,c,tp]of[[7.55,.13,-84,60,WH],[2.05,.12,-83.5,52,NV,30]])this.edge(G,f,Array.from({length:61},(_,i)=>{const x=mix(x0,x1,i/60);return[x,y,this.side(f,x,y)];}),g,h,h*.7,.13,c,tp);});
  // ---- the bridge right across the front, its wings stand out over the sea
  {const s=[[46.6,B-1],[46.6,B+3.1],[50.4,B+3.1],[51.9,B+.2],[54.6,B*.80],[57.0,B*.52],[58.4,B*.2]],P=[...s,...s.slice().reverse().map(([x,z])=>[x,-z])],a=17.0;G.wall(P,a,a+.72,0,WH,{floor:W2});G.wall(P,a+.72,a+1.78,4,[222,226,226],{zw:[1.05,1.06],lean:.34});G.wall(P.map(([x,z])=>[x+(x>50?.75:.34),z*1.012]),a+1.78,a+2.10,0,WH,{lid:WH,floor:W2});
   both(g=>{F.box(48.2,49.4,a+2.1,a+2.6,g*(B+2.1)-.5,g*(B+2.1)+.5,0,W2);F.ball(48.8,a+2.95,g*(B+2.1),.30,.30,.30,14,[228,230,226],-1,1,10,6);F.box(46.9,47.3,a+.2,a+.6,g>0?B+3.1:-(B+3.22),g>0?B+3.22:-(B+3.1),17,g>0?[20,220,90]:[230,30,24]);});}
