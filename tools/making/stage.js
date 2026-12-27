@@ -4,7 +4,7 @@
 // with a noise of its own for each piece), and the front of making runs outward through r. The age A = front - r says what a place is at this moment:
 //   A < 0 dust that streams together | 0 .. net of lines | .12 .. clay that settles into its place | .30 .. the light of the film on it | .41 .. colour soaks in | .52 .. the finished film
 // At the end of a scene a second front (U) runs outward: what it has passed comes loose into points in its own colours, and they stream past her.
-const MK={SOFT:`vec3 soft(vec3 c){float m=max(c.r,max(c.g,c.b));return c/(1.+m*.75);}`,set0:Prog.prototype.set,busy:0,on:0,p2p:new Map(),cp:null,fb:null,vp:[0,0,0,0],nets:new Map(),stat:{},pass:''};
+const MK={SOFT:`vec3 soft(vec3 c){float m=max(c.r,max(c.g,c.b));return c/(1.+m*.75);}`,set0:Prog.prototype.set,busy:0,on:0,p2p:new Map(),cp:null,fb:null,vp:[0,0,0,0],stat:{},pass:''};
 Prog=class extends Prog{constructor(name,fs,vs){super(name,fs,vs);this.name=name;this.mfs=fs;this.mvs=vs;MK.p2p.set(this.p,this);}
  set(k,v){if(v!=null){const o=this.mv||(this.mv={});o[k]=ArrayBuffer.isView(v)?v.slice():Array.isArray(v)?v.slice():v;}return super.set(k,v);}};
 // no words, not even invented ones: boards, ships and houses of the film keep their colours and bear no writing here
@@ -88,7 +88,7 @@ MK.twin=(g,fn,a,m,n,inst,P,air)=>{const her=MK.herOf(P),S=MK.S,star=!her&&S.star
  for(const[x,o]of st)o?g.enable(x):g.disable(x);g.depthFunc(df);g.depthMask(dm);g.colorMask(...cm);g.blendFuncSeparate(...bs);g.activeTexture(at);g.bindFramebuffer(g.FRAMEBUFFER,fb);g.viewport(...v);g.useProgram(P.p);MK.busy--;};
 // ---- nets: the corners of a thing are gathered in cells of a grid; what is left of its triangles are the edges of a coarser net that still stands on its real corners (so it bends, sways and swings with it)
 MK.herNet={gdress:2600,gbody:2200,ghead:900,gface:900,glock:1500,rcat:2400,rcar:1800,rbow:320,gbind:420};
-MK.net=(g,fn,a,m,n,P,vao,her)=>{const el=fn.startsWith('drawElements'),off=el?a[3]:a[1],eb=el?g.getParameter(g.ELEMENT_ARRAY_BUFFER_BINDING):null,key=(el?'e':'a')+m+':'+off+':'+n;let M_=MK.nets.get(vao);if(!M_)MK.nets.set(vao,M_=new Map());if(M_.has(key))return M_.get(key);
+MK.net=(g,fn,a,m,n,P,vao,her)=>{const el=fn.startsWith('drawElements'),off=el?a[3]:a[1],eb=el?g.getParameter(g.ELEMENT_ARRAY_BUFFER_BINDING):null,key=(el?'e':'a')+m+':'+off+':'+n;const NS=MK.S.nets||=new Map();let M_=NS.get(vao);if(!M_)NS.set(vao,M_=new Map());if(M_.has(key))return M_.get(key);
  let I;if(el){const T=a[2],A=T===g.UNSIGNED_INT?Uint32Array:T===g.UNSIGNED_SHORT?Uint16Array:Uint8Array;I=new A(n);g.getBufferSubData(g.ELEMENT_ARRAY_BUFFER,off,I);}else{I=new Uint32Array(n);for(let i=0;i<n;i++)I[i]=off+i;}
  let hi=0;for(let i=0;i<I.length;i++)if(I[i]>hi)hi=I[i];
  // the place of the corners: the first attribute with three or four numbers that is not one of the instances
@@ -218,11 +218,14 @@ MK.vAt=(S,k)=>typeof S.v==='function'?S.v(k):S.v+k;
 /* when a scene comes loose, in pictures around its end: a scene may have its own (out:[-14,10]) */MK.OUTK=[-20,10];MK.outk=i=>MK.SC[i]&&MK.SC[i].out||MK.OUTK;MK.TURN=17;
 MK.one=(i,k,out)=>{const S=MK.SC[i],nx=MK.SC[i+1],pv=MK.SC[i-1],[a,b]=S.in||[-32,72],Q=mix(-.12,1.95,Math.pow(clamp((k-a)/(b-a),0,1),S.ease||1)),[c,d]=MK.outk(i),x=k-S.n,U=nx&&x>c?mix(-.12,1.75,Math.pow(clamp((x-c)/(d-c),0,1),1.15)):-9,h=S.her,QH=S.pen?mix(-.95,S.pen.end||3.4,clamp((k-S.pen.k[0])/(S.pen.k[1]-S.pen.k[0]),0,1)):h?mix(-.35,1.45,clamp((k-h[0])/(h[1]-h[0]),0,1)):2,T=MK.TURN;
  // around the change both worlds see the same girl
- MK.mix=null;if(nx&&!nx.cutHer&&x>-T)MK.mix={o:MK.herAt(MK.vAt(nx,x)),w:sstep(-T,T,x)};else if(pv&&!S.cutHer&&k<T)MK.mix={o:MK.herAt(MK.vAt(pv,pv.n+k)),w:1-sstep(-T,T,k)};MK.herOut=!!(nx&&nx.cutHer);
+ MK.mix=null;if(MK.fixing);else if(nx&&!nx.cutHer&&x>-T)MK.mix={o:MK.herAt(MK.vAt(nx,x)),w:sstep(-T,T,x)};else if(pv&&!S.cutHer&&k<T)MK.mix={o:MK.herAt(MK.vAt(pv,pv.n+k)),w:1-sstep(-T,T,k)};MK.herOut=!!(nx&&nx.cutHer);
  const fr=(e,d)=>typeof e==='function'?e(k):e?mix(-.12,1.95,clamp((k-e[0])/(e[1]-e[0]),0,1)):d,QL=fr(S.line,Q),QM=fr(S.sim,S.line?QL:Q);MK.K=S.near?S.near(k):1;MK.time=k/30;MK.kOf=k;MK.at=S.at3||[-.02,-.30,-2.32];
  const v=MK.vAt(S,k),QS=S.star?mix(-.12,1.5,clamp((k-S.star.k[0])/(S.star.k[1]-S.star.k[0]),0,1)):9;if(Q>=1.95&&(!S.star||QS>=1.5)&&U<-8&&QH>=(S.pen?3.4:1.4)&&!S.glint){MK.pass='';drawFlight(v,{target:out.fb});MK.U_=-9;return 0;}
  MK.film(v,S,Q,U,QH,QS,QL,QM);MK.scene(out);MK.U_=U;return 1;};
 MK.sceneOf=m=>{let i=0;while(i<MK.SC.length-1&&m>=MK.SC[i].a+MK.SC[i].n)i++;return i;};
+// A net is made once and kept, from the corners as they stand at that moment; but the sails of the mill, the washing, her dress and the cat move. So that a picture comes from nothing but its number, every scene first draws two pictures that are always the same (its beginning and the middle of its end) and makes its nets from them
+MK.fix=i=>{const S=MK.SC[i];if(S.fixed)return;S.fixed=1;MK.fixing=1;try{for(const k of MK.SC[i+1]?[2,S.n]:[2])MK.one(i,k,MK.B);}finally{MK.fixing=0;}};
 MK.draw1=m=>{const i=MK.sceneOf(m),S=MK.SC[i],k=m-S.a,x=k-S.n,c=MK.outk(i)[0],d=i?MK.outk(i-1)[1]:0;let j=-1,o=-1;/* j: the younger world, o: the older */if(i<MK.SC.length-1&&x>c){o=i;j=i+1;}else if(i>0&&k<d){o=i-1;j=i;}const A=MK.A,B=MK.B;let R=A;
+ for(const s of j<0?[i]:[j,o])MK.fix(s);
  if(j<0){if(MK.one(i,k,A))MK.dust(A,1);}else{const kj=m-MK.SC[j].a,ko=m-MK.SC[o].a;if(MK.one(j,kj,A))MK.dust(A,1);MK.one(o,ko,B);const U=MK.U_,e=MK.outk(o)[1];MK.busy++;gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);const T=MK.T_||=new RT(OW,OH);T.bind();fsq(MK.pr.o,{uA:A.tex[0],uB:B.tex[0],uU:[U,1-sstep(-8,e-1,m-MK.SC[j].a),1-sstep(-20,e-2,m-MK.SC[j].a),MK.SC[o].lamps||0],uV:MK.SC[o].glow||[.80,1.6,0,.04]});MK.busy--;MK.dust(T,.93);R=T;}
  MK.busy++;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,OW,OH);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);fsq(MK.last||=new Prog('mklast',`in vec2 uv;out vec4 o;uniform sampler2D uC;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}void main(){vec4 c=texture(uC,uv);o=vec4(c.rgb+(vec3(h(gl_FragCoord.xy),h(gl_FragCoord.xy+71.),h(gl_FragCoord.xy+193.))-.5)/255.,1.);}`),{uC:R.tex[0]});/* half a step of grain that stands still, where the picture is cut down to 8 bits: else there are rings in the dark blue */MK.busy--;gl.finish();};
