@@ -13,16 +13,16 @@ const TAKEACT=(()=>{const A=7500,BL=7705,PI2=6.2832,num=v=>typeof v==='number';
  const pulse=(f,d)=>{let s=0;for(const[b,k]of rings()){const t=(f-b-d)/8;if(t>0)s+=k*t*t*Math.exp(2-2*t);}return s;};
  // lightness of a part that wakes d pictures late: grows with every ring, hangs in the held breath, gone at the blast
  const light=(f,d=0)=>{const g=min(f,BL),u=glide5(7580+d,7678+d*.45,g);return max(0,u*(.90+.10*sstep(7680,7700,g))+.20*(pulse(g,4+d*.35)-.6*u)*sstep(7592,7625,g)+.42*glide5(7683,7703,g)*sstep(60,20,d));};
- const air=f=>1-sstep(BL-.5,BL+3.5,f),after=f=>f>BL?f-BL:0,shake=f=>f>BL?Math.exp(-(f-BL)/9)*sstep(BL,BL+2,f):0;
+ const air=f=>1-sstep(BL-.5,BL+3.5,f),after=f=>f>BL?f-BL:0,shake=f=>f>BL?Math.exp(-(f-BL)/12)*glide5(BL,BL+8,f):0;
  // ---- the body follows the broom
  const nose=f=>f<BL?-.122*TAKEOFF.dip(f)/.11:0,back1=late(nose,.42,.42),back2=late(nose,.30,.34),nod=late(nose,.24,.32),
   high=f=>TAKEOFF.pos(min(f,BL))[1],highH=late(high,.34,.30),highD=late(high,.27,.33);
  const yaw=f=>-.16*glide5(7514,7530,f)*(1-glide5(7552,7566,f))-.62*glide5(7577,7590,f)*(1-glide5(7596,7614,f))+.10*glide5(7618,7650,f)*(1-glide5(7672,7692,f)),yawH=late(yaw,.33,.36);
  // she sits upright because the stick points up under her; it comes down when she bends over it. Turned about her seat
- const tilt=f=>.31*(1-glide5(7683,7704,f))+.02*Math.sin((f-A)*.037),tip=(m,f)=>f<BL?M.mul(m,M.mul(M.tr(0,.02,.40),M.mul(M.rx(tilt(f)*(1-sstep(7700,BL,f)*(f>7704?1:0))),M.tr(0,0,-.40)))):m;
+ const tilt=f=>.31*(1-glide5(7678,7704,f))+.02*Math.sin((f-A)*.037),tip=(m,f)=>f<BL?M.mul(m,M.mul(M.tr(0,.02*(1-sstep(7685,BL,f)),.40),M.mul(M.rx(tilt(f)*(1-sstep(7685,BL,f))),M.tr(0,0,-.40)))):m;
  let FLY=null;
  function pose(f){const fly=FLY||=riderParams(715),t=f-A;
-  if(f>=7745)return mixP(climb(f,fly),ride(f,fly),glide5(7745,7785,f));if(f>=BL+7)return climb(f,fly);
+  if(f>=7745)return mixP(climb(f,fly),ride(f,fly),glide5(7745,7785,f));if(f>=BL+12)return climb(f,fly);
   // she sits: breath in back and shoulders, the weight goes over from one side to the other now and then
   const up=glide5(7598,7682,f),low=glide5(7681,7704,f),wake=1-low,br=Math.sin(t*.082)+.22*Math.sin(t*.164+.8),deep=glide5(7672,7690,f)*(1-glide5(7692,7704,f)),hold=mix(1,.25,glide5(7690,7700,f)),
    sway=.018*Math.sin(t*.047+.4)+.010*Math.sin(t*.083+2.1),kick=back1(f),swing=back2(f)-nose(f),
@@ -39,11 +39,11 @@ const TAKEACT=(()=>{const A=7500,BL=7705,PI2=6.2832,num=v=>typeof v==='number';
   P.toe=fly.toe+.12*up*wake;P.seat=[fly.seat[0],fly.seat[1]+.012*up*wake,fly.seat[2]+.012*low];
   // a hand that would not reach takes the stick a little nearer
   for(let n=0;n<4;n++){const O=RIG.pose(P);for(const[g,i]of[['L',10],['R',11]]){const h=M.pt(O[i],RIGDATA['gc'+g]),q=P['grip'+g],e=q[2]<h[2]?V.len(V.sub(h,q)):0;P['grip'+g]=[q[0],q[1],q[2]+1.1*e];}}
-  if(f>BL){const k=sstep(BL,BL+4,f),o=mixP(P,climb(f,fly),k);return o;}return P;}
+  if(f>BL){const k=glide5(BL,BL+12,f),o=mixP(P,climb(f,fly),k);return o;}return P;}
  // thrown back, stretched along the stick, a shudder that dies away, then the clean line of the climb
  // (her feet stay low and close to the stick: further up and back the shoes come through the skirt)
- const climb=(f,fly)=>{const a=after(f),t=f-A,j=Math.exp(-a/7),q=shake(f),in_=sstep(20,45,a),br=Math.sin(t*.11);return{...fly,lean:fly.lean+.13*j+.05*(1-in_)+.030*q*Math.sin(a*1.35)+.012*Math.sin(t*.21),
-   hpitch:(fly.hpitch==null?fly.lean*.62:fly.hpitch)-.55*j+.06*q*Math.sin(a*1.1+1)+.03*br,hyaw:fly.hyaw+.04*q*Math.sin(a*1.7),side:(fly.side||0)+.045*q*Math.sin(a*1.55+.5)+.03*Math.sin(t*.09)*in_,seat:[fly.seat[0],fly.seat[1],fly.seat[2]+.055*j],shrug:.030*j+.006*br,
+ const climb=(f,fly)=>{const a=after(f),t=f-A,j=Math.exp(-a/7),q=shake(f),in_=sstep(20,45,a),br=Math.sin(t*.11);return{...fly,lean:fly.lean+.13*j+.05*(1-in_)+.030*q*Math.sin(a*.52)+.012*Math.sin(t*.21),
+   hpitch:(fly.hpitch==null?fly.lean*.62:fly.hpitch)-.55*j+.05*q*Math.sin(a*.52+.6)+.03*br,hyaw:fly.hyaw+.03*q*Math.sin(a*.47),side:(fly.side||0)+.030*q*Math.sin(a*.50+.5)+.03*Math.sin(t*.09)*in_,seat:[fly.seat[0],fly.seat[1],fly.seat[2]+.055*j],shrug:.030*j+.006*br,
    ankL:V.add(fly.ankL,[-.006*q*Math.sin(a*1.9)+.012*j,-.022*j,.035*j+.008*q*Math.sin(a*1.5)]),ankR:V.add(fly.ankR,[.006*q*Math.sin(a*1.7)-.012*j,-.026*j,.040*j+.008*q*Math.sin(a*1.8+1)])};};
  // the ride to the train (38g_crossing.js): she comes down flat over the stick, sits up a little and looks to the right when the smoke of the train is seen, bends low again,
  // lies into the wide left turn, looks up at the coaches as she comes in beside them, and ends in the pose world I begins with
@@ -102,7 +102,7 @@ const TAKEACT=(()=>{const A=7500,BL=7705,PI2=6.2832,num=v=>typeof v==='number';
   item(f,it){it.takeoff=f;it.m=tip(it.m,f);it.pm=tip(it.pm,f-.5);it.clothx=cloth(f,it);const wt=glide5(7722,7772,f);if(wt>=1){it.f=windF(f);it.f0=it.f-.5;}else if(wt>0)it.mix={b:windF(f),t:wt};
    if(f>7745&&it.cam){it.P=RIDEFEEL.away(it.P,it.m,it.cam);it.P0=RIDEFEEL.away(it.P0,it.pm,it.pcam||it.cam);}
    // the shudder of the start goes through broom and all
-   const q=g=>{const s=shake(g),a=after(g);return s>0?M.mul(M.tr(.010*s*Math.sin(a*2.1),.012*s*Math.sin(a*1.7+1),0),M.rz(.030*s*Math.sin(a*1.45))):null;},x=q(f),y=q(f-.5);if(x)it.m=M.mul(it.m,x);if(y)it.pm=M.mul(it.pm,y);
+   const q=g=>{const s=shake(g),a=after(g);return s>0?M.mul(M.tr(.006*s*Math.sin(a*.47),-.016*s*Math.sin(a*.52),0),M.rz(.026*s*Math.sin(a*.52))):null;},x=q(f),y=q(f-.5);if(x)it.m=M.mul(it.m,x);if(y)it.pm=M.mul(it.pm,y);
    const b=it.broom||BROOM0,F=light(f,8)*air(f);if(F>0)it.broom={...b,br:[b.br[0]*(1+.34*F+.02*F*Math.sin(f*.11)),...b.br.slice(1)],bq:[b.bq[0]+.45*F,...b.bq.slice(1)]};}};})();
 // until the cat has its own moves here (27e): calm, then its fur stands up, then flat on the stick
 CATACT.push((mv,g,it)=>{if(!it||!it.takeoff||typeof TAKECAT!=='undefined')return mv;const f=it.takeoff+g-it.f,F=glide5(7578,7625,f)*(1-glide5(7830,7855,f)),b=sstep(7703,7711,f)*(1-glide5(7815,7850,f)),o={...mv};
