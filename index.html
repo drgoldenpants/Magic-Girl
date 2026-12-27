@@ -4611,7 +4611,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(dot(N,V)<0.)N=normaliz
  else{float a=c_.r*6.2831853,g=n3(vec3(cos(a)*26.,sin(a)*26.,r.z*7.)),e=n3(vec3(cos(a)*80.,sin(a)*80.,r.z*11.));alb=mix(uStrawA,uStrawB,.25+.5*g);alb=mix(alb,gold*dot(alb,vec3(.3,.6,.1))/glum,.6)*(.40+.55*e);ao=.75;tr=.2;ro=.8;}
  if(uWetS>0.)alb*=mix(vec3(1.),vM.y>.5?vec3(.55,.52,.50):vec3(.42,.36,.31),uWetS);
  vec3 c=surf(alb,N,V,mix(ro,.42,.6*uWetS),.04,.10,tr,0.,0.,ao,max(vE,vec3(0.)),vB);
- if(vM.y<.5){vec3 own=vec3(1.,.55,.25);c=mix(c,own*dot(c,vec3(.3,.6,.1))/dot(own,vec3(.3,.6,.1)),.50);}outp(c,0.);}`;
+ if(vM.y<.5){vec3 own=vec3(1.,.55,.25);c=mix(c,own*dot(c,vec3(.3,.6,.1))/dot(own,vec3(.3,.6,.1)),.70);}outp(c,0.);}`;
 // Where the hem lies on the straw (DRESSSEAT.line) is measured behind her; the straw asks for it in the space of the broom. Since the broom lies farther back, straw up to 42 cm behind the hem counted as covered: pressed flat and nearly
 // black, with a hard edge. And where no cloth reaches the straw behind the cord there is nothing to shade or to press, and no single straws spring up over a hem (they would stand off in front of the cord and hide it)
 {const own=DRESSSEAT.line;DRESSSEAT.line=function(D,X,it,n){own.call(this,D,X,it,n);const s=BROOMBACK.at(it);if(!(s>0)||!(this.live>0))return;const H=this.H;let h=0;for(let k=0;k<32;k++){H[k]=H[k]>.1?max(0,H[k]-s):0;h=max(h,H[k]);}
@@ -4766,10 +4766,11 @@ const G_STRAWL=(()=>{const at='\n float zr=p.z-.46;',s=G_STRAWV.replace('vec3 pa
 const VS_GSTRAW=VS_RSTRAW.replace(G_STRAWV,()=>G_STRAWL),VS_GSTRAWD=VS_RSTRAWD.replace(G_STRAWV,()=>G_STRAWL);
 const FS_GSTRAW=FS_RSTRAW.replace('uniform vec2 uJx;','uniform vec2 uJx;uniform vec4 uGl;')
  // wet straw: darker, a little redder, with a sharp wet shine
- .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.)alb*=mix(vec3(1.),vec3(.36,.30,.25),uGl.z);\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.045*uGl.z)*sp*')
+ .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.){/* between the wet strands one sees into the bundle: straw in the shade, no black cleft */float w=uGl.z*(1.-gK.z),a_=dot(alb,vec3(.3,.6,.1)),b_=dot(uStrawA,vec3(.3,.6,.1))*(.50+.25*rn);ao=mix(ao,max(ao,.52+.14*rn),w);alb*=mix(1.,max(1.,min(b_/max(a_,1e-4),5.)),w);alb*=mix(vec3(1.),vec3(.36,.30,.25),uGl.z);}\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.045*uGl.z)*sp*')
  // one colour from the binding to the tips: no dark roots; the grooves between the locks begin softly behind the cord
+ .replace('/dot(own,vec3(.3,.6,.1)),.50);','/dot(own,vec3(.3,.6,.1)),.70);')
  .replace('(1.-smoothstep(.02,.24,tt))*.40*','0.*').replace('ao*=.78+.22*smoothstep(.10,.24,tt);','ao*=.90+.10*smoothstep(.10,.24,tt);').replace('min(1.,uBs.w*(1.-gK.z)*1.15)','(.25+.75*smoothstep(.12,.55,tt))*min(1.,uBs.w*(1.-gK.z)*1.15)');
-if(!FS_GSTRAW.includes('.90+.10*smoothstep')||!FS_GSTRAW.includes('.25+.75*smoothstep(.12,.55,tt)')||!FS_GSTRAW.includes('uStrawD,0.*'))console.log('straw: the roots of the straw have changed, 27m does not fit');
+if(!FS_GSTRAW.includes('(.3,.6,.1)),.70);')||!FS_GSTRAW.includes('.90+.10*smoothstep')||!FS_GSTRAW.includes('.25+.75*smoothstep(.12,.55,tt)')||!FS_GSTRAW.includes('uStrawD,0.*'))console.log('straw: the roots of the straw have changed, 27m does not fit');
 if(!FS_GSTRAW.includes('.045*uGl.z')||!FS_GSTRAW.includes('vec3(.36,.30,.25)'))console.log('straw: the light of the straw has changed, 27m does not fit');
 // the dark core between the straws goes with the middle of them
 const VS_STRAWSKIN=VS_SKIN.replace('vec3 core(vec3 r){','uniform vec4 uGl,uGm;vec3 core(vec3 r){').replace('float z=r.z-.46;vec3 o=','r.xy*=mix(1.,uGl.x,smoothstep(.10,.55,t));if(r.z>.46)r.z=.46+(r.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));{float q=min(max(t,0.),1.);r.xy+=uGm.xy*q*q*(3.-q)*.5+uGm.zw*4.*q*q*(q-.75);}float z=r.z-.46;vec3 o=')

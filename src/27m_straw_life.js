@@ -147,10 +147,11 @@ const G_STRAWL=(()=>{const at='\n float zr=p.z-.46;',s=G_STRAWV.replace('vec3 pa
 const VS_GSTRAW=VS_RSTRAW.replace(G_STRAWV,()=>G_STRAWL),VS_GSTRAWD=VS_RSTRAWD.replace(G_STRAWV,()=>G_STRAWL);
 const FS_GSTRAW=FS_RSTRAW.replace('uniform vec2 uJx;','uniform vec2 uJx;uniform vec4 uGl;')
  // wet straw: darker, a little redder, with a sharp wet shine
- .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.)alb*=mix(vec3(1.),vec3(.36,.30,.25),uGl.z);\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.045*uGl.z)*sp*')
+ .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.){/* between the wet strands one sees into the bundle: straw in the shade, no black cleft */float w=uGl.z*(1.-gK.z),a_=dot(alb,vec3(.3,.6,.1)),b_=dot(uStrawA,vec3(.3,.6,.1))*(.50+.25*rn);ao=mix(ao,max(ao,.52+.14*rn),w);alb*=mix(1.,max(1.,min(b_/max(a_,1e-4),5.)),w);alb*=mix(vec3(1.),vec3(.36,.30,.25),uGl.z);}\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.045*uGl.z)*sp*')
  // one colour from the binding to the tips: no dark roots; the grooves between the locks begin softly behind the cord
+ .replace('/dot(own,vec3(.3,.6,.1)),.50);','/dot(own,vec3(.3,.6,.1)),.70);')
  .replace('(1.-smoothstep(.02,.24,tt))*.40*','0.*').replace('ao*=.78+.22*smoothstep(.10,.24,tt);','ao*=.90+.10*smoothstep(.10,.24,tt);').replace('min(1.,uBs.w*(1.-gK.z)*1.15)','(.25+.75*smoothstep(.12,.55,tt))*min(1.,uBs.w*(1.-gK.z)*1.15)');
-if(!FS_GSTRAW.includes('.90+.10*smoothstep')||!FS_GSTRAW.includes('.25+.75*smoothstep(.12,.55,tt)')||!FS_GSTRAW.includes('uStrawD,0.*'))console.log('straw: the roots of the straw have changed, 27m does not fit');
+if(!FS_GSTRAW.includes('(.3,.6,.1)),.70);')||!FS_GSTRAW.includes('.90+.10*smoothstep')||!FS_GSTRAW.includes('.25+.75*smoothstep(.12,.55,tt)')||!FS_GSTRAW.includes('uStrawD,0.*'))console.log('straw: the roots of the straw have changed, 27m does not fit');
 if(!FS_GSTRAW.includes('.045*uGl.z')||!FS_GSTRAW.includes('vec3(.36,.30,.25)'))console.log('straw: the light of the straw has changed, 27m does not fit');
 // the dark core between the straws goes with the middle of them
 const VS_STRAWSKIN=VS_SKIN.replace('vec3 core(vec3 r){','uniform vec4 uGl,uGm;vec3 core(vec3 r){').replace('float z=r.z-.46;vec3 o=','r.xy*=mix(1.,uGl.x,smoothstep(.10,.55,t));if(r.z>.46)r.z=.46+(r.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));{float q=min(max(t,0.),1.);r.xy+=uGm.xy*q*q*(3.-q)*.5+uGm.zw*4.*q*q*(q-.75);}float z=r.z-.46;vec3 o=')

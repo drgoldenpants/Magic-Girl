@@ -38,7 +38,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(dot(N,V)<0.)N=normaliz
  else{float a=c_.r*6.2831853,g=n3(vec3(cos(a)*26.,sin(a)*26.,r.z*7.)),e=n3(vec3(cos(a)*80.,sin(a)*80.,r.z*11.));alb=mix(uStrawA,uStrawB,.25+.5*g);alb=mix(alb,gold*dot(alb,vec3(.3,.6,.1))/glum,.6)*(.40+.55*e);ao=.75;tr=.2;ro=.8;}
  if(uWetS>0.)alb*=mix(vec3(1.),vM.y>.5?vec3(.55,.52,.50):vec3(.42,.36,.31),uWetS);
  vec3 c=surf(alb,N,V,mix(ro,.42,.6*uWetS),.04,.10,tr,0.,0.,ao,max(vE,vec3(0.)),vB);
- if(vM.y<.5){vec3 own=vec3(1.,.55,.25);c=mix(c,own*dot(c,vec3(.3,.6,.1))/dot(own,vec3(.3,.6,.1)),.50);}outp(c,0.);}`;
+ if(vM.y<.5){vec3 own=vec3(1.,.55,.25);c=mix(c,own*dot(c,vec3(.3,.6,.1))/dot(own,vec3(.3,.6,.1)),.70);}outp(c,0.);}`;
 // Where the hem lies on the straw (DRESSSEAT.line) is measured behind her; the straw asks for it in the space of the broom. Since the broom lies farther back, straw up to 42 cm behind the hem counted as covered: pressed flat and nearly
 // black, with a hard edge. And where no cloth reaches the straw behind the cord there is nothing to shade or to press, and no single straws spring up over a hem (they would stand off in front of the cord and hide it)
 {const own=DRESSSEAT.line;DRESSSEAT.line=function(D,X,it,n){own.call(this,D,X,it,n);const s=BROOMBACK.at(it);if(!(s>0)||!(this.live>0))return;const H=this.H;let h=0;for(let k=0;k<32;k++){H[k]=H[k]>.1?max(0,H[k]-s):0;h=max(h,H[k]);}
