@@ -4,7 +4,7 @@ The places where the girl moves least steadily, read from steady.txt and from th
 ONE CAUSE FOR FOUR PLACES (A). While a link holds (LINKS[..].hold) the worlds on both sides stand at their last and first picture (journeyAt, clamp, 62_journey.js), and she is blended between two poses that stand still.
 At the end of the hold her own movement in the new world starts at full speed within one picture; at its beginning the old one stops in the same way. Places 4, 5, 8 and 9.
 
-FAULTS
+FAULTS (2-11 repaired since, see steady_repair.txt)
  1  V 3329-3361  straw rest 6.2, step 14.7, there and back 16 px a picture seven times; roll +14, -30, -5 in 25 pictures. The clouds she touches. Known, the plane helper repairs it.
  2  V 200-215    straw rest 6.4, step 13.1; neck rest 4.4; zigzag with a period of about 4 pictures. The blast of the start. Two causes: the shudder (27d_takeoff_act.js:105, roll 1.7 degrees with sin(1.45 a), height 12 mm with sin(1.7 a): 4 pictures a wave),
                  and the lens, which opens faster and faster up to 7705 and stands still from there (38g_crossing.js, cam: d.old.F): a jolt in size at V 204-205. The shudder is meant so but reads as jitter; the jolt of the lens is a fault.
