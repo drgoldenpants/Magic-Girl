@@ -142,15 +142,21 @@ vec3 live_(vec3 p,float t,float id){if(gI<0){float x=fract(mix(aS.x,aU.x,.6)/6.2
  for(int i=0;i<4;i++){vec2 e=p.xz-uDt[i].xy;float w=uDt[i].w,h=uDt[i].z*smoothstep(-.03,.05,p.y),k=exp(-dot(e,e)/(w*w));if(w>.06){float s=e.x/w,b=smoothstep(.64,.74,p.z)*exp(-e.y*e.y/(w*w*2.2));p.x+=h*1.7*s*exp(-.55*s*s)*b;p.y+=h*1.5*s*s*exp(-.8*s*s)*b;}p.y-=h*k;}
  return p;}
 `;
-const G_STRAWL=(()=>{const at='\n float zr=p.z-.46;',s=G_STRAWV.replace('vec3 path(float s,float id){',G_LIVE_STRAW+'vec3 path(float s,float id){').replace(at,'p=live_(p,t,id);'+at);if(!s.includes('p=live_(p,t,id)')||!s.includes('uDt[4]'))console.log('straw: the shader has changed, 27m does not fit');return s;})();
+// the binding (27la_broom_binding.js): the blunt ends of straw before the cord are not drawn, and under the collar every straw stays inside it
+const G_STRAWL=(()=>{const at='\n float zr=p.z-.46;',s=G_STRAWV.replace('vec3 path(float s,float id){',G_LIVE_STRAW+BIND.GLSL+'vec3 path(float s,float id){').replace('if(aU.w>.5){','if(aU.w>.5){return vec3(0.,0.,.430+.002*s);').replace(at,'p=live_(p,t,id);if(p.z<.505)p.xy*=min(1.,.86*collar_(p.z)/max(length(p.xy),1e-4));'+at);if(!s.includes('p=live_(p,t,id)')||!s.includes('uDt[4]')||!s.includes('.430+.002*s'))console.log('straw: the shader has changed, 27m does not fit');return s;})();
 const VS_GSTRAW=VS_RSTRAW.replace(G_STRAWV,()=>G_STRAWL),VS_GSTRAWD=VS_RSTRAWD.replace(G_STRAWV,()=>G_STRAWL);
 const FS_GSTRAW=FS_RSTRAW.replace('uniform vec2 uJx;','uniform vec2 uJx;uniform vec4 uGl;')
  // wet straw: darker, a little redder, with a sharp wet shine
- .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.)alb*=mix(vec3(1.),vec3(.36,.30,.25),uGl.z);\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.045*uGl.z)*sp*');
+ .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.)alb*=mix(vec3(1.),vec3(.36,.30,.25),uGl.z);\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.045*uGl.z)*sp*')
+ // one colour from the binding to the tips: no dark roots; the grooves between the locks begin softly behind the cord
+ .replace('(1.-smoothstep(.02,.24,tt))*.40*','0.*').replace('ao*=.78+.22*smoothstep(.10,.24,tt);','ao*=.90+.10*smoothstep(.10,.24,tt);').replace('min(1.,uBs.w*(1.-gK.z)*1.15)','(.25+.75*smoothstep(.12,.55,tt))*min(1.,uBs.w*(1.-gK.z)*1.15)');
+if(!FS_GSTRAW.includes('.90+.10*smoothstep')||!FS_GSTRAW.includes('.25+.75*smoothstep(.12,.55,tt)')||!FS_GSTRAW.includes('uStrawD,0.*'))console.log('straw: the roots of the straw have changed, 27m does not fit');
 if(!FS_GSTRAW.includes('.045*uGl.z')||!FS_GSTRAW.includes('vec3(.36,.30,.25)'))console.log('straw: the light of the straw has changed, 27m does not fit');
 // the dark core between the straws goes with the middle of them
-const VS_STRAWSKIN=VS_SKIN.replace('vec3 core(vec3 r){','uniform vec4 uGl,uGm;vec3 core(vec3 r){').replace('float z=r.z-.46;vec3 o=','r.xy*=mix(1.,uGl.x,smoothstep(.10,.55,t));if(r.z>.46)r.z=.46+(r.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));{float q=min(max(t,0.),1.);r.xy+=uGm.xy*q*q*(3.-q)*.5+uGm.zw*4.*q*q*(q-.75);}float z=r.z-.46;vec3 o=');
-if(!VS_STRAWSKIN.includes('uGm.zw*4.'))console.log('straw: the skin shader has changed, 27m does not fit');
+const VS_STRAWSKIN=VS_SKIN.replace('vec3 core(vec3 r){','uniform vec4 uGl,uGm;vec3 core(vec3 r){').replace('float z=r.z-.46;vec3 o=','r.xy*=mix(1.,uGl.x,smoothstep(.10,.55,t));if(r.z>.46)r.z=.46+(r.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));{float q=min(max(t,0.),1.);r.xy+=uGm.xy*q*q*(3.-q)*.5+uGm.zw*4.*q*q*(q-.75);}float z=r.z-.46;vec3 o=')
+ // bone 18 is the broom. Its old ring and dark core are drawn together to nothing (27la); points marked in the second place belong to collar and cord: they only turn with the straw; marked in the third: the new inside
+ .replace('if(b.x==18&&r.z>.46)r=core(r);','if(b.x==18){if(b.y==18){float z=r.z-.46;vec3 o=vec3(r.x*cos(uBr.z)+z*sin(uBr.z),r.y,z*cos(uBr.z)-r.x*sin(uBr.z));o=vec3(o.x,o.y*cos(uBr.w)+o.z*sin(uBr.w),o.z*cos(uBr.w)-o.y*sin(uBr.w)+.46);r=mix(r,o,smoothstep(0.,.12,z));}else if(b.z!=18){float at_=length(r.xy);if(r.z>.475||r.z>.42&&at_>.0175)r=vec3(r.xy*.01,min(r.z,.475));}else r=core(r);}');
+if(!VS_STRAWSKIN.includes('float at_=')||!VS_STRAWSKIN.includes('uGm.zw*4.'))console.log('straw: the skin shader has changed, 27m does not fit');
 // the programs of the flight, made when they are first asked for (27_rider.js): straw, its shadow, skin
 STRAWLIFE.prog=(R,k)=>k==='skin'?R.skinG||=skinProg(VS_STRAWSKIN):k==='straw'?R.p.strawG||=new Prog('gstraw',FS_GSTRAW,VS_GSTRAW):R.p.strawGD||=new Prog('gstrawd',FS_RDEP,VS_GSTRAWD);
 // what the shaders get for the picture being drawn, null outside the flight
