@@ -10153,16 +10153,18 @@ void main(){vec3 p=vP;vec3 V=uEye-p;float ds=length(V);V/=ds;vec3 N=normalize(vN
   float out_=smoothstep(.605,.66,h3+.45*(h2-.5)+.25*(hgt-.5))*(1.-.5*he);gr=mix(gr,land,ld);cov*=1.-.9*out_*ld;}
  vec3 al=mix(rk,gr,cov);vec3 Nn=normalize(mix(Nr,Ng,cov));
  // what rushes by faster than the eye can follow: the broad patches of light and dark are evened out and lie a little darker, so they no longer beat (at most three changes a second); fine grain stays and is drawn into streaks by the speed
+ // the turf on the top is no wall: it lies open in the sun. Evened out like the wall it went dark and flat as she skimmed over it (1788-1806); it keeps the light of its place, and its own light and dark only draw closer together round the same mean. Towards the brink that goes over into the look of the wall, slowly, with the height. tp: how far a place is such turf
+ float tp=cov*smoothstep(.45,.75,N.y)*smoothstep(118.,152.,p.y);
  vec2 v=vB.w<.02?vec2(0.):clamp((vC.xy/vC.w-vB.xy/vB.w)*.5,-1.,1.);float rs=smoothstep(.004,.030,length(v*vec2(1.,.5625))),ru=uRu*smoothstep(.007,.046,length(v*vec2(1.,.5625)));if(ru>.01){float g=w.x*texture(uRkC,a0*.71).r+w.y*texture(uRkC,a1*vec2(.62,.88)).r+w.z*texture(uRkC,a2*vec2(.62,.88)+.4).r;
   // the hue may change where the light may not: grey, ochre and brown stone, fresh and dry grass, all equally bright; the blades themselves are grain
-  float h1=smoothstep(.44,.56,big.a),h2=smoothstep(.42,.58,n2),g3=texture(uTfN,xz*.93+.2).w,g4=texture(uTfC,xz*.31+.6).x;vec3 hu=mix(mix(vec3(111.,107.,97.),vec3(125.,104.,79.),h1),vec3(121.,105.,83.),max(.5*h2,.8*brk)),gu=mix(vec3(94.,109.,50.),vec3(122.,103.,62.),.75*clamp(.55*h2+.9*(g4-.35),0.,1.))*(.62+.90*g3);
+  float h1=smoothstep(.44,.56,big.a),h2=smoothstep(.42,.58,n2),g3=texture(uTfN,xz*.93+.2).w,g4=texture(uTfC,xz*.31+.6).x;vec3 hu=mix(mix(vec3(111.,107.,97.),vec3(125.,104.,79.),h1),vec3(121.,105.,83.),max(.5*h2,.8*brk)),gu=mix(vec3(94.,109.,50.),vec3(122.,103.,62.),.75*clamp(.55*h2+.9*(g4-.35),0.,1.))*(.62+.90*g3);gu=mix(gu,gr*pow(108./max(dot(gr,vec3(.3,.6,.1)),24.),.75),tp);
   al=mix(al,mix(st*inversesqrt(dot(st,vec3(.3,.6,.1)))*mix(hu*mix(.53+.92*g,.30+1.38*g,wall),vec3(74.,71.,69.)*(.10+1.75*g)*clamp(1.+.8*cav,.45,1.3),blk),gu,smoothstep(.25,.75,cov)*(1.-.85*smoothstep(136.,124.,p.y)*(1.-ld))),ru);}Nn=normalize(mix(Nn,N,ru*(1.-.55*blk)));   // the low reef by the water stays black and rough
  // what lives on the reef: olive weed at the water, a pale belt of barnacles above it; pools in the hollows of the flat tops
  float pool=0.;if(blk>.02&&ds<500.){float b1=texture(uRkC,xz*.083+p.y*.05).a,b2=texture(uRkC,xz*.31+p.y*.11+.3).r;al=mix(al,vec3(68.,65.,34.)*(.35+1.1*b2),.75*blk*smoothstep(2.2,.9,ye+5.*(b1-.5)));al=mix(al,vec3(168.,160.,142.)*(.35+1.1*b2),.55*blk*smoothstep(2.4,3.2,ye)*smoothstep(5.6,4.2,ye)*smoothstep(.46,.60,b1+.5*(b2-.5)));
   pool=blk*smoothstep(.93,.975,N.y)*smoothstep(1.6,2.4,p.y);float pf=texture(uRkC,xz*.052+.17).a+.12*(b2-.5);al*=1.-.42*pool*smoothstep(.515,.462,pf);/* the stone round a pool is wet and dark */pool*=smoothstep(.462,.444,pf);}
  // light
- float sh=sunAt(p,N),cl=lvSun(p.xz);pool*=.15+.85*sh;sh*=cl;float nl=max(0.,dot(Nn,uSunD)),nv=max(0.,dot(Nn,V));nl=mix(mix(nl,.25+.75*nl,cov*.6),.62,ru*.90);sh=mix(sh,.6*cl,ru*.92);
- float vis=clamp(vS.a,0.,1.);vec3 sky=mix(vS.rgb,vS.rgb*.15+vec3(.122,.152,.192),ru*.9)*mix(1.,clamp(1.+1.3*cav,.4,1.25),(1.-cov)*(1.-ru));
+ float sh=sunAt(p,N),cl=lvSun(p.xz);pool*=.15+.85*sh;sh*=cl;float nl=max(0.,dot(Nn,uSunD)),nv=max(0.,dot(Nn,V));nl=mix(mix(nl,.25+.75*nl,cov*.6),mix(.62,.80,tp),ru*.90);sh=mix(sh,mix(.6*cl,mix(sh,.9*cl,.5),tp),ru*.92);
+ float vis=clamp(vS.a,0.,1.);vec3 sky=mix(vS.rgb,vS.rgb*.15+vec3(.122,.152,.192),ru*.9*(1.-tp))*mix(1.,clamp(1.+1.3*cav,.4,1.25),(1.-cov)*(1.-ru));
  vec3 E=vec3(1.05,.985,.86)*nl*sh+sky*(1.+.35*(Nn.y-N.y))+vec3(.055,.075,.080)*(1.-N.y)*(.4+.6*vis);   // sun, sky, light that comes back from the sea and the land
  vec3 aL=D(al.r,al.g,al.b);const vec3 lm=vec3(.2126,.7152,.0722);E*=pow(uCx.z/max(dot(E,lm),.02),uCx.x*rs);aL*=pow(uCx.w/max(dot(aL,lm),.004),uCx.y*rs);   // what rushes by keeps its shapes, but light and shadow lie closer together: no flicker
  vec3 c=aL*E;
@@ -31736,7 +31738,7 @@ const EYEBACK=(()=>{const STEP=12,TAB=[/*TAB*/[0.2078,-2.267,-0.134],[0.2201,-2.
 // ENDLET.T: the pictures at which the fore paws come down (tools/sound/part_end.py has the same numbers)
 const ENDLET=(()=>{
  const g5=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*t*(t*(t*6-15)+10);},bell=(c,w,x)=>Math.exp(-(((x-c)/w)**2)),hump=(a,b,c,d,x)=>g5(a,b,x)*(1-g5(c,d,x)),{PI,TAU=2*Math.PI}=Math,{abs,sin,cos,min,max,exp,sqrt}=Math;
- const N0=6267,N1=6301,F0=9386,on=n=>!PRE&&TEMPO.own&&n>=N0&&n<6999;   // F0: picture of the farm leg shown at N0
+ const N0=6267,N1=6301,NEW=N0,F0=9386,on=n=>!PRE&&TEMPO.own&&n>=N0&&n<6999;   // F0: picture of the farm leg shown at N0
  // ---- the letters. Stroke: p: [x, y, half width] in heights of a small letter; a, b: the curl before its first and behind its last point [radius there, at its tip, degrees, half width of the tip]; o: a ring [middle, radii, where it is thin]
  const foot=(x)=>[[x-.005,.30,.074],[x+.008,.13,.064],[x+.058,.028,.036],[x+.135,.004,.018],[x+.205,.05,.011]];
  const flag=(x,y)=>({p:[[x-.215,y-.135,.008],[x-.165,y-.075,.012],[x-.085,y-.035,.021],[x-.01,y-.022,.036]],a:[.06,.028,75,.007]});
@@ -31837,8 +31839,8 @@ const ENDLET=(()=>{
   return{p,cl};};
  // the same in the space of m
  const inTo=(q,m)=>{const i=M.invRigid(m),p=TAKECAT.into(q.p,i);if(q.p.tail.length===10&&q.p.h.C)p.h.C=M.pt(i,q.p.h.C);p.up=V.norm(M.dir(i,[0,1,0]));if(q.cl&&q.cl.w>0)p.cl={w:q.cl.w,s:CATR.move(q.cl.s,i)};p.wind=[0,-.05,.02,.06];if(q.p.sit){p.sit=q.p.sit;p.step=q.p.step;p.low=q.p.low;p.fig=CATR.move(q.p.fig,i);}return p;};
- // as long as the farm is still there, its cat is this one
- {const own=TAKECAT.update;TAKECAT.update=function(cat,it,O,O0){if(it.land==null||!on(JNOW)||!JOURNEY)return own.call(this,cat,it,O,O0);if(!cat.night)own.call(this,cat,it,O,O0);const n=JNOW;TAKECAT.put(cat,inTo(pose(n),it.m),inTo(pose(n-.5),it.pm||it.m),n/FPS);return true;};}
+ // as long as the farm is still there, its cat is this one; from picture NEW on in the very skin it has in the dark: one body in both pictures, so nothing is seen twice while the garden goes
+ {const own=TAKECAT.update;TAKECAT.update=function(cat,it,O,O0){if(it.land==null||!on(JNOW)||!JOURNEY)return own.call(this,cat,it,O,O0);if(!cat.night)own.call(this,cat,it,O,O0);const n=JNOW;const q=inTo(pose(n),it.m),q0=inTo(pose(n-.5),it.pm||it.m);TAKECAT.put(cat,q,q0,n/FPS);if(n>=NEW)cat.sh=wear(cat,q,q0);return true;};}
  // ---- pictures
  let R_=null;const FS_SDF=`in vec2 uv;out vec4 o;void main(){o=vec4(0.);}`;
  // the field of a letter: how far from its edge (in heights of a small letter, inside less than 0), how far along the writing (0..1)
@@ -31893,7 +31895,7 @@ void main(){float a0,a1;vec3 w1=way(uN,a1),w0=way(uN-.45,a0);vec4 p1=uVPo*vec4(w
    if(front){const e=ik_(root,W,.092,.092,V.add(V.mul(f,-1),V.mul(r,g*.12))),z=V.len(V.sub(W,e))>.10?V.mad(e,V.norm(V.sub(W,e)),.092):W;c=[V.mad(root,u,.022),root,V.mix(root,e,.6),e,V.mix(e,z,.5),z,V.add(paw,[0,.0155,0]),toe];}
    else{const hk=p.hocks[i-2],e=ik_(root,hk,.095,.092,V.add(V.mad(f,u,-.5),V.mul(r,g*.25))),h=V.len(V.sub(hk,e))>.10?V.mad(e,V.norm(V.sub(hk,e)),.092):hk;c=[V.mad(root,u,.018),root,V.mix(root,e,.55),e,h,V.mix(h,paw,.55),V.add(paw,[0,.0155,0]),toe];}
    const R=front?[.026,.033,.027,.0205,.0170,.0160,.0180,.0140]:[.032,.047,.039,.026,.0175,.0160,.0180,.0140];
-   const A=join(c.map((v,k)=>q4(v,R[k])),st?SI[front?'fore':'hind'].map(a=>at(g*a[0],a[1],a[2],a[3])):null);
+   const A=join(c.map((v,k)=>q4(v,R[k])),st?SI[front?'fore':'hind'].map(a=>at(g*a[0]+.006*(p.low||0)*hump(.0,.035,.07,.125,a[1]),a[1],a[2],a[3]*(1-.03*(p.low||0)*(front?0:1)))):null);
    if(p.step&&p.step[i])for(let k=4;k<8;k++)A[k][1]+=p.step[i];out.push(cr3(A,26));}
   const tl=[];for(let j=0;j<22;j++){const v=j/21;tl.push(q4(bz(p.tail,v),mix(.0165,.0118,sstep(.1,1,v))));}out.push(tl);return out;};
  const ik_=(a,c,l1,l2,pole)=>{const d=V.sub(c,a),m=V.len(d)||1e-6,n=V.mul(d,1/m),L=clamp(m,abs(l1-l2)+.004,l1+l2-.002),x=(l1*l1-l2*l2+L*L)/(2*L),h=sqrt(max(0,l1*l1-x*x));return V.mad(V.mad(a,n,x),V.norm(V.mad(pole,n,-V.dot(pole,n))),h);};
