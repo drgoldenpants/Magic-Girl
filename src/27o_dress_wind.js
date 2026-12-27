@@ -1,13 +1,16 @@
 // ---------- the one flight: the back and the sides of her skirt stream in the wind ----------
 // Worked out once with the cloth solver of the project (tools/rider/windsim.mjs) for every picture of the film: threads, weight, bending, the air on every triangle (AIRWAY, 27n), the way the broom swings under the cloth,
 // the straw, her legs. The file holds how far every point is from where the seat lays it (27k); at the belt, in her lap and where she sits that is nothing. A pure function of the picture; the short film never comes here.
-//   node tools/rider/winddump.cjs page.html folder 3 0-5394 (in stretches), node tools/rider/windsim.mjs folder sim.f32 0 5394, python3 tools/rider/windpack.py folder/head.json sim.f32 assets/dress_wind.bin.gz
+//   node tools/rider/winddump.cjs page.html folder 3 0-5094 (in stretches), catdump.cjs page.html folder/cat 3 0-1620, windsim.mjs folder a.f32 0 1839 (and so on), windcalm.mjs folder a.f32,b.f32 all.f32, windpack.py folder/head.json all.f32 assets/dress_wind.bin.gz 220 0
 // To be worked out again for the pictures in which her way, her pose or the broom change.
 const DRESSWIND={
  on:true,
- sim(){if(this.S!==undefined)return this.S;const b=typeof ASSET!=='undefined'&&ASSET['dress_wind.bin'];if(!b)return this.S=null;const S=new RiderSim(b),s=S.s.wind;let a=0;S.id=Uint32Array.from(S.h.id,d=>a+=d);S.v=new Float32Array(3*s.n);return this.S=S;},
+ sim(){if(this.S!==undefined)return this.S;const b=typeof ASSET!=='undefined'&&ASSET['dress_wind.bin'];if(!b)return this.S=null;const S=new RiderSim(b),s=S.s.wind;let a=0;S.id=Uint32Array.from(S.h.id,d=>a+=d);S.v=new Float32Array(3*s.n);
+  // where the main movements alone would be more than 7 mm off, the rest is written down point by point (tools/rider/windpack.py): how many in each picture, which, how far
+  const F=S.h.fix;if(F){let o=4+new DataView(b).getUint32(0,true)+F.at;const up=x=>x+3&~3,c=new Uint16Array(b,o,S.nf);o+=up(2*S.nf);const j=new Uint16Array(b,o,F.n);o+=up(2*F.n);S.fix={a:new Uint32Array(S.nf+1),j,d:new Int8Array(b,o,3*F.n)};for(let i=0;i<S.nf;i++)S.fix.a[i+1]=S.fix.a[i]+c[i];}return this.S=S;},
+ rest(S,v){const F=S.fix;if(!F)return;const r=S.row(v),i=floor(r),t=r-i,put=(f,w)=>{if(w<=0)return;for(let q=F.a[f],k=0;q<F.a[f+1];q++){k+=F.j[q];const x=3*k;S.v[x]+=w*F.d[q];S.v[x+1]+=w*F.d[q+F.j.length];S.v[x+2]+=w*F.d[q+2*F.j.length];}};put(i,(1-t)*.001);put(min(i+1,S.hi),t*.001);},
  // how far the points of the fine mesh are from the seat in picture v of the film. The points are those of the coarse mesh, the ones between follow as in the dress itself
- far(D,v,o){const S=this.sim(),d=this.d&&this.d.length===3*D.n0?this.d:this.d=new Float32Array(3*D.n0);S.eval('wind',v,S.v);for(let i=0;i<S.id.length;i++){const j=3*S.id[i],k=3*i;d[j]=S.v[k];d[j+1]=S.v[k+1];d[j+2]=S.v[k+2];}return D.S.run(d,3,o);},
+ far(D,v,o){const S=this.sim(),d=this.d&&this.d.length===3*D.n0?this.d:this.d=new Float32Array(3*D.n0);S.eval('wind',v,S.v);this.rest(S,v);for(let i=0;i<S.id.length;i++){const j=3*S.id[i],k=3*i;d[j]=S.v[k];d[j+1]=S.v[k+1];d[j+2]=S.v[k+2];}return D.S.run(d,3,o);},
  // the back lies on the bare stick like a tent, never lower than the wood: as overStick in tools/rider/windsim.mjs, for every point of the fine mesh and after the packing
  tent(D,P,B,l,sh){const I=B?M.invRigid(B):null,u=B?[B[4],B[5],B[6]]:[0,1,0],R=D.RF;for(let c=0;c<l.length;c++){const i=3*l[c];if(R[i+2]<.4*abs(R[i]))continue;const p=I?M.pt(I,[P[i],P[i+1],P[i+2]]):[P[i],P[i+1],P[i+2]];if(p[2]<.10||p[2]>.95||abs(p[0])>.075)continue;const h=.026-.10*(p[0]/.075)**2;if(p[1]>=h||p[1]<-.09)continue;
   const w=sh*(h-p[1])*sstep(-.09,-.05,p[1])*sstep(.10,.16,p[2]);P[i]+=u[0]*w;P[i+1]+=u[1]*w;P[i+2]+=u[2]*w;}},
