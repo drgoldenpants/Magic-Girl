@@ -109,7 +109,7 @@ void main(){float g=floor(aU.z/32.+.01);vec3 n,n0,l;float R=aP.x<0.?-1.:1.;vec3 
  if(g>=4.){float px=distance(w.xyz,uEye)*2./(uF*uRes.y),k=1.-smoothstep(.25,.6,aU.x/px);p-=n*aU.x*k;b-=n0*aU.x*k;w=uM*vec4(p,1.);}
  vL=l;vW=w.xyz;vS=(uMq*vec4(b,1.)).xyz-w.xyz;vN=n;vU=vec3(aU.xy,aU.z-32.*g);gl_Position=uMVP*vec4(p,1.);}`;
  // ---- the skin
- const FS=(GLY,G_FG)=>G_NOISE+G_CAM+G_FG+`uniform mat4 uM;uniform vec3 uSun,uSunC,uSky,uHor,uGnd;uniform float uFr,uWet,uThr,uBnk;in vec3 vW,vN,vU,vL,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+ const FS=(GLY,G_FG)=>G_NOISE+G_CAM+G_FG+`uniform mat4 uM;uniform vec3 uSun,uSunC,uSky,uHor,uGnd;uniform float uFr,uWet,uThr,uBnk;uniform vec3 uVm;/* one speed for all of it on the screen, and how far it holds */in vec3 vW,vN,vU,vL,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 ${G_BEND}
 const float PI2=6.28318;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -275,5 +275,5 @@ void main(){vec3 n=normalize(vN),vw=normalize(uEye-vW),v=vw*mat3(uM);if(dot(n,v)
  if(m==0.||m==3.||m==10.||m==1.||m==8.){float dn=smoothstep(.25,-.65,N.y);c+=uGnd*ROSE*dn*ao*(al*.70+.035+.20*pow(1.-nv,2.2))*(1.-glass)*(m==1.||m==8.?.55:m==3.?1.-.75*uBnk:1.);}
  c+=em;c=mix(c,uHor*.92,airH(D));
  // a rim seen edge-on or far off may not be brighter than white: smoothed against the dark sky it would stand as a row of dots or as teeth
- float cp=mix(.74,m==1.||m==8.?5.:12.,smoothstep(.10,.45,nv)*smoothstep(.10,.03,px)*cv),mx=max(c.r,max(c.g,c.b));c*=min(1.,cp/max(mx,1e-3));float fv=fgV(D);oC=vec4(c,1.)*fv;oV=vec4(velOf(vW,vS),D,1.)*fv;}`;
+ float cp=mix(.74,m==1.||m==8.?5.:12.,smoothstep(.10,.45,nv)*smoothstep(.10,.03,px)*cv),mx=max(c.r,max(c.g,c.b));c*=min(1.,cp/max(mx,1e-3));float fv=fgV(D);oC=vec4(c,1.)*fv;oV=vec4(mix(velOf(vW,vS),uVm.xy,uVm.z),D,1.)*fv;}`;
  return{EX,EY,HG,wy,wl,wc,skin,TOP,BOT,WID,MID,curve,build,G_BEND,VS,FS};})();

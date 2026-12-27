@@ -1,0 +1,25 @@
+The places where the girl moves least steadily, read from steady.txt and from the code (page of claude/dress-all, 8d75f0e). Pixels at 1280 x 720. V: picture of the film. n: picture of the flight as it is drawn.
+"step": the speed on the screen changes that much within one picture. "rest": away from a smooth curve through 9 pictures.
+
+ONE CAUSE FOR FOUR PLACES (A). While a link holds (LINKS[..].hold) the worlds on both sides stand at their last and first picture (journeyAt, clamp, 62_journey.js), and she is blended between two poses that stand still.
+At the end of the hold her own movement in the new world starts at full speed within one picture; at its beginning the old one stops in the same way. Places 4, 5, 8 and 9.
+
+FAULTS (2-11 repaired since, see steady_repair.txt)
+ 1  V 3329-3361  straw rest 6.2, step 14.7, there and back 16 px a picture seven times; roll +14, -30, -5 in 25 pictures. The clouds she touches. Known, the plane helper repairs it.
+ 2  V 200-215    straw rest 6.4, step 13.1; neck rest 4.4; zigzag with a period of about 4 pictures. The blast of the start. Two causes: the shudder (27d_takeoff_act.js:105, roll 1.7 degrees with sin(1.45 a), height 12 mm with sin(1.7 a): 4 pictures a wave),
+                 and the lens, which opens faster and faster up to 7705 and stands still from there (38g_crossing.js, cam: d.old.F): a jolt in size at V 204-205. The shudder is meant so but reads as jitter; the jolt of the lens is a fault.
+ 3  V 2418-2429  straw up to 54 px a picture, then 49, 42, 29, 20: step 12.1. She turns over from left to right inside the wave (wanted). The kinks lie where the swing of the eye behind her lets go (V 2418-2420) and takes hold again (V 2427-2430): swingFor, BEHIND [16,26], 62_journey.js.
+ 4  V 2775-2777  straw turns round within one picture (down 6 to up 4 px), step 9.0; size stops growing and shrinks. End of the hold of link N>H (n 3325). Cause A.
+ 5  V 2391       straw 8 to 17 px a picture from one picture to the next, step 7.2, rest 3.7. End of the hold of link D>J (n 2770). Cause A.
+ 6  V 3256       straw 14 to 7.6 px a picture, step 6.0. The extra turn in 68l_her_left.js (TURN_) reaches 0 at n 4035 with slope: last keys [4005,10],[4035,0], nothing after them that lets it run out.
+ 7  V 1542       everything stops within one picture: straw 7 to 0.4, step 5.9. The tracks of C end at 408, the leg at 409 (clamp): she stands still for the last picture, and the bridge of the joined land takes that as her speed (38m_lay.js:80, her(a) and her(a-1), a = 408.99).
+ 8  V 4735-4736  straw 18.5 to 10.4 px a picture, step 8.3. Change F1>E2 (n 5515.5): before it only F moves in the blend, after it only E. Cause A.
+ 9  V 2903, 2908 straw y 9.6 to 4.9, neck x 4 to 1.7; steps under 4, two of them within 5 pictures. Beginning and end of the hold of link H>G (n 3533, 3543). Cause A. Small.
+10  V 3018-3042  straw sways 17 px a picture there and back, steps 8.9. Her sway in the clip G is played 2.4 times as fast, for the clock of the stretch above the clouds runs that much faster (HSHORT, 38r_high_speed.js). No kink, but restless.
+11  V 75-81      neck step 8.3, straw 12.0. The cat lands (n 7575): the sway is wanted, but the roll starts with full speed, 0 to 1.9 degrees a picture (38d_takeoff.js, bank: 6.5*exp(-a/17)*sin(.31 a) without a soft beginning; dip has one).
+
+LARGE, BUT I TAKE THEM FOR WANTED
+12  V 934-1000   size 183, 382, 165 px a metre within 60 pictures (81 %), straw more than 30 px a picture. The turn between the trees, as the clip L has it (distance 2.65, 1.18, 2.97 m). By far the largest swelling of the film: a matter of taste.
+13  V 5127-5143  cat step 22.8: the cat jumps off. V 5376-5382, cat step 12.6: the end.
+14  V 1725 (31 %), 2498 (33 %), 2462 (25 %), 1901 (26 %), 1120 (23 %), 5021 (31 %, small figure behind the hole): the size goes up and down softly, no kink.
+15  V 4300-4321, 4440-4500, 4690-4710, 1926-1950: long swings of 10 to 17 px a picture (race, letter, out of the dive), each soft. At V 4709 the eye jumps half a degree (n 5478): size and neck make a step of about 1.5 px; cause not found.

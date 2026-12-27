@@ -63,7 +63,9 @@ const PWAY=(()=>{
     U={...camU(c,p,t_),...L,uSun:azel(0,mix(16.2,8,ev))},g=gl;
    const fg=this.fg||=new RT(W>>1,H>>1,1,{});if(fg.w!==W>>1||fg.h!==H>>1)fg.alloc(W>>1,H>>1);g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fg.bind([0,0,0,0]);
    fsq(this.pf||=new Prog('pwnear',FS_PWNEAR),{uL:H_.rD.tex[0],uZ:H_.rC.tex[1],uSc:SC});S.rt.bind();
-   PLANE.draw(n,U,m,{q,tm:along(n),flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),bank:1-glide5(82,108,t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
+   // as it goes away its engine stands still in the picture while its fin sweeps through it: the motion blur of its middle then holds for all of it, or the engine alone is sharp
+   const s2=(v,a)=>{const e=[0,1,3].map(i=>v[i]*a[12]+v[4+i]*a[13]+v[8+i]*a[14]+v[12+i]);return[e[0]/e[2],e[1]/e[2]];},one=glide5(298,314,t),vm=one>0?[...V.mul(V.sub([...s2(U.uVP,m),0],[...s2(U.uPVP,q),0]),.5).slice(0,2),one]:null;
+   PLANE.draw(n,U,m,{vm,q,tm:along(n),flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),bank:1-glide5(82,108,t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
    this.cloud(n,t,U,m,q,flex(t),fg);g.disable(g.BLEND);g.enable(g.DEPTH_TEST);g.depthMask(true);},
   // the cloud that pours off it, the steam at the place where it comes through, the rolls of its wake: marched at half size, laid over it
   cloud(n,t,U,m,q,fl,fg){const A=pour(t),D=flap(t),B=0,C=roll(t)*(1-glide5(338,362,t));/* the turn is over, the wings carry less: the air in the rolls is no longer wrung out */if(A+B+C+D<=.002)return;const S=SCENES.S,g=gl,r=this.rt||=new RT(W>>1,H>>1,2,{});if(r.w!==W>>1||r.h!==H>>1)r.alloc(W>>1,H>>1);const s=S.rt.resolve();

@@ -77,7 +77,9 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
  // how the ground of scene k goes on beyond the ends of its clip: LINKDEF[a>b].lay.ground(LAY, height) gives a function (x, z, height) in the axes of the scene
  const gr={};L_.ground=k=>{if(k in gr)return gr[k];const a=IDS.filter(d=>key(d)===k).flatMap(d=>{const j=IDS.indexOf(d);return[[j-1,1],[j,0]];}).filter(([j])=>j>=0&&j<IDS.length-1).map(([j,side])=>{const S=LINKDEF[IDS[j]+'>'+IDS[j+1]].lay,g=S.ground&&S.ground[k];return g?g(L_,j):null;}).filter(Boolean);return gr[k]=a.length?(x,z,h)=>a.reduce((v,g)=>g(x,z,v),h):null;};
  // ---- her on the bridges: from the last picture of the one scene to the first of the next, with the speed she has there; hair and cloth run on over calm stretches of both ----
- const states={},ride=(j,i)=>{const N=L_.bridge(j).N,s=states[j]||=(()=>{const a=leg(IDS[j]).b-.01,b=leg(IDS[j+1]).a;const o=[her(IDS[j],a),her(IDS[j],a-1),her(IDS[j+1],b),her(IDS[j+1],b+1)];
+ // many tracks of the short film end one picture before their scene does, so she stood still in the last one: her place one picture on, at the speed she really had
+ const onward=(id,f)=>{const a=her(id,f-1),b=her(id,f);return{...b,p:b.p.map((v,i)=>2*v-a.p[i]),r:slerp(a.r,b.r,2)};};
+ const states={},ride=(j,i)=>{const N=L_.bridge(j).N,s=states[j]||=(()=>{const a=leg(IDS[j]).b-1,b=leg(IDS[j+1]).a;const o=[onward(IDS[j],a),her(IDS[j],a),her(IDS[j+1],b),her(IDS[j+1],b+1)];
    // the backpack keeps one height and one size through all of it (oneBag, 25_rider_pose.js), whatever the shots of the short film give it
    for(const h of o)h.P={...h.P,packUp:0,packS:1};return o;})(),q=qBetween(...s,i,N),w=bend(j,i);
   // she does not stop turning at once: what is left of her roll dies away, and that of the next scene begins as softly
