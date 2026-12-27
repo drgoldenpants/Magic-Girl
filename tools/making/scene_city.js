@@ -2,8 +2,11 @@
 //   the plan of the streets is drawn by pens of light | the plots of the plan (CITY.plan) are pulled up as boxes of lines, storey by storey, while points of traffic run through the streets | in each box the real house grows from the
 //   ground, its storey lines and window grid with it, then its balconies; trees, lamps and cars rise in the streets | clay | stone and glass in the last light, the sky opens from the rim | the lamps go on, one district after the other
 // All times are pictures of the scene (k) and belong to places of the town, not to the eye: C.LG is the same clock for all shaders, C.lg for the plan. From picture 60 on the picture is the film itself.
-MK.def.city={out:[-26,2],odust:.3,far:.3,v:k=>3575+(k<40?k:k<75?k-(k-40)**2*.4/70:68+(k-75)*.6)/* the finished streets rush by more slowly than in the film: too many windows flicker past otherwise */,d0:5,d1:900,cell:26,mode:1,high:420,y0:0,
+MK.def.city={out:[-26,2],lamps:.72,odust:.3,far:.3,v:k=>3575+(k<40?k:k<75?k-(k-40)**2*.4/70:68+(k-75)*.6)/* the finished streets rush by more slowly than in the film: too many windows flicker past otherwise */,d0:5,d1:900,cell:26,mode:1,high:420,y0:0,
  first:/^(cgnd1|cslope0|csea1)$/,late:/^(chouf|cstr_cloth|cbird|ccat|life|gcrowd)$/,line:()=>9,sim:()=>9,in:[-60,60]};
+// no readable writing here: the screen on the low roof shows neither its picture nor its lettering, only a soft field of evening colours that drifts a little
+{const f=BBOARD.init;BBOARD.init=function(){f.call(this);if(!this.p)return;const P=this.p;this.p=new Prog('cbillb',P.mfs.replace('bbPic(u*1024.,mod(uT,10.))','mkSoft(u,uT)').replace('void main()',`vec3 mkSoft(vec2 u,float t){float a=.5+.5*sin(u.x*2.1+u.y*1.3+t*.35),b=smoothstep(-.15,1.05,u.y+.10*sin(u.x*2.6-t*.28));vec2 q=(u-vec2(.56+.05*sin(t*.23),.60))*vec2(1.,1.25);return mix(mix(vec3(.16,.13,.34),vec3(.27,.15,.42),a),vec3(.74,.33,.42),b)+vec3(.30,.20,.13)*exp(-dot(q,q)*7.);}
+void main()`),P.mvs);};}
 {const C=MK.city||={own:{one:MK.one,scene:MK.scene,two:MK.two,vals:MK.vals}},O=C.own;
 C.on=false;C.k=0;
 // ---- the clock of the town. l: how far out a place lies (0 under her .. 5.4 at two kilometres)
@@ -11,21 +14,23 @@ C.P0=[64,1060];C.lg=(x,z)=>Math.log2(1+Math.hypot(x-C.P0[0],z-C.P0[1])/50);
 C.LG=`float cL(vec2 p){return log2(1.+length(p-vec2(${C.P0.map(v=>v.toFixed(1)).join()}))/50.);}
 `;
 C.box=(q,l)=>[-7+l*2.0+q.seed*5,8+q.h*.045];          // the box of lines: from, how long
-C.real=(q,l)=>[4+l*1.4+q.seed*5,7+q.h*.050];           // the house in it
-C.GL=C.LG+`uniform sampler2D uCT;uniform vec4 uCB,uCK;   // the plots: from when, foot, height (0 none, -1 water), turn; uCB the map; uCK: picture, delay, 1 grows out of the ground, 1 never cut
+C.real=(q,l)=>[4+l*1.4-Math.max(l-3.6,0)*3/* the farthest towers catch up: the hills behind them are clay by then */+q.seed*5,7+q.h*.050];           // the house in it
+C.GL=C.LG+`uniform sampler2D uCT;uniform vec4 uCB,uCK;   // the plots: from when, foot, height (0 none, -1 water), turn; uCB the map; uCK: picture, delay, 1 grows out of the ground (2: or climbs up a house), 1 never cut
 float cHs(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float cNs(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cHs(i),cHs(i+vec2(1,0)),f.x),mix(cHs(i+vec2(0,1)),cHs(i+vec2(1,1)),f.x),f.y);}
 bool cIn(vec2 p){vec2 q=(p-uCB.xy)*uCB.zw;return q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.;}
 vec4 cLot(vec2 p){if(!cIn(p))return vec4(0.);ivec2 n=textureSize(uCT,0);return texelFetch(uCT,clamp(ivec2((p-uCB.xy)*uCB.zw*vec2(n)),ivec2(0),n-1),0);}
+// the same high up, for what hangs from a house a little way out of its plot (plants, awnings, lamps): or over the roof of a lower neighbour: it belongs to the house next to it
+vec4 cLotH(vec3 w){vec4 l=cLot(w.xz);if(l.z<=0.?w.y>max(l.y,0.)+7.:w.y>l.y+l.z+3.){float m=max(l.z,0.);for(int i=0;i<16;i++){float a=float(i)*.7854;vec4 q=cLot(w.xz+vec2(cos(a),sin(a))*(i<8?3.5:7.));if(q.z>m&&w.y<q.y+q.z+5.){m=q.z;l=q;}}}return l;}
 float cObj(vec2 p){return 12.+cL(p)*1.3+cNs(p*.05)*6.;}   // what stands in the streets
 // how many pictures ago this place was made (less than 0: not yet). A house: storey by storey
-float cAge(vec3 w){if(uCK.w>.5)return 99.;vec4 l=cLot(w.xz);if(l.z<=0.)return uCK.x-uCK.y-cObj(w.xz)-clamp((w.y-l.y)*.10,0.,12.);
+float cAge(vec3 w){if(uCK.w>.5)return 99.;vec4 l=cLotH(w);if(l.z<=0.)return uCK.x-uCK.y-cObj(w.xz)-clamp((w.y-l.y)*.10,0.,12.);
  float h=floor(max(w.y-l.y,0.)/3.25)*3.25;return uCK.x-uCK.y-l.x-(7.+l.z*.050)*clamp(h/l.z,0.,1.35);}
 `;
 C.VSX=(vs)=>vs.replace(/void\s+main\s*\(\s*(void)?\s*\)/,'void mkVM()')+'\n'+MK.GL+C.GL+`out vec3 mkQ;flat out float mkI;
 vec4 mkClip(vec3 w){vec3 v=transpose(mat3(uMkW))*(w-uMkW[3].xyz);return vec4(v.xy/uMkM.xy,uMkZ.x*v.z+uMkZ.y,-v.z);}
 void main(){mkVM();vec4 c=gl_Position;vec3 w=(uMkW*vec4(c.xy*uMkM.xy,-c.w,1.)).xyz;mkQ=w;mkI=0.;if(c.w<-1e3||abs(c.w)>1e7)return;
- if(uCK.z>.5){float a=uCK.x-uCK.y-cObj(w.xz),q=clamp(a/8.,0.,1.),s=1.-pow(1.-q,3.)*cos(q*5.5);/* up, a little too far, and settles */mkI=a;if(a<=0.){gl_Position=vec4(3.,3.,3.,1.);return;}if(q<1.){float g=cLot(w.xz).y;w.y=g+(w.y-g)*s;gl_Position=mkClip(w);mkQ=w;}}}`;
+ if(uCK.z>.5){float a=uCK.x-uCK.y-cObj(w.xz);vec4 l=cLotH(w);bool up=uCK.z>1.5&&l.z>0.&&w.y>l.y+15.;if(up)a=min(a,uCK.x-l.x-(7.+l.z*.050)*clamp((w.y-l.y)/l.z,0.,1.)-4.);/* what climbs up a house comes storey by storey, after its wall */float q=up?1.:clamp(a/8.,0.,1.),s=1.-pow(1.-q,3.)*cos(q*5.5);/* up, a little too far, and settles */mkI=a;if(a<=0.){gl_Position=vec4(3.,3.,3.,1.);return;}if(q<1.){float g=cLot(w.xz).y;w.y=g+(w.y-g)*s;gl_Position=mkClip(w);mkQ=w;}}}`;
 C.FSG=`layout(location=0)out vec4 mkO;in vec3 mkQ;flat in float mkI;`+MK.GL+C.GL+`uniform vec4 uMkV;void main(){if(uCK.z<.5&&cAge(mkQ)<0.)discard;mkMain();float d=1./gl_FragCoord.w;vec3 p=vec3((gl_FragCoord.xy*uMkV.zw*2.-1.)*uMkM.xy*d,-d);vec3 n=cross(dFdx(p),dFdy(p));float l=length(n);n=l>0.?n/l:vec3(0.,0.,1.);if(dot(n,p)>0.)n=-n;
  n.xy/=1.+max(n.z,-.98);mkO=vec4(clamp(n.xy,-7.,7.),8.+(uCK.z>.5?1.:0.),d);}`;
 C.SEE=`bool cHid(float d,float e){vec2 u=gl_FragCoord.xy*uMkV.zw;ivec2 n=textureSize(uMkG,0),c=ivec2(u*vec2(n));float g=0.;for(int i=0;i<9;i++){float q=texelFetch(uMkG,clamp(c+ivec2(i%3-1,i/3-1),ivec2(0),n-1),0).w;g=max(g,q<=0.?1e6:q);}return d>g+e+d*.012;}
@@ -36,7 +41,7 @@ C.FSW=`layout(location=0)out vec4 mkO;in vec3 mkQ;flat in float mkI;`+MK.GL+C.GL
 C.bare=/^(chou1|chouf|cgnd1|cslope0|csea1|chole|carena)$/;C.grow=/^(cstr[0-3]|ctree|cgard2?|cfleet|charb1|cfount|cwheel)$/;C.lag={chouf:4,chouv:7,cstr_cloth:9,cbillb:8,ccat:12,life:24,cbird:24,fire2:24,cfleet:6,cstr2:3};
 MK.two=(P,k)=>{if(!C.on||MK.HERS.test(P.name))return O.two(P,k);if(k==='p'||k==='w'&&C.bare.test(P.name))return null;const T=P.mkc||(P.mkc={});if(T[k]!==undefined)return T[k];const s=[MK.VSX,MK.FSG,MK.FSW,P.mk];MK.VSX=C.VSX;MK.FSG=C.FSG;MK.FSW=C.FSW;P.mk=null;let q=null;try{q=O.two(P,k);}finally{[MK.VSX,MK.FSG,MK.FSW,P.mk]=s;}
  if(q&&q.u.uCT&&q.u.uCT.unit!=null){q.u.uCT.unit=26;gl.useProgram(q.p);gl.uniform1i(q.u.uCT.l,26);}return T[k]=q;};
-MK.vals=(q,P,her,...r)=>{O.vals(q,P,her,...r);if(C.on&&!her)for(const n of['uCT','uCB','uCK'])MK.set0.call(q,n,n==='uCT'?C.T.lot:n==='uCB'?C.T.box:[C.k,C.lag[P.name]||0,C.grow.test(P.name)?1:0,MK.S.first.test(P.name)?1:0]);};
+MK.vals=(q,P,her,...r)=>{O.vals(q,P,her,...r);if(C.on&&!her)for(const n of['uCT','uCB','uCK'])MK.set0.call(q,n,n==='uCT'?C.T.lot:n==='uCB'?C.T.box:[C.k,C.lag[P.name]||0,C.grow.test(P.name)?P.name==='ctree'?2:1:0,MK.S.first.test(P.name)?1:0]);};
 // ---- the plan of the town, once: a map of the plots, a box for each, the lines of the streets
 C.make=()=>{if(C.T)return C.T;const P=CITY.plan(),{X0,X1,Z0,Z1}=CITY,w=(X1-X0)/2|0,h=(Z1-Z0)/2|0,D=new Float32Array(w*h*4),far=new Float32Array(w*h).fill(9e9),T=C.T={box:[X0,Z0,1/(X1-X0),1/(Z1-Z0)]},ins=[];
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=X0+i*2+1,z=Z0+j*2+1,o=(j*w+i)*4,wet=CITY.d(x,z)<0;D[o]=10+C.lg(x,z)*1.5;D[o+1]=wet?0:CITY.H(x,z);D[o+2]=wet?-1:0;}
@@ -75,13 +80,13 @@ C.FR=`in vec2 vT;uniform sampler2D uMkG;uniform vec4 uMkV,uTone;uniform float uK
 C.FS=MK.GL+MK.UNP+MK.SOFT+C.GL+`in vec2 uv;out vec4 o;uniform sampler2D uD,uB,uA,uW0,uW1,uC,uF,uZ,uHT,uHA,uPv;uniform vec4 uP;uniform vec3 uL;
 float gd(float u,float c,float px){float f=abs(fract(u/c-.5)-.5)*c;return (1.-smoothstep(.30*px,1.05*px,f))*clamp(c/px*.20-.5,0.,1.);}
 float near(vec2 u,float d){float m=9e9;for(int i=0;i<9;i++)m=min(m,abs(texture(uZ,u+vec2(i%3-1,i/3-1)*uP.zw).z-d));return m;}
-bool airy(vec3 w){vec4 l=cLot(w.xz);return l.z<=0.&&cIn(w.xz)&&w.y>max(l.y,0.)+30.||!cIn(w.xz)&&w.y>150.;}/* balloons, birds: they come with the sky */
+bool airy(vec3 w){vec4 l=cLotH(w);return l.z<=0.&&cIn(w.xz)&&w.y>max(l.y,0.)+30.||!cIn(w.xz)&&w.y>150.;}/* balloons, birds: they come with the sky */
 vec3 wall(vec3 b,vec3 n,vec3 N,vec2 A){return b*(vec3(1.18,.92,.80)*max(dot(n,uL),0.)*A.y*1.15+mix(vec3(.18,.20,.28),vec3(.42,.52,.72),.5+.5*N.y)*A.x+.02)*mix(.45,1.,A.x);}
 void main(){float K=uCK.x;vec4 g=texture(uD,uv),b=texture(uB,uv);vec3 v=vec3((uv*2.-1.)*uP.xy,-1.),r=normalize(mat3(uMkW)*v),E=uMkW[3].xyz;float zf=texture(uZ,uv).z,d=g.w;bool open=zf<=0.||zf>8500.;
  vec3 bg=mix(vec3(.022,.044,.100),vec3(.007,.013,.036),smoothstep(-.25,.7,r.y));{vec2 q=(uv-vec2(.47,.46))*vec2(1.5,1.);bg+=vec3(.012,.028,.066)*exp(-dot(q,q)*5.);}vec3 c=bg,co=texture(uC,uv).rgb,fi=texture(uF,uv).rgb;float fin=0.,soa=0.,hole=0.;
  // the same place in its first, unlit state: stone and glass without a lamp
  float l=dot(co,vec3(.30,.59,.11)),wm=clamp((co.r-co.b)*1.6,0.,1.),lu=2.6*pow(l,1.22)/(1.+l*mix(1.2,3.6,wm));vec3 un=lu*mix(vec3(.60,.76,1.10),clamp(co/max(l,.02),0.,2.2),mix(.62,.30,wm));
- if(d>0.){vec3 w=E+mat3(uMkW)*v*d,n=unp(g.xy),N=mat3(uMkW)*n;vec2 ao=texture(uA,uv).xy;float px=d*2.*uP.y*uP.w,L=cL(w.xz),fc=max(dot(n,normalize(-v)),.12);vec4 lt=cLot(w.xz);float same=near(uv,d)<d*.05+.5?1.:smoothstep(24.,33.,K);bool thing=g.z>8.5,house=lt.z>0.&&!thing&&w.y>lt.y+1.5,wet=lt.z<-.5||!cIn(w.xz)&&w.y<1.5;
+ if(d>0.){vec3 w=E+mat3(uMkW)*v*d,n=unp(g.xy),N=mat3(uMkW)*n;vec2 ao=texture(uA,uv).xy;float px=d*2.*uP.y*uP.w,L=cL(w.xz),fc=max(dot(n,normalize(-v)),.12);vec4 lt=cLotH(w);float same=near(uv,d)<d*.05+.5?1.:smoothstep(24.,33.,K);bool thing=g.z>8.5,house=lt.z>0.&&!thing&&w.y>lt.y+1.5,wet=lt.z<-.5||!cIn(w.xz)&&w.y<1.5;
   float ns=cNs(w.xz*.021)*3.,hs=cHs(floor(w.xz/2.)),age=house?K-lt.x-(7.+lt.z*.050)*clamp(floor((w.y-lt.y)/3.25)*3.25/lt.z,0.,1.35):K-(7.+L*2.+ns);
   // net: dark walls with their storeys and windows; on the ground a survey grid
   vec3 net=bg*.8+vec3(.012,.034,.074)*(.25+.75*fc);float ln=0.;
