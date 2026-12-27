@@ -31209,7 +31209,7 @@ const SLALOM=(()=>{const A=COASTP.a-20,Z=7034,st=glide5,S={A,Z,eye0:COASTP.eye,o
 // ENDLET.T: the pictures at which the fore paws come down (tools/sound/part_end.py has the same numbers)
 const ENDLET=(()=>{
  const g5=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*t*(t*(t*6-15)+10);},bell=(c,w,x)=>Math.exp(-(((x-c)/w)**2)),hump=(a,b,c,d,x)=>g5(a,b,x)*(1-g5(c,d,x)),{PI,TAU=2*Math.PI}=Math,{abs,sin,cos,min,max,exp,sqrt}=Math;
- const N0=6267,N1=6301,F0=9386,on=n=>!PRE&&TEMPO.own&&n>=N0&&n<6999;   // F0: picture of the farm leg shown at N0
+ const N0=6267,N1=6301,NEW=N0,F0=9386,on=n=>!PRE&&TEMPO.own&&n>=N0&&n<6999;   // F0: picture of the farm leg shown at N0
  // ---- the letters. Stroke: p: [x, y, half width] in heights of a small letter; a, b: the curl before its first and behind its last point [radius there, at its tip, degrees, half width of the tip]; o: a ring [middle, radii, where it is thin]
  const foot=(x)=>[[x-.005,.30,.074],[x+.008,.13,.064],[x+.058,.028,.036],[x+.135,.004,.018],[x+.205,.05,.011]];
  const flag=(x,y)=>({p:[[x-.215,y-.135,.008],[x-.165,y-.075,.012],[x-.085,y-.035,.021],[x-.01,y-.022,.036]],a:[.06,.028,75,.007]});
@@ -31310,8 +31310,8 @@ const ENDLET=(()=>{
   return{p,cl};};
  // the same in the space of m
  const inTo=(q,m)=>{const i=M.invRigid(m),p=TAKECAT.into(q.p,i);if(q.p.tail.length===10&&q.p.h.C)p.h.C=M.pt(i,q.p.h.C);p.up=V.norm(M.dir(i,[0,1,0]));if(q.cl&&q.cl.w>0)p.cl={w:q.cl.w,s:CATR.move(q.cl.s,i)};p.wind=[0,-.05,.02,.06];if(q.p.sit){p.sit=q.p.sit;p.step=q.p.step;p.low=q.p.low;p.fig=CATR.move(q.p.fig,i);}return p;};
- // as long as the farm is still there, its cat is this one
- {const own=TAKECAT.update;TAKECAT.update=function(cat,it,O,O0){if(it.land==null||!on(JNOW)||!JOURNEY)return own.call(this,cat,it,O,O0);if(!cat.night)own.call(this,cat,it,O,O0);const n=JNOW;TAKECAT.put(cat,inTo(pose(n),it.m),inTo(pose(n-.5),it.pm||it.m),n/FPS);return true;};}
+ // as long as the farm is still there, its cat is this one; from picture NEW on in the very skin it has in the dark: one body in both pictures, so nothing is seen twice while the garden goes
+ {const own=TAKECAT.update;TAKECAT.update=function(cat,it,O,O0){if(it.land==null||!on(JNOW)||!JOURNEY)return own.call(this,cat,it,O,O0);if(!cat.night)own.call(this,cat,it,O,O0);const n=JNOW;const q=inTo(pose(n),it.m),q0=inTo(pose(n-.5),it.pm||it.m);TAKECAT.put(cat,q,q0,n/FPS);if(n>=NEW)cat.sh=wear(cat,q,q0);return true;};}
  // ---- pictures
  let R_=null;const FS_SDF=`in vec2 uv;out vec4 o;void main(){o=vec4(0.);}`;
  // the field of a letter: how far from its edge (in heights of a small letter, inside less than 0), how far along the writing (0..1)
@@ -31366,7 +31366,7 @@ void main(){float a0,a1;vec3 w1=way(uN,a1),w0=way(uN-.45,a0);vec4 p1=uVPo*vec4(w
    if(front){const e=ik_(root,W,.092,.092,V.add(V.mul(f,-1),V.mul(r,g*.12))),z=V.len(V.sub(W,e))>.10?V.mad(e,V.norm(V.sub(W,e)),.092):W;c=[V.mad(root,u,.022),root,V.mix(root,e,.6),e,V.mix(e,z,.5),z,V.add(paw,[0,.0155,0]),toe];}
    else{const hk=p.hocks[i-2],e=ik_(root,hk,.095,.092,V.add(V.mad(f,u,-.5),V.mul(r,g*.25))),h=V.len(V.sub(hk,e))>.10?V.mad(e,V.norm(V.sub(hk,e)),.092):hk;c=[V.mad(root,u,.018),root,V.mix(root,e,.55),e,h,V.mix(h,paw,.55),V.add(paw,[0,.0155,0]),toe];}
    const R=front?[.026,.033,.027,.0205,.0170,.0160,.0180,.0140]:[.032,.047,.039,.026,.0175,.0160,.0180,.0140];
-   const A=join(c.map((v,k)=>q4(v,R[k])),st?SI[front?'fore':'hind'].map(a=>at(g*a[0],a[1],a[2],a[3])):null);
+   const A=join(c.map((v,k)=>q4(v,R[k])),st?SI[front?'fore':'hind'].map(a=>at(g*a[0]+.006*(p.low||0)*hump(.0,.035,.07,.125,a[1]),a[1],a[2],a[3]*(1-.03*(p.low||0)*(front?0:1)))):null);
    if(p.step&&p.step[i])for(let k=4;k<8;k++)A[k][1]+=p.step[i];out.push(cr3(A,26));}
   const tl=[];for(let j=0;j<22;j++){const v=j/21;tl.push(q4(bz(p.tail,v),mix(.0165,.0118,sstep(.1,1,v))));}out.push(tl);return out;};
  const ik_=(a,c,l1,l2,pole)=>{const d=V.sub(c,a),m=V.len(d)||1e-6,n=V.mul(d,1/m),L=clamp(m,abs(l1-l2)+.004,l1+l2-.002),x=(l1*l1-l2*l2+L*L)/(2*L),h=sqrt(max(0,l1*l1-x*x));return V.mad(V.mad(a,n,x),V.norm(V.mad(pole,n,-V.dot(pole,n))),h);};
