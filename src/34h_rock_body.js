@@ -117,6 +117,11 @@ const CLIFFB=(()=>{const B={};
       // seen from outside the corners go round to the left; the world has z = -n, which turns them once more
       if(f0<0)F.push(id4[3],id4[2],id4[1],id4[0]);else F.push(id4[0],id4[1],id4[2],id4[3]);}}}}
   for(const b of bl){b.v=b.c=b.near=null;}
+  // where joints cut all round a block it was left hanging in the air (a slab beside the ridge, V 1728-1770): a piece that has no hold on the rock and does not reach down to the sea is left out
+  const loose=[];{const up=new Int32Array(nv+1).map((_,i)=>i),top=i=>{while(up[i]!==i){up[i]=up[up[i]];i=up[i];}return i;};for(let q=0;q<F.length;q+=4){const a=top(F[q]);for(let k=1;k<4;k++){const b=top(F[q+k]);if(a!==b)up[b]=a;}}
+   const box=new Map();for(let i=1;i<=nv;i++){const o=(i-1)*4,c=P[o+3];if(!c)continue;const t=top(i);let b=box.get(t);if(!b)box.set(t,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let g=0;g<3;g++){const v=P[o+g]/c;if(v<b[g])b[g]=v;if(v>b[g+3])b[g+3]=v;}}
+   const off=new Set();for(const[t,b]of box)if(b[1]>1&&max(b[3]-b[0],b[4]-b[1],b[5]-b[2])<40){off.add(t);loose.push(b);}
+   if(off.size){let w=0;for(let q=0;q<F.length;q+=4)if(!off.has(top(F[q])))for(let k=0;k<4;k++)F[w++]=F[q+k];F.length=w;}}
   // the coast beyond the cells
   nv=FARC.add(P,F,nv,plat);
   // inland, beyond the cells: the same plateau as a plain net of heights out to the horizon
@@ -130,15 +135,18 @@ const CLIFFB=(()=>{const B={};
   for(let i=0;i<nv;i++){const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;N[i*3]/=l;N[i*3+1]/=l;N[i*3+2]/=l;}
   for(const c of ch){c.m=c.lo.map((v,g)=>(v+c.hi[g])/2);c.r=Math.hypot(...c.lo.map((v,g)=>(c.hi[g]-v)/2));}
   const A=new Float32Array(nv*2);for(let i=0;i<nv;i++){const x=V[i*3],y=V[i*3+1],n=-V[i*3+2];if(i>=FARC.first){const j=i-FARC.last;A[i*2]=j<0?FARC.turf[i-FARC.first]:1.1;A[i*2+1]=j>=0&&i<FARC.end?FARC.foam[j]:.5;continue;}base(x,y,n);A[i*2]=turf(x,y,n,wl);fine=0;field(x-N[i*3]*.12,y-N[i*3+1]*.12,n+N[i*3+2]*.12);A[i*2+1]=id;}
-  return B.M_={V,N,A,I,ch,nv,ev,lost,blocks:bl.length,ms:performance.now()-t0};};
+  return B.M_={V,N,A,I,ch,nv,ev,lost,loose,blocks:bl.length,ms:performance.now()-t0};};
  // ---- maps for the water: way to the shore, height of the land, its shadow on the sea (as 34_cliff.js keeps them for the short film)
  const sweep=(E,w,h)=>{for(let n=0;n<h;n++)for(let x=0;x<w;x++){const o=n*w+x;let e=E[o];if(x&&E[o-1]+1<e)e=E[o-1]+1;if(n){if(E[o-w]+1<e)e=E[o-w]+1;if(x&&E[o-w-1]+1.4142<e)e=E[o-w-1]+1.4142;if(x<w-1&&E[o-w+1]+1.4142<e)e=E[o-w+1]+1.4142;}E[o]=e;}
   for(let n=h-1;n>=0;n--)for(let x=w-1;x>=0;x--){const o=n*w+x;let e=E[o];if(x<w-1&&E[o+1]+1<e)e=E[o+1]+1;if(n<h-1){if(E[o+w]+1<e)e=E[o+w]+1;if(x<w-1&&E[o+w+1]+1.4142<e)e=E[o+w+1]+1.4142;if(x&&E[o+w-1]+1.4142<e)e=E[o+w-1]+1.4142;}E[o]=e;}};
+ // along the wall her way runs just where the shadow of the wall would end: in and out of it the whole water near the eye went from green to navy and back within two pictures. There the shadow lies only at the foot of the wall
+ // (s: metres from the shore, k: how much of this place belongs to that stretch), so her water keeps one colour from the plunge to the liner
+ B.foot=(s,k)=>1-k*sstep(3.5,9,s);
  B.map=(x0,n0,dx,w,h,LO,HI,HM)=>{const m=B.mesh(),V=m.V,I=m.I,H=new Float32Array(w*h),A=new Float32Array(w*h),C=new Float32Array(w*h);
   for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,d=I[i+2]*3;if(V[a+1]<0&&V[b+1]<0&&V[d+1]<0)continue;const ax=(V[a]-x0)/dx,an=(-V[a+2]-n0)/dx,bx=(V[b]-x0)/dx,bn=(-V[b+2]-n0)/dx,cx=(V[d]-x0)/dx,cn=(-V[d+2]-n0)/dx,lx=max(0,Math.ceil(min(ax,bx,cx)-.5)),hx=min(w-1,floor(max(ax,bx,cx)+.5)),ln=max(0,Math.ceil(min(an,bn,cn)-.5)),hn=min(h-1,floor(max(an,bn,cn)+.5));if(lx>hx||ln>hn)continue;const y=max(V[a+1],V[b+1],V[d+1]),y1=min(V[a+1],V[b+1],V[d+1]);for(let n=ln;n<=hn;n++)for(let x=lx;x<=hx;x++){const o=n*w+x;if(y>H[o])H[o]=(hx-lx>2||hn-ln>2)?(y+y1)/2:y;}}
   fine=0;for(let n=0,o=0;n<h;n++)for(let x=0;x<w;x++,o++){const X=x0+(x+.5)*dx,Y=n0+(n+.5)*dx,s=Y>FARC.NJ-14?FARC.inside(X,Y):field(X,.05,Y)<0;A[o]=s?0:1e3;C[o]=s?1e3:0;}sweep(A,w,h);sweep(C,w,h);
   const sh=V3n([SUN_D[0],0,SUN_D[2]]),sl=SUN_D[1]/Math.hypot(SUN_D[0],SUN_D[2]),d=new Uint8Array(w*h*4);
-  for(let n=0,o=0;n<h;n++)for(let x=0;x<w;x++,o++){const s=(A[o]-C[o])*dx;let q=0;if(s>-3)for(let k=.8;k<190&&q<1;k*=1.12){const u=floor(x+sh[0]*k/dx),v=floor(n-sh[2]*k/dx);if(u<0||v<0||u>=w||v>=h)break;q=max(q,sstep(-.5,.5,(H[v*w+u]-k*sl)/(.8+.05*k)));}else q=1;d[o*4]=255*clamp((s-LO)/(HI-LO));d[o*4+1]=255*clamp(H[o]/HM);d[o*4+2]=q*255;d[o*4+3]=255;}
+  for(let n=0,o=0;n<h;n++)for(let x=0;x<w;x++,o++){const s=(A[o]-C[o])*dx,Y=n0+(n+.5)*dx;let q=0;if(s>-3)for(let k=.8;k<190&&q<1;k*=1.12){const u=floor(x+sh[0]*k/dx),v=floor(n-sh[2]*k/dx);if(u<0||v<0||u>=w||v>=h)break;q=max(q,sstep(-.5,.5,(H[v*w+u]-k*sl)/(.8+.05*k)));q*=B.foot(s,sstep(165,185,Y)*(1-sstep(300,330,Y)));}else q=1;d[o*4]=255*clamp((s-LO)/(HI-LO));d[o*4+1]=255*clamp(H[o]/HM);d[o*4+2]=q*255;d[o*4+3]=255;}
   return{x:x0,n:n0,dx,w,h,d,lo:LO,hi:HI,hm:HM};};
  const V3n=v=>{const l=Math.hypot(...v);return v.map(a=>a/l);};
  return B;})();

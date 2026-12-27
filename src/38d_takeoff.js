@@ -149,9 +149,9 @@ const TAKEOFF=(()=>{const A=7500,B=7860,BL=7705,SPOT=[0,0,0];
  const ground=(x,z)=>ALP.ground(x,z);   // the train scene's own mountains (38h_alp.js)
  const BORN=[[7602,.6],[7618,.75],[7633,.85],[7647,.95],[7662,1.05],[7675,1.15],[BL,1.5]];
  // ---- her way. The broom hovers (three slow waves), dips when the cat lands, rises in a slight spiral, draws back and down, and is gone in four pictures
- const CAT=7575,dip=f=>{const a=f-CAT;return a>0?-.085*sstep(0,6,a)*Math.exp(-a/14)*Math.sin(a*.29):0;};
+ const CAT=7575,give=f=>{const a=f-CAT;return a>0?glide5(0,16,a)*(1-glide5(12,46,a)):0;},dip=f=>-.036*give(f)/* one soft give under the cat, no second swing */;
  const hover=f=>.017*Math.sin((f-A)*.071)+.011*Math.sin((f-A)*.043+1.7)+.006*Math.sin((f-A)*.117+.6);
- const still=f=>{const up=glide5(7578,7690,f),th=sstep(7590,7692,f)*2*PI,r=.13*Math.sin(PI*sstep(7590,7692,f)),back=glide5(7688,BL,f);
+ const still=f=>{const up=glide5(7578,7690,f),th=sstep(7590,7692,f)*2*PI,r=.13*Math.sin(PI*sstep(7590,7692,f)),back=glide5(7679,BL,f);
    return[r*Math.sin(th)+.008*Math.sin((f-A)*.031),.46+1.45*up+hover(f)*(1-back)+dip(f)-.24*back,r*(1-Math.cos(th))*.7+.22*back];};
  const PITCH=[[BL-1,60],[7712,63],[7735,59],[7800,62],[7830,62],[B,66],[B+30,64]],SPD=[[BL,0],[7706,.9],[7707,2.2],[7709,3.6],[7716,4.3],[7750,3.1],[7830,2.9],[B,3.2],[B+30,3.2]];
  let P=null;const path=()=>{if(P)return P;P=[];let p=still(BL);for(let f=BL;f<=B+30;f++){P.push(p);const a=rad(spline(PITCH,f+.5)[0]);p=V.add(p,V.mul([0,Math.sin(a),-Math.cos(a)],spline(SPD,f+.5)[0]));}return P;};
@@ -160,10 +160,10 @@ const TAKEOFF=(()=>{const A=7500,B=7860,BL=7705,SPOT=[0,0,0];
  const bob=f=>{let s=0;for(const[b,k]of BORN)if(b<BL)s+=.040*k*bump(f,b,7);return s*(1-sstep(7692,BL,f));};
  const weave=f=>5.2*Math.sin((f-7724)*.058)*sstep(7724,7752,f)*(1-sstep(7796,7836,f));
  const pos=f=>{if(f<=BL){const p=still(f);return[p[0],p[1]+bob(f),p[2]];}const q=path(),x=clamp(f-BL,0,q.length-1.001),i=Math.floor(x),t=x-i,p=V.mix(q[i],q[i+1],t);return[p[0]+weave(f),p[1],p[2]];};
- const nose=f=>f<=BL?12*glide5(7694,BL,f)-7*dip(f)/.11:mix(12,spline(PITCH,f)[0]*.93,sstep(BL,7710,f));
+ const nose=f=>f<=BL?12*glide5(7678,BL,f)-7*dip(f)/.11:mix(12,spline(PITCH,f)[0]*.93,sstep(BL,7710,f));
  // bank (degrees, + = right wing up) and heading: she sways while she hovers, rocks when the cat lands, leans into the spiral and the weave, shudders at the blast
  const bank=f=>{const a=f-CAT,b=f-BL,calm=1-sstep(BL-8,BL,f);
-   return(1.6*Math.sin((f-A)*.058+.7)+.9*Math.sin((f-A)*.101))*calm+(a>0?6.5*Math.exp(-a/17)*Math.sin(a*.31):0)+5.5*Math.sin((f-7596)*.066)*sstep(7596,7620,f)*(1-sstep(7672,7696,f))
+   return(1.6*Math.sin((f-A)*.058+.7)+.9*Math.sin((f-A)*.101))*calm+3.2*give(f)+5.5*Math.sin((f-7596)*.066)*sstep(7596,7620,f)*(1-sstep(7672,7696,f))
      +(b>0?5*Math.exp(-b/11)*Math.sin(b*.55):0)-(weave(f+4)-weave(f-4))*8;};
  const head=f=>(2.4*Math.sin((f-A)*.047+2)+1.2*Math.sin((f-A)*.089))*(1-sstep(BL-10,BL,f))+4*Math.sin((f-7590)*.061)*sstep(7590,7615,f)*(1-sstep(7670,7694,f))-(weave(f+2)-weave(f-2))*7;
  const her=f=>M.mul(M.tr(...pos(f)),M.mul(M.ry(rad(head(f))),M.mul(M.rx(rad(nose(f))),M.rz(rad(bank(f))))));
@@ -174,7 +174,7 @@ const TAKEOFF=(()=>{const A=7500,B=7860,BL=7705,SPOT=[0,0,0];
  // after the blast, from her [f, x, y, z, aim x, y]: she pulls ahead a little, through the dust, then close behind and above; at the end the aim lifts to the cloud
  const AFTER=[[7709,.66,.55,3.0,0,.75],[7713,.62,.75,3.55,0,.45],[7721,.55,1.0,3.3,0,.15],[7729,.46,1.15,2.5,0,0],[7742,.56,1.2,2.75,0,.05],[7765,.85,1.35,2.5,0,-.15],[7790,.6,1.25,2.65,0,-.1],
    [7815,.4,.9,2.85,0,.25],[7840,.15,.65,2.9,0,.7],[B,0,.6,2.8,0,.82],[B+30,0,.6,2.8,0,.82]];
- const LENS=[[A,1.62],[7680,1.58],[7698,1.66],[7705,1.62],[7712,1.24],[7724,1.34],[7745,1.44],[7800,1.40],[B+30,1.34]];
+ const LENS=[[A,1.62],[7680,1.58],[7697,1.655],[7702,1.63],[7706,1.62],[7711,1.62],[7712,1.62],[7724,1.34],[7745,1.44],[7800,1.40],[B+30,1.34]];
  const look=d=>{const yaw=Math.atan2(d[0],-d[2]),pit=Math.asin(clamp(d[1],-1,1));return M.mul(M.ry(-yaw),M.rx(pit));};
  // each ring of wind pushes the eye back a little; it sinks with the held breath; while she hovers it drifts
  const push=f=>{let s=0;for(const[b,k]of BORN){if(b>=BL)continue;const t=(f-b-3)/9;if(t>0)s+=.085*k*t*t*Math.exp(2-2*t);}return s;};
@@ -238,7 +238,7 @@ SCENES.T={
    // standing upright she has the light of the open sky behind the eye on her back; as she lies down over the broom it becomes the one from above, as beside the train
    it.look={...it.look,...l,gaze:it.look.gaze,cat:it.look.cat,bow:V.mix([.52,.12,.11],l.bow,w),amb:V.mix([1.10,1.08,1.10],l.amb,w),key:[...V.norm(V.mix(q.slice(0,3),k.slice(0,3),u)),mix(q[3],k[3],u),...k.slice(4)]};}if(typeof TAKEACT!=='undefined'&&TAKEACT.item)TAKEACT.item(f,it);return it;},
  frame(f,t){this.targets();const P=POST,T=TAKEOFF,cam=T.cam(f),pc=T.cam(f-.45),L=T.light(f),ring=new Float32Array(T.ring(f).flat()),
-   U={...camU(cam,pc,t),...L,...LIVESKY.shade('A',LIVESKY.n(),1,ALP.toTrain()),uFr:f,uHer:T.pos(f),uMagic:T.magic(f),uCloudY:T.cloud.y,uDoor:T.cloud.door,uRing:ring};
+   U={...camU(cam,pc,t),...L,...LIVESKY.shade('A',LIVESKY.n(),1,ALP.toTrain()),uFr:f,uHer:EYEBACK.by(T.pos(f),T.her(f),cam),uMagic:T.magic(f),uCloudY:T.cloud.y,uDoor:T.cloud.door,uRing:ring};
   // the land, the sky and the viaduct are the train scene's, in the train's axes
   const cc=CROSS.toTrain(cam,f),pp=CROSS.toTrain(pc,f-.45),B=ALP.base(f,f-.45,cc,pp);
   const close=GLADE.near(f);Object.assign(U,GLADE.U);if(typeof FARM!=='undefined')FARM.build(f,U);if(close)GLADE.shadow(f,U,()=>FARM.shade());
@@ -259,4 +259,4 @@ SCENES.T={
   RL.uSM=renderShadow([it],M.pt(it.m,[0,.25,.25]),1.25,RL);P.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);drawObjects([it],cam,pc,RL,t);AIR=null;
   if(close)PATHMAP.water(f,cam,pc,{...U,uDay:1});
   if(typeof DUST!=='undefined'&&DUST.front){DUST.front(f,cam,pc,U);gl.disable(gl.BLEND);gl.depthMask(true);}
-  return{rt:composite(P.env,P.fg,{dot:1,tap:.9*sstep(7744,7774,f)*(1-sstep(7966,7998,f)),/* the smear of the rushing meadow fades out at both ends: blades and flowers near the eye leave no hard-edged pieces */k:mix(.8,1,sstep(7940,7998,f)),fuzz:2.6*sstep(7940,7998,f),seed:floor(f),n:32,...(typeof TLIGHT!=='undefined'?TLIGHT.opts(f,cam,pc,U):{})}),grade:{bloom:.05,th:1.1,vig:.20,con:.12,sat:1.08,...IGRADE}};}};
+  return{rt:composite(P.env,P.fg,{dot:1,tap:.9*sstep(7744,7774,f)*(1-sstep(7966,7998,f)),/* the smear of the rushing meadow fades out at both ends: blades and flowers near the eye leave no hard-edged pieces */k:mix(.8,1,sstep(7940,7998,f)),fuzz:2.6*(STRAWLIFE.on()?1/* the living straw is never drawn as bare single points: they glitter */:sstep(7940,7998,f)),seed:floor(f),n:32,...(typeof TLIGHT!=='undefined'?TLIGHT.opts(f,cam,pc,U):{})}),grade:{bloom:.05,th:1.1,vig:.20,con:.12,sat:1.08,...IGRADE}};}};

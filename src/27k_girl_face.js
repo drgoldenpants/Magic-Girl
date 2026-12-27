@@ -26,13 +26,17 @@ vec2 bez(vec2 p,vec2 A,vec2 B,vec2 C){float bd=1e9,bt=0.;for(int i=0;i<=8;i++){f
 // how far the two side lights reach her: known only roughly from point to point, its steps stood on the smooth cheek like the seam of a second skin. On the front of the face they are even: the one from the side full, the one from behind not at all
 vec2 gVis;
 // soft skin: light reaches far round the form and shadows are filled with warm light
+uniform float uArm;   // 1: skin in the light rule of her arms
 vec3 skin(vec3 alb,vec3 N,vec3 S,vec3 V,float ao,vec3 E){float s=softSh(vP+S*.012+uSun*.006,.024);s=mix(s,1.,.5);s=mix(1.,s,sm(.05,.45,dot(S,uSun)));/* where the light only grazes her the skin darkens by itself: the edge of the shadow map would show as a ragged line */vec3 sh=pow(vec3(s),vec3(.62,.95,1.08)),Nr=normalize(mix(N,S,.75)),Ng=normalize(mix(N,S,.5)),Nb=normalize(mix(N,S,.35)),a3=pow(vec3(max(ao,.02)),vec3(.70,1.,1.10)),c=alb*E*a3;float nv=clamp(dot(N,V),.03,1.);
  vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC*sh,uL2C*gVis.x,uL3C*gVis.y);const vec3 W=vec3(.62,.52,.46);
  for(int i=0;i<3;i++){vec3 L=Ls[i],nl=vec3(dot(Nr,L),dot(Ng,L),dot(Nb,L)),w=clamp((nl+W)/(1.+W),0.,1.);w*=mix(vec3(1.),w,.30);c+=Lc[i]*.318*alb*w*mix(vec3(1.),a3,.5);
   vec3 H=normalize(L+V),M=normalize(mix(N,S,.4));float nh=sat(dot(M,H)),vh=sat(dot(V,H)),d=sat(dot(M,L))*(i==1?.3:1.),F=.028+.972*pow(1.-vh,5.);c+=Lc[i]*F*ggx(nh,.36)*.55*d*.25/max(.35,nv+d*.5);}
  vec3 en=pano(reflect(-V,N),4.5)*uEnvI;c+=en*sat(ao*ao)*sat(dot(E,vec3(.6)))*(.012+.20*pow(1.-nv,5.));c+=alb*E*pow(1.-nv,2.5)*.18*a3;c+=(E*.55+uL3C*.10*gVis.y)*pow(1.-nv,4.)*.55*vec3(1.,.96,.93);/* a light rim */
  // as her arms and neck do (26_rider_gpu.js): in yellow or green light the skin does not turn yellow, it stays peach
- {float l=dot(c,vec3(.3,.6,.1)),y=smoothstep(.72,.56,c.b/max(c.g,1e-5));vec3 n=vec3(1.,.600,.425);c=mix(c,n*l/dot(n,vec3(.3,.6,.1)),.9*y);}return c;}
+ {float l=dot(c,vec3(.3,.6,.1)),y=smoothstep(.72,.56,c.b/max(c.g,1e-5));vec3 n=vec3(1.,.600,.425);
+  // uArm: right beside her own bare arms (the letter, 39p_letter.js) their peach, as warm and as bright
+  l*=1.+.38*uArm;n=mix(n,mix(vec3(1.,.41,.235),vec3(1.,.535,.405),smoothstep(.10,.55,l)),uArm);y=max(y,.92*uArm);
+  c=mix(c,n*l/dot(n,vec3(.3,.6,.1)),.9*y);}return c;}
 // ---- inside the mouth, mm in the space of her head
 float jaw(){return 7.5*uFc.x;}
 float upT(vec3 p){vec2 e=p.xz-vec2(0.,-98.);float R=length(e/vec2(25.,27.5)),d=abs((R-1.)*24.)-2.;float an=atan(e.x,-e.y),lx=min(abs(p.x)/mW(),1.),lo=MY+mix(2.-(1.-uFc.x*.85)*mix(1.2,5.,uFc.y)*(1.-lx*lx)+3.4*uFc.x*sqrt(max(0.,1.-lx*lx*lx*lx)),-4.2,sm(.12,.9,uFc.x));/* their edge follows the lip and comes out from behind it only when she laughs */vec2 q=vec2(d,max(lo-p.y,p.y-(MY+9.)))+1.4;return length(max(q,0.))+min(max(q.x,q.y),0.)-1.4;}
@@ -98,5 +102,5 @@ const GIRLFACE={init(R){if(this.R===R)return this;this.R=R;this.mesh=skinMesh('r
  // what her face does: [open, smile, brows, blush]
  fc(it){const f=it.face||{};return[f.open||0,f.smile??.55,f.brow??1,f.blush??1];},
  // how far the lids are shut: what is a resting lid elsewhere is an open eye here
- shut(it){return clamp((lidOf(it)-.21)/.75,0,1);},
+ shut:it=>clamp((lidOf(it)-.21)/.75,0,1),
  skin(it,B,B0){const S=this.sk,m=this.mesh;gl.useProgram(S.p);gl.uniformMatrix4fv(S.b,false,B);gl.uniformMatrix4fv(S.q,false,B0);gl.uniform4fv(S.fc,this.fc(it));gl.enable(gl.RASTERIZER_DISCARD);gl.bindVertexArray(m.vs);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,m.fo);gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,m.n);gl.endTransformFeedback();gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);gl.disable(gl.RASTERIZER_DISCARD);}};

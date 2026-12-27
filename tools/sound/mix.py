@@ -2,7 +2,7 @@
 """mix.py <song.wav or -> <out.wav> [second at which the song begins, 0] - the soundtrack of the one flight: the song, and under it the sounds of the places (part_*.py).
 
 The song is laid in as it is: no cut, no other speed. While it plays the sounds stay well under it and give way once more where it is loud; when it has ended they come up softly and carry the
-film alone to its last picture. With - instead of a song: the sounds alone, as loud as they are after the song."""
+film alone to its last picture. With - instead of a song: the sounds alone. That is the film as the owner wants it now: no music, only the sounds of the places and of all that moves."""
 import importlib.util,subprocess,sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -10,7 +10,7 @@ import numpy as np
 HERE=Path(__file__).resolve().parent; sys.path.insert(0,str(HERE))
 from kit import SR,FPS,PICTURES,SKIPS,band,db
 from song import lufs,true_peak,encode
-UNDER,ALONE=-24.,-19.                                          # loudness of the sounds (LUFS over their loud places): while the song (-14) plays, and alone
+UNDER,ALONE=-24.,-17.                                          # loudness of the sounds (LUFS over their loud places): while the song (-14) plays, and alone
 def load(p): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',p,'-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True,check=True).stdout,np.float32).reshape(-1,2).astype(float)
 def part(p): q=importlib.util.spec_from_file_location(p.stem,p); m=importlib.util.module_from_spec(q); q.loader.exec_module(m); T=m.make(); return p.stem,T.t0,T.y
 def follow(x,up,down):                                         # loudness of a sound over time, quick to rise, slow to fall (100 values a second)
@@ -33,6 +33,8 @@ def main():
         if k<len(x): s[i+k-f:i+k]*=np.linspace(1,0,f)[:,None]**2                                            # only if the song is longer than the film
         body=np.abs(x[:k]).max(1); end=(i+np.nonzero(body>.02)[0][-1])/SR; print('song from %.2f to %.2f s, film %.2f s'%(at,end,n/SR))
         loud=follow(s,.02,.45); duck=db(-5*np.clip(loud/.16,0,1)); up=db(np.interp(t,[at-1.5,at+1.5,end-2.5,end+3.5],[0,UNDER-ALONE,UNDER-ALONE,0]))*duck
+    if song!='-' and at+k/SR>n/SR-1:                                   # the song still plays when the title is written: it steps back a little there, the bells of the letters come forward
+        z=np.interp(t,[n/SR-6.9,n/SR-6.],[0,1]); s*=db(-5*z)[:,None]; up=up*(1-z)+db(5.)*z
     y=s+fx*up[:,None]; y*=np.interp(t,[0,.05,n/SR-1.2,n/SR],[0,1,1,0])[:,None]; p=true_peak(y)
     if p>-1: g=np.minimum(1,db(-1.3)/np.maximum(np.abs(y).max(1),1e-9)); h=int(.004*SR); g=np.lib.stride_tricks.sliding_window_view(np.pad(g,h,constant_values=1),2*h+1).min(1); w=np.hanning(2*h+3)[1:-1]; y*=np.convolve(np.pad(g,h,'edge'),w/w.sum(),'valid')[:,None]
     encode(y,out); print('loudness %.1f LUFS, peak %.1f dB'%(lufs(y),true_peak(y)))

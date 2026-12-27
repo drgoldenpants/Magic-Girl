@@ -1,0 +1,60 @@
+// steady.cjs: does the girl jitter, jump, sway to and fro or swell anywhere in the film? Pure numbers, nothing is drawn.
+//   node tools/look/steady.cjs take <absolute page.html> <raw.jsonl> <jobs> <a-b>...     every film picture of the stretches: where she stands in the picture, as drawn (one browser a stretch; the whole film, 0-5351 in stretches of about 460 with a few pictures of overlap, took 56 minutes with two browsers at a time)
+//   node tools/look/steady.cjs table <raw.jsonl> <table.txt> [how many worst places]     the table, one line per 30 pictures, and the worst places
+// Taken from what the drawing itself is given: the last matrices of her body program (uVPo, uM) and the pose of that moment, so everything that changes her on the way is in it. Not in it: what a vertex text does afterwards
+// (the bend of the hole, 68g_spell_bend.js; the living straw, 27m_straw_life.js; sleeves and cloth). Points: neck, middle of the back, wrists, tip of the straw, the cat's head; in pixels of a picture of 1280 x 720.
+const fs=require('fs'),[,,what,...A]=process.argv,NAMES=['neck','back','wrL','wrR','straw','cat'];
+const take=async([P,O,J,...R])=>{const{chromium}=(()=>{try{return require('playwright');}catch(e){return require('/opt/node22/lib/node_modules/playwright');}})(),t0=Date.now(),G=R.map(s=>s.split('-').map(Number)),out=fs.createWriteStream(O,{flags:'a'});
+ await Promise.all(Array.from({length:+J},async()=>{let q;while(q=G.shift()){const br=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await br.newPage();p.setDefaultTimeout(0);p.on('pageerror',e=>console.log('page error '+e.message));await p.goto('file://'+P+'?headless=1');
+  await p.evaluate(async()=>{await loadAssets();const c=document.getElementById('c');c.width=192;c.height=108;boot(c,{q:1,fg:1,ss:1,fine:0,sm:256});
+   const nm=['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','clear','clearBufferfv','clearBufferfi','clearBufferiv','clearBufferuiv','blitFramebuffer','generateMipmap','readPixels','bufferSubData'],fin=Sheet.prototype.finish;
+   window.mute=on=>{for(const n of nm)if(on)gl[n]=()=>{};else delete gl[n];Sheet.prototype.finish=on?()=>{}:fin;};
+   let main=null;const dr=drawRider;drawRider=function(it,cam,...r){const b=main;main=it.kind==='rider2'&&!cam.armIn&&V.len(V.sub(M.pt(it.m,[0,.3,0]),cam.pos))<20?cam:null;/* not her picture in the glass, not a far one on a screen; the last one drawn counts */try{return dr(it,cam,...r);}finally{main=b;}};
+   const use=Prog.prototype.use;Prog.prototype.use=function(U){if(main&&U&&U.uVPo&&U.uM&&U.uEyeR&&U.uSkinT&&RID.at){const it=RID.at;window.REC={it,vp:Array.from(U.uVPo),m:Array.from(it.m),cam:main,O:RID.O,cat:RID.catOn&&RID.cat.s?RID.cat.s.hp.slice():null,k:LAY.now?'lay':JLIGHT.k||'-',x:JX?1:0};}return use.call(this,U);};
+   window.row=v=>{const c=REC,J=RIGDATA,O=c.O,D=(typeof BROOMBACK!=='undefined'?BROOMBACK.of(c.it):c.it.P.broomM)||M.id(),T=M.mul(c.vp,c.m),px=q=>{if(!q)return null;const w=T[3]*q[0]+T[7]*q[1]+T[11]*q[2]+T[15];return w<.02?null:[(T[0]*q[0]+T[4]*q[1]+T[8]*q[2]+T[12])/w*640,-(T[1]*q[0]+T[5]*q[1]+T[9]*q[2]+T[13])/w*360,w];};
+    const loc=[M.pt(O[2],J.neck),M.pt(O[1],[0,.34,.06]),M.pt(O[10],J.wrL),M.pt(O[11],J.wrR),M.pt(D,[0,-.06,1.21]),c.cat],pt=loc.map(px),m=c.m,sc=Math.hypot(m[0],m[1],m[2]),w=c.cam.w,n=a=>V.norm(a),r=n([m[0],m[1],m[2]]),f=n([-m[8],-m[9],-m[10]]),cf=n([-w[8],-w[9],-w[10]]),cr=n([w[0],w[1],w[2]]),deg=180/Math.PI,B=pt[1];
+    const rel=V.sub(M.pt(m,loc[1]),[w[12],w[13],w[14]]),o=x=>x==null?null:+x.toFixed(4);
+    return{v,n:o(JNOW),k:c.k,x:c.x,p:pt.map(q=>q&&[o(q[0]),o(q[1])]),s:B?o(c.cam.F*360*sc/B[2]):null,F:o(c.cam.F),roll:o(Math.asin(clamp(r[1],-1,1))*deg),pit:o(Math.asin(clamp(f[1],-1,1))*deg),yaw:o(Math.atan2(f[0],-f[2])*deg),cy:o(Math.atan2(cf[0],-cf[2])*deg),cp:o(Math.asin(clamp(cf[1],-1,1))*deg),cr:o(Math.asin(clamp(cr[1],-1,1))*deg),
+     cam:[w[12],w[13],w[14]].map(o),back:M.pt(m,loc[1]).map(o),loc:loc.map(q=>q&&q.map(o)),dist:o(V.len(rel)/sc)};};});
+  const N=[];for(let v=q[0];v<=q[1];v++)N.push(v);let done=0;while(N.length){const Q=N.splice(0,40),r=await p.evaluate(Q=>{const o=[];for(const v of Q){let e='';window.REC=null;try{drawFlight(v);}catch(x){e=x.message;window.REC=null;mute(0);try{drawFlight(v);e='';}catch(y){e=y.message;}}mute(1);o.push(REC?row(v):{v,e:e||'she is not drawn',n:JNOW});}return o;},Q);for(const l of r)out.write(JSON.stringify(l)+'\n');done+=Q.length;}
+  await br.close();console.log(q.join('-'),done,'pictures',((Date.now()-t0)/1000).toFixed(0)+' s');}}));out.end();};
+module.exports={NAMES};
+if(what==='take')take(A);
+
+// ---- the reckoning
+const table=([I,O,K='15'])=>{const raw=new Map(),lines=fs.readFileSync(I,'utf8').trim().split('\n').map(l=>JSON.parse(l));
+ // stretches overlap: of two rows of one picture the one that has more pictures before it in its own browser counts
+ {let run=0,last=-9;for(const r of lines.map((r,i)=>r)){run=r.v===last+1?run+1:0;last=r.v;r.run=run;const o=raw.get(r.v);if(!o||o.run<r.run)raw.set(r.v,r);}}
+ const V=[...raw.keys()].sort((a,b)=>a-b),v0=V[0],n=V.at(-1)-v0+1,R=Array.from({length:n},(_,i)=>{const r=raw.get(v0+i);return r&&!r.e?r:null;}),H4=[-21,14,39,54,59,54,39,14,-21].map(x=>x/231),H2=[-3,12,17,12,-3].map(x=>x/35);   // smooth curve of second order through 9 (at the ends of a stretch 5) pictures
+ const rest=a=>a.map((x,i)=>{if(x==null)return null;for(const[H,h]of[[H4,4],[H2,2]]){let s=0,ok=1;for(let k=-h;k<=h;k++){const y=a[i+k];if(y==null){ok=0;break;}s+=H[k+h]*y;}if(ok)return x-s;}return null;});
+ const open=a=>{let o=0,l=null;return a.map(x=>{if(x==null){l=null;return null;}if(l!=null){while(x+o-l>180)o-=360;while(x+o-l<-180)o+=360;}return l=x+o;});};
+ const S={};NAMES.forEach((m,j)=>{S[m]=[0,1].map(c=>R.map(r=>r&&r.p[j]?r.p[j][c]:null));});const get=k=>R.map(r=>r?r[k]:null),size=get('s'),F=get('F'),px=R.map(r=>r?r.F*360:null);
+ // where it comes from: the eye's turn, the eye's place against her, her own turn, her pose. Everything in px at her distance
+ const lk=get('k'),cy_=get('cy'),cutAt=lk.map((k,i)=>i>0&&k!=null&&lk[i-1]!=null&&(k!==lk[i-1]||Math.abs((cy_[i]-cy_[i-1]+540)%360-180)>5));   // the joined land has several norths of its own: a jump of the eye's heading that the picture knows nothing of
+ const seg=(a,big)=>{const o=a.slice();return[o,cutAt];},restCut=a=>{const r=rest(a);for(let i=0;i<n;i++)if(r[i]!=null)for(let k=-3;k<=4;k++)if(cutAt[i+k]){r[i]=null;break;}return r;};   // other world: other north, other measures
+ const cam={h:restCut(open(get('cy'))),v:restCut(get('cp')),r:restCut(get('cr'))},body={h:restCut(open(get('yaw'))),v:restCut(get('pit')),r:restCut(get('roll'))},D=Math.PI/180;
+ const horizon=R.map(r=>r?-Math.tan(r.cp*D)*r.F*360:null),dist=rest(get('dist')),loc=NAMES.map((m,j)=>[0,1,2].map(c=>rest(R.map(r=>r&&r.loc[j]?r.loc[j][c]:null))));
+ const P={};for(const m of NAMES){const[x,y]=S[m],rx=rest(x),ry=rest(y),d=(a,i)=>a[i]!=null&&a[i-1]!=null?a[i]-a[i-1]:null,vx=x.map((_,i)=>d(x,i)),vy=y.map((_,i)=>d(y,i));
+  const hf=rx.map((a,i)=>a==null||ry[i]==null?0:Math.hypot(a,ry[i]));
+  // the speed changes within one picture: mean of the three before against the three after, less what it changes anyway from one three to the next
+  const mean=(a,i,j)=>{let s=0;for(let k=i;k<=j;k++){if(a[k]==null)return null;s+=a[k];}return s/(j-i+1);},step=x.map((_,i)=>{let t=0;for(const v of[vx,vy]){const a=mean(v,i-2,i),b=mean(v,i+1,i+3),a0=mean(v,i-5,i-3),b0=mean(v,i+4,i+6);if(a==null||b==null)return 0;const s=Math.abs(b-a),n=Math.max(a0==null?0:Math.abs(a-a0),b0==null?0:Math.abs(b0-b));t=Math.hypot(t,Math.max(0,s-n));}return t;});
+  // there and back: more than 4 px a picture one way and more than 4 the other within 12 pictures
+  const rev=x.map((_,i)=>{let b=0;for(const v of[vx,vy]){if(v[i]==null||Math.abs(v[i])<4)continue;const g=Math.sign(v[i]);if(v[i+1]!=null&&v[i+1]*g>4)continue;for(let k=1;k<=12;k++){const w=v[i+k];if(w==null)break;if(w*g>4)break;if(w*g<-4){let top=0;for(let q=k;q<=12&&v[i+q]!=null;q++)top=Math.max(top,-v[i+q]*g);let from=0;for(let q=0;q<=6&&v[i-q]!=null;q++)from=Math.max(from,v[i-q]*g);b=Math.max(b,Math.min(top,from));break;}}}return b;});
+  P[m]={hf,step,rev,rx,ry};}
+ // swelling: the size goes up and down (or down and up) by more than 15 % within 40 pictures
+ const pump=size.map((s,i)=>{if(s==null)return 0;let l=0,r=0,l2=0,r2=0;for(let k=1;k<=20;k++){if(size[i-k]!=null){l=Math.max(l,s/size[i-k]-1);l2=Math.max(l2,size[i-k]/s-1);}if(size[i+k]!=null){r=Math.max(r,s/size[i+k]-1);r2=Math.max(r2,size[i+k]/s-1);}}return Math.max(Math.min(l,r),Math.min(l2,r2));});
+ const rows=[];for(let a=0;a<n;a+=30){const I_=[];for(let i=a;i<Math.min(n,a+30);i++)if(R[i])I_.push(i);if(!I_.length){rows.push({v:v0+a,none:1});continue;}const top=f=>{let b=0,at=I_[0];for(const i of I_){const x=f(i);if(x>b){b=x;at=i;}}return[b,v0+at];},rms=f=>Math.sqrt(I_.reduce((s,i)=>s+f(i)**2,0)/I_.length);
+  const o={v:v0+a,k:[...new Set(I_.map(i=>lk[i]))].join('/'),hf:{},st:{},rv:{},n:{}};for(const m of NAMES){o.hf[m]=[rms(i=>P[m].hf[i]),...top(i=>P[m].hf[i])];o.st[m]=top(i=>P[m].step[i]);o.rv[m]=top(i=>P[m].rev[i]);o.n[m]=I_.filter(i=>P[m].rev[i]>0).length;}o.pump=top(i=>pump[i]);
+  const q=o.hf.back[2]-v0,w=(f)=>rms(i=>f(i)||0);o.c={turn:w(i=>Math.hypot(cam.h[i]||0,cam.v[i]||0)*D*px[i]),tilt:w(i=>(cam.r[i]||0)*D*px[i]*.5),dist:w(i=>(dist[i]||0)/R[i].dist*size[i]*.5),body:w(i=>Math.hypot(body.h[i]||0,body.v[i]||0,body.r[i]||0)*D*size[i]*.5),pose:w(i=>Math.hypot(...[0,1,2].map(c=>loc[0][c][i]||0))*size[i])};
+  o.at={s:R[I_[0]].s,s1:R[I_.at(-1)].s,roll:R[I_[0]].roll,n:R[I_[0]].n};rows.push(o);}
+ return{rows,R,P,S,size,pump,cam,body,dist,loc,v0,n,lk,horizon,O,K:+K};};
+// the most conspicuous places. LIMIT: from which size on something is seen (px at 1280x720; swelling in %)
+const LIMIT={rest:{neck:1.5,back:1.5,wristL:4,wristR:4,straw:2.2,cat:3},step:{neck:2.5,back:2.5,straw:4.5,cat:5},rev:{neck:9,straw:14},pump:22};
+const worst=T=>{const L=[];for(let i=0;i<T.n;i++){if(!T.R[i])continue;for(const m of NAMES){const q=T.P[m];for(const[k,x]of[['rest',q.hf[i]],['step',q.step[i]],['rev',q.rev[i]]])if(LIMIT[k][m]&&x>=LIMIT[k][m])L.push({v:T.v0+i,k:({rest:'rest ',step:'step of speed ',rev:'there and back '})[k]+m,s:x/LIMIT[k][m],x});}const z=100*T.pump[i];if(z>=LIMIT.pump)L.push({v:T.v0+i,k:'swelling %',s:z/LIMIT.pump,x:z});}
+ L.sort((a,b)=>b.s-a.s);const E=[];for(const e of L){let g=E.find(g=>Math.abs(g.v-e.v)<24);if(!g){if(E.length>=T.K)continue;E.push(g={v:e.v,a:e.v,b:e.v,s:e.s,m:{}});}g.a=Math.min(g.a,e.v);g.b=Math.max(g.b,e.v);if(!g.m[e.k])g.m[e.k]=[e.s,e.x,e.v];}return E;};
+const f1=(x,d=1)=>x.toFixed(d).padStart(d?6:5);
+if(what==='table'){const T=table(A),o=[];o.push('V | world | size px/m | rest against a smooth curve, rms / most (px): '+NAMES.join(', ')+' | there and back, px a picture (times): neck straw | step of speed, px a picture: neck back straw cat | swelling % | rest by cause (px, rms): eye turns, eye tilts, distance, her turn, her pose');
+ for(const r of T.rows){if(r.none){o.push(String(r.v).padStart(4)+' | not in the picture');continue;}o.push([String(r.v).padStart(4),r.k.padEnd(5),f1(r.at.s,0),NAMES.map(m=>r.hf[m][0].toFixed(1)+'/'+r.hf[m][1].toFixed(1)).join(' '),['neck','straw'].map(m=>r.rv[m][0].toFixed(0)+'('+r.n[m]+')').join(' '),['neck','back','straw','cat'].map(m=>r.st[m][0].toFixed(1)+(r.st[m][0]>4?'@'+r.st[m][1]:'')).join(' '),(100*r.pump[0]).toFixed(0)+(r.pump[0]>.15?'@'+r.pump[1]:''),Object.values(r.c).map(x=>x.toFixed(1)).join(' ')].join(' | '));}
+ const w=worst(T);o.push('','The '+w.length+' most conspicuous places (measure against what is conspicuous, the largest first; places nearer than 24 pictures are one)','V | from-to | score | what',...w.map(e=>[String(e.v).padStart(4),e.a+'-'+e.b,e.s.toFixed(1),Object.entries(e.m).sort((x,y)=>y[1][0]-x[1][0]).slice(0,4).map(([k,x])=>k+' '+x[1].toFixed(1)+'@'+x[2]).join(', ')].join(' | ')));
+ fs.writeFileSync(A[1],o.join('\n')+'\n');console.log(T.rows.length,'lines');}
+module.exports.table=table;module.exports.worst=worst;

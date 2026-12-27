@@ -15,7 +15,10 @@ function qEase(j,k){const a1=qRel(j.end),a0=qRel(j.end-1),b0=qRel(j.begin),b1=qR
  const p=b.p.map((v,i)=>{const va=a1.p[i]-a0.p[i],vb=b1.p[i]-b0.p[i];return v+qRest(a1.p[i]+va-b0.p[i],va-vb,k,j.L);}),
   r=slerp(b.r,a1.r,w);
  return{p,r,P:posesBetween(b.P,a1.P,w),broom:between(b.broom,a1.broom,w)};}
-function qRider(it){if(QOV&&QOV.lay||LAY.now&&LAY.now.id==='D0')return LAY.rider(it);const o=QOV&&QOV.rider;if(!o)return it;const m=unquat(o.now.r,o.now.p),pm=unquat(o.prev.r,o.prev.p);
+function qRider(it){
+ // one bag on one back in the scenes themselves too: the hills set her up like a shot of the short film (V 1199-1211 wore the bag 5 cm higher)
+ if(LAY.now)for(const P of[it.P,it.P0])if(P){P.packUp=0;P.packS=1;}
+ if(QOV&&QOV.lay||LAY.now&&LAY.now.id==='D0')return LAY.rider(it);const o=QOV&&QOV.rider;if(!o)return it;const m=unquat(o.now.r,o.now.p),pm=unquat(o.prev.r,o.prev.p);
  it.m=M.mul(it.cam.w,m);it.pm=M.mul(it.pcam.w,pm);it.P=o.now.P;it.P0=o.prev.P;it.broom=o.now.broom;if(o.now.look)it.look=o.now.look;return it;}
 // the camera of the deck scene: the same easing of its turn, horizon and roll
 function qSkyCam(j){const S=SCENES.A,own=S.cam.bind(S),a1=own(j.end),a0=own(j.end-1),b0=own(j.begin),b1=own(j.begin+1);

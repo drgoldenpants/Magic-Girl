@@ -14,7 +14,7 @@ let CATR=(()=>{
  // the top of the straw itself at a place of the loose brush, as path() in 26_rider_gpu.js lays it: it flares out towards its end. Place, axes, radius
  const brush=(b,z)=>{const[len,rad,yaw,pit]=b.br,q=b.bq,bs=b.bs||BROOM0.bs,lq=(len-.1)/.9,cy=cos(yaw),sy=sin(yaw),cp=cos(pit),sp=sin(pit),
   R=t=>.91*(.040+.135*Math.pow(t,.85)+.02*sin(PI*t))*mix(1,rad*(1+q[3]*t),sstep(.12,.40,t)),
-  at=(x,z,e)=>{const t=max(0,(z-.41)/.86),k=sstep(.08,.62,t)*t,py=(R(t)+e)*mix(1,bs[0],sstep(.10,.45,t))-.010*k*k+q[1]*k,d=.41+.86*(t*lq+.1*(1-lq)*(1-exp(-10*t)))-.46,o0=x*cy+d*sy,o2=d*cy-x*sy;return[o0,py*cp+o2*sp,o2*cp-py*sp+.46];},
+  at=(x,z,e)=>{const t=max(0,(z-.41)/.86),k=sstep(.08,.62,t)*t,py=(R(t)+e)*mix(1,bs[0],sstep(.10,.45,t))-.010*k*k+q[1]*k,d=.41+.86*(t*lq+.1*(1-lq)*(1-exp(-10*t)))-.46,o0=x*cy+d*sy,o2=d*cy-x*sy;return STRAWLIFE.seat([o0,py*cp+o2*sp,o2*cp-py*sp+.46],z);},
   p=at(0,z,0),x=V.norm(V.sub(at(.02,z,0),p)),w=V.sub(at(0,z+.05,0),at(0,z-.05,0)),zz=V.norm(V.mad(w,x,-V.dot(w,x)));return{p,x,y:V.cross(zz,x),z:zz,R:max(.045,R(max(0,(z-.41)/.86)))};};
  // the ground under a paw: top of the brush z metres behind her (rider space), or the stick
  const ground=(it,O,z,x,back)=>{const T=O[BONE.broom];if(!back)return M.pt(T,[x,RCAT.rod-.005-.4*abs(x),z]);const b=it.broom||BROOM0,q=brush(b,min(loose(b,z),1.27)),R=q.R,x1=clamp(x,-R*.95,R*.95);return M.pt(T,V.add(V.mad(q.p,q.x,x),V.mul(q.y,-(R-sqrt(R*R-x1*x1))*1.05)));};

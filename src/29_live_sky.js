@@ -32,7 +32,7 @@ const LIVESKY=(()=>{const L_={};
  const WIND=[.162,.041];   // km a second: from the left, a little towards the eye. Ten times as fast as fair wind: so it can be seen within three seconds that they move
  const OFF={A:[8.4,22.8],L:[14.6,13.2]};L_.OFF=OFF;L_.WIND=WIND;   // where the field of clouds lies over the land (km): farm to tree tops, green field to sea
  // before the storm the air streams towards it and the clouds come at her: km by picture n, and the direction (x, z of the sky: where the storm stands). So those before it pass over her and out of the picture; none dissolves
- const RUN=[.855,-.519],run=n=>{const u=n-2330;return u<=0?0:.012*(u<90?u*u/180:u-45);};L_.run=run;
+ const RUN=[.855,-.519],run=n=>{const u=n-2330;return u<=0?0:.012*(u<90?u*u/180:u-45);};L_.run=run;L_.RUN=RUN;
  // and there is clear air before it: none of them stands farther ahead than so many km. This strip comes about far off, over the horizon, where they are tiny; from picture 2500 on it only moves on with them
  const AHEAD=n=>n<2330?99:n<2500?28*Math.pow(7.5/28,(n-2330)/170):7.5-run(n)+run(2500)+(n-2500)/FPS*(WIND[0]*RUN[0]+WIND[1]*RUN[1]);
  // small clouds in her lane before the tower of the storm: white on white, they are only seen as they rise over its top, and seem to come out of nothing. They are taken out of the field while no sky is seen (the dive, 2130-2205)
@@ -152,7 +152,7 @@ void main(){vec3 d=normalize(mat3(uW)*vec3((uv*2.-1.)*uK,-1.));o=vec4(0.);if(d.y
   const at_=i=>{const v=(n/FPS+L_.t0)*WIND[i]-w0(i)+(OFF[id]||OFF.L)[i]-run(n)*RUN[i];return v/SIZE;};return{uLvC:[sin(rad(l.y)),cos(rad(l.y)),at_(0),at_(1)],uLvT:R.rt.tex[0],uLvP:plate(l),uLvM:R.view,uLvK:R.sc,uLvB:l.b||[0,1,0,1],uLvS:l.s?dir(...l.s):[0,1,0],uLvG:l.g||[0,1,0,1],uLvH:l.h?[...dir(l.h[0],l.h[1]),l.h[2]]:[0,1,0,0]};};
  // the storm in the axes of this sky, and for the storm (68d) the picture of the clouds that are nearer than it
  L_.storm=(id,n,c,l)=>{const none={uSt:[0,0,0],uSm:M.ry(0),uDk:0,uGr:0,...(id==='D'||id==='C')&&n<2330&&typeof STORMCOME!=='undefined'?{uRn:[...RUN,STORMCOME.clear(STORMCOME.x(n),99)]}:{}};if(id!=='D'||n<2330||typeof FRONT==='undefined')return none;const P=LINKS.find(q=>q.front),x=n-JT().cut[P.j];if(x<-460||x>60)return none;const q=VEILS.rain.see(x,P),a=M.mul([...q.m.slice(0,12),0,0,0,1],M.invRigid(M.mul(M.ry(-rad(l.y)),[...c.w.slice(0,12),0,0,0,1])));
-  const cm=FRONT.come;return{...(cm?{uRn:[...RUN,cm.clear(x,AHEAD(n))],uGr:cm.grow(x)}:{uGr:0}),uDk:sstep(cm?-125:-190,-62,x),uSt:[1,q.pos[0]*.0024,FRONT.dist(x)],uSm:[a[0],a[1],-a[2],0,a[4],a[5],-a[6],0,a[8],a[9],-a[10],0,0,0,0,1]};};
+  const cm=FRONT.come;return{...(cm?{uRn:[...RUN,cm.clear(x,AHEAD(n))],uGr:cm.grow(x)}:{uGr:0}),uDk:cm?cm.veil(x):sstep(-190,-62,x),uSt:[1,q.pos[0]*.0024,FRONT.dist(x)],uSm:[a[0],a[1],-a[2],0,a[4],a[5],-a[6],0,a[8],a[9],-a[10],0,0,0,0,1]};};
  L_.before=x=>{const R=rts.D,P=LINKS.find(q=>q.front);return x==null||!R||!R.rt||!R.key||Math.abs(+R.key.split('|')[0]-JT().cut[P.j]-x)>.01?{uLc:POST.black,uLk:[1,1,0]}:{uLc:R.rt.tex[0],uLk:[1/(LOOK.D.m||1.1),1/(LOOK.D.m||1.1),1]};};
  // the shadows of the clouds for the land of a leg, seen from straight above; k: how dark, m: matrix from the axes of the ground to those of the leg (if they differ). Every leg takes its own stretch of the field (SHO), chosen so that her way lies in the sun and the shade wanders over the land ahead.
  // On the ground everything is SHD times smaller than in the sky: so more than one of them fits into a valley, and they pass at the pace of a car, not of a plane

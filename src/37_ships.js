@@ -182,7 +182,7 @@ const SHIPS={F0:7004,
   if(list.some(o=>o.K.fl))FLEET.draw(list,f,base,0);
   // on the water: reflection, shadow, wash, bow wave and wake
   gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const gone=(JX||JOURNEY)&&f>=COASTP.a?OSEA.take(f):0;   // the open sea draws the water round the ships itself (38n_b_wash.js)
-  if(gone<1)this.pw.use({...base,uJy1:JX||JOURNEY||LAY.now?1:0,uGone:gone});if(gone<1)for(const o of list){const{p,d,r,v}=o.P,S=o.K.S,col=a=>D(...a);this.pw.use({uAt:[p[0],p[2],d[0],d[2]],uR:[r[0],r[2]],uB:[S.L/2,S.B,S.H,S.S[2]],uTurn:this.turn(o.row,S.L/2),uS:[S.S[0],S.S[1],S.S[3],o.P.s],uHullC:col(S.hull),uSupC:col(S.sup),uBoot:col(S.boot)});this.q.draw();}
+  if(gone<1)this.pw.use({...base,uJy1:JX||JOURNEY||LAY.now?1:0,uGone:gone});if(gone<1)for(const o of list){const{p,d,r,v}=o.P,S=o.K.S,col=a=>D(...a);this.pw.use({uAt:[p[0],p[2],d[0],d[2]],uR:[r[0],r[2]],uSoft:JOURNEY&&f>=COASTP.a&&JNOW!=null&&o.row[0]==='white'?sstep(2395,2425,JNOW):0,uB:[S.L/2,S.B,S.H,S.S[2]],uTurn:this.turn(o.row,S.L/2),uS:[S.S[0],S.S[1],S.S[3],o.P.s],uHullC:col(S.hull),uSupC:col(S.sup),uBoot:col(S.boot)});this.q.draw();}
   if(gone<1)this.ps.use({...base,uCol:D(244,250,252),uA:.7*(1-gone),uRise:1.1});if(gone<1)for(const o of list){const{p,d,r,v}=o.P,S=o.K.S;if(v<.025||S.L<15)continue;const bx=S.L/2-S.B*.25,k=Math.min(2.2,.25+S.B*.14);for(const s of[1,-1]){this.ps.use({uAt:[p[0]+d[0]*bx+r[0]*s*k*.5,.5,p[2]+d[2]*bx+r[2]*s*k*.5,k],uBack:[-d[0]+r[0]*s*.45,-d[2]+r[2]*s*.45]});this.q.draw(gl.TRIANGLES);}}
   this.ps.use({...base,uCol:D(176,180,188),uA:.34,uRise:2.2});for(const[kind,x,y,r]of[...this.funnels,...(list.find(o=>o.K.fl)?FLEET.funnels:[])])for(const o of list)if(o.row[0]===kind&&!o.K.fl||o.K.fl===kind){const{p,d}=o.P;this.ps.use({uAt:[p[0]+d[0]*x,y,p[2]+d[2]*x,r],uBack:[-d[0],-d[2]]});this.q.draw(gl.TRIANGLES);}
   gl.disable(gl.BLEND);gl.depthMask(true);},
@@ -256,9 +256,9 @@ void main(){if(uMirr>0.&&vP.y<0.)discard;int m=int(vMat+.5);vec3 n=normalize(vN)
    t=mix(t,vec3(226.,180.,90.),broom*gloss*.75);t=mix(t,vec3(30.,52.,120.),dress*gloss*.85);t=mix(t,vec3(214.,34.,40.),bow*gloss*.9);}}
  t=clamp(t,0.,250.);vec3 col=D(t.r,t.g,t.b)+add;col=haze(col,vP,ds);oC=vec4(col,1.);oV=vec4(velOf(vP,uShift)*mix(.4,1.,smoothstep(15.,90.,ds)),ds,1.);}`;
 const VS_SHIPW=`#version 300 es
-layout(location=0)in vec2 aQ;uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uAt,uB,uS;uniform vec2 uR;out vec2 vL0;out vec3 vP;
-void main(){float hl=uB.x,hw=uB.y;float L=min(640.,hl*5.+60.),x=mix(-hl-L,hl+hw*1.6,aQ.x),z=(aQ.y*2.-1.)*(hw*4.+26.+.45*L*(1.-aQ.x));vL0=vec2(x,z);vec2 w=uAt.xy+uAt.zw*x+uR*z;vP=vec3(w.x,.04,w.y);gl_Position=uVP*vec4(mix(uEye,vP,.995),1.);}`;
-const FS_SHIPW=G_SHIPC+`in vec2 vL0;in vec3 vP;vec2 vL;uniform vec4 uAt,uB,uS,uTurn;uniform vec2 uR;uniform vec3 uHullC,uSupC,uBoot;uniform float uJy1,uGone,uOcc;uniform sampler2D uFar;uniform vec4 uMF,uRF;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+layout(location=0)in vec2 aQ;uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uAt,uB,uS;uniform vec2 uR;uniform float uSoft;out vec2 vL0;out vec3 vP;
+void main(){float hl=uB.x,hw=uB.y;float L=min(640.,hl*5.+60.),x=mix(-hl-L,hl+hw*1.6,aQ.x),z=(aQ.y*2.-1.)*(hw*4.+26.+.45*L*(1.-aQ.x));vL0=vec2(x,z);vec2 w=uAt.xy+uAt.zw*x+uR*z;vP=vec3(w.x,.04,w.y);gl_Position=uVP*vec4(mix(uEye,vP,.995-.17*uSoft),1.);}`;
+const FS_SHIPW=G_SHIPC+`in vec2 vL0;in vec3 vP;vec2 vL;uniform vec4 uAt,uB,uS,uTurn;uniform vec2 uR;uniform vec3 uHullC,uSupC,uBoot;uniform float uSoft,uJy1,uGone,uOcc;uniform sampler2D uFar;uniform vec4 uMF,uRF;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 // ray against a box [lo,hi], in the ship's own frame: distance or -1
 float box(vec3 o,vec3 d,vec3 lo,vec3 hi){vec3 a=(lo-o)/d,b=(hi-o)/d,n=min(a,b),f=max(a,b);float t0=max(max(n.x,n.y),n.z),t1=min(min(f.x,f.y),f.z);return t1>max(t0,0.)?max(t0,0.):-1.;}
 void main(){vL=vL0;if(uTurn.x>0.){float b_=max(0.,uTurn.w-vL.x);vL.y-=uTurn.x*b_*b_;}float hl=uB.x,hw=uB.y,hh=uB.z,x=vL.x,az=abs(vL.y),ds=length(uEye-vP),px=max(fwidth(x),fwidth(vL.y));
@@ -284,6 +284,8 @@ void main(){vL=vL0;if(uTurn.x>0.){float b_=max(0.,uTurn.w-vL.x);vL.y-=uTurn.x*b_
   float old=1.-uJy1*.88*(1.-smoothstep(20.,110.,ds))*smoothstep(30.,110.,back);   // the one flight: where she crosses an old wake it is thin, else it lies under the eye for four pictures as one pale area
   float cov=exp(-q*q*1.5)*exp(-t)*end*old*(1.-uJy1*.92*smoothstep(260.,520.,ds)),th=mix(.66,.20,min(1.,cov*1.15));foam=max(foam,on*smoothstep(th,th+.26,v+.10*(nz-.5))*sqrt(cov)*.95);
   foam=max(foam,on*exp(-pow((q-1.)*3.4,2.))*smoothstep(.50,.72,v)*exp(-t*1.4)*end*.5*old*(1.-uJy1*.92*smoothstep(260.,520.,ds)));pale=max(pale,on*exp(-q*q*1.1)*exp(-back/(hl*2.6+40.))*end*old*.62*(.7+.6*la));}
+ // the one flight: seen flat from afar the foam drew one hard white line under the horizon; there it is thin and torn
+ if(uJy1>0.){float fl=smoothstep(.09,.035,(uEye.y-vP.y)/ds)*smoothstep(12.,36.,ds)*smoothstep(-hl+6.,-hl-20.,x);if(fl>0.){float k=mix(1.,.02+.22*smoothstep(.56,.86,n2(wq*vec2(.030,.05)+3.)*.6+n2(wq*vec2(.11,.16))*.4),fl);foam*=k;pale*=mix(1.,k,.8);lit*=mix(1.,k,.8);}}
  // the wake sinks away behind the stern, sooner where rock is near
  if(uTurn.x>0.&&x<-hl){float k=1.-smoothstep(uTurn.y,uTurn.z,-hl-x+22.*(n2(wq*.03+5.)-.5));if(uOcc>0.){vec2 uf=(vec2(wp.x,-wp.y)-uMF.xy)/uMF.zw;if(min(uf.x,uf.y)>0.&&max(uf.x,uf.y)<1.)k*=smoothstep(12.,40.,textureLod(uFar,uf,0.).x*(uRF.y-uRF.x)+uRF.x);}foam*=k;pale*=k;lit*=k;dark*=k;}
  // shadow towards the sun
@@ -291,12 +293,22 @@ void main(){vL=vL0;if(uTurn.x>0.){float b_=max(0.,uTurn.w-vL.x);vL.y-=uTurn.x*b_
  // soft at the rim and stirred by the swell: several rays a little apart
  float sh=0.;{float wb=(n3_-.5)*3.+(n2(wp*.3+uT*.3)-.5)*3.;for(int i=0;i<4;i++){vec3 q=o+vec3(0.,0.,(float(i)-1.5)*2.6+wb);sh+=.25*((box(q,sd,vec3(-hl,0.,-hw*.92),vec3(hl*.8,hh,hw*.92))>=0.||box(q,sd,vec3(uS.x,hh,-uS.z),vec3(uS.y,uB.w,uS.z))>=0.)?1.:0.);}}
  // reflection: the view mirrored in the rippled sea, against the ship
- vec3 V=(vP-uEye)/ds;vec2 g=vec2(n2(wp*.9+vec2(uT*.7,0.))-.5,n2(wp*.9+vec2(9.,-uT*.6))-.5)*.16+vec2(n2(wp*.23+uT*.2)-.5,n2(wp*.23-uT*.17)-.5)*.14;g*=1.-.7*smoothstep(.4,3.,px);
+ vec3 V=(vP-uEye)/ds;
+ // uSoft: the plane is drawn in front of the crests of the new sea (they cut the image into islands that closed again); where the ship herself stands before it, it is left out
+ if(uSoft>0.){vec3 eo=vec3(dot(uEye.xz-uAt.xy,uAt.zw),uEye.y,dot(uEye.xz-uAt.xy,uR)),ed=vec3(dot(V.xz,uAt.zw),V.y,dot(V.xz,uR))+1e-5;float a=box(eo,ed,vec3(-hl+4.2,-2.,-hw*.93),vec3(hl*.8,3.4,hw*.93)),b=box(eo,ed,vec3(-hl+.8,3.4,-hw*.97),vec3(hl*.86,hh,hw*.97)),c=box(eo,ed,vec3(uS.x,hh,-uS.z),vec3(uS.y,uB.w,uS.z)),e=ds*.996;if(a>=0.&&a<e||b>=0.&&b<e||c>=0.&&c<e)discard;}
+ vec2 g=vec2(n2(wp*.9+vec2(uT*.7,0.))-.5,n2(wp*.9+vec2(9.,-uT*.6))-.5)*.16+vec2(n2(wp*.23+uT*.2)-.5,n2(wp*.23-uT*.17)-.5)*.14;g*=1.-.7*smoothstep(.4,3.,px);
  vec3 r=vec3(V.x+g.x*.6,-V.y+g.y*.25,V.z+g.y*.6),rd_=vec3(dot(r.xz,uAt.zw),max(r.y,.02),dot(r.xz,uR))+1e-4;
  float t0=box(o,rd_,vec3(-hl*.97,0.,-w*.0-hw*.96),vec3(hl*.86,hh,hw*.96)),t1=box(o,rd_,vec3(uS.x,hh,-uS.z),vec3(uS.y,uB.w,uS.z));
  vec3 rc=vec3(0.);float ra=0.;
  if(t0>=0.){float y=o.y+rd_.y*t0,along=o.x+rd_.x*t0;rc=y<.7?uBoot:uHullC*(.46+.1*step(.5,fract(y/1.75))*smoothstep(0.,.5,y));rc=mix(rc,rc*.45,step(.55,fract((y-.3)/1.75))*step(fract(along/1.15),.5)*calm*step(1.6,y));ra=.82;}
  else if(t1>=0.){float y=o.y+rd_.y*t1;rc=uSupC*mix(.55,.26,step(.55,fract(y/1.86))*calm);float e=(y-hh)/max(uB.w-hh,1.)+(n3_-.5)*.8+(n2(wp*.6-uT*.4)-.5)*.7;ra=.68*(1.-smoothstep(.05,.85,e));}
+// the liner in the one flight: the light of many rays, and a tear that lies across and stays with the water
+ if(uSoft>0.){vec4 m=vec4(0.);float wt=0.,rl=max(length(V.xz),.05);vec2 vd=V.xz/rl,vp=vec2(-vd.y,vd.x);
+  for(int i=0;i<20;i++){float u=(float(i)+.5)/20.,e=(u-.42)*.30,k=exp(-e*e*90.),j=(fract(float(i)*.618+.3)-.5)*.16;vec3 q=vec3(V.x+vp.x*j,max(-V.y+e+g.y*.06,.015),V.z+vp.y*j);vec3 d=vec3(dot(q.xz,uAt.zw),q.y,dot(q.xz,uR))+1e-4;
+   float a0=box(o,d,vec3(-hl*.97,0.,-hw*.96),vec3(hl*.86,hh,hw*.96)),a1=box(o,d,vec3(uS.x,hh,-uS.z),vec3(uS.y,uB.w,uS.z));wt+=k;
+   if(a0>=0.)m+=k*vec4(mix(uBoot,uHullC*.50,smoothstep(.2,1.4,d.y*a0)),1.);else if(a1>=0.)m+=k*vec4(uSupC*.44,1.)*(1.-smoothstep(.1,1.,(d.y*a1-hh)/max(uB.w-hh,1.)));}
+  float tr=n2(vec2(dot(wp,vp)*.10,dot(wp,vd)*.22)+vec2(0.,uT*.12))*.55+n2(vec2(dot(wp,vp)*.28,dot(wp,vd)*.60)+5.)*.45;
+  m/=wt;float a=m.a*.80*mix(.62,1.,smoothstep(.30,.66,tr));rc=mix(rc*ra,m.rgb/max(m.a,1e-3)*a,uSoft)/max(mix(ra,a,uSoft),1e-4);ra=mix(ra,a,uSoft);}
  float F=.22+.55*pow(1.-clamp(-V.y,0.,1.),3.);ra*=F/.89*(1.-smoothstep(260.,900.,ds)*.4);
  // the one flight: rock that stands between the water and the ship is mirrored first (the liner behind the lighthouse); its image is dark, weak and torn by the waves
  if(uOcc>0.&&ra>0.){float rl=max(length(r.xz),.05),tn=clamp(-V.y,.003,r.y+.02)/rl,q=8.,bl=0.;for(int i=0;i<25;i++){vec2 k=(vec2(wp.x,-wp.y)+vec2(r.x,-r.z)/rl*q-uMF.xy)/uMF.zw;if(min(k.x,k.y)<0.||max(k.x,k.y)>1.)break;bl=max(bl,smoothstep(-.8,.6,textureLod(uFar,k,clamp(log2(q*.05),0.,3.)).y*uRF.z-1.-tn*q));q*=1.17;}

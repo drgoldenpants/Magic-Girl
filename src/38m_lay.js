@@ -77,9 +77,11 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
  // how the ground of scene k goes on beyond the ends of its clip: LINKDEF[a>b].lay.ground(LAY, height) gives a function (x, z, height) in the axes of the scene
  const gr={};L_.ground=k=>{if(k in gr)return gr[k];const a=IDS.filter(d=>key(d)===k).flatMap(d=>{const j=IDS.indexOf(d);return[[j-1,1],[j,0]];}).filter(([j])=>j>=0&&j<IDS.length-1).map(([j,side])=>{const S=LINKDEF[IDS[j]+'>'+IDS[j+1]].lay,g=S.ground&&S.ground[k];return g?g(L_,j):null;}).filter(Boolean);return gr[k]=a.length?(x,z,h)=>a.reduce((v,g)=>g(x,z,v),h):null;};
  // ---- her on the bridges: from the last picture of the one scene to the first of the next, with the speed she has there; hair and cloth run on over calm stretches of both ----
- const states={},ride=(j,i)=>{const N=L_.bridge(j).N,s=states[j]||=(()=>{const a=leg(IDS[j]).b-.01,b=leg(IDS[j+1]).a;const o=[her(IDS[j],a),her(IDS[j],a-1),her(IDS[j+1],b),her(IDS[j+1],b+1)];
-   // into the dive: her backpack has a height and a size of its own in the hills and none in the dive; it glides there over the whole bridge instead of dropping at its end
-   if(IDS[j+1]==='D0')for(const h of o)h.P={packUp:0,packS:1,...h.P};return o;})(),q=qBetween(...s,i,N),w=bend(j,i);
+ // many tracks of the short film end one picture before their scene does, so she stood still in the last one: her place one picture on, at the speed she really had
+ const onward=(id,f)=>{const a=her(id,f-1),b=her(id,f);return{...b,p:b.p.map((v,i)=>2*v-a.p[i]),r:slerp(a.r,b.r,2)};};
+ const states={},ride=(j,i)=>{const N=L_.bridge(j).N,s=states[j]||=(()=>{const a=leg(IDS[j]).b-1,b=leg(IDS[j+1]).a;const o=[onward(IDS[j],a),her(IDS[j],a),her(IDS[j+1],b),her(IDS[j+1],b+1)];
+   // the backpack keeps one height and one size through all of it (oneBag, 25_rider_pose.js), whatever the shots of the short film give it
+   for(const h of o)h.P={...h.P,packUp:0,packS:1};return o;})(),q=qBetween(...s,i,N),w=bend(j,i);
   // she does not stop turning at once: what is left of her roll dies away, and that of the next scene begins as softly
   const sp=(a,b,k)=>{const t=7*(1-exp(-k/7)),o=a.map((v,m)=>v+(v-b[m])*t),l=Math.hypot(...o);return o.map(v=>v/l);},fl=(a,b)=>a.reduce((v,x,m)=>v+x*b[m],0)<0?b.map(x=>-x):b;q.r=slerp(sp(s[0].r,fl(s[0].r,s[1].r),i),sp(s[2].r,fl(s[2].r,s[3].r),N-i),glide5(0,1,i/N));
   let m=unquat(q.r,q.p);const c=[0,.12,.2];m=M.mul(m,M.mul(M.tr(...c),M.mul(M.rz(rad(w.roll)),M.tr(-c[0],-c[1],-c[2]))));q.p=[m[12]+w.x,m[13],m[14]];q.r=quat(m);
@@ -114,6 +116,7 @@ void main(){vec3 r=vec3((uv*2.-1.)*uK,-1.);float a=dot(uN,r),z=a>1e-5?uD/a:1e9;v
  // cut: plane beyond which its land is not drawn, clean: without glow, dark corners and grain, target
  const world=(id,n,o={})=>{const j=IDS.indexOf(id),l=leg(id),R=range()[j],k=l.k,f=l.a+n-R.from,s=at(n),keep=[JX,CAMX,CAMO,SWING,JOURNEY,AIR,JLIGHT.k,JLIGHT.F,JONLY,NORIDER,L_.now,L_.back,L_.only,L_.bare,QOV],S=SCENES[k];
   JX=CAMX=CAMO=SWING=AIR=null;JOURNEY=k==='L'?1:0;JONLY=NORIDER=o.girl===false?1:0;JLIGHT.k=k==='L'?'L':null;L_.now={id,k,n,at:HILLSKIP.clock(n),f,door:o.door!=null?doorOf(o.door,n):null,cut:o.cut||[0,0,0,0],sky:o.sky,sink:o.sink||[0,0,0,0],...(s.id?{}:{j:s.j,i:s.i,side:id===IDS[s.j]?0:1})};L_.back=o.back||null;L_.only=o.only||null;L_.bare=o.bare?1:null;QOV=s.id?null:{lay:1};
+  if(typeof STORMCOME!=='undefined')STORMCOME.before(k,HILLSKIP.clock(n),f);
   try{const t=k==='L'?lifeT(clamp(f,l.a,l.b),'L'):f/FPS,out=o.sky?{rt:S.laySky(f,t),grade:S.layGrade?S.layGrade(f):L_.grade[k](f)}:k==='K'?S.draw(f,t):S.frame(f,t,k),g={...out.grade,tone:out.tone||(k==='D'?TONE.D||TONE1:toneAt(f,k))};
    if(o.bare){finishFrame(L_.bareRT,{...g,...plain},0,RTT('bare').fb);}
    finishFrame(out.rt,o.clean?{...g,...plain}:g,o.clean?0:o.seed??0,o.target===undefined?RTT(o.name||'w').fb:o.target);return g;}

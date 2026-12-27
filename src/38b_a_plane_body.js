@@ -109,7 +109,7 @@ void main(){float g=floor(aU.z/32.+.01);vec3 n,n0,l;float R=aP.x<0.?-1.:1.;vec3 
  if(g>=4.){float px=distance(w.xyz,uEye)*2./(uF*uRes.y),k=1.-smoothstep(.25,.6,aU.x/px);p-=n*aU.x*k;b-=n0*aU.x*k;w=uM*vec4(p,1.);}
  vL=l;vW=w.xyz;vS=(uMq*vec4(b,1.)).xyz-w.xyz;vN=n;vU=vec3(aU.xy,aU.z-32.*g);gl_Position=uMVP*vec4(p,1.);}`;
  // ---- the skin
- const FS=(GLY,G_FG)=>G_NOISE+G_CAM+G_FG+`uniform mat4 uM;uniform vec3 uSun,uSunC,uSky,uHor,uGnd;uniform float uFr,uWet,uThr;in vec3 vW,vN,vU,vL,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+ const FS=(GLY,G_FG)=>G_NOISE+G_CAM+G_FG+`uniform mat4 uM;uniform vec3 uSun,uSunC,uSky,uHor,uGnd;uniform float uFr,uWet,uThr,uBnk;uniform vec3 uVm;/* one speed for all of it on the screen, and how far it holds */in vec3 vW,vN,vU,vL,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 ${G_BEND}
 const float PI2=6.28318;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -264,14 +264,16 @@ void main(){vec3 n=normalize(vN),vw=normalize(uEye-vW),v=vw*mat3(uM);if(dot(n,v)
  // it mirrors itself: the wing in the flank and in the cowls, the white fuselage in the wing and in the engine
  if(px<.09){float t,k;if(m!=1.&&m!=8.&&m!=7.){k=onWing(L+n*.02,r,1.+ro*8.,t);rf=mix(rf,(r.y<0.?vec3(.30,.32,.36)*(uSunC*max(uSun.y,0.)*.6+uSky*.6+uHor*.2):vec3(.30,.31,.34)*(uGnd*ROSE+uSunC*.03)),k*.92);}
   if(m!=0.&&m!=7.&&!(m==10.&&abs(L.x)<1.75)&&m!=12.&&m!=13.){k=onBody(L,r,1.+ro*10.,t);float hy=L.y+r.y*t;vec3 bn=vec3(sg,0.,0.);rf=mix(rf,mix(vec3(.34,.37,.42)*(uGnd*ROSE*.9+uHor*.2),vec3(.60,.61,.63)*(uHor*.62+uSunC*.74*max(dot(bn,S),0.)),smoothstep(-1.1,-.3,hy)),k*.95);}}
+ // beside a sunlit bank of cloud the coloured cowls take its light: in their own shade they mirrored nothing but the blue of the sky, the same as the sea behind them, and looked like glass
+ if(uBnk>0.&&m==3.){c+=al*(1.-mt)*uBnk*ao*(uSunC*.21+uHor*.20)*(.60+.50*N.y);rf=mix(rf,uHor*al*1.2,uBnk*.85);}
  if(ins>0.){float open=smoothstep(.2,.9,(m==11.||m==6.?r.z:-r.z));rf*=mix(1.,.06+.94*open,ins);}
  float cc=m==3.?.10:m==0.?.12:m==7.||m==1.&&L.y>1.7?.050:m==4.?.035:.070;cc+=.05*uWet*(1.-mt);float F=mix(cc,1.,pow(1.-nv,m==0.?4.2:m==7.||m==3.||m==1.&&L.y>1.7?5.6:4.8)*(1.-ro)*(m==7.?.50:.80)*cv);vec3 sp=mix(vec3(F),al*(F*.4+.75),mt);c+=rf*sp*ao*(1.-glass);
  vec3 H=normalize(uSun+vw);float nh=max(dot(N,H),0.),pw=mix(1100.,60.,smoothstep(.02,.4,ro));c+=uSunC*sp*pow(nh,pw)*(pw*.022+1.)*step(0.,dot(N,uSun))*2.2*mix(.12,1.,cv)*sun*(1.-glass*.5);
  // the sun runs along everything round as the airliner draws past: the plates are a little uneven, so its glint is drawn out lengthwise
  if(m==0.||m==3.){vec3 A=normalize(uM[2].xyz);float hz=dot(H,A);vec3 Np=normalize(N-A*dot(N,A)),Hp=normalize(H-A*hz);float g=exp(-hz*hz/.045),q=max(dot(Np,Hp),0.);c+=uSunC*g*(pow(q,700.)*3.2+pow(q,60.)*.055)*(1.-glass)*smoothstep(-.05,.10,dot(N,uSun))*ao*sun;}
  // the bright sheet below lights the belly and the undersides: its blue does not melt into the sea
- if(m==0.||m==3.||m==10.||m==1.||m==8.){float dn=smoothstep(.25,-.65,N.y);c+=uGnd*ROSE*dn*ao*(al*.70+.035+.20*pow(1.-nv,2.2))*(1.-glass)*(m==1.||m==8.?.55:1.);}
- c+=em;c=mix(c,uHor*.92,1.-exp(-D*.00036));
+ if(m==0.||m==3.||m==10.||m==1.||m==8.){float dn=smoothstep(.25,-.65,N.y);c+=uGnd*ROSE*dn*ao*(al*.70+.035+.20*pow(1.-nv,2.2))*(1.-glass)*(m==1.||m==8.?.55:m==3.?1.-.75*uBnk:1.);}
+ c+=em;c=mix(c,uHor*.92,airH(D));
  // a rim seen edge-on or far off may not be brighter than white: smoothed against the dark sky it would stand as a row of dots or as teeth
- float cp=mix(.74,m==1.||m==8.?5.:12.,smoothstep(.10,.45,nv)*smoothstep(.10,.03,px)*cv),mx=max(c.r,max(c.g,c.b));c*=min(1.,cp/max(mx,1e-3));float fv=fgV(D);oC=vec4(c,1.)*fv;oV=vec4(velOf(vW,vS),D,1.)*fv;}`;
+ float cp=mix(.74,m==1.||m==8.?5.:12.,smoothstep(.10,.45,nv)*smoothstep(.10,.03,px)*cv),mx=max(c.r,max(c.g,c.b));c*=min(1.,cp/max(mx,1e-3));float fv=fgV(D);oC=vec4(c,1.)*fv;oV=vec4(mix(velOf(vW,vS),uVm.xy,uVm.z),D,1.)*fv;}`;
  return{EX,EY,HG,wy,wl,wc,skin,TOP,BOT,WID,MID,curve,build,G_BEND,VS,FS};})();

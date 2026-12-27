@@ -28,7 +28,7 @@ const catCut=(it,f)=>{if(LAY.now&&catFront())return 1-sstep(8,44,JT().leg[LEGS.f
 const catSeat=(u=0)=>{const s={M:{z:.67,k:.84}}[typeof JLIGHT!=='undefined'&&JLIGHT.k]||{z:.73,k:1};return{z:mix(s.z,.73,u),k:mix(s.k,1,u)};};
 // the point of the brush it sits on, as the straws are bent (26_rider_gpu.js, core()): place and axes in broom space
 const catOnBrush=(b,z)=>{const[len,rad,yaw,pit]=b.br,q=b.bq,bs=b.bs||BROOM0.bs,t=(z-.41)/.86,w=sstep(.10,.75,t)*t,lq=(len-.1)/.9,
- at=(x,y)=>{let px=x,py=y*mix(1,rad*(1+q[3]*t),sstep(.12,.40,t))*mix(1,bs[0],sstep(.10,.45,t)),pz=.41+.86*(t*lq+.1*(1-lq)*(1-exp(-10*t)));py+=q[1]*w-.013*w*w;const d=pz-.46,o=[px*cos(yaw)+d*sin(yaw),py,d*cos(yaw)-px*sin(yaw)];return[o[0],o[1]*cos(pit)+o[2]*sin(pit),o[2]*cos(pit)-o[1]*sin(pit)+.46];},
+ at=(x,y)=>{let px=x,py=y*mix(1,rad*(1+q[3]*t),sstep(.12,.40,t))*mix(1,bs[0],sstep(.10,.45,t)),pz=.41+.86*(t*lq+.1*(1-lq)*(1-exp(-10*t)));py+=q[1]*w-.013*w*w;const d=pz-.46,o=[px*cos(yaw)+d*sin(yaw),py,d*cos(yaw)-px*sin(yaw)];return STRAWLIFE.seat([o[0],o[1]*cos(pit)+o[2]*sin(pit),o[2]*cos(pit)-o[1]*sin(pit)+.46],z);},
  p=at(0,.07),x=V.norm(V.sub(at(.02,.07),p)),u=V.sub(at(0,.09),p),y=V.norm(V.mad(u,x,-V.dot(u,x)));
  return{p:V.add(p,[0,0,0]),x,y,z:V.cross(x,y)};};
 // the movement eased towards the riding pose by u
@@ -41,7 +41,7 @@ const catAct=(mv,f,it)=>{for(const a of CATACT)mv=a(mv,f,it);return mv;};
 const VS_RCAT=VS_RMESH.replace('uniform mat4 uM,','uniform float uSh,uHT;uniform vec2 uPuf;uniform vec3 uFlow;out float vSh;uniform mat4 uM,')
  // shells: the skin moved outwards; the hairs lie down along the air stream towards their tips
  .replace('void main(){vec4 w=uM*vec4(aP,1.);','void main(){vec3 fl=uFlow-aN*dot(uFlow,aN),of=(aN*uSh+fl*uSh*uSh*.95*uPuf.y)*aC.y*.0056*uPuf.x*(1.+.30*sin(aP.z*95.-uHT*24.+aP.x*50.+2.*sin(aP.y*60.)));vSh=uSh;vec4 w=uM*vec4(aP+of,1.);').replace('vec4(aQ,1.)','vec4(aQ+of,1.)');
-const FS_RCAT=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uFlow,uEyeL,uGz;uniform float uCell,uBlink,uPup,uDimL;uniform vec2 uJx;in float vSh;uniform mat4 uM;
+const FS_RCAT=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uFlow,uEyeL,uGz;uniform float uCell,uBlink,uPup,uDimL,uPxS;uniform vec2 uJx;in float vSh;uniform mat4 uM;
 float h31(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5);}
 void main(){float part=floor(vC.x*10.+.5),fur=vC.y,ao=vC.w;vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 r=vR;float fw=length(fwidth(r));vec3 E=vE;
  if(part==3.){if(vSh>0.)discard;   // eye: white, a round black pupil that turns with the glance, a light spot
@@ -50,7 +50,8 @@ void main(){float part=floor(vC.x*10.+.5),fur=vC.y,ao=vC.w;vec3 V=normalize(uEye
   float hl=smoothstep(.13+px,.13-min(px,.12),length(g-vec2(-.18,.26)))*smoothstep(.40,.10,px);c2*=mix(1.,.22,p*(1.-lid));c2+=hl*(1.-lid)*(E*.7+uSunC*.10)*(uJx.x>0.?1.7:1.);outp(c2,0.);return;}
  if(part==4.){if(vSh>0.)discard;outp(surf(vec3(.80,.76,.74),N,V,.40,.04,.0,.0,.3,0.,ao,E,vB),0.);return;}
  if(part==5.){if(vSh>0.)discard;float th=sin(atan(r.x,-r.z)*150.)*.5+.5;outp(surf(vec3(.42,.022,.020)*(.86+.2*th),N,V,.55,.04,.3,.0,0.,0.,ao,E,vB),0.);return;}
- if(part==8.){if(vSh>0.)discard;vec3 L=E*.9+uSunC*.15;outp(vec3(.30)*L,0.);return;}
+ // the whiskers. In the one flight they go once a pixel is wider than they are: broken into white dots, others in each picture, they flickered beside cheek and backpack
+ if(part==8.){if(vSh>0.||uJx.x>0.&&h31(floor(r*1500.))<smoothstep(.0009,.0018,uPxS*length(uEyeO-vP)))discard;vec3 L=E*.9+uSunC*.15;outp(vec3(.30)*L,0.);return;}
  // fur: each small cell of the skin carries one hair that gets thinner towards its tip. Seen from far the cells grow, so that a hair is never much finer than a pixel
  if(part>0.&&vC.z>.5&&vSh>0.)discard;float J=uJx.x>0.?1.:0.;float cs=max(uCell,fw*mix(1.05,.72,J)),bs=mix(.0011,.0007,J),lv=exp2(ceil(log2(cs/bs)))*bs;
  float fine=1.;if(uJx.y<0.){lv=exp2(ceil(log2(max(uCell,fw*.55)/bs)))*bs;fine=smoothstep(.45,1.9,lv/fw)*.55;}   // the one flight: never coarser than about a pixel, as the coat looks in the short film; the finer, the calmer

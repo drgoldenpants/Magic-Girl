@@ -1,11 +1,11 @@
-"""part_end.py - the ending: the last fireworks fade over the bay, the spell, the hole, the dark, the night over the farm, the fast way down, the hard landing, goodbye.
+"""part_end.py - the ending: the last fireworks fade over the bay, the spell, the hole, the dark, the night over the farm, the fast way down, the hard landing, goodbye; and in the dark behind it the cat that writes the title.
 
 Every picture below is read out of the film code (city pictures + 704, pictures of the landing leg - 3119; what she and the cat DO runs on NIGHTFALL.act):
-  signs of the circle SPELL.lit() (68e_spell.js) | SPELLT, HOLE (39g_city_up.js, 39h_hole.js) | HOLEX (39hb_hole_out.js) | DIVE, HIT (27z_land_act.js, 38zb_night_dust.js) | NIGHTCAT.STEPS | WAVE (27zz_wave.js)
+  signs of the circle SPELL.lit() (68e_spell.js) | SPELLT, HOLE (39g_city_up.js, 39h_hole.js) | HOLEX (39hb_hole_out.js) | DIVE, HIT (27z_land_act.js, 38zb_night_dust.js) | NIGHTCAT.STEPS | WAVE (27zz_wave.js) | ENDLET (69k_end_letters.js)
 Sides: where the thing stands in the picture (-1 left .. 1 right). The first signs light up before 5700, so the stretch begins a little earlier; its beds come in at 5700."""
 import numpy as np
 from kit import SR,FPS,when,Track as Plain,band,noise,wander,sweep,tone,env,room,wind,place,rms,db
-FROM,TO=5622,6336
+FROM,TO=5622,6476
 class Track(Plain):                                            # all numbers below are the clock of the ending; when() says at which picture it stands there
     def curve(s,points): return Plain.curve(s,[(float(when(n)),v) for n,v in points])
     def put(s,x,n,*a,**k): return Plain.put(s,x,float(when(n)),*a,**k)
@@ -15,7 +15,9 @@ BORN,WHOLE,SHUT,HIT=5860,5904,5910,5964                                         
 LEAP,PUSH=6011,6020; PAWS=[6025.9,6026.6,6027.4,6028.2]; TOES,TOES2=6032,6036; FEET=[(6051.8,-30),(6069.6,-33),(6074,-32)]; BROOM=6092
 WALK=[(6037.1,.17),(6042.7,.16),(6046.6,.15),(6049.8,.13),(6053,.12),(6056.1,.10),(6059.3,.07),(6062.4,.04),(6065.7,.01),(6068.9,-.03),(6072.2,-.06),(6075.6,-.09),(6079,-.12),(6082.5,-.13),(6086,-.15),(6089.5,-.17),(6093.1,-.18),(6096.8,-.20),(6100.5,-.21),(6104.3,-.22),(6119.5,-.23),(6122.4,-.23),(6124.3,-.23),(6128.2,-.23)]
 TURN=[(6119,6136,.02),(6133,6152,-.08)]; WAVE0,WAVEP,WAVE1=6166,27,6233.5; PAW=6193                                                             # her two steps round, the waves, the cat's lifted paw
-SCALE=[329.63,369.99,415.30,493.88,554.37]                     # E major without its fourth and seventh: the key of the song
+# the title: the picture at which the fore paws come down on each letter of Magic Delivery (ENDLET.T), where in the picture that is; when the cat pushes off, when it has sat down, when the shimmer runs over the word, the last picture
+LETTER=[(6307,-.05),(6315,.02),(6322,.06),(6329,.10),(6336,.12),(6346,.20),(6353,.28),(6361,.36),(6368,.40),(6377,.44),(6384,.52),(6391,.58),(6400,.66)]; NIGHT0,NIGHT1,SPRING,SITS,SHIMMER,LASTP=6267,6303,6296,6417,(6424,6442),6476
+SCALE=[431.,447.,418.,459.,438.]                               # glass that is struck, not played: five pieces of nearly the same pitch, so no tune can come of it
 def bell(f,d,seed=0,air=.05):                                  # soft glass: a round foot, two slightly untrue upper tones that die first, a breath at the touch
     n=int(d*4.5*SR); t=np.arange(n)/SR; r=np.random.default_rng(seed); o=np.zeros(n)
     for m,g,w in ((1,1,1),(1.0016,.55,.9),(2.004,.30,.55),(2.76,.13,.30),(5.41,.035,.12)): o+=g*np.sin(2*np.pi*f*m*t+r.uniform(0,6.28))*np.exp(-t/(d*w))
@@ -55,9 +57,9 @@ def make():
         f=SCALE[[0,2,3,1,4,0,3,2,0][i]]*(1 if i<5 else 2 if i<8 else 4)*(2 if i in (1,2,3) else 1); W.put(bell(f,.62,300+i),p,-31+.5*i,pan*.4+.08); W.put(bell(f*2,.30,320+i,0.),p+2.5,-43,pan*.4+.08)
         W.put(back(bell(f*2,.13,340+i,0.)[:int(.36*SR)]),p-11,-44,pan*.25+.05)
     for i in range(18): a=i/18*6.283-1.2; W.put(bell(SCALE[(i*2)%5]*2**(2+(i>8)),.30,360+i,.02),CLOSED+7+i*1.25,-41+i*.25,.5*np.cos(a)+.08)                    # light runs from sign to sign, the circle unfolds
-    ch=np.zeros((n,2))                                          # the circle itself sings: a chord of soft glass that turns, brightens as it is thrown out, and goes away with it
-    for i,f in enumerate((164.81,246.94,329.63,415.30,493.88,739.99)):
-        v=tone(f*(1+.0011*wander(n,.8,400+i,-1,1)),400+i,((1,1.),(1.0021,.8),(2.001,.16),(3.004,.05))); ch+=place(v*wander(n,1.1,420+i,.55,1)/(1+.25*i),.75*np.sin(2*np.pi*.36*t+i*1.05))
+    ch=np.zeros((n,2))                                          # the circle itself: fine glass dust that glitters round and round, no tone, no chord
+    for i,(lo_,hi_) in enumerate(((900,1900),(1700,3400),(3000,6200))):
+        v=band(np.random.default_rng(400+i).standard_normal(n),lo_,hi_); v=v/rms(v)*wander(n,17+6*i,410+i)**3*wander(n,2.3,420+i,.4,1); ch+=place(v*(1,.6,.28)[i],.75*np.sin(2*np.pi*.36*t+i*2.1))
     T.bed(ch,[(5684,-90),(5696,-50),(5710,-37),(OUT-1,-31),(OUT+6,-33),(5745,-41),(FAR,-54),(5790,-90),(6336,-120)])
     k=int(1.9*SR); u=np.arange(k)/SR; w=sweep(noise(k,430,.5),np.interp(u,[0,.32,.7,1.9],[260,1250,800,330]),1.5); w=w/rms(w)*np.interp(u,[0,.28,.36,.8,1.9],[0,.75,1,.28,0])[:,None]**1.6; T.put(w,OUT-10,-26)                                # thrown out: it leaves her hand and flies ahead
     # ---- the dust is drawn inwards: a rush that turns round the listener, faster and higher; behind him it is darker
@@ -78,11 +80,11 @@ def make():
     hum=tone(82.4*(1+.004*wander(n,.7,640,-1,1)),641,((1,1.),(1.007,.8),(2.01,.45),(3.,.22),(4.02,.08)))*(.72+.28*np.sin(2*np.pi*.8*t)); T.bed(place(hum,T.curve([(5835,0),(5858,.2),(5895,.4)])),[(5836,-90),(5848,-47),(5862,-38),(5892,-38.5),(5906,-50),(5914,-90),(6336,-120)])
     for i in range(34): z=(i+.5)/34; p=BORN+z*(WHOLE-3-BORN); W.put(bell(SCALE[(i*2)%5]*2**(2 if i%3 else 1),.12+.20*z,650+i,.02),p,-47+9*z**2,.15+(.55*(1-z)+.08)*np.sin(6.283*1.35*z+1.))
     k=int(1.45*SR); u=np.arange(k)/k; x=sweep(noise(k,610,.9),np.interp(u,[0,1],[300,1500]),1.7); T.put(x/rms(x)*(u**2.4*np.minimum(1,(1-u)/.14))[:,None],BORN,-35)                                                                             # the threads of light draw together to her shape
-    W.put(bell(329.63,.8,620),WHOLE-1,-34,0.); W.put(bell(493.88,.75,621),WHOLE,-36,-.3); W.put(bell(830.61,.65,622),WHOLE+1,-39,.3)                                                    # she is whole
+    W.put(bell(436.,.5,620),WHOLE-1,-34,0.); W.put(swish(.9,1200,5600,621,.2),WHOLE-1,-37,.1)                                                          # she is whole: one touch of glass and a breath of light
     W.put(thump(70,44,.16,630,.4),SHUT-4,-33); k=int(2.*SR); u=np.arange(k)/k; x=sweep(noise(k,631,1.),np.interp(u,[0,.2,1],[900,1300,350]),1.5); T.put(x/rms(x)*(np.minimum(1,u/.10)*(1-u)**2.2)[:,None],SHUT-4,-37)                               # the hole closes softly, its wave runs out over the land
     # ---- the wide night: air, first dull and narrow, then open; far below at first, near after the landing
-    air=wind(n,700,90,420,.07,.35); lo=band(air,0,260,3); T.bed(lo,[(DARK+6,-90),(5850,-46),(5862,-39),(5900,-40),(5916,-42),(6336,-100)]); T.bed(air,[(5840,-90),(5858,-45),(5880,-41),(5916,-40),(5966,-45),(5996,-47),(6096,-47.5),(6216,-48),(6336,-49)])
-    leaf=band(noise(n,705,.9),500,2600); leaf=leaf/rms(leaf)*(wander(n,.22,706)**2*wander(n,3.,707,.6,1))[:,None]; T.bed(leaf,[(5966,-90),(6011,-56),(6096,-53),(6286,-54),(6336,-56)])                                                              # leaves of the trees beside the road
+    air=wind(n,700,90,420,.07,.35); lo=band(air,0,260,3); T.bed(lo,[(DARK+6,-90),(5850,-46),(5862,-39),(5900,-40),(5916,-42),(6336,-100)]); T.bed(air,[(5840,-90),(5858,-45),(5880,-41),(5916,-40),(5966,-45),(5996,-43),(6096,-42),(6216,-42.5),(6336,-44)])
+    leaf=band(noise(n,705,.9),500,2600); leaf=leaf/rms(leaf)*(wander(n,.22,706)**2*wander(n,3.,707,.6,1))[:,None]; T.bed(leaf,[(5966,-90),(6011,-50),(6096,-46),(6286,-47),(6336,-50)])                                                              # leaves of the trees beside the road
     # the fast way down: wind that grows with her speed (0 to 90 metres a second and back), roughest low over the grass
     sp=T.curve([(5906,4),(5911,11),(5916,26),(5921,46),(5926,67),(5931,85),(5936,92),(5941,90),(5946,82),(5951,72),(5956,58),(5961,42),(5966,27),(5971,15),(5976,7),(5981,3),(5991,0)])/92
     a,b=at(5902),at(5994); m=b-a; v=sp[a:b]; x=sweep(noise(m,720,.75),170+1050*v,1.7); x/=rms(x); y=band(noise(m,721,.9),1500,5200); y/=rms(y); fl=.72+.28*wander(m,9,722)*wander(m,3,723,.4,1); T.y[a:b]+=(x*(v**1.5*fl)[:,None]+.16*y*(v**2.4)[:,None])*db(-22.5)
@@ -113,7 +115,7 @@ def make():
         x=cricket(n,t,3350+i*185+r.uniform(-40,40),[.58,.67,.52,.76,.63,.72,.88][i],[3,4,3,4,3,3,4][i],i*.23,1000+i*7); g=[-43,-44,-48,-47.5,-50,-49,-51][i]+12; far=-9.
         W.y+=place(x*T.level([(first[i],-90),(first[i]+16,g+far),(5941,g+far+1),(5958,g-3),(HIT-2,g-2),(HIT+1,-90),(back_[i],-90),(back_[i]+26,g),(6266,g),(6321,g-3),(6336,g-6)]),[-.8,.75,-.35,.35,-.95,.95,.05][i])
     # water of the brook, far on the left: small round drops of tone over a low murmur
-    br=band(noise(n,1100,.4),260,1100); T.bed(place(br.mean(1)*wander(n,5,1101,.6,1),-.55),[(5976,-90),(6026,-55),(6096,-52),(6336,-53)])
+    br=band(noise(n,1100,.4),260,1100); T.bed(place(br.mean(1)*wander(n,5,1101,.6,1),-.55),[(5976,-90),(6026,-50),(6096,-46),(6336,-47)])
     for i in range(210): p=r.uniform(6001,6332); f=np.exp(r.uniform(np.log(420),np.log(1250))); k=int(r.uniform(.03,.07)*SR); u=np.arange(k)/k; T.put(tone(f*(1+.28*u),1110+i)*np.sin(np.pi*u)**1.5,p,-49+min(0,(p-6066)/8)+r.uniform(-5,2),-.55+r.uniform(-.25,.25))
     # the windmill in the meadow, on the right, turning slowly: old wood, twice a turn, and the breath of its sails
     for i,p in enumerate((6004,6067,6130,6193,6256,6319)):
@@ -128,6 +130,19 @@ def make():
     for i in range(5): m_=WAVE0+i*WAVEP/2; T.put(swish(.40,380,2300 if i%2 else 1900,1510+i),m_-6,-37.5-(3 if i==4 else 0)+(1 if 1<i<4 else 0),.10 if i%2 else -.02)
     W.put(meow(),PAW+2,-29.5,-.22); T.put(swish(1.3,260,1500,1520,.35),WAVE1,-40,.05)
     k=at(6336)-at(6209); u=np.arange(k)/SR; x=band(np.random.default_rng(1530).standard_normal(k),70,420); x=x/rms(x)*(.5+.5*np.sin(2*np.pi*24*u))**2*(.35+.65*np.abs(np.sin(np.pi*u/1.15+.3)))*np.minimum(1,u/1.2); T.put(x,6209,-42,-.22)               # it purrs
-    # the last tone: her own first bell, an octave deeper, very soft
-    W.put(bell(329.63,1.1,1540,.0),6255,-38,0.); W.put(bell(493.88,1.0,1541,.0),6259,-42,-.25); W.put(bell(207.65,1.2,1542,.0),6263,-42,.25)
-    T.y+=room(W.y,2.1,.6,lo=250,hi=5200)[:n]; T.y*=L((FROM,0),(5981,0),(6046,1),(6106,3.5),(6336,3.5))[:,None]*T.curve([(FROM,0),(FROM+4,1)])[:,None]; return T
+    # ---- the title. The night goes with the picture; then only the cat: every letter a touch of glass, always the same small sound, the tap of its paws, a breath of dust; quieter than anything in the race
+    night=T.curve([(NIGHT0-1,1),(NIGHT0+10,.72),(NIGHT0+24,.18),(NIGHT1,0),(TO,0)])**1.3; T.y*=night[:,None]; W.y*=night[:,None]; E=Track(FROM,TO,0.)
+    hush=wind(n,1595,80,360,.05,.4); T.bed(hush,[(FROM,-120),(NIGHT0,-90),(NIGHT0+20,-50),(NIGHT1,-46),(LASTP-22,-46),(LASTP,-60)])
+    T.put(swish(.34,420,2300,1600,.55),SPRING-4,-41,-.12); T.put(thump(120,70,.05,1601,.4),SPRING-2,-45,-.15)
+    for i,(p,pan) in enumerate(LETTER):
+        f=SCALE[(i*3)%5]*1.5; g=-33-(1.5 if i%3==1 else 0); E.put(bell(f,.62-.018*i,1610+i,.03),p+.3,g,pan); E.put(bell(f*2,.26,1630+i,0.),p+2.2,g-13,pan+.06)
+        T.put(thump(170,105,.022,1650+i,.7),p,-40.5,pan); T.put(thump(150,95,.022,1670+i,.7),p+2,-43.5,pan-.03)                                        # fore paws, hind paws
+        x=swish(.52,1500,6200,1690+i,.22); E.put(x,p-.5,-46.5,pan)                                                                                          # the dust runs into the strokes
+        for j in range(5): E.put(bell(f*(2.1 if j%2 else 2.9)*(1+.09*r.uniform(-1,1)),.07,1710+i*7+j,0.),p+3+j*1.35+r.uniform(-.4,.4),-54-1.2*j,pan+r.uniform(-.2,.2))
+        if i<12 and i!=9: T.put(swish(.17,500,2300,1810+i,.4),p+3.5,-47,pan+.03)
+    E.put(bell(SCALE[9%5-1]*2,.22,1830,0.),LETTER[8][0]+4.4,-39,.41); T.put(crunch(.06,1831,1400,4200,5),LETTER[8][0]+3,-50,.41)                             # the dot of the i gives way under its paws
+    T.put(swish(.62,300,1700,1840,.5),SITS-13,-44,.64)
+    a,b=SHIMMER
+    for i in range(14): z=i/13; E.put(bell(SCALE[(i*2)%5]*2**(2+(i>8)),.24,1870+i,0.),a+z*(b-a),-50+3*np.sin(np.pi*z),-.75+1.45*z)
+    k=at(LASTP)-at(SITS+4); u=np.arange(k)/SR; x=band(np.random.default_rng(1890).standard_normal(k),70,420); x=x/rms(x)*(.5+.5*np.sin(2*np.pi*24*u))**2*(.35+.65*np.abs(np.sin(np.pi*u/1.15+.3)))*np.minimum(1,u/.5)*np.minimum(1,(k/SR-u)/.95); T.put(x,SITS+4,-43.5,.62)   # it purrs
+    T.y+=room(W.y,2.1,.6,lo=250,hi=5200)[:n]+room(E.y*db(-7),1.7,.5,lo=300,hi=6500)[:n]; T.y*=L((FROM,2),(5800,0),(5975,0),(6011,3),(6046,5),(6106,7),(6336,7))[:,None]*T.curve([(FROM,0),(FROM+4,1)])[:,None]; return T
