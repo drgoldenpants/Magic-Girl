@@ -11,7 +11,7 @@ const HEADUP={off:0,v:null,LIFT:.35,NECK:.022,LAG:6,
  // hair and bow come after: they hang back by what the head has turned in the last LAG pictures, the more the farther out
  lag(G,a){for(let o=0;o<G.length;o+=45)for(let i=1;i<15;i++){const j=o+3*i,q=-a*i/14,c=cos(q),s=sin(q),y=G[j+1]-G[o+1],z=G[j+2]-G[o+2];G[j+1]=G[o+1]+c*y-s*z;G[j+2]=G[o+2]+s*y+c*z;}},
  bow(o,B,a){const K=BOWCAGE.knot,p=B.pt;for(let i=0,j=0;i<B.n;i++,j+=3){if(p[i]>1.5)continue;const y=o[j+1]-K[1],z=o[j+2]-K[2],q=-a*sstep(.01,.10,Math.hypot(o[j]-K[0],y,z)),c=cos(q),s=sin(q);o[j+1]=K[1]+c*y-s*z;o[j+2]=K[2]+s*y+c*z;}return o;},
- on(it){return!this.off&&this.v!=null&&JOURNEY&&it.kind==='rider2'&&!it.land&&!(JX&&JX.peek);},
+ on(it){return!this.off&&this.v!=null&&(JOURNEY||LAY.now)/* coast and hills are drawn with JOURNEY 0 */&&it.kind==='rider2'&&!it.land&&!(JX&&JX.peek);},
  to(it){if(it.hup)return;it.hup=1;const v=this.v,a=this.up(v),b=this.up(v-.5),l=this.k(v)>0||this.k(v-this.LAG)>0?a-this.up(v-this.LAG):0;if(a<=0&&b<=0&&abs(l)<1e-6)return;
   it.P0=this.look(it.P0||it.P,b);it.P=this.look(it.P,a);if(abs(l)<1e-5)return;const c=it.clothx||{hem:1,dress(){},hair(){},bow:o=>o,settle(){}};
   it.clothx={...c,hair:(G,R)=>{if(c.hair)c.hair(G,R);this.lag(G,l);},bow:(o,B)=>this.bow(c.bow?c.bow(o,B)||o:o,B,l)};}};
