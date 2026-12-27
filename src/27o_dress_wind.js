@@ -5,7 +5,7 @@
 // To be worked out again for the pictures in which her way, her pose or the broom change.
 const DRESSWIND={
  on:true,
- sim(){if(this.S!==undefined)return this.S;const b=typeof ASSET!=='undefined'&&ASSET['dress_wind.bin'];if(!b)return this.S=null;const S=new RiderSim(b),s=S.s.wind;let a=0;S.id=Uint32Array.from(S.h.id,d=>a+=d);S.v=new Float32Array(3*s.n);
+ sim(){if(this.S!==undefined)return this.S;const b=typeof ASSET!=='undefined'&&ASSET[this.file||'dress_wind.bin'];if(!b)return this.S=null;const S=new RiderSim(b),s=S.s.wind;let a=0;S.id=Uint32Array.from(S.h.id,d=>a+=d);S.v=new Float32Array(3*s.n);
   // where the main movements alone would be more than 7 mm off, the rest is written down point by point (tools/rider/windpack.py): how many in each picture, which, how far
   const F=S.h.fix;if(F){let o=4+new DataView(b).getUint32(0,true)+F.at;const up=x=>x+3&~3,c=new Uint16Array(b,o,S.nf);o+=up(2*S.nf);const j=new Uint16Array(b,o,F.n);o+=up(2*F.n);S.fix={a:new Uint32Array(S.nf+1),j,d:new Int8Array(b,o,3*F.n)};for(let i=0;i<S.nf;i++)S.fix.a[i+1]=S.fix.a[i]+c[i];}return this.S=S;},
  rest(S,v){const F=S.fix;if(!F)return;const r=S.row(v),i=floor(r),t=r-i,put=(f,w)=>{if(w<=0)return;for(let q=F.a[f],k=0;q<F.a[f+1];q++){k+=F.j[q];const x=3*k;S.v[x]+=w*F.d[q];S.v[x+1]+=w*F.d[q+F.j.length];S.v[x+2]+=w*F.d[q+2*F.j.length];}};put(i,(1-t)*.001);put(min(i+1,S.hi),t*.001);},
