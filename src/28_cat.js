@@ -28,7 +28,7 @@ const catCut=(it,f)=>{if(LAY.now&&catFront())return 1-sstep(8,44,JT().leg[LEGS.f
 const catSeat=(u=0)=>{const s={M:{z:.67,k:.84}}[typeof JLIGHT!=='undefined'&&JLIGHT.k]||{z:.73,k:1};return{z:mix(s.z,.73,u),k:mix(s.k,1,u)};};
 // the point of the brush it sits on, as the straws are bent (26_rider_gpu.js, core()): place and axes in broom space
 const catOnBrush=(b,z)=>{const[len,rad,yaw,pit]=b.br,q=b.bq,bs=b.bs||BROOM0.bs,t=(z-.41)/.86,w=sstep(.10,.75,t)*t,lq=(len-.1)/.9,
- at=(x,y)=>{let px=x,py=y*mix(1,rad*(1+q[3]*t),sstep(.12,.40,t))*mix(1,bs[0],sstep(.10,.45,t)),pz=.41+.86*(t*lq+.1*(1-lq)*(1-exp(-10*t)));py+=q[1]*w-.013*w*w;const d=pz-.46,o=[px*cos(yaw)+d*sin(yaw),py,d*cos(yaw)-px*sin(yaw)];return[o[0],o[1]*cos(pit)+o[2]*sin(pit),o[2]*cos(pit)-o[1]*sin(pit)+.46];},
+ at=(x,y)=>{let px=x,py=y*mix(1,rad*(1+q[3]*t),sstep(.12,.40,t))*mix(1,bs[0],sstep(.10,.45,t)),pz=.41+.86*(t*lq+.1*(1-lq)*(1-exp(-10*t)));py+=q[1]*w-.013*w*w;const d=pz-.46,o=[px*cos(yaw)+d*sin(yaw),py,d*cos(yaw)-px*sin(yaw)];return STRAWLIFE.seat([o[0],o[1]*cos(pit)+o[2]*sin(pit),o[2]*cos(pit)-o[1]*sin(pit)+.46],z);},
  p=at(0,.07),x=V.norm(V.sub(at(.02,.07),p)),u=V.sub(at(0,.09),p),y=V.norm(V.mad(u,x,-V.dot(u,x)));
  return{p:V.add(p,[0,0,0]),x,y,z:V.cross(x,y)};};
 // the movement eased towards the riding pose by u

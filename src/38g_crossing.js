@@ -32,7 +32,7 @@ const CROSS=(()=>{
  const relI=()=>relI.m||=poseM(endI().q);
  const rel=f=>{const d=data(),r0=M.mul(M.invRigid(d.old.w),D0.her(BL)),r1=relI(),fly=[.2,-.46,-2.75],a=glide5(BL,7742,f),b=glide5(7890,7992,f);
   const q=slerp(slerp(quat(r0),quat(M.mul(M.ry(.12),M.rx(-.06))),a),quat(r1),b),bob=(1-b)*a,
-   p=[0,1,2].map(i=>mix(mix(r0[12+i],fly[i],a),r1[12+i],b)+bob*[.05*sin(f*.047),.035*sin(f*.083+1),0][i]);
+   r=D0.her(BL-1),c0=D0.cam(BL-1),v0=M.mul(M.invRigid(c0.w),r),p=[0,1,2].map(i=>mix(mix(r0[12+i]+(r0[12+i]-v0[12+i])*RUNON.soft((f-BL)*2)/2,fly[i],a),r1[12+i],b)+bob*[.05*sin(f*.047),.035*sin(f*.083+1),0][i]);
   return M.mul(unquat(q,p),M.rz(rad(-(psi(f+10)-psi(f+4))*1.6)));};
  const her=f=>f<=BL?D0.her(f):M.mul(cam(f).w,rel(f));
  const pos=f=>{if(f<=BL)return D0.pos(f);const m=her(f);return[m[12],m[13],m[14]];};

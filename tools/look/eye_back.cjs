@@ -1,0 +1,10 @@
+// eye_back.cjs page out.json step jobs [from to]: her place before the eye without any step back (EYEBACK.on=false), for tools/look/eye_back.py. Nothing drawn
+const{chromium}=(()=>{try{return require('playwright');}catch(e){return require('/opt/node22/lib/node_modules/playwright');}})(),fs=require('fs');
+(async()=>{const[,,P,out,st,jobs,a=0,b=5395]=process.argv,todo=[];for(let v=+a;v<+b;v+=+st)todo.push(v);let at=0;const res=[];
+ await Promise.all(Array.from({length:+jobs},async()=>{const br=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});while(at<todo.length){const Q=todo.slice(at,at+=150),p=await br.newPage();p.setDefaultTimeout(0);p.on('pageerror',e=>console.log('page error '+e.message));await p.goto('file://'+P+'?headless=1');
+  await p.evaluate(async ON_=>{await loadAssets();const c=document.getElementById('c');c.width=192;c.height=108;boot(c,{q:1,fg:1,ss:1,fine:0,sm:256});DRESSWIND.on=false;EYEBACK.on=ON_;},process.env.WITH==='1');
+  const r=await p.evaluate(async Q=>{const o=[];const dr=drawRider;let got=null;drawRider=(it,cam,pcam)=>{if(it.kind==='rider2'&&!cam.armIn&&(!it.cam||V.len(V.sub(it.cam.pos,cam.pos))<.01))got={m:[...it.m],pm:[...it.pm],w:[...cam.w],pw:[...pcam.w],F:cam.F,D:it.P.broomM?[...it.P.broomM]:null,k:JLIGHT.k};};let first=true;
+   const one=v=>{got=null;let e=null;try{drawFlight(v);}catch(x){e=x.message.slice(0,200);}return got?{...got,e}:{e};};
+   for(const v of Q){if(first){one(v);first=false;for(const n of['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','clear','clearBufferfv','clearBufferfi','clearBufferiv','clearBufferuiv','blitFramebuffer','generateMipmap','readPixels'])gl[n]=()=>{};Sheet.prototype.finish=()=>{};}
+    const A=one(v);o.push({v,k:A.k,m:A.m,w:A.w,F:A.F,D:A.D,e:A.e});}
+   return o;},Q);res.push(...r);res.sort((a,b)=>a.v-b.v);fs.writeFileSync(out,JSON.stringify(res));await p.close();}await br.close();}));console.log('done',res.length);})();
