@@ -10,8 +10,13 @@ vec3 envR(vec3 r,float lod){float e=atan(r.y,length(r.xz)),a=atan(dot(r.xz,uEr.x
 vec3 ambL(vec3 n){return n.y>0.?mix(mix(SEAL,HORL,.52),SKYL,n.y):mix(mix(SEAL,HORL,.52),SEAL*1.5,-n.y);}
 float fr5(float c,float f0){float m=1.-clamp(c,0.,1.),q=m*m;return f0+(1.-f0)*q*q*m;}
 `;
+// The anchor chain of the tanker hangs in a real curve from her bow to the ground: H high over the ground, there after uChn.y units (uChn: H, y, sway, sine of her pitch; 68h_storm_boats.js).
+// In the shape it lies straight ahead of the bow; here every point is laid on the curve by its length along the chain, so that no link is stretched. t: its direction
+const CHAIN_AT=`vec3 chainAt(float s,out vec3 t){float H=uChn.x,G=uChn.y,X=0.,h=s/8.;for(int i=0;i<8;i++){float q=2.*H/G*max(0.,1.-X/G);float m=2.*H/G*max(0.,1.-(X+.5*h/sqrt(1.+q*q))/G);X+=h/sqrt(1.+m*m);}
+ float u=max(0.,1.-X/G),D=H*(u*u-1.),q=2.*H/G*u,a=uChn.w,c=sqrt(1.-a*a),w=sin(min(1.,X/G)*3.1416);t=normalize(vec3(c-q*a,-a-q*c,-.12));return vec3(78.55+X*c+D*a,9.4-X*a+D*c,-.12*X+uChn.z*w);}`;
 const VS_FLEET=`#version 300 es
 precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aU;layout(location=3)in vec4 aM;uniform mat4 uVP,uM;uniform float uT,uF;uniform vec3 uEye;uniform vec2 uRes;uniform vec4 uChn;out vec3 vP,vN,vL,vK;out vec4 vU;flat out float vMat;flat out vec3 vC;
+${CHAIN_AT}
 void main(){vec3 p=aP,n=aN;int m=int(aM.x+.5);float age_=0.;vec4 sp_=vec4(0.);vec3 sv_=vec3(0.);
  if(m==12){float a=uT*(.3+1.2/aU.y)+aU.x,sp=p.z;vec2 c=vec2(cos(a),sin(a)),t=vec2(-c.y,c.x);p.y+=abs(sp)*(sin(uT*7.+aU.x*3.)*.4+.12)+sin(a*2.)*.4;p.xz=aU.zw+c*(aU.y+sp)+t*p.x;}
  else if(m==13){float k=aU.x,a=uT*7.5-k*7.+aU.y*2.3;p.z+=k*(.34*sin(a)+.12*sin(a*1.9+1.))*aU.w;p.y-=(k*k*.22+k*.07*sin(a+1.2))*aU.w;p.x+=k*k*.10*aU.w;}
@@ -28,13 +33,14 @@ void main(){vec3 p=aP,n=aN;int m=int(aM.x+.5);float age_=0.;vec4 sp_=vec4(0.);ve
   else{float air=step(a,1.35),s=min(a,1.35)+p.x*.21,y=4.*hh*s*(1.-s)-.10,ds_=4.*hh*(1.-2.*s)/7.5,c=inversesqrt(1.+ds_*ds_);vec2 t=vec2(c,ds_*c);
   q=vec3((min(a,1.35)-.6)*3.6+p.x*2.1-t.y*p.y*2.1,air>.5?y+t.x*p.y*2.1:-3.,p.z*2.1);n=vec3(n.x*t.x-n.y*t.y,n.x*t.y+n.y*t.x,n.z);}
   p=vec3(aU.z-1.6*age_+q.x*wy.x-q.z*wy.y,q.y,aU.w+q.x*wy.y+q.z*wy.x);n=vec3(n.x*wy.x-n.z*wy.y,n.y,n.x*wy.y+n.z*wy.x);sv_=vec3(sv_.x*wy.x-sv_.z*wy.y,sv_.y,sv_.x*wy.y+sv_.z*wy.x);}
- if(uChn.w>.5&&p.x>83.6){float c=(p.x-78.5)/61.5;if(abs(p.y-(9.4-10.8*c-2.*c*(1.-c)))<1.3){c=clamp((p.x-83.6)/56.4,0.,1.);float s=sin(3.1416*c);p.y+=s*uChn.y-uChn.x*c;p.z+=s*uChn.z;}}   // the anchor chain: its far end stays where it is, 68h_storm_boats.js
- if(aU.w==77.){vec3 q=(uM*vec4(aU.z,8.,-6.,1.)).xyz-uEye;if(length(q)/(uF*uRes.y*.5)>.6/3.6){gl_Position=vec4(2.,2.,2.,1.);vP=vN=vL=vK=vec3(0.);vU=vec4(0.);vMat=0.;vC=vec3(0.);return;}}   // a link that is smaller than four pixels: the line in its place, VS_FLINE
+ // a link of the anchor chain; one that is smaller than four pixels: the line in its place, VS_FLINE. Near the water it is wet and dark
+ float wet_=1.;if(aU.w==77.){vec3 t,o=chainAt(aU.z,t),s=normalize(vec3(-t.z,0.,t.x)),u=cross(s,t),q=vec3(p.x-78.55-aU.z,p.y-9.4,p.z-aU.x);o.z+=aU.x;float k=.6*uF*uRes.y*.5/length((uM*vec4(o,1.)).xyz-uEye);if(k<3.6){gl_Position=vec4(2.,2.,2.,1.);vP=vN=vL=vK=vec3(0.);vU=vec4(0.);vMat=0.;vC=vec3(0.);return;}
+  p=o+t*q.x+u*q.y+s*q.z;n=t*n.x+u*n.y+s*n.z;wet_=mix(.45,1.,smoothstep(.5,3.5,(uM*vec4(o,1.)).y))*mix(.24,1.,smoothstep(3.6,15.,k));/* small ones as dark as the line */}
  vL=p;vK=n;vec4 w=uM*vec4(p,1.);
  if(m==19&&aM.y>.95){vec3 e=w.xyz-uEye;float ds=length(e),px=ds/(uF*uRes.y*.5),R=max(sp_.x,.75*px);vec2 c=aP.yz;float al=sp_.z*min(1.,sp_.x*sp_.x/(R*R)*1.6);
   if(sp_.y<.5)w.xz+=c*R;else{vec3 v=mat3(uM)*sv_,f=e/ds,a=sp_.y>1.5?v-f*dot(v,f):vec3(0.,1.,0.)-f*f.y;a=normalize(a+vec3(0.,1e-4,0.));w.xyz+=a*c.y*R*(sp_.y>1.5?1.+min(2.6,.030*length(v)/max(R,.02)):1.35)+normalize(cross(a,f))*c.x*R;}
   if(al<.004)w.xyz=uEye-vec3(0.,9.,0.);vU=vec4(c,sp_.y+.9*sp_.w,al);vP=w.xyz;vN=n;vMat=aM.x;vC=aM.yzw;gl_Position=uVP*w;return;}
- vP=w.xyz;vN=mat3(uM)*n;vU=aU;vMat=aM.x;vC=aM.yzw;gl_Position=uVP*w;}`;
+ vP=w.xyz;vN=mat3(uM)*n;vU=aU;vMat=aM.x;vC=aM.yzw*wet_;gl_Position=uVP*w;}`;
 const FS_FLEET=G_FLEET+`in vec3 vP,vN,vL,vK;in vec4 vU;flat in float vMat;flat in vec3 vC;uniform mat4 uM,uSm;uniform vec4 uTb,uHb;uniform vec3 uShift,uGirl;uniform float uMirr,uKd,uLn,uThin;uniform highp sampler2DShadow uShd;uniform sampler2D uTop,uTxt;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 // uTb: place of the picture of the heights | uHb: height of the red bottom, of the deck, kind of windows, wear
 float band(float x,float a,float b,float fw){return mix(smoothstep(a-fw,a+fw,x)-smoothstep(b-fw,b+fw,x),b-a,smoothstep(.22,.6,fw));}
@@ -121,7 +127,7 @@ void main(){if(uMirr>0.&&vP.y<0.)discard;int m=int(vMat+.5);vec3 V=normalize(uEy
     vec2 e=vec2(x-74.6,y-7.1);float r=length(e),w=fp*.7+.01,a=max(bandx(abs(r-.62),-1.,.055,w),bandx(min(abs(e.x+e.y),abs(e.x-e.y)),-1.,.05,w)*step(r,.62));e=vec2(x-72.4,y-7.1);a=max(a,max(bandx(abs(length(e)-.55),-1.,.055,w)*step(e.x,.25),bandx(abs(e.y+.0),-1.,.05,w)*bandx(e.x,.2,1.25,w)));alb=mix(alb,vec3(.52,.51,.47),a*smoothstep(.3,.1,fp)*(.65+.35*n2(u*3.)));}
    // the liner: a dark blue sweep that climbs to the bow, a thin line of gold above it; the marks of the bow thrusters
    if(uHb.z>.5){float w1=.95+6.1*pow(smoothstep(-48.,92.,x),1.45),w2=w1+.30+.42*smoothstep(-30.,60.,x);alb=mix(alb,vec3(.012,.040,.105),smoothstep(w1+fw.y,w1-fw.y,y)*smoothstep(bt+.18,bt+.26,y));alb=mix(alb,vec3(.56,.33,.07),bandx(y,w2,w2+.16,fw.y)*smoothstep(-44.,-20.,x));
-    if(uThin>.5&&abs(nl.x)<.9)alb=mix(alb,vec3(.0017,.017,.078),bandx(y,1.93,2.17,fw.y)*step(-80.,x)*step(x,52.));   // the blue edge itself, for where it is too thin to be drawn as a body
+    if(uThin>.5&&abs(nl.x)<.9)alb=mix(alb,vec3(.0017,.017,.078),bandx(y,2.05-.12*clamp((x+83.5)/30.,0.,1.),2.05+.12*clamp((x+83.5)/30.,0.,1.),fw.y)*step(-83.5,x)*step(x,52.));   // the blue edge itself, for where it is too thin to be drawn as a body
     for(int i=0;i<3;i++){vec2 e=vec2(x-61.+2.6*float(i),y-1.75);float d=length(e),k=max(bandx(abs(d-.52),-1.,.05,fp),bandx(min(abs(e.x+e.y),abs(e.x-e.y)),-1.,.05,fp)*step(d,.52));alb=mix(alb,vec3(.80,.80,.76),k*smoothstep(.3,.1,fp));}}
    // ports and windows of the liner: three rows, each with its rim, a dark pane or a curtain behind it
    if(uHb.z>.5){float yy=(y-2.35)/1.45,r=floor(yy);if(r>=0.&&r<3.&&x>-uLn*.47&&x<uLn*.375){vec2 c=vec2(fract(x/CP)-.5,fract(yy)-.5)*vec2(CP,1.45);ivec2 k=ivec2(int(floor(x/CP)),int(r)+7);float h=h12(k),h2=h12(k+31),door=step(.985,h12(ivec2(k.x/3,int(r))));vec2 a=r<.5?vec2(.19):vec2(.29,.34);vec2 e=abs(c)-a+.12;float d=length(max(e,0.))+min(max(e.x,e.y),0.)-.12;if(r<.5)d=length(c)-.21;
@@ -179,14 +185,15 @@ void main(){if(uMirr>0.&&vP.y<0.)discard;int m=int(vMat+.5);vec3 V=normalize(uEy
  }
  // her shadow glides over the ship
  if(uGirl.y>-50.){vec3 e=uGirl-vP;float k=dot(e,uSun);if(k>0.&&k<70.){vec3 q=e-uSun*k;float w=.05+.010*k;col*=1.-.55*smoothstep(.42+w,.42-w,length(q*vec3(1.,.8,1.)))*step(.2,dot(n,uSun))*sun;}}
- col=air(col,vP,ds);if(!(col.x+col.y+col.z<1e5))col=vec3(.2);oC=vec4(min(col,vec3(9.))*cov,cov);oV=vec4(velOf(vP,uShift)*mix(.4,1.,smoothstep(15.,90.,ds)),ds,1.)*cov;}`;
+ col=air(col,vP,ds);if(m==0&&uKd>2.5&&abs(vU.w-77.)<.01)col=mix(dot(col,vec3(.3,.5,.2))*vec3(1.22,.98,.82),col,.25);/* the links of the anchor chain: rusty steel, not the blue of the sky */if(!(col.x+col.y+col.z<1e5))col=vec3(.2);oC=vec4(min(col,vec3(9.))*cov,cov);oV=vec4(velOf(vP,uShift)*mix(.4,1.,smoothstep(15.,90.,ds)),ds,1.)*cov;}`;
 // lines: ropes, wires, rails. Never thinner than a pixel: a thinner one grows pale instead, so that nothing flickers
 const VS_FLINE=`#version 300 es
 precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aT;layout(location=2)in vec2 aS;layout(location=3)in vec3 aC;uniform mat4 uVP,uM;uniform vec3 uEye;uniform float uF;uniform vec2 uRes;uniform vec4 uChn;out vec3 vP,vS,vB;out float vX,vA;flat out vec3 vC;
-void main(){vec3 l_=aP;float far_=1.;bool cn=abs(aS.y-.2034)<1e-5;if(cn){/* the anchor chain seen from afar: a dark soft thread */if(uChn.w>.5&&l_.x>83.6){float c=clamp((l_.x-83.6)/56.4,0.,1.),s=sin(3.1416*c);l_.y+=s*uChn.y-uChn.x*c;l_.z+=s*uChn.z;}float k=.6*uF*uRes.y*.5/length((uM*vec4(l_.x,8.,-6.,1.)).xyz-uEye);far_=.80*smoothstep(6.,3.6,k)*smoothstep(.4,1.4,k);}
- vec3 p=(uM*vec4(l_,1.)).xyz,t=normalize(mat3(uM)*aT),v=uEye-p;float d=length(v),px=d/(uF*uRes.y*.5),h=max(aS.y,(cn?.80:.62)*px);vec3 s=normalize(cross(t,v)+1e-6);vP=p+s*aS.x*h;vS=s;vB=normalize(cross(s,t));if(dot(vB,v)<0.)vB=-vB;vX=aS.x;vA=min(1.,aS.y/h)*smoothstep(.02,.10,aS.y/px)*far_;vC=cn?-aC:aC;/* below 0: the chain */if(cn)vA=far_<.30?0.:1.;if(vA<=.004)vP=p;gl_Position=uVP*vec4(vP,1.);}`;
+${CHAIN_AT}
+void main(){vec3 l_=aP;float far_=1.;bool cn=abs(aS.y-.2034)<1e-5;vec3 ct=aT;if(cn){/* the anchor chain seen from afar: a dark soft thread */l_=chainAt(aP.x-78.55,ct);l_.z+=aP.z;float k=.6*uF*uRes.y*.5/length((uM*vec4(l_,1.)).xyz-uEye);far_=.80*smoothstep(6.,3.6,k)*smoothstep(.4,1.4,k);}
+ vec3 p=(uM*vec4(l_,1.)).xyz,t=normalize(mat3(uM)*ct),v=uEye-p;float d=length(v),px=d/(uF*uRes.y*.5),h=max(aS.y,(cn?.80:.62)*px);vec3 s=normalize(cross(t,v)+1e-6);vP=p+s*aS.x*h;vS=s;vB=normalize(cross(s,t));if(dot(vB,v)<0.)vB=-vB;vX=aS.x;vA=min(1.,aS.y/h)*smoothstep(.02,.10,aS.y/px)*far_;vC=cn?-aC:aC;/* below 0: the chain */if(cn)vA=far_<.30?0.:1.;if(vA<=.004)vP=p;gl_Position=uVP*vec4(vP,1.);}`;
 const FS_FLINE=G_FLEET+`in vec3 vP,vS,vB;in float vX,vA;flat in vec3 vC;uniform vec3 uShift;uniform float uMirr;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
-void main(){if(uMirr>0.&&vP.y<0.)discard;vec3 n=normalize(vS*vX+vB*sqrt(max(0.,1.-vX*vX))),alb=pow(abs(vC),vec3(2.2));float ds=length(uEye-vP),ch=step(vC.r,0.),cs=mix(1.,lvSun(vP.xz),.9)*uSunK;vec3 c0=alb*(ambL(n)+SUNL*max(0.,dot(n,uSun))*cs),c=mix(air(c0,vP,ds),c0*.6+uFogC*.05,ch);/* solid and dark: half transparent the chain showed the calm blue water that lies here under the storm sea, as a straight pale blue line */float a=vA;oC=vec4(c*a,a);oV=vec4(velOf(vP,uShift)*mix(.4,1.,smoothstep(15.,90.,ds))*a,ds*a,a);}`;
+void main(){if(uMirr>0.&&vP.y<0.)discard;vec3 n=normalize(vS*vX+vB*sqrt(max(0.,1.-vX*vX))),alb=pow(abs(vC),vec3(2.2));float ds=length(uEye-vP),ch=step(vC.r,0.),cs=mix(1.,lvSun(vP.xz),.9)*uSunK;vec3 c0=alb*(ambL(n)+SUNL*max(0.,dot(n,uSun))*cs),c=mix(air(c0,vP,ds),alb*dot(ambL(n)+uFogC*.6,vec3(.3,.5,.2)),ch);/* solid and dark: half transparent the chain showed the calm blue water that lies here under the storm sea, as a straight pale blue line */float a=vA;oC=vec4(c*a,a);oV=vec4(velOf(vP,uShift)*mix(.4,1.,smoothstep(15.,90.,ds))*a,ds*a,a);}`;
 const SHIPKIT={
  // triangles and lines of one ship
  geo(){const T=[],I=[],Q=[],J=[];let n=0,q=0;const c2=c=>[c[0]/255,c[1]/255,c[2]/255];const G={T,I,Q,J,
@@ -228,7 +235,8 @@ const SHIPKIT={
  // letters that lie on the hull: row of the texture, from x0 to x1 (always to be read from outside)
  letters(G,f,row,x0,x1,y0,y1,c,n=44){for(const g of[1,-1]){const at=(x,y)=>{let lo=0,hi=1;for(let i=0;i<26;i++){const s=(lo+hi)/2;const kk=this.kAt(f,s,y);if(f.x(s,kk)<x)lo=s;else hi=s;}const kk=this.kAt(f,lo,y);return[x,y,g*(f.z(lo,kk)+.05)];};for(let i=0;i<n;i++){const a=g>0?mix(x0,x1,i/n):mix(x1,x0,i/n),b=g>0?mix(x0,x1,(i+1)/n):mix(x1,x0,(i+1)/n),v=this.rowV(row);G.quad(at(a,y0),at(b,y0),at(b,y1),at(a,y1),9,c,[[i/n,v[0]],[(i+1)/n,v[0]],[(i+1)/n,v[1]],[i/n,v[1]]]);}}},
  // a thin edge: three narrow faces from the row of points P [x,y,z] on side g of the hull f, h high to both sides (h1 at its front), d proud of it. Each point knows the hull behind it, so that it can melt into it far away (vU.w 91 in FS_FLEET)
- edge(G,f,P,g,h,h1,d,c){const e=.4,K=[[-h,0],[-h1,d],[h1,d],[h,0]],N=P.map(([x,y])=>V.norm([-(this.side(f,x+e,y)-this.side(f,x-e,y))/(2*e),-(this.side(f,x,y+e)-this.side(f,x,y-e))/(2*e),1]));for(let i=1;i<P.length;i++)for(let k=0;k<3;k++){const q=(j,m)=>[P[j][0],P[j][1]+K[m][0],g*(P[j][2]+K[m][1])],n=N[i];G.quad(q(i-1,k),q(i,k),q(i,k+1),q(i-1,k+1),0,c,[[n[0],0],[n[0],0],[n[0],1],[n[0],1]],[n[1],91]);}},
+ // tp: over this length its after end runs out into a point
+ edge(G,f,P,g,h,h1,d,c,tp=0){const e=.4,z=j=>tp?clamp((P[j][0]-P[0][0])/tp,0,1):1,K=[[-h,0],[-h1,d],[h1,d],[h,0]],N=P.map(([x,y])=>V.norm([-(this.side(f,x+e,y)-this.side(f,x-e,y))/(2*e),-(this.side(f,x,y+e)-this.side(f,x,y-e))/(2*e),1]));for(let i=1;i<P.length;i++)for(let k=0;k<3;k++){const q=(j,m)=>[P[j][0],P[j][1]+K[m][0]*z(j),g*(P[j][2]+K[m][1]*z(j))],n=N[i];G.quad(q(i-1,k),q(i,k),q(i,k+1),q(i-1,k+1),0,c,[[n[0],0],[n[0],0],[n[0],1],[n[0],1]],[n[1],91]);}},
  kAt(f,s,y){const a=f.y(s,0),b=f.y(s,1);return clamp((y-a)/(b-a));},
  // names (all invented) and figures. Row r of the picture; the upper quarter holds the figures 0 to 9
  NAMES:['SOLMERIDA','TESSELMAR','CALVERAINE','ORVANTE','BRINDELLA','HALCYON ISLE'],
