@@ -1,6 +1,6 @@
 // ---------- the rain of the storm (one flight only): what falls between the eye and the sea ----------
 // Drops fall on straight lines, slanting by the wind and by her own speed. Seen from her they all come along one axis (RAINX.axis), so the rain is laid on seven tubes round that axis: near ones with a few broad soft streaks,
-// far ones with many short fine ones. On each tube a drop runs evenly and keeps its length, strength and place: nothing is drawn anew from picture to picture. Behind the last tube only curtains are left that move with the gusts.
+// far ones with many short fine ones. On each tube a drop runs evenly and keeps its length, strength and place: nothing is drawn anew from picture to picture. Behind the last tube there is only the mist over the sea: grey shafts that stood in the sky there grew and faded on the spot, like a curtain that falls.
 // A drop has no colour of its own: it shows the light of the whole sky. Before the bright horizon it is lost, before dark rock it is seen, and a flash lights it up.
 const G_RAINX=`precision highp sampler3D;uniform sampler3D uNoi;
 float rnz(vec3 p){return textureLod(uNoi,p,0.).r;}
@@ -24,8 +24,6 @@ void main(){vec2 sc=(uv*2.-1.)*vec2(uAsp,1.);vec3 rd=normalize(mat3(uFl)*vec3(sc
   float v=on*st*TS[k].y*min(1.,w0/w)*ll/(ll+1.5*lw)*exp(-y*y/(w*w))*smoothstep(0.,.30,x)*smoothstep(1.,.55,x)*(.82+.18*sin(x*(9.+14.*h.z)+h.x*40.));
   if(k<3)fr+=v;else bk+=v;}
  bk*=1.-her;   // she hides what falls behind her
- // the far rain: grey curtains and shafts (times ph only whole numbers: the tile must meet itself where the turn closes)
- float n1=rnz(vec3(ph*5.+uN*.0011,ct*.16+uN*.0050,.57)),n2=rnz(vec3(ph*19.-uN*.0016,ct*.42+uN*.018,.83)),cu=smoothstep(.40,.68,n1*.68+n2*.32)*smoothstep(-.05,.05,rd.y)*smoothstep(.62,.08,rd.y)*smoothstep(110.,40.,uEh)*uAm*(1.-her);   // under the cloud only
  // where the rain strikes her: a thin mist of burst drops over every upper edge
  float up=0.;{vec2 d=vec2(uAx.x*-.004,.011);float hh=rh4(floor(gl_FragCoord.xy*.5),1.).x;for(int i=0;i<6;i++){float k=(float(i)+.3+.4*hh)/6.;up+=texture(uHer,uv-d*1.7*k+vec2((fract(float(i)*.618)-.5)*.006,0.)).a*(1.-k)*.36;}up*=(1.-her)*(.35+.65*smoothstep(.35,.65,rnz(vec3(uv*vec2(9.,5.),uN*.031))))*uAm;}
  // she is wet through: cloth, straw and hair darker and fuller, what is lit on them shines. Drops burst on her upper edges: small broken rings, each at a place of its own that moves with her
@@ -43,8 +41,8 @@ void main(){vec2 sc=(uv*2.-1.)*vec2(uAsp,1.);vec3 rd=normalize(mat3(uFl)*vec3(sc
  if(uOwn>0.)mi*=1.-texture(uStSea,uv).a;   // the storm sea draws the mist over its waves itself, by their true distance: here it is only left before the sky
  if(uWet>0.){float m1=rnz(vec3(ph*3.,ct*.35+uN*.045,.19)),m2=rnz(vec3(ph*9.+.3,ct*1.1+uN*.10,.67));mi=max(mi,uWet*(.10+.42*smoothstep(.34,.70,m1*.65+m2*.35))*(1.-.55*her));}
  float e=rd.x/max(rd.z,.15)-uLi.x,fl=uLi.y*(.35+.65*exp(-e*e*1.1));vec3 col=mix(uCol,vec3(.86,.90,1.),min(1.,fl*.9));
- float dn=.62+.76*smoothstep(.32,.68,gs),A=(fr+bk)*dn*(1.+1.1*fl)+dr*.95+up*.30+bu*1.25+gl0*(1.+.8*fl),B=cu*.46;A=min(A,.66);
- B=1.-(1.-B)*(1.-mi);float a=A+B*(1.-A);o=vec4(col*A+col*(.80+.25*fl)*B*(1.-A),a);o.a+=(1.-a)*dk;}`;
+ float dn=.62+.76*smoothstep(.32,.68,gs),A=(fr+bk)*dn*(1.+1.1*fl)+dr*.95+up*.30+bu*1.25+gl0*(1.+.8*fl),B=mi;A=min(A,.66);
+ float a=A+B*(1.-A);o=vec4(col*A+col*(.80+.25*fl)*B*(1.-A),a);o.a+=(1.-a)*dk;}`;
 // on the water, which rises and falls (68g_storm_sea.js): small upright pictures that stand on it. aK.z 0: crown of a drop, 1: the ring round it. The spray off the crests is in 68g_storm_sea.js
 const VS_RAINX_SEA=`#version 300 es
 precision highp float;layout(location=0)in vec2 aP;layout(location=1)in vec4 aK;uniform mat4 uFl;uniform vec3 uPos;uniform vec4 uMid;uniform float uF,uAsp,uN,uAm,uSea,uPx,uFi;out vec2 vQ;flat out vec4 vK;flat out float vA;
