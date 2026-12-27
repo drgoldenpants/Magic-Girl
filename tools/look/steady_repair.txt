@@ -39,11 +39,15 @@ V 4715-4760  join F1>E2
    after  rest 0.6@4728 0.6@4724 1.2@4750 0.5@4723 | step 2.4@4724 2.9@4724 4.6@4718 2.7@4724
 
 What stays above the aim (step 2.5, rest 1), and why:
- V 72-76    cat step 7.9, rest 2.0: the cat itself comes down on the straw. A landing.
- V 84       neck 2.7, straw 3.5: her give under the landing, now one soft dip of about 40 pictures.
- V 209-211  cat step 5.8, rest 1.2: it ducks flat on the straw at the blast (its own acting, the same as before); measured against her, who is calm now, it shows more than before (3.5).
+ V 72-76    cat step 7.9, rest 2.0: the cat itself comes down on the straw. A landing; the leap is meant to be quick.
  V 2781, 2898  straw 3.4, 3.1: her sway inside clip H, not the join.
  V 4718-4724  straw 4.6, back 2.9, neck 2.4: her swerve over the race.
  V 3249     straw rest 1.4: inside clip S, before the turn that was repaired.
 V 3315-3325 and V 4684-4700 were measured again and are the same to the last digit. In V 3395-3410, 4524-4530 and 4600-4620 only the newer main differs from the old measurement, not this repair.
 Drawn pictures of all these stretches (256 x 144): no flash above the limit; the only two jumps, V 2404 and 2439, are the lightning, the same as before. The sums of 12 pictures of the short film are equal.
+
+SECOND PASS, V 72-110 and V 198-232: neck, back, straw, cat
+V 72-110   after  rest 0.4 0.4 0.4 1.9@75 | step 1.4 1.3 1.6 8.0@75     one soft give under the cat, about 46 pictures long, no second swing
+V 198-232  after  rest 0.5 0.5 0.7 0.8 | step 1.2 1.0 2.8 3.0@211       the cat sinks evenly from V 205 to 218 (before: step 5.8)
+Cause: the cat sat still, but the living straw under it dropped 10 cm in 10 pictures. The straw follows a recording of how the broom moves (assets/straw_way.bin.gz), which still held the jolt that was repaired. Read anew for V 0-270 (pack.mjs, into=0-270).
+The recording for the other repaired places (V 1535-1560, 2380-2440, 2765-3110, 3245-3270, 4700-4760) is still the old one. steady.cjs does not see that: its point "straw" goes with the stick, not with the bending bristles.

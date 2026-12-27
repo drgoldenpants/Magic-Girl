@@ -26,9 +26,9 @@ const STRAWLIFE=(()=>{
  const EV=[
   // the take-off: every ring of wind opens the bundle and closes it again; the held breath before the blast; the blast presses it together and stretches it back, the tips tremble for more than a second
   [60,206,(n,o)=>{for(const[b,k]of TAKEACT.rings()){const t=n-(b-7500)-3;o.S+=k*(.30*push(t,5)-.20*push(t-9,6));o.y+=k*.022*push(t,5);o.q+=k*.0022*push(t,6);}const h=env(178,198,204,206,n);o.S+=.10*h;o.q+=.0016*h;}],
-  [204,300,(n,o)=>{const t=n-205;o.S-=.32*push(t,5)+.12*env(204,210,232,276,n);o.L+=.17*push(t,6)+.05*env(204,212,236,280,n);o.y-=.045*push(t-2,6);o.q+=.017*Math.exp(-max(0,t)/17)*(t>0);}],
+  [204,300,(n,o)=>{const t=n-205;o.S-=.26*push(t,8)+.12*env(204,218,232,276,n);o.L+=.09*push(t,9)+.05*env(204,218,236,280,n);o.y-=.040*push(t,9);o.q+=.017*Math.exp(-max(0,t)/17)*(t>0);}],
   // the cat lands on it, and the bundle dips under its weight
-  [74,140,(n,o)=>{const t=n-74.5;o.y-=.055*push(t,4)-.020*push(t-13,6);o.S-=.10*push(t,4);o.x+=.012*push(t,5);}],
+  [74,140,(n,o)=>{const t=n-74.5;o.y-=.045*push(t,7);o.S-=.10*push(t,7);o.x+=.012*push(t,5);}],
   // steam of the engine, wherever it drives between her and the eye (IVF, 37_steam.js), warm and soft, in puffs
   [502,701,(n,o)=>{const k=min(1,3.2*spline(IVF,n+1706)[0]);if(k<=0)return;o.x+=k*.050*gust(n,3,7);o.y+=k*(.024+.040*gust(n,5,8));o.S+=k*.16;o.q+=.004*k;}],
   // through the crowns, and past the trunks: the air held back beside a trunk strikes the straw on that side and sucks at it behind
@@ -66,7 +66,7 @@ const STRAWLIFE=(()=>{
  // how wet the straw is: spray of the slalom and of the great wave, the rain (RAINX.soak); it dries in the wind above the clouds
  const WET=[[2350,0],[2410,.10],[2466,.16],[2540,.08],[2640,0],[2690,0],[2768,.14],[2836,.32],[2872,.62],[2935,1],[3123,1],[3240,.62],[3400,.26],[3560,0]],wetAt=n=>n<2350||n>3560?0:line(WET,n);
  // where a paw or the whole cat presses: x, z of the straw at rest, w: how wide, v(n): how deep
- const SEAT=n=>n<74?0:n<206?.034*push(n-74,3)*(1-g5(92,110,n))+.022*g5(76,104,n)*(1-g5(203,208,n)):.022*g5(228,262,n)*(1-g5(1890,1906,n)),paw=(x,z,a,b,d=.020)=>({x,z,w:.040,v:n=>d*g5(a-2.5,a+1.5,n)*(1-g5(b,b+3,n))-.30*d*push(n-b-3,3)});
+ const SEAT=n=>n<74?0:n<206?.030*push(n-74,5)*(1-g5(92,110,n))+.022*g5(76,104,n)*(1-g5(203,208,n)):.022*g5(228,262,n)*(1-g5(1890,1906,n)),paw=(x,z,a,b,d=.020)=>({x,z,w:.040,v:n=>d*g5(a-2.5,a+1.5,n)*(1-g5(b,b+3,n))-.30*d*push(n-b-3,3)});
  const DENTS=[{x:0,z:.74,w:.085,v:SEAT},
   // the cat climbs to the front (W, 28c_cat_climb.js)
   paw(-.040,.625,1902,1902.5),paw(-.118,.470,1909.5,1914.5,.012),paw(.042,.600,1904.5,1905.5),paw(-.062,.430,1913,1919,.008),paw(-.052,.775,1898.5,1906.5,.024),paw(-.112,.540,1915,1918.5,.018),paw(-.140,.420,1927,1930.5,.008),paw(.050,.790,1901,1911,.024),paw(-.055,.495,1919.5,1923,.016),paw(-.095,.360,1931.5,1935.5,.006)];

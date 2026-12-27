@@ -149,7 +149,7 @@ const TAKEOFF=(()=>{const A=7500,B=7860,BL=7705,SPOT=[0,0,0];
  const ground=(x,z)=>ALP.ground(x,z);   // the train scene's own mountains (38h_alp.js)
  const BORN=[[7602,.6],[7618,.75],[7633,.85],[7647,.95],[7662,1.05],[7675,1.15],[BL,1.5]];
  // ---- her way. The broom hovers (three slow waves), dips when the cat lands, rises in a slight spiral, draws back and down, and is gone in four pictures
- const CAT=7575,dip=f=>{const a=f-CAT;return a>0?-.062*glide5(0,12,a)*Math.exp(-a/20)*Math.sin(a*.155):0;};
+ const CAT=7575,give=f=>{const a=f-CAT;return a>0?glide5(0,16,a)*(1-glide5(12,46,a)):0;},dip=f=>-.036*give(f)/* one soft give under the cat, no second swing */;
  const hover=f=>.017*Math.sin((f-A)*.071)+.011*Math.sin((f-A)*.043+1.7)+.006*Math.sin((f-A)*.117+.6);
  const still=f=>{const up=glide5(7578,7690,f),th=sstep(7590,7692,f)*2*PI,r=.13*Math.sin(PI*sstep(7590,7692,f)),back=glide5(7679,BL,f);
    return[r*Math.sin(th)+.008*Math.sin((f-A)*.031),.46+1.45*up+hover(f)*(1-back)+dip(f)-.24*back,r*(1-Math.cos(th))*.7+.22*back];};
@@ -163,7 +163,7 @@ const TAKEOFF=(()=>{const A=7500,B=7860,BL=7705,SPOT=[0,0,0];
  const nose=f=>f<=BL?12*glide5(7678,BL,f)-7*dip(f)/.11:mix(12,spline(PITCH,f)[0]*.93,sstep(BL,7710,f));
  // bank (degrees, + = right wing up) and heading: she sways while she hovers, rocks when the cat lands, leans into the spiral and the weave, shudders at the blast
  const bank=f=>{const a=f-CAT,b=f-BL,calm=1-sstep(BL-8,BL,f);
-   return(1.6*Math.sin((f-A)*.058+.7)+.9*Math.sin((f-A)*.101))*calm+(a>0?5*glide5(0,12,a)*Math.exp(-a/22)*Math.sin(a*.165):0)+5.5*Math.sin((f-7596)*.066)*sstep(7596,7620,f)*(1-sstep(7672,7696,f))
+   return(1.6*Math.sin((f-A)*.058+.7)+.9*Math.sin((f-A)*.101))*calm+3.2*give(f)+5.5*Math.sin((f-7596)*.066)*sstep(7596,7620,f)*(1-sstep(7672,7696,f))
      +(b>0?5*Math.exp(-b/11)*Math.sin(b*.55):0)-(weave(f+4)-weave(f-4))*8;};
  const head=f=>(2.4*Math.sin((f-A)*.047+2)+1.2*Math.sin((f-A)*.089))*(1-sstep(BL-10,BL,f))+4*Math.sin((f-7590)*.061)*sstep(7590,7615,f)*(1-sstep(7670,7694,f))-(weave(f+2)-weave(f-2))*7;
  const her=f=>M.mul(M.tr(...pos(f)),M.mul(M.ry(rad(head(f))),M.mul(M.rx(rad(nose(f))),M.rz(rad(bank(f))))));
