@@ -3905,16 +3905,16 @@ const TAKEACT=(()=>{const A=7500,BL=7705,PI2=6.2832,num=v=>typeof v==='number';
  const pulse=(f,d)=>{let s=0;for(const[b,k]of rings()){const t=(f-b-d)/8;if(t>0)s+=k*t*t*Math.exp(2-2*t);}return s;};
  // lightness of a part that wakes d pictures late: grows with every ring, hangs in the held breath, gone at the blast
  const light=(f,d=0)=>{const g=min(f,BL),u=glide5(7580+d,7678+d*.45,g);return max(0,u*(.90+.10*sstep(7680,7700,g))+.20*(pulse(g,4+d*.35)-.6*u)*sstep(7592,7625,g)+.42*glide5(7683,7703,g)*sstep(60,20,d));};
- const air=f=>1-sstep(BL-.5,BL+3.5,f),after=f=>f>BL?f-BL:0,shake=f=>f>BL?Math.exp(-(f-BL)/9)*sstep(BL,BL+2,f):0;
+ const air=f=>1-sstep(BL-.5,BL+3.5,f),after=f=>f>BL?f-BL:0,shake=f=>f>BL?Math.exp(-(f-BL)/12)*glide5(BL,BL+8,f):0;
  // ---- the body follows the broom
  const nose=f=>f<BL?-.122*TAKEOFF.dip(f)/.11:0,back1=late(nose,.42,.42),back2=late(nose,.30,.34),nod=late(nose,.24,.32),
   high=f=>TAKEOFF.pos(min(f,BL))[1],highH=late(high,.34,.30),highD=late(high,.27,.33);
  const yaw=f=>-.16*glide5(7514,7530,f)*(1-glide5(7552,7566,f))-.62*glide5(7577,7590,f)*(1-glide5(7596,7614,f))+.10*glide5(7618,7650,f)*(1-glide5(7672,7692,f)),yawH=late(yaw,.33,.36);
  // she sits upright because the stick points up under her; it comes down when she bends over it. Turned about her seat
- const tilt=f=>.31*(1-glide5(7683,7704,f))+.02*Math.sin((f-A)*.037),tip=(m,f)=>f<BL?M.mul(m,M.mul(M.tr(0,.02,.40),M.mul(M.rx(tilt(f)*(1-sstep(7700,BL,f)*(f>7704?1:0))),M.tr(0,0,-.40)))):m;
+ const tilt=f=>.31*(1-glide5(7678,7704,f))+.02*Math.sin((f-A)*.037),tip=(m,f)=>f<BL?M.mul(m,M.mul(M.tr(0,.02*(1-sstep(7685,BL,f)),.40),M.mul(M.rx(tilt(f)*(1-sstep(7685,BL,f))),M.tr(0,0,-.40)))):m;
  let FLY=null;
  function pose(f){const fly=FLY||=riderParams(715),t=f-A;
-  if(f>=7745)return mixP(climb(f,fly),ride(f,fly),glide5(7745,7785,f));if(f>=BL+7)return climb(f,fly);
+  if(f>=7745)return mixP(climb(f,fly),ride(f,fly),glide5(7745,7785,f));if(f>=BL+12)return climb(f,fly);
   // she sits: breath in back and shoulders, the weight goes over from one side to the other now and then
   const up=glide5(7598,7682,f),low=glide5(7681,7704,f),wake=1-low,br=Math.sin(t*.082)+.22*Math.sin(t*.164+.8),deep=glide5(7672,7690,f)*(1-glide5(7692,7704,f)),hold=mix(1,.25,glide5(7690,7700,f)),
    sway=.018*Math.sin(t*.047+.4)+.010*Math.sin(t*.083+2.1),kick=back1(f),swing=back2(f)-nose(f),
@@ -3931,11 +3931,11 @@ const TAKEACT=(()=>{const A=7500,BL=7705,PI2=6.2832,num=v=>typeof v==='number';
   P.toe=fly.toe+.12*up*wake;P.seat=[fly.seat[0],fly.seat[1]+.012*up*wake,fly.seat[2]+.012*low];
   // a hand that would not reach takes the stick a little nearer
   for(let n=0;n<4;n++){const O=RIG.pose(P);for(const[g,i]of[['L',10],['R',11]]){const h=M.pt(O[i],RIGDATA['gc'+g]),q=P['grip'+g],e=q[2]<h[2]?V.len(V.sub(h,q)):0;P['grip'+g]=[q[0],q[1],q[2]+1.1*e];}}
-  if(f>BL){const k=sstep(BL,BL+4,f),o=mixP(P,climb(f,fly),k);return o;}return P;}
+  if(f>BL){const k=glide5(BL,BL+12,f),o=mixP(P,climb(f,fly),k);return o;}return P;}
  // thrown back, stretched along the stick, a shudder that dies away, then the clean line of the climb
  // (her feet stay low and close to the stick: further up and back the shoes come through the skirt)
- const climb=(f,fly)=>{const a=after(f),t=f-A,j=Math.exp(-a/7),q=shake(f),in_=sstep(20,45,a),br=Math.sin(t*.11);return{...fly,lean:fly.lean+.13*j+.05*(1-in_)+.030*q*Math.sin(a*1.35)+.012*Math.sin(t*.21),
-   hpitch:(fly.hpitch==null?fly.lean*.62:fly.hpitch)-.55*j+.06*q*Math.sin(a*1.1+1)+.03*br,hyaw:fly.hyaw+.04*q*Math.sin(a*1.7),side:(fly.side||0)+.045*q*Math.sin(a*1.55+.5)+.03*Math.sin(t*.09)*in_,seat:[fly.seat[0],fly.seat[1],fly.seat[2]+.055*j],shrug:.030*j+.006*br,
+ const climb=(f,fly)=>{const a=after(f),t=f-A,j=Math.exp(-a/7),q=shake(f),in_=sstep(20,45,a),br=Math.sin(t*.11);return{...fly,lean:fly.lean+.13*j+.05*(1-in_)+.030*q*Math.sin(a*.52)+.012*Math.sin(t*.21),
+   hpitch:(fly.hpitch==null?fly.lean*.62:fly.hpitch)-.55*j+.05*q*Math.sin(a*.52+.6)+.03*br,hyaw:fly.hyaw+.03*q*Math.sin(a*.47),side:(fly.side||0)+.030*q*Math.sin(a*.50+.5)+.03*Math.sin(t*.09)*in_,seat:[fly.seat[0],fly.seat[1],fly.seat[2]+.055*j],shrug:.030*j+.006*br,
    ankL:V.add(fly.ankL,[-.006*q*Math.sin(a*1.9)+.012*j,-.022*j,.035*j+.008*q*Math.sin(a*1.5)]),ankR:V.add(fly.ankR,[.006*q*Math.sin(a*1.7)-.012*j,-.026*j,.040*j+.008*q*Math.sin(a*1.8+1)])};};
  // the ride to the train (38g_crossing.js): she comes down flat over the stick, sits up a little and looks to the right when the smoke of the train is seen, bends low again,
  // lies into the wide left turn, looks up at the coaches as she comes in beside them, and ends in the pose world I begins with
@@ -3994,7 +3994,7 @@ const TAKEACT=(()=>{const A=7500,BL=7705,PI2=6.2832,num=v=>typeof v==='number';
   item(f,it){it.takeoff=f;it.m=tip(it.m,f);it.pm=tip(it.pm,f-.5);it.clothx=cloth(f,it);const wt=glide5(7722,7772,f);if(wt>=1){it.f=windF(f);it.f0=it.f-.5;}else if(wt>0)it.mix={b:windF(f),t:wt};
    if(f>7745&&it.cam){it.P=RIDEFEEL.away(it.P,it.m,it.cam);it.P0=RIDEFEEL.away(it.P0,it.pm,it.pcam||it.cam);}
    // the shudder of the start goes through broom and all
-   const q=g=>{const s=shake(g),a=after(g);return s>0?M.mul(M.tr(.010*s*Math.sin(a*2.1),.012*s*Math.sin(a*1.7+1),0),M.rz(.030*s*Math.sin(a*1.45))):null;},x=q(f),y=q(f-.5);if(x)it.m=M.mul(it.m,x);if(y)it.pm=M.mul(it.pm,y);
+   const q=g=>{const s=shake(g),a=after(g);return s>0?M.mul(M.tr(.006*s*Math.sin(a*.47),-.016*s*Math.sin(a*.52),0),M.rz(.026*s*Math.sin(a*.52))):null;},x=q(f),y=q(f-.5);if(x)it.m=M.mul(it.m,x);if(y)it.pm=M.mul(it.pm,y);
    const b=it.broom||BROOM0,F=light(f,8)*air(f);if(F>0)it.broom={...b,br:[b.br[0]*(1+.34*F+.02*F*Math.sin(f*.11)),...b.br.slice(1)],bq:[b.bq[0]+.45*F,...b.bq.slice(1)]};}};})();
 // until the cat has its own moves here (27e): calm, then its fur stands up, then flat on the stick
 CATACT.push((mv,g,it)=>{if(!it||!it.takeoff||typeof TAKECAT!=='undefined')return mv;const f=it.takeoff+g-it.f,F=glide5(7578,7625,f)*(1-glide5(7830,7855,f)),b=sstep(7703,7711,f)*(1-glide5(7815,7850,f)),o={...mv};
@@ -13668,7 +13668,7 @@ void main(){float g=floor(aU.z/32.+.01);vec3 n,n0,l;float R=aP.x<0.?-1.:1.;vec3 
  if(g>=4.){float px=distance(w.xyz,uEye)*2./(uF*uRes.y),k=1.-smoothstep(.25,.6,aU.x/px);p-=n*aU.x*k;b-=n0*aU.x*k;w=uM*vec4(p,1.);}
  vL=l;vW=w.xyz;vS=(uMq*vec4(b,1.)).xyz-w.xyz;vN=n;vU=vec3(aU.xy,aU.z-32.*g);gl_Position=uMVP*vec4(p,1.);}`;
  // ---- the skin
- const FS=(GLY,G_FG)=>G_NOISE+G_CAM+G_FG+`uniform mat4 uM;uniform vec3 uSun,uSunC,uSky,uHor,uGnd;uniform float uFr,uWet,uThr,uBnk;in vec3 vW,vN,vU,vL,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+ const FS=(GLY,G_FG)=>G_NOISE+G_CAM+G_FG+`uniform mat4 uM;uniform vec3 uSun,uSunC,uSky,uHor,uGnd;uniform float uFr,uWet,uThr,uBnk;uniform vec3 uVm;/* one speed for all of it on the screen, and how far it holds */in vec3 vW,vN,vU,vL,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 ${G_BEND}
 const float PI2=6.28318;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -13834,7 +13834,7 @@ void main(){vec3 n=normalize(vN),vw=normalize(uEye-vW),v=vw*mat3(uM);if(dot(n,v)
  if(m==0.||m==3.||m==10.||m==1.||m==8.){float dn=smoothstep(.25,-.65,N.y);c+=uGnd*ROSE*dn*ao*(al*.70+.035+.20*pow(1.-nv,2.2))*(1.-glass)*(m==1.||m==8.?.55:m==3.?1.-.75*uBnk:1.);}
  c+=em;c=mix(c,uHor*.92,airH(D));
  // a rim seen edge-on or far off may not be brighter than white: smoothed against the dark sky it would stand as a row of dots or as teeth
- float cp=mix(.74,m==1.||m==8.?5.:12.,smoothstep(.10,.45,nv)*smoothstep(.10,.03,px)*cv),mx=max(c.r,max(c.g,c.b));c*=min(1.,cp/max(mx,1e-3));float fv=fgV(D);oC=vec4(c,1.)*fv;oV=vec4(velOf(vW,vS),D,1.)*fv;}`;
+ float cp=mix(.74,m==1.||m==8.?5.:12.,smoothstep(.10,.45,nv)*smoothstep(.10,.03,px)*cv),mx=max(c.r,max(c.g,c.b));c*=min(1.,cp/max(mx,1e-3));float fv=fgV(D);oC=vec4(c,1.)*fv;oV=vec4(mix(velOf(vW,vS),uVm.xy,uVm.z),D,1.)*fv;}`;
  return{EX,EY,HG,wy,wl,wc,skin,TOP,BOT,WID,MID,curve,build,G_BEND,VS,FS};})();
 
 // ---------- the one flight only: the airliner above the clouds (scene S, 38_above.js). Maker, airline and marks are invented. ----------
@@ -13916,7 +13916,7 @@ void main(){vec3 n=vec3(0.),q=abs(aP.x)>10.?bend(aP.xyz,min(abs(aP.x),15.),uPose
    // lamps [place, size, colour, kind: 0 steady, 1 red beacon, 2 white flash]: red and green in the bend of the wing tips, a white one at the tail. No landing lights
    const ty=PLANEBODY.wy(15)+.12,tz=PLANEBODY.wl(15)+.30;this.lamps=new Mesh([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1],[2],null,[15.45,ty,tz,.42,.05,1.9,.50,0,-15.45,ty,tz,.42,2.1,.07,.04,0,15.55,ty+.05,tz+.75,.40,2.2,2.3,2.5,2,-15.55,ty+.05,tz+.75,.40,2.2,2.3,2.5,2,0,1.13,15.14,.17,.6,.6,.68,0,0,1.90,-2.2,.75,2.3,.09,.045,1,0,-1.86,-.2,.75,2.3,.09,.045,1],[4,4]);},
   // f: picture (its clock), U: eye, light and air, m: its place; o: {q: its place .36 of a picture before; tm: the same place turned along its way, for the trails; flex, flq: how far the tips stand up now and then, both and right against left; fan, ail: each with the value of then; wet; bank: light of a bank of cloud close beside it; thr thrust, vap vapour, go trails, cam eye, fg: what clouds nearer than it leave of it}
-  draw(f,U,m,o){this.init();const u={...U,uM:m,uMVP:M.mul(U.uVP,m),uMq:o.q,uFr:f,uPose:[o.flex[0],o.flq[0],...o.fan],uLR:[o.flex[1],o.flq[1]],uAil:o.ail,uWet:o.wet,uThr:o.thr,uBnk:o.bank||0,uVap:o.vap,uGo:o.go,uRes:[W,H],uFgk:1,uFg:o.fg};
+  draw(f,U,m,o){this.init();const u={...U,uM:m,uMVP:M.mul(U.uVP,m),uMq:o.q,uFr:f,uPose:[o.flex[0],o.flq[0],...o.fan],uLR:[o.flex[1],o.flq[1]],uAil:o.ail,uWet:o.wet,uThr:o.thr,uBnk:o.bank||0,uVap:o.vap,uGo:o.go,uVm:o.vm||[0,0,0],uRes:[W,H],uFgk:1,uFg:o.fg};
    gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);this.pb.use(u);this.body.draw();
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);this.pt.use({...u,uM:o.tm||m,uBil:ABCLOUD.bil,uCv:SCENES.S.half.tex[1]});for(const s of[-1,1]){this.pt.set('uSide',s);this.trail.draw();}
@@ -14090,9 +14090,9 @@ const TAKEOFF=(()=>{const A=7500,B=7860,BL=7705,SPOT=[0,0,0];
  const ground=(x,z)=>ALP.ground(x,z);   // the train scene's own mountains (38h_alp.js)
  const BORN=[[7602,.6],[7618,.75],[7633,.85],[7647,.95],[7662,1.05],[7675,1.15],[BL,1.5]];
  // ---- her way. The broom hovers (three slow waves), dips when the cat lands, rises in a slight spiral, draws back and down, and is gone in four pictures
- const CAT=7575,dip=f=>{const a=f-CAT;return a>0?-.085*sstep(0,6,a)*Math.exp(-a/14)*Math.sin(a*.29):0;};
+ const CAT=7575,dip=f=>{const a=f-CAT;return a>0?-.062*glide5(0,12,a)*Math.exp(-a/20)*Math.sin(a*.155):0;};
  const hover=f=>.017*Math.sin((f-A)*.071)+.011*Math.sin((f-A)*.043+1.7)+.006*Math.sin((f-A)*.117+.6);
- const still=f=>{const up=glide5(7578,7690,f),th=sstep(7590,7692,f)*2*PI,r=.13*Math.sin(PI*sstep(7590,7692,f)),back=glide5(7688,BL,f);
+ const still=f=>{const up=glide5(7578,7690,f),th=sstep(7590,7692,f)*2*PI,r=.13*Math.sin(PI*sstep(7590,7692,f)),back=glide5(7679,BL,f);
    return[r*Math.sin(th)+.008*Math.sin((f-A)*.031),.46+1.45*up+hover(f)*(1-back)+dip(f)-.24*back,r*(1-Math.cos(th))*.7+.22*back];};
  const PITCH=[[BL-1,60],[7712,63],[7735,59],[7800,62],[7830,62],[B,66],[B+30,64]],SPD=[[BL,0],[7706,.9],[7707,2.2],[7709,3.6],[7716,4.3],[7750,3.1],[7830,2.9],[B,3.2],[B+30,3.2]];
  let P=null;const path=()=>{if(P)return P;P=[];let p=still(BL);for(let f=BL;f<=B+30;f++){P.push(p);const a=rad(spline(PITCH,f+.5)[0]);p=V.add(p,V.mul([0,Math.sin(a),-Math.cos(a)],spline(SPD,f+.5)[0]));}return P;};
@@ -14101,10 +14101,10 @@ const TAKEOFF=(()=>{const A=7500,B=7860,BL=7705,SPOT=[0,0,0];
  const bob=f=>{let s=0;for(const[b,k]of BORN)if(b<BL)s+=.040*k*bump(f,b,7);return s*(1-sstep(7692,BL,f));};
  const weave=f=>5.2*Math.sin((f-7724)*.058)*sstep(7724,7752,f)*(1-sstep(7796,7836,f));
  const pos=f=>{if(f<=BL){const p=still(f);return[p[0],p[1]+bob(f),p[2]];}const q=path(),x=clamp(f-BL,0,q.length-1.001),i=Math.floor(x),t=x-i,p=V.mix(q[i],q[i+1],t);return[p[0]+weave(f),p[1],p[2]];};
- const nose=f=>f<=BL?12*glide5(7694,BL,f)-7*dip(f)/.11:mix(12,spline(PITCH,f)[0]*.93,sstep(BL,7710,f));
+ const nose=f=>f<=BL?12*glide5(7678,BL,f)-7*dip(f)/.11:mix(12,spline(PITCH,f)[0]*.93,sstep(BL,7710,f));
  // bank (degrees, + = right wing up) and heading: she sways while she hovers, rocks when the cat lands, leans into the spiral and the weave, shudders at the blast
  const bank=f=>{const a=f-CAT,b=f-BL,calm=1-sstep(BL-8,BL,f);
-   return(1.6*Math.sin((f-A)*.058+.7)+.9*Math.sin((f-A)*.101))*calm+(a>0?6.5*Math.exp(-a/17)*Math.sin(a*.31):0)+5.5*Math.sin((f-7596)*.066)*sstep(7596,7620,f)*(1-sstep(7672,7696,f))
+   return(1.6*Math.sin((f-A)*.058+.7)+.9*Math.sin((f-A)*.101))*calm+(a>0?5*glide5(0,12,a)*Math.exp(-a/22)*Math.sin(a*.165):0)+5.5*Math.sin((f-7596)*.066)*sstep(7596,7620,f)*(1-sstep(7672,7696,f))
      +(b>0?5*Math.exp(-b/11)*Math.sin(b*.55):0)-(weave(f+4)-weave(f-4))*8;};
  const head=f=>(2.4*Math.sin((f-A)*.047+2)+1.2*Math.sin((f-A)*.089))*(1-sstep(BL-10,BL,f))+4*Math.sin((f-7590)*.061)*sstep(7590,7615,f)*(1-sstep(7670,7694,f))-(weave(f+2)-weave(f-2))*7;
  const her=f=>M.mul(M.tr(...pos(f)),M.mul(M.ry(rad(head(f))),M.mul(M.rx(rad(nose(f))),M.rz(rad(bank(f))))));
@@ -14115,7 +14115,7 @@ const TAKEOFF=(()=>{const A=7500,B=7860,BL=7705,SPOT=[0,0,0];
  // after the blast, from her [f, x, y, z, aim x, y]: she pulls ahead a little, through the dust, then close behind and above; at the end the aim lifts to the cloud
  const AFTER=[[7709,.66,.55,3.0,0,.75],[7713,.62,.75,3.55,0,.45],[7721,.55,1.0,3.3,0,.15],[7729,.46,1.15,2.5,0,0],[7742,.56,1.2,2.75,0,.05],[7765,.85,1.35,2.5,0,-.15],[7790,.6,1.25,2.65,0,-.1],
    [7815,.4,.9,2.85,0,.25],[7840,.15,.65,2.9,0,.7],[B,0,.6,2.8,0,.82],[B+30,0,.6,2.8,0,.82]];
- const LENS=[[A,1.62],[7680,1.58],[7698,1.66],[7705,1.62],[7712,1.24],[7724,1.34],[7745,1.44],[7800,1.40],[B+30,1.34]];
+ const LENS=[[A,1.62],[7680,1.58],[7697,1.655],[7702,1.63],[7706,1.62],[7711,1.62],[7712,1.62],[7724,1.34],[7745,1.44],[7800,1.40],[B+30,1.34]];
  const look=d=>{const yaw=Math.atan2(d[0],-d[2]),pit=Math.asin(clamp(d[1],-1,1));return M.mul(M.ry(-yaw),M.rx(pit));};
  // each ring of wind pushes the eye back a little; it sinks with the held breath; while she hovers it drifts
  const push=f=>{let s=0;for(const[b,k]of BORN){if(b>=BL)continue;const t=(f-b-3)/9;if(t>0)s+=.085*k*t*t*Math.exp(2-2*t);}return s;};
@@ -14849,7 +14849,7 @@ const CROSS=(()=>{
  const relI=()=>relI.m||=poseM(endI().q);
  const rel=f=>{const d=data(),r0=M.mul(M.invRigid(d.old.w),D0.her(BL)),r1=relI(),fly=[.2,-.46,-2.75],a=glide5(BL,7742,f),b=glide5(7890,7992,f);
   const q=slerp(slerp(quat(r0),quat(M.mul(M.ry(.12),M.rx(-.06))),a),quat(r1),b),bob=(1-b)*a,
-   p=[0,1,2].map(i=>mix(mix(r0[12+i],fly[i],a),r1[12+i],b)+bob*[.05*sin(f*.047),.035*sin(f*.083+1),0][i]);
+   r=D0.her(BL-1),c0=D0.cam(BL-1),v0=M.mul(M.invRigid(c0.w),r),p=[0,1,2].map(i=>mix(mix(r0[12+i]+(r0[12+i]-v0[12+i])*RUNON.soft((f-BL)*2)/2,fly[i],a),r1[12+i],b)+bob*[.05*sin(f*.047),.035*sin(f*.083+1),0][i]);
   return M.mul(unquat(q,p),M.rz(rad(-(psi(f+10)-psi(f+4))*1.6)));};
  const her=f=>f<=BL?D0.her(f):M.mul(cam(f).w,rel(f));
  const pos=f=>{if(f<=BL)return D0.pos(f);const m=her(f);return[m[12],m[13],m[14]];};
@@ -16517,7 +16517,9 @@ const LAY=(()=>{const D=180/PI,L_={now:null,rt:{},only:null,back:null,bare:null,
  // how the ground of scene k goes on beyond the ends of its clip: LINKDEF[a>b].lay.ground(LAY, height) gives a function (x, z, height) in the axes of the scene
  const gr={};L_.ground=k=>{if(k in gr)return gr[k];const a=IDS.filter(d=>key(d)===k).flatMap(d=>{const j=IDS.indexOf(d);return[[j-1,1],[j,0]];}).filter(([j])=>j>=0&&j<IDS.length-1).map(([j,side])=>{const S=LINKDEF[IDS[j]+'>'+IDS[j+1]].lay,g=S.ground&&S.ground[k];return g?g(L_,j):null;}).filter(Boolean);return gr[k]=a.length?(x,z,h)=>a.reduce((v,g)=>g(x,z,v),h):null;};
  // ---- her on the bridges: from the last picture of the one scene to the first of the next, with the speed she has there; hair and cloth run on over calm stretches of both ----
- const states={},ride=(j,i)=>{const N=L_.bridge(j).N,s=states[j]||=(()=>{const a=leg(IDS[j]).b-.01,b=leg(IDS[j+1]).a;const o=[her(IDS[j],a),her(IDS[j],a-1),her(IDS[j+1],b),her(IDS[j+1],b+1)];
+ // many tracks of the short film end one picture before their scene does, so she stood still in the last one: her place one picture on, at the speed she really had
+ const onward=(id,f)=>{const a=her(id,f-1),b=her(id,f);return{...b,p:b.p.map((v,i)=>2*v-a.p[i]),r:slerp(a.r,b.r,2)};};
+ const states={},ride=(j,i)=>{const N=L_.bridge(j).N,s=states[j]||=(()=>{const a=leg(IDS[j]).b-1,b=leg(IDS[j+1]).a;const o=[onward(IDS[j],a),her(IDS[j],a),her(IDS[j+1],b),her(IDS[j+1],b+1)];
    // the backpack keeps one height and one size through all of it (oneBag, 25_rider_pose.js), whatever the shots of the short film give it
    for(const h of o)h.P={...h.P,packUp:0,packS:1};return o;})(),q=qBetween(...s,i,N),w=bend(j,i);
   // she does not stop turning at once: what is left of her roll dies away, and that of the next scene begins as softly
@@ -24951,14 +24953,14 @@ const CALMSKY={A:3215,IN:3236,B:3885,
 // halfway between the two cloths lies a crumple whose outside turns over from one picture to the next: the fine folds, which stand out along it, step back there and return softly
 {const own=DRESSFOLD.share;DRESSFOLD.share=n=>own(n)*(n>3205&&n<3252?1-.94*glide5(3206,3218,n)*(1-glide5(3231,3251,n)):1);}
 
-// ---------- the one flight above the clouds: she skims her hand through the closed floor of cloud (film pictures 3310-3410, in the cloud 3344-3387; the airliner has just gone ahead, the evening comes) ----------
+// ---------- the one flight above the clouds: she skims her hand through the closed floor of cloud (film pictures 3296-3416, in the cloud 3334-3390; the airliner has just gone ahead, the evening comes) ----------
 // No cloud is added; the top of the floor is only evened out right beside her fingers, so that they do not lose it. She came down to this floor here already, some twenty pictures later: now she and the eye come down a little sooner in one smooth curve (3280-3342), and she sinks with it until her right hand reaches the tops.
-// It runs in them for a second and a half. The furrow is cut into the cloud itself, in the program of the sheets (38s_cloud_volume.js), so that it has the cloud's own light; a few torn threads run back from the fingertips. Then she is where she always was.
+// It runs in them for two seconds. The furrow is cut into the cloud itself, in the program of the sheets (38s_cloud_volume.js), so that it has the cloud's own light; a few torn threads run back from the fingertips. Then she is where she always was.
 // t: pictures of the film from the roll on, HSHORT.at(clock); film picture = t + 2716. Everything here is a pure function of t.
 const SKIM=(()=>{
- const LU=.85/* units of the sky in one metre of hers: so much that the floor lies where her hand is */,A=547,B=703,g5=(a,b,t)=>glide5(a,b,t),hump=(a,b,c,d,t)=>g5(a,b,t)*(1-g5(c,d,t)),
+ const LU=.85/* units of the sky in one metre of hers: so much that the floor lies where her hand is */,A=547,B=709,g5=(a,b,t)=>glide5(a,b,t),hump=(a,b,c,d,t)=>g5(a,b,t)*(1-g5(c,d,t)),
  // the right arm: hand leaves the stick, is there, goes back, is back
-  RH=[594,638,661,694],wR=t=>hump(...RH,t),at=n=>HSHORT.at(n),free=()=>JOURNEY&&JNOW!=null&&!(JX&&JX.peek),in_=n=>free()&&n>WAY[0][0]&&n<WAY.at(-1)[0],early=n=>free()&&n>3440&&n<3620,
+  RH=[580,624,667,700],wR=t=>hump(...RH,t),at=n=>HSHORT.at(n),free=()=>JOURNEY&&JNOW!=null&&!(JX&&JX.peek),in_=n=>free()&&n>WAY[0][0]&&n<WAY.at(-1)[0],early=n=>free()&&n>3440&&n<3620,
  // ONE movement for all of it: how the eye looks at the sky (right, up, lean in degrees), where she is before it (right, up, back in metres; the middle of her broom), how she lies in its picture (to the right, nose up, lean), how low the eye flies over the floor.
  // She comes down beside the wake of the airliner in one curve, stays at an even distance with her hand in the cloud (film pictures 3342-3374) and tips over into the dive in the same line. Nothing else moves her or the eye here: the wake does not shake her,
  // the old film's swing and lean, the rough air and the turn towards the airliner end where this begins. n: the clock of the flight (4085, 4115, 4141, 4167, 4187, 4207 are the film pictures 3288, 3312, 3336, 3368, 3392, 3416). The curve has no corner in speed or in its change
@@ -25032,8 +25034,8 @@ o.lean=mix(P.lean,1.06+.006*sin(t*.07),h);o.hyaw=mix(P.hyaw||0,mix(.50,.55,g5(A+
 
  // ================= hand and cloud =================
  // where the fingers are, in the axes and units of the sky (the clouds are drawn before she is: so it is taken from the wrist's own way); how deep they plough
- const EVEN=.10,ELB=[.10,-.04,-.10],PLG=[.42,.93,.08,.12],/* the top beside her fingers: over them, how evenly; the furrow: half its width, its depth */tipAt=(f,cam,n)=>V.add(to(f,cam,M.pt(cam.w,M.pt(lie(n),WR))),[.045,-.075+give(at(n)),-.01]),deep=t=>hump(RH[1]-10,RH[1]+4,RH[2]-4,RH[2]+10,t),
-  uni=(cam,n)=>{const no={uHnd:[0,0,0,0],uHnt:0,uPlg:PLG,uEvn:1};if(!cam||!in_(n))return no;const t=at(n),k=deep(t);if(k<=0)return no;const p=tipAt(frame(cam,n),cam,n);return{uEvn:EVEN,uHnd:[...V.mul([p[0],p[2],p[1]],LU),k],uHnt:t,uPlg:PLG};};
+ const EVEN=.10,ELB=[.10,-.04,-.10],PLG=[.42,.93,.08,.12],/* the top beside her fingers: over them, how evenly; the furrow: half its width, its depth */tipAt=(f,cam,n)=>V.add(to(f,cam,M.pt(cam.w,M.pt(lie(n),WR))),[.045,-.075+give(at(n)),-.01]),/* the furrow grows for ten pictures from the first finger that touches: slowly deeper, longer behind her as she flies on */deep=t=>sstep(RH[1]-9,RH[1]+8,t)*(1-g5(RH[2]-4,RH[2]+10,t)),long=t=>.25+1.45*sstep(RH[1]-7,RH[1]+12,t),
+  uni=(cam,n)=>{const no={uHnd:[0,0,0,0],uHnt:0,uHnl:1.7,uPlg:PLG,uEvn:1};if(!cam||!in_(n))return no;const t=at(n),k=deep(t);if(k<=0)return no;const p=tipAt(frame(cam,n),cam,n);return{uEvn:EVEN,uHnd:[...V.mul([p[0],p[2],p[1]],LU),k],uHnt:t,uHnl:long(t),uPlg:PLG};};
  // uCl: the layer of clouds as the sky drew it (speed, distance in units, cover). Arm and hand stay solid; only a soft breath of it lies before the tips of the fingers, always as much of it, wherever the billows just are
  const G_=G_CAM+`in vec2 uv;uniform sampler2D uCl,uCo,uD;uniform sampler3D uNoise;uniform vec2 uZN,uHu;uniform vec3 uR,uU_,uF_,uTip;uniform vec4 uH;uniform float uLU,uTi,uGo,uIn;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 // distance of the cloud (metres of hers) and its cover, smoothed
@@ -25066,10 +25068,10 @@ precision highp float;out vec2 uv;void main(){vec2 p=vec2(gl_VertexID&1,gl_Verte
 {const own=riderUpdate;riderUpdate=function(it){if(it.kind==='rider2'&&SKIM.on(JNOW)&&!it.land&&!it.takeoff&&!it.skimp){it.skimp=1;SKIM.pose(it,JNOW);}return own(it);};}
 {const own=drawRider;drawRider=function(it,cam,pcam,L,t,velK){own(it,cam,pcam,L,t,velK);if(SKIM.on(JNOW)&&it.kind==='rider2'&&!it.land&&!it.takeoff&&!cam.armIn&&!(typeof NORIDER!=='undefined'&&NORIDER))SKIM.draw(it,cam);};}
 // the furrow in the sheet of 38s_cloud_volume.js. uHnd: the fingers [right of her way, along it, height, how deep]: behind them the top is pressed in (no raised rims: the billows would fold them up into pointed peaks), further back it closes again
-{const own=CLOUDV.sheet;CLOUDV.sheet=function(...a){const s=own.apply(this,a),x='if(uPw.w>0.)furrow(w,k);return k;}',y='vec4 mp(vec2 w){';if(!s.includes(x)||!s.includes(y))throw new Error('cloud hands: the sheet has changed');return s.replace(y,`uniform vec4 uHnd,uPlg;uniform float uHnt,uEvn;
+{const own=CLOUDV.sheet;CLOUDV.sheet=function(...a){const s=own.apply(this,a),x='if(uPw.w>0.)furrow(w,k);return k;}',y='vec4 mp(vec2 w){';if(!s.includes(x)||!s.includes(y))throw new Error('cloud hands: the sheet has changed');return s.replace(y,`uniform vec4 uHnd,uPlg;uniform float uHnt,uHnl,uEvn;
 void plough(vec2 w,inout vec4 k){vec2 a=w-uOrg;float b=uHnd.y-dot(a,uWay.xy),l=dot(a,vec2(-uWay.y,uWay.x))-uHnd.x;if(b<-1.4||b>2.4||abs(l)>1.6)return;
  k.x=mix(k.x,uHnd.z+uPlg.x,uPlg.y*uHnd.w*exp(-(l*l+b*b*(b>0.?.45:1.))/uEvn));
- float n=sin(b*7.+uHnt*.9)*.6+sin(b*15.+uHnt*2.1+1.)*.4,x=(l-.018*n*min(b*3.,1.))/(uPlg.z+.075*max(b,0.)),g=uHnd.w*smoothstep(-.10,.08,b)*smoothstep(1.7,.25,b);if(abs(x)<4.)k.x-=g*uPlg.w*exp(-x*x);}
+ float n=sin(b*7.+uHnt*.9)*.6+sin(b*15.+uHnt*2.1+1.)*.4,x=(l-.018*n*min(b*3.,1.))/(uPlg.z+.075*max(b,0.)),g=uHnd.w*smoothstep(-.10,.08,b)*smoothstep(uHnl,uHnl*.15,b);if(abs(x)<4.)k.x-=g*uPlg.w*exp(-x*x);}
 `+y).replace(x,'if(uPw.w>0.)furrow(w,k);if(uHnd.w>0.)plough(w,k);return k;}');};
  const u=CLOUDV.uni;CLOUDV.uni=function(){return{...u.call(this),...SKIM.uni(this.shs.cam,this.shs.n)};};
  const w=CLOUDV.swap;CLOUDV.swap=function(cam,n,t){const b=w.call(this,cam,n,t);this.shs.cam=cam;return b;};}
@@ -25844,7 +25846,7 @@ const FIVE=(()=>{
  let memo=[];const stage=(p,raw)=>{for(const m of memo)if(m.p===p)return m;const P={...RIG.DEF,...sit(p)};if(!raw&&freeR(p)){const w=hump(5585,5592,5737,5743,p);P.poleR=n_(V.mix(n_(P.poleR),elbow(p),w));}const S_=stage1(p,P);if(!raw){memo.unshift(S_);memo.length=min(memo.length,8);}return S_;},stage1=(p,P)=>{const T=RIG.pose({...P,ankL:[-.065,-.045,.411],ankR:[.065,-.025,.415]})[1],S={p,P,T,C:M.invRigid(herAt(I4,p))};S.M=bagAt(p,T);S.lid=lid(p);if(freeR(p))S.R=rightHand(p,S);if(freeL(p))S.L=leftHand(p);return S;};
  // the straps
  let falls=null;const SLIP=[[5558,0],[5563,.25],[5568,1.0],[5573,1.9],[5577,3.0]],SLIN=[[5748,3],[5751,2.3],[5755,1.2],[5760,.35],[5765,0]];
- const worn=p=>g5(5556,5562,p)*(1-g5(5762,5772,p)),straps=p=>falls||=SATCHEL.swing(5554,5774,q=>{const s=stage(q),J=RIGDATA,arm=(k,h)=>{const O=RIG.pose({...s.P,['hand'+k]:h&&hold(h)}),i=k==='L'?0:1,w=M.pt(O[10+i],J['wr'+k]);return[M.pt(O[4+i],J['sh'+k]),M.pt(O[6+i],J['el'+k]),w,V.mad(w,M.dir(O[10+i],J['ha'+k].slice(0,3)),.13)];};return{T:s.T,M:s.M,arm:{L:arm('L',s.L),R:arm('R',s.R)},slip:q<5650?q<=5558?0:key(SLIP,min(q,5577))[0]:q<5748?3:key(SLIN,min(q,5765))[0],w:q<5650?1-g5(5576,5578,q):g5(5746,5750,q),/* the bag on her back: a slack strap stays above its lower edge, not under the skirt */low:q<5650?-1:mix(-.25,.225,g5(5728,5737,q))};});
+ const worn=p=>g5(5556,5562,p)*(1-g5(5762,5772,p)),straps=p=>falls||=SATCHEL.swing(5554,5774,q=>{const s=stage(q),J=RIGDATA,arm=(k,h)=>{const O=RIG.pose({...s.P,['hand'+k]:h&&hold(h)}),i=k==='L'?0:1,w=M.pt(O[10+i],J['wr'+k]);return[M.pt(O[4+i],J['sh'+k]),M.pt(O[6+i],J['el'+k]),w,V.mad(w,M.dir(O[10+i],J['ha'+k].slice(0,3)),.13)];};return{T:s.T,M:s.M,lid:s.lid,slack:g5(5606,5631,q)*(1-g5(5716.5,5727,q)),arm:{L:arm('L',s.L),R:arm('R',s.R)},slip:q<5650?q<=5558?0:key(SLIP,min(q,5577))[0]:q<5748?3:key(SLIN,min(q,5765))[0],w:q<5650?1-g5(5576,5578,q):g5(5746,5750,q),/* the bag on her back: a slack strap stays above its lower edge, not under the skirt */low:q<5650?-1:mix(-.25,.225,g5(5728,5737,q))};});
  const hold=(h,fx)=>({p:h.x,a:M.dir(unquat(h.q,[0,0,0]),[1,0,0]),b:M.dir(unquat(h.q,[0,0,0]),[0,1,0]),w:1,...(fx?{fx}:{})});
  const mixN=(a,b,w)=>typeof a==='number'?mix(a,b,w):a.map((v,i)=>mix(v,b[i],w));
  let tied=null;const act=(it,P,p)=>{const w=sitW(p);if(w<=0)return P;const S=stage(p),o={...P};for(const k in S.P)if(k in sit.k||k==='seat')o[k]=mixN(k==='hpitch'?P.hpitch??P.lean*.62:P[k]??RIG.DEF[k]??S.P[k],S.P[k],w);
@@ -26001,7 +26003,7 @@ const SATCHEL=(()=>{
   // half its width towards the free edge: the corners there are round
   const RC=.024,LR=.092*PI*.5,half=u=>{const s=(u-a0)*LR;return wide(u)-(s<RC?RC-Math.sqrt(max(0,RC*RC-(RC-s)*(RC-s))):0);};
   const pan=(p,n,c,m)=>{const i=add({p,n,c,m},1),v=V[i];v.x=p[0];v.y=p[1];v.z=p[2];const k=.90;v.p=[p[0]*k,YC+(p[1]-YC)*k-.004,ZC+(p[2]-ZC)*k-.004];v.k=1;return i;},U1=1.0,ro=[],ri=[],NU=26,NW=20;
-  for(let k=0;k<=NU;k++){const u=a0+(U1-a0)*k/NU,h=u*PI*.5,n=[0,sin(h),cos(h)],a=[],b=[];for(let q=0;q<=NW;q++){const x=(q/NW*2-1)*half(u);a.push(pan(at(u,x,-.0014),n,CVL,LM));b.push(pan(at(u,x,-.0042),V_.mul(n,-1),lin_,LM));}ro.push(a);ri.push(b);}
+  for(let k=0;k<=NU;k++){const u=a0+(U1-a0)*k/NU,h=u*PI*.5,n=[0,sin(h),cos(h)],a=[],b=[];for(let q=0;q<=NW;q++){const x=(q/NW*2-1)*half(u);a.push(pan(at(u,x,-.0014),n,CVL,LM));b.push(pan(at(u,x,-.0042),V_.mul(n,-1),lin_,LM));}ro.push(a);ri.push(b);}S.RO=[0,NW/2,NW].map(q=>ro.map(a=>a[q]));
   for(let k=0;k<NU;k++)for(let q=0;q<NW;q++){const g=(M,f)=>{const a=M[k][q],b=M[k][q+1],c=M[k+1][q+1],d=M[k+1][q];f?X.push(a,b,c,a,c,d):X.push(a,c,b,a,d,c);};g(ro,1);g(ri,0);}
   {const L=[],S7=7,q0=[];for(let k=NU;k>=0;k--){const u=a0+(U1-a0)*(k/NU)**1.6;L.push(at(u,-half(u),-.0028));}const w0=half(a0);for(let q=1;q<12;q++)L.push(at(a0,-w0+2*w0*q/12,-.0028));for(let k=0;k<=NU;k++){const u=a0+(U1-a0)*(k/NU)**1.6;L.push(at(u,half(u),-.0028));}
    L.forEach((p,i)=>{const t=V_.norm(V_.sub(L[min(L.length-1,i+1)],L[max(0,i-1)])),h=Math.atan2(p[1]-YC,p[2]-ZC),n=[0,sin(h),cos(h)],b=V_.norm(V_.cross(t,n)),r=.0036,g=[];for(let k=0;k<S7;k++){const a=k/S7*TAU,d=V_.add(V_.mul(n,cos(a)),V_.mul(b,sin(a)));g.push(pan(V_.mad(p,d,r),d,EDGE,EM));}q0.push(g);if(i)for(let k=0;k<S7;k++){const o=q0[i-1],j=(k+1)%S7;X.push(o[k],o[j],g[j],o[k],g[j],g[k]);X.push(o[k],g[j],o[j],o[k],g[k],g[j]);}});}
@@ -26033,6 +26035,8 @@ const SATCHEL=(()=>{
  const seat=(R,p,nn)=>{const n=R.length/6;let bs=0,bd=9;const d=s=>{const q=at(R,s);return V_.len(V_.sub(p,q.c));};for(let s=0;s<=n-1;s+=.25){const e=d(s);if(e<bd){bd=e;bs=s;}}for(let h=.125;h>.002;h/=2)for(const e of[bs-h,bs+h])if(e>=0&&e<=n-1&&d(e)<bd){bd=d(e);bs=e;}const q=at(R,bs),e=V_.sub(p,q.c);return{s:bs,o:[V_.dot(e,q.t),V_.dot(e,q.x),V_.dot(e,q.n)],m:[V_.dot(nn,q.t),V_.dot(nn,q.x),V_.dot(nn,q.n)]};};
  // the belt closed behind her: its two ends, which went to the bag, lie on the back of the dress
  const belt=R=>{const o=R.slice(),n=R.length/6,A=10,back=u=>{const w=u*PI/2,x=.0985*cos(w),z=.016+.104*sin(w)**.8;return[x,.232+.004*sin(w),z];};for(const g of[1,-1])for(let k=0;k<=A;k++){const i=g>0?A-k:n-1-A+k,u=k/A*1.02,p=back(u),q=back(u+.01),t=V_.norm(V_.sub(q,p)),up=[0,1,0],y=V_.norm(V_.mad(up,t,-V_.dot(up,t)));const w=sstep(0,3,k);for(const s of[-1,1]){const e=V_.mad([p[0]*g,p[1],p[2]],y,0),h=s*HW*(R[6*i+4]>R[6*i+1]?1:-1);const Q=[e[0],e[1]+h,e[2]];for(let c=0;c<3;c++){const j=6*i+(s>0?3:0)+c;o[j]=mix(R[j],Q[c],w);}}}return o;};
+ // the lid as an obstacle: three lines along it (left edge, middle, right edge) from the free edge to the seam: x, y, z in the space of the bag
+ S.leaf=T=>{const F_=sstep(.05,1.1,T);return S.RO.map(l=>l.map(i=>{const v=S.V[i],w=bend(v.p[2]),q=rot(mix(v.p[1],v.y,F_),mix(v.p[2],v.z,F_),(T+.30*F_*sstep(0,.10,v.p[0]))*w);return[mix(v.p[0],v.x,F_),q[0],q[1]-.020*F_*w];}));};
  S.at=at;S.rest=()=>{if(!S.k)init();return S.REST;};
  S.parts=(list,Q)=>{if(!S.k)init();bands(Q);const T=Q.lid||0,OP=.40*sstep(.5,1.7,T);const D=S.D,L=S.V,F_=sstep(.05,1.1,T),fold=sstep(.5,1.8,T);for(let i=0;i<L.length;i++){const v=L[i];if(!v.l){/* open, the mouth stands wider */if(v.o)D[15*i+2]=v.p[2]+v.o*OP;continue;}const w=v.l===2?1:bend(v.p[2]);let t=v.l===2?1.35*sstep(.2,1.4,T)/* the grip is pressed down behind the lid */:(T+.30*F_*sstep(0,.10,v.p[0]))*w,y=mix(v.p[1],v.y,F_),z=mix(v.p[2],v.z,F_);
    if(v.l===2)[y,z]=turn(y,z,t,.480,.1375);else{if(v.f)[y,z]=turn(y,z,2.75*fold,CUT,.247);[y,z]=rot(y,z,t);z-=.020*F_*w;if(v.f)t+=2.75*fold;}const c=cos(t),s=sin(t),o=15*i;D[o]=mix(v.p[0],v.x,F_);D[o+1]=y;D[o+2]=z;D[o+4]=v.n[1]*c+v.n[2]*s;D[o+5]=v.n[2]*c-v.n[1]*s;}
@@ -26048,19 +26052,23 @@ SATCHEL.swing=(a,b,now)=>{const R0=SATCHEL.rest(),N=34,ST=8,n=b-a+1,out=[0,1].ma
  let q=now(a);const X=R0.slice(0,2).map(r=>{const o=new Float32Array(r.length);for(let i=0;i<r.length;i+=3)o.set(M.pt(q.T,[r[i],r[i+1],r[i+2]]),i);return o;}),O=X.map(x=>x.slice());
  const put=(k)=>{const I=M.invRigid(q.T);X.forEach((x,j)=>{for(let i=0;i<x.length;i+=3)out[j].set(M.pt(I,[x[i],x[i+1],x[i+2]]),k*6*N+i);});};put(0);
  const h=1/(30*ST);
- for(let k=1;k<n;k++){for(let s=1;s<=ST;s++){q=now(a+k-1+s/ST);const{T,M:B,arm,slip,w,low=-1}=q,IT=M.invRigid(T),IB=M.invRigid(B);
+ for(let k=1;k<n;k++){for(let s=1;s<=ST;s++){q=now(a+k-1+s/ST);const{T,M:B,arm,slip,w,low=-1,lid=0,slack=0}=q,leaf=lid>.3?SATCHEL.leaf(lid):null,/* its cloth and clasp are thicker than the line */thick=.006+.016*sstep(.6,1.6,lid),/* while it swings past, the strap over her shoulder is led round its corner */past=sstep(1.7,2.5,lid)*sstep(4.5,3.9,lid),long=1+.10*sstep(1.2,2.4,lid)+.10*past,/* the open lid lies on the roots of the straps: they come out from under it at its sides */lies=[slack,sstep(1.1,2.3,lid)],IT=M.invRigid(T),IB=M.invRigid(B);
    X.forEach((x,j)=>{const r=R0[j],o=O[j],A=j?arm.R:arm.L;for(let i=0;i<x.length;i++){const v=(x[i]-o[i])*.965,g=i%3===1?-7.5:i%3===2?5:0;o[i]=x[i];x[i]+=clamp(v,-.02,.02)+g*h*h;}
     // the ring of the left strap round the arm it slides down
     const ring=j?null:(()=>{const u=clamp(slip,0,3),e=min(2,floor(u)),c=V.mix(A[e],A[e+1],u-e),d=V.norm(V.sub(A[min(3,e+1)],A[e])),bk=V.norm(V.cross(d,[-1,0,0])),up=V.norm(V.cross(bk,d));const y=up[1]<0?-1:1;return{c,d,bk:V.mul(bk,bk[2]<0?-1:1),up:V.mul(up,y)};})();
     for(let it=0;it<10;it++){
-     for(const[p,z,l,f,only]of G[j]){const a3=3*p,b3=3*z,dx=x[b3]-x[a3],dy=x[b3+1]-x[a3+1],dz=x[b3+2]-x[a3+2],L=Math.hypot(dx,dy,dz)+1e-9;if(only&&L>l)continue;const m=.5*f*(L-l)/L;x[a3]+=dx*m;x[a3+1]+=dy*m;x[a3+2]+=dz*m;x[b3]-=dx*m;x[b3+1]-=dy*m;x[b3+2]-=dz*m;}
-     for(let i=0;i<2*N;i++){const c=i>>1,z=3*i,rp=[r[z],r[z+1],r[z+2]];let t=null,f=0;if(c<2||c>N-3){t=M.pt(B,rp);f=1;}else if(c>4&&c<13){const e=1-abs(c-8.5)/5;if(j){t=M.pt(T,rp);f=.35*e;}else if(w>0){const g=sstep(0,.45,slip),fi=(c-8.5)/4*1.5,Rr=slip>1.9?.030:.050,s=i&1?1:-1,q_=V.mad(V.mad(V.mad(ring.c,ring.up,Rr*cos(fi)),ring.bk,-Rr*sin(fi)),ring.d,-s*HW*.9);t=V.mix(M.pt(T,rp),q_,g);f=.45*e*w;}}
+     for(const[p,z,l0,f,only]of G[j]){const l=j?z-p===2?l0*long:l0:!slack||z===p+1&&!(p&1)?l0:z-p===2||only?l0*(1-.50*slack):Math.sqrt(max(4*HW*HW,l0*l0-(1-(1-.50*slack)**2)*max(0,l0*l0-4*HW*HW)))/* what is too long of it is out of sight */,a3=3*p,b3=3*z,dx=x[b3]-x[a3],dy=x[b3+1]-x[a3+1],dz=x[b3+2]-x[a3+2],L=Math.hypot(dx,dy,dz)+1e-9;if(only&&L>l)continue;const m=.5*f*(L-l)/L;x[a3]+=dx*m;x[a3+1]+=dy*m;x[a3+2]+=dz*m;x[b3]-=dx*m;x[b3+1]-=dy*m;x[b3+2]-=dz*m;}
+     for(let i=0;i<2*N;i++){const c=i>>1,z=3*i,rp=[r[z],r[z+1],r[z+2]];let t=null,f=0;if(c<2||c>N-3){const lie=lies[j];if(c<2&&lie>0){/* the one over her shoulder to the side, the slack one straight down */const e=(i&1?1:-1)*(r[3*(i|1)+1]>r[3*(i&~1)+1]?1:-1),d=rp[0]-(j?.05:-.05);t=M.pt(B,V.mix(rp,j?c?[.150,.378+.014*e,.084]:[.104,.338+.017*e,.096]:c?[-.070+d,.302,.096]:[-.060+d,.330,.096],lie));}else t=M.pt(B,rp);f=1;}else if(j&&past>0&&c<6){t=M.pt(B,[[.152,.435,.068],[.152,.480,.048],[.146,.520,.030],[.122,.556,.014]][c-2]);const s=(i&1?1:-1)*.4*HW,q=M.dir(B,[0,-.4,-.9]);t=V.mad(t,q,s);f=.6*past;}else if(c>4&&c<13){const e=1-abs(c-8.5)/5;if(j){t=M.pt(T,rp);f=.35*e;}else if(w>0){const g=sstep(0,.45,slip),fi=(c-8.5)/4*1.5,Rr=slip>1.9?.030:.050,s=i&1?1:-1,q_=V.mad(V.mad(V.mad(ring.c,ring.up,Rr*cos(fi)),ring.bk,-Rr*sin(fi)),ring.d,-s*HW*.9);t=V.mix(M.pt(T,rp),q_,g);f=.45*e*w;}}
       if(t)for(let e=0;e<3;e++)x[z+e]+=(t[e]-x[z+e])*f;if(f===1)continue;
       // her trunk, her arms and the bag are in the way
       let P=M.pt(IT,[x[z],x[z+1],x[z+2]]);if(P[1]>.08&&P[1]<.52){const ex=.101,ez=.081+.024*sstep(.42,.22,P[1]),e=Math.hypot(P[0]/ex,(P[2]-.004)/ez);if(e<1&&e>.05&&P[1]<.50){P[0]/=e;P[2]=.004+(P[2]-.004)/e;x.set(M.pt(T,P),z);}}
       if(P[1]<low){P[1]=low;x.set(M.pt(T,P),z);}
       {const c0=clamp((P[0]+.10)/.20),d=[P[0]-(-.10+.20*c0),P[1]-.502,P[2]+.006],l=V.len(d);if(l<.058&&l>1e-4){P=V.add(P,V.mul(d,.058/l-1));x.set(M.pt(T,P),z);}}
       for(let e=0;e<2;e++){const p0=A[e],p1=A[e+1],D=V.sub(p1,p0),v=V.sub([x[z],x[z+1],x[z+2]],p0),c0=clamp(V.dot(v,D)/V.dot(D,D)),d=V.mad(v,D,-c0),l=V.len(d),R=j?(e?.040+.026*sstep(.5,.1,c0):.066):e?.036:.050;if(l<R&&l>1e-4)for(let y=0;y<3;y++)x[z+y]+=d[y]*(R/l-1);}
+      if(!j&&slack>0&&c>4){const b=M.pt(IB,[x[z],x[z+1],x[z+2]]),y=.150*slack-.3*(1-slack);if(b[1]<y){b[1]=y;x.set(M.pt(B,b),z);}}
+      if(leaf){const b=M.pt(IB,[x[z],x[z+1],x[z+2]]);if(abs(b[0])<.136&&b[1]>.35&&b[1]<.64&&b[2]>-.03&&b[2]<.25){const u=clamp(abs(b[0])/.11),E=leaf[1],F=leaf[b[0]<0?0:2];let bd=9,bs=0,ny=0,nz=0,py=mix(E[0][1],F[0][1],u),pz=mix(E[0][2],F[0][2],u);
+       for(let e=1;e<E.length;e++){const y=mix(E[e][1],F[e][1],u),v=mix(E[e][2],F[e][2],u),ty=y-py,tz=v-pz,l=Math.hypot(ty,tz)+1e-9,a=clamp(((b[1]-py)*ty+(b[2]-pz)*tz)/(l*l)),dy=b[1]-py-ty*a,dz=b[2]-pz-tz*a,d=Math.hypot(dy,dz);if(d<bd){bd=d;ny=-tz/l;nz=ty/l;bs=dy*ny+dz*nz;}py=y;pz=v;}
+       if(bs>-.024&&bs<thick&&bd<.026){if(j&&c<11)b[0]+=(.138-b[0])*.6;else{b[1]+=ny*(thick-bs);b[2]+=nz*(thick-bs);}x.set(M.pt(B,b),z);}}}
       if(c>3&&c<N-4){const b=M.pt(IB,[x[z],x[z+1],x[z+2]]),lo=[-.118,.205,.106],hi=[.118,.49,.254];if(b.every((v,y)=>v>lo[y]&&v<hi[y])){let bi=0,bd=9;for(let y=0;y<3;y++)for(const g of[0,1]){const d=g?hi[y]-b[y]:b[y]-lo[y];if(d<bd){bd=d;bi=2*y+g;}}b[bi>>1]=bi&1?hi[bi>>1]:lo[bi>>1];x.set(M.pt(B,b),z);}}}}});}
   put(k);}
  return p=>{const u=clamp(p-a,0,n-1),i=min(n-2,floor(u)),t=u-i;return{L:0,R:0,...Object.fromEntries(['L','R'].map((s,j)=>{const o=new Float32Array(6*N),x=i*6*N;for(let e=0;e<o.length;e++)o[e]=mix(out[j][x+e],out[j][x+6*N+e],t);return[s,o];}))};};};
@@ -27267,7 +27275,7 @@ function placesBetween(a,b,t,F){const s=q=>{const m=q.rel,z=-m[14];return[m[12]/
 // which picture of her cloth and hair is shown while the world of leg i stands still at the change: they flutter on, back into the scene
 function clothAt(i,q,f){const l=LEGS[i],h=q.L.hold/2,u=i===q.j?q.x+h+1:h-q.x;if(l.k==='T'||l.k==='Z')return f;if(l.id==='W')return f;if(l.k==='E')return u<=0?f:i===q.j?CITY.cloth(l.b-1).f+Math.hypot(u,3)-3:CITY.cloth(l.a).f+3-Math.hypot(u,3);return u<=0?f:i===q.j?l.b-1-(Math.hypot(u,3)-3):l.a+Math.hypot(u,3)-3;}
 // called by the scenes for the rider item: hands it over (peek) or bends it towards the other world
-function journeyRider(it){if(!JX||it.jx)return;it.jx=1;if(!JX.peek&&LEGS[JX.leg].k==='Z'&&it.cam.w0!==it.cam.w){/* she has her own place there: whatever a link does to the eye, she keeps the place before the eye the scene has given her */for(const[m,c]of[['m',it.cam],['pm',it.pcam]])it[m]=M.mul(c.w,M.mul(M.invRigid(c.w0),it[m]));}if(JX.me&&JX.me.held){const h=JX.me;it.m=M.mul(it.cam.w,h.rel);it.pm=M.mul(it.pcam.w,h.rel);it.P=it.P0=h.P;it.broom=h.broom;it.f=h.f;it.f0=h.f-.5;it.lit=null;}const rel=M.mul(M.invRigid(it.cam.w),it.m),own={rel,F:it.cam.F,P:it.P,broom:it.broom,f:it.f,cw:it.cam.w};if(JX.peek){JX.got=own;return;}const o=JX.other,q=JX.link;
+function journeyRider(it){if(!JX||it.jx)return;it.jx=1;if(!JX.peek&&LEGS[JX.leg].k==='Z'&&it.cam.w0!==it.cam.w){/* she has her own place there: whatever a link does to the eye, she keeps the place before the eye the scene has given her */for(const[m,c]of[['m',it.cam],['pm',it.pcam]])it[m]=M.mul(c.w,M.mul(M.invRigid(c.w0),it[m]));}if(JX.me&&JX.me.held){const h=JX.me;it.m=M.mul(it.cam.w,h.rel);it.pm=M.mul(it.pcam.w,h.rel);it.P=it.P0=h.P;it.broom=h.broom;it.f=h.f;it.f0=h.f-.5;it.lit=null;}const rel=M.mul(M.invRigid(it.cam.w),it.m),own_={rel,F:it.cam.F,P:it.P,broom:it.broom,f:it.f,cw:it.cam.w};if(JX.peek){JX.got=own_;return;}const own=RUNON.to(own_);const o=JX.other,q=JX.link;
  const nose=()=>{const g=LEGS[JX.leg],l=LINKS[JX.leg],a=g.k==='D'?COASTP.nose(g.a+JX.n-JT().leg[JX.leg].from):l&&l.nose?l.nose(JX.n-JT().cut[JX.leg]):0;if(abs(a)<.01)return;const turn=(c,m)=>{const r=M.mul(M.invRigid(c.w),m),p=[r[12],r[13]+.25,r[14]];return M.mul(c.w,M.mul(M.tr(...p),M.mul(M.rx(rad(a)),M.mul(M.tr(-p[0],-p[1],-p[2]),r))));};it.m=turn(it.cam,it.m);it.pm=turn(it.pcam,it.pm);if(it.mr)it.mr=turn(it.cam,it.mr);};
  if(q&&!q.L.one&&!(JX.me&&JX.me.held)){it.f=clothAt(JX.leg,q,it.f);it.f0=min(it.f0,it.f);}if(!o||JX.w<=0){nose();return;}
  // both worlds see her through one lens that glides from the one to the other: the depth of her is stretched by the ratio of the lenses
@@ -27316,7 +27324,7 @@ const BEHIND=[16,26];
 function swingFor(m,w=1){const p=[m[12],m[13],m[14]],x=-m[8],z=m[10],d=Math.atan2(x,z)-Math.atan2(p[0],-p[2]),a=Math.atan2(sin(d),cos(d)),b=abs(a)/PI*180,[A,B]=BEHIND;if(b<=A)return null;
  const th=-Math.sign(a)*rad(b-A-(B-A)*(1-exp(-(b-A)/(B-A))))*sstep(.25,.6,Math.hypot(x,z))*w,R=M.ry(th),k=1+.45*(1-cos(th));return abs(th)>1e-4?{R,th,k,o:V.sub(p,M.dir(R,V.mul(p,k)))}:null;}
 const swingOf=(()=>{const own=riderPose,c=new Map();riderPose=f=>{const q=own(f);return SWING?{...q,p:V.mul(q.p,SWING.k),ypr:[q.ypr[0]-SWING.th,q.ypr[1],q.ypr[2]]}:q;};
- return(k,f)=>{if(k==='I'&&TRAINPASS.I(f))return null;if(k==='D'||k==='T'||k==='Z'||k==='S'||k==='E'||k==='V'||(k==='L'&&!LWOOD.own))return null;if(k==='K'&&LEGS.some(l=>l.id==='W'))f=COUNTRY.pose(f);const key=k+f;if(c.has(key))return c.get(key);const o=swingFor(poseM(own(f)));if(c.size>4e3)c.clear();c.set(key,o);return o;};})();
+ return(k,f)=>{if(k==='I'&&TRAINPASS.I(f))return null;if(k==='D'||k==='T'||k==='Z'||k==='S'||k==='E'||k==='V'||(k==='L'&&!LWOOD.own))return null;if(k==='K'&&LEGS.some(l=>l.id==='W'))f=COUNTRY.pose(f);const key=k+f;if(c.has(key))return c.get(key);const o=RUNON.swinging(k,f,f=>poseM(own(f)));if(c.size>4e3)c.clear();c.set(key,o);return o;};})();
 // worlds that move past a resting camera: how far she has come in them
 const DRIFT={H:f=>V.mul(SCENES.H.fd,8.3*f),N:f=>V.mul(SCENES.N.fd,8.3*f),I:f=>[0,0,-iShift(f)]};
 // the flight through world <leg>, one entry a picture: w camera (4x4, with place), v way of one picture, off: what the turns of the links (camA, camB; gas, gasB: her speed before and after the change) add to the place in the scene. Her way bends with the camera: looking up she climbs.
@@ -27348,8 +27356,8 @@ function drawJourneyOnce(n,opt={}){n=clamp(n,0,journeyLength()-.01);JNOW=n;if(LA
   for(const j of[leg-1,leg,leg+1])if(LEGS[j]&&(j===leg||(j<leg?n-JT().cut[j]:JT().cut[leg]-n)<(j>leg&&l.k==='E'&&j===LEGS.length-1?90:240))){journeyScene(LEGS[j].k);journeyFlight(j);}
   const mst=MASTER.has(l.k);if(mst)journeyScene('S');
   JX=null;CAMX=CAMO=null;
-  if(q||seen.length||mst){const me=journeyPeek(l.k,f);if(mst){me.held=1;me.grade={...GRADE0,bloom:.075,th:1.05,vig:.22,con:.03,sat:1,tone:toneAt(MASTER.F0,'S')};}else me.grade=SEAMGRADE.of(q,leg,me.grade);JX={link:q,seen,leg,me,F:me.F,th:.96*(me.grade.th??1.1),other:null,w:0,n,inv:gradeInv(me.grade)};
-   if(q){const A=leg===q.j,o=A?q.j+1:q.j,w=sstep(-q.L.pose,q.L.pose,q.x);JX.side=A?'A':'B';JX.w=q.L.one?0:A?w:1-w;if(JX.w>0){journeyScene(LEGS[o].k);JX.other=journeyPeek(LEGS[o].k,s.f(o));if(MASTER.has(LEGS[o].k))JX.other.held=1;JX.inv=gradeInv(me.grade);}const V=VEILS[q.L.type];JX.tint=V.tint?V.tint(q.x,q.L,JX):null;JX.wind=V.wind?V.wind(q.x,q.L,JX):1;const z=V.haze?V.haze(q.x,q.L,JX):null;if(z){JX.haze=z[0];JX.hazeC=z[1]?sceneLight(z[1].map(c=>c*z[0])).map(c=>c/z[0]):[-1,0,0];/* no colour: the cloud behind her closes in before her */}}else{const v=seen.find(v=>v.L.front||v.L.storm);if(v)JX.tint=VEILS[v.L.type].tint(v.x,v.L,JX);}   // the light over the sea goes long before the change
+  if(q||seen.length||mst){const me0=journeyPeek(l.k,f),me=E?me0:RUNON.at(leg,n,me0);if(mst){me.held=1;me.grade={...GRADE0,bloom:.075,th:1.05,vig:.22,con:.03,sat:1,tone:toneAt(MASTER.F0,'S')};}else me.grade=SEAMGRADE.of(q,leg,me.grade);JX={link:q,seen,leg,me,F:me.F,th:.96*(me.grade.th??1.1),other:null,w:0,n,inv:gradeInv(me.grade)};
+   if(q){const A=leg===q.j,o=A?q.j+1:q.j,w=sstep(-q.L.pose,q.L.pose,q.x);JX.side=A?'A':'B';JX.w=q.L.one?0:A?w:1-w;if(JX.w>0){journeyScene(LEGS[o].k);JX.other=RUNON.at(o,n,journeyPeek(LEGS[o].k,s.f(o)));if(MASTER.has(LEGS[o].k))JX.other.held=1;JX.inv=gradeInv(me.grade);}const V=VEILS[q.L.type];JX.tint=V.tint?V.tint(q.x,q.L,JX):null;JX.wind=V.wind?V.wind(q.x,q.L,JX):1;const z=V.haze?V.haze(q.x,q.L,JX):null;if(z){JX.haze=z[0];JX.hazeC=z[1]?sceneLight(z[1].map(c=>c*z[0])).map(c=>c/z[0]):[-1,0,0];/* no colour: the cloud behind her closes in before her */}}else{const v=seen.find(v=>v.L.front||v.L.storm);if(v)JX.tint=VEILS[v.L.type].tint(v.x,v.L,JX);}   // the light over the sea goes long before the change
    // the turns of the links, and the way bent with them (place of this picture and of the one before, for the motion blur)
    const la=LINKS[leg]||ENDING,lb=LINKS[leg-1],T=JT(),turn=d=>{const a=la&&la.camA?la.camA(n+d-(T.cut[leg]??T.n)):null,b=lb&&lb.camB?lb.camB(n+d-T.cut[leg-1]):null;return a||b?M.mul(camTurn(b||[0,0,0]),camTurn(a||[0,0,0])):null;},c=turn(0);
    if(c){const p=turn(-1),r=M.mul(M.invRigid(p),c);if(Math.hypot(c[1],c[2],c[6])>1e-6)CAMX=c;if(Math.hypot(r[1],r[2],r[6])>.002){JX.spin=r;JX.shut=(la&&la.shut)||0;/* shut: how long a link lets the turn of its camera smear, in pictures; .6 if it does not say */}}
@@ -27510,6 +27518,33 @@ FILMSKIP.push([HILLSKIP.a,HILLSKIP.a+HILLSKIP.n]);
 
 // the pictures of the city that the film leaves out (39dz_short_city.js)
 for(const[a,k]of CSHORT.S)FILMSKIP.push([a+CSHORT.N0,a+CSHORT.N0+k]);
+
+// ---------- the one flight: she never starts or stops within one picture ----------
+// Where two worlds are joined, both stand still at their last and first picture while the link holds (LINKS[..].hold, journeyAt), and her place and pose are blended from the one to the other. Her own movement in these worlds stopped
+// and began there within a single picture. Here only she runs on: past the edge of its clip each world gives her the place and pose she would have if her speed at the edge died away softly. World, eye and light stay as they are.
+const RUNON=(()=>{const TAU=8,soft=(u,t=TAU)=>t*(1-exp(-u/t)),C=new Map(),
+ peek=(k,f)=>{const c=k+f+'|'+JOURNEY;if(!C.has(c)){if(C.size>400)C.clear();C.set(c,journeyPeek(k,f));}return C.get(c);},
+ // how many pictures of the flight one of the film is there: above the clouds and behind the race the clock runs faster
+ pace=n=>n>HSHORT.A&&n<HSHORT.B?max(1,HSHORT.rate(n)):n>5478&&n<5718?1.7:1,
+ // values on the line from a through b, s times its length beyond b; what is not a number stays that of p
+ on=(a,b,s,p)=>{if(typeof b==='number')return typeof a==='number'?b+(b-a)*s:b;if(Array.isArray(b))return Array.isArray(a)&&a.length===b.length&&b.every(v=>typeof v==='number')?b.map((v,i)=>v+(v-a[i])*s):p??b;return p??b;},
+ rel=(a,b,s)=>unquat(slerp(quat(a),quat(b),1+s),[12,13,14].map(i=>b[i]+(b[i]-a[i])*s)),
+ run=(a,b,s,r)=>{const P={...r.P};for(const c in b.P)if(c in a.P)P[c]=on(a.P[c],b.P[c],s,r.P[c]);return{...r,rel:rel(a.rel,b.rel,s),P,own:r,on:1};};
+ // over the evening clouds the clock runs up to 2.4 times as fast from one moment to the next (HSHORT, 38r_high_speed.js): how she sways in shot G keeps the time of the film. She goes on in it from picture A, comes to B in it, and glides from the one to the other
+ const CALM={id:'G',A:3655,B:3834},calm=(l,from,n,r)=>{const H=HSHORT,a=H.at(CALM.A),b=H.at(CALM.B),m=H.at(n),fa=l.a+CALM.A-from+m-a,fb=l.a+CALM.B-from-(b-m),w=glide5(a+6,b-6,m),A=w<1?journeyPeek(l.k,fa):null,B=w>0?journeyPeek(l.k,fb):null,q=!A?B:!B?A:{...A,rel:unquat(slerp(quat(A.rel),quat(B.rel),w),[12,13,14].map(i=>mix(A.rel[i],B.rel[i],w))),P:posesBetween(A.P,B.P,w),broom:between(A.broom,B.broom,w)};
+  return{...r,rel:q.rel,P:q.P,broom:q.broom,own:r,on:1};};
+ return{soft,rel,
+  // leg, picture of the flight, what journeyPeek gives of that leg there
+  at(leg,n,r){const l=LEGS[leg],from=JT().leg[leg].from,x=n-from,e=l.b-l.a-1,L=x<0?LINKS[leg-1]:LINKS[leg];if(l.id===CALM.id&&!HSHORT.off&&n>CALM.A&&n<CALM.B)return calm(l,from,n,r);
+   if(!L||!L.hold||L.one||L.type==='spell'||x>=0&&x<=e)return r;return x<0?run(peek(l.k,l.a+1),peek(l.k,l.a),soft(-x,TAU*pace(from)),r):run(peek(l.k,l.b-2),peek(l.k,l.b-1),soft(x-e,TAU*pace(from+e)),r);},
+  // the rider item of the scene itself follows
+  to(own){const me=JX.me;if(!me||!me.on||me.held/* already there */)return own;const o=me.own,P={...own.P};for(const c in me.P){const a=o.P[c],b=me.P[c],q=own.P[c];if(typeof b==='number')P[c]=typeof q==='number'&&typeof a==='number'?q+b-a:b;else if(Array.isArray(b)&&Array.isArray(a)&&Array.isArray(q)&&b.every(v=>typeof v==='number'))P[c]=q.map((v,i)=>v+b[i]-a[i]);}return{...own,rel:M.mul(M.mul(me.rel,M.invRigid(o.rel)),own.rel),P};},
+  // the swing is worked out once for every picture and kept. In the race her pose is another one while the journey is drawn (RACEPOSE), so it depended on who asked first: whole pictures had no swing, those between them had, and where the film
+  // leaves the whole numbers (5478) the eye jumped by more than a degree. It is always that of the way (journeyFlight)
+  swinging(k,f,pose){if(this.SWAY[k])return this.swing(k,f,pose);if(k!=='F')return swingFor(pose(f));const q=[JX,JOURNEY];JX=null;JOURNEY=0;try{return swingFor(pose(f));}finally{[JX,JOURNEY]=q;}},
+  // the swing of the eye behind her (swingFor): in the storm she turns over so quickly that it let go and took hold again within a few pictures. There its angle is the soft mean of the pictures around
+  SWAY:{J:5},swing(k,f,pose){const s=this.SWAY[k],l=LEGS.find(l=>l.k===k),m=pose(f);if(!l)return swingFor(m);let t=0,g=0;for(let j=-3*s;j<=3*s;j++){const w=exp(-.5*(j/s)**2),q=swingFor(pose(clamp(f+j,l.a,l.b-.01)));t+=w*(q?q.th:0);g+=w;}const th=t/g;if(abs(th)<1e-4)return null;
+   const p=[m[12],m[13],m[14]],R=M.ry(th),z=1+.45*(1-cos(th));return{R,th,k:z,o:V.sub(p,M.dir(R,V.mul(p,z)))};}};})();
 
 // ---------- link of the journey: a bank of cloud she flies into and out of ----------
 // Units: about a metre and a half. The bank lies across the flight; its front is a bay (the arms at the sides pass first, the middle closes last), and it opens again in the middle.
@@ -30842,7 +30877,7 @@ const ASCENT=(()=>{const D=180/PI,A=2857,A1=2872,E1=3355,B=3365,N0=2866,N1=2940,
   // out of the turn in the storm: from the very place the flight before gives her
   if(n<2908){const q=nat(n<N0?n:N0+(A1-N0)*(1-exp((N0-n)/(A1-N0))))/* that flight ends at A1: she comes to rest there softly */,w=glide5(2866,2908,n);rel=blend(q.rel,rel,w);Pn=posesBetween(q.P,Pn,w);br=between(q.broom,br,w);if(n<2896)cl={f:q.f+min(max(n-A1,0),6)*.5,mix:{b:cl.f,t:sstep(2866,2896,n)}};}
   // into the flight above the clouds
-  if(n>3270){const H=LEGS.find(l=>l.id==='H'),f=max(H.a+n-T.leg[LEGS.indexOf(H)].from,H.a),q=peek('H',f),w=glide5(3275,3350,n);rel=blend(rel,q.rel,w);Pn=posesBetween(Pn,q.P,w);br=between(br,q.broom,w);if(n>=3360)cl={f:q.f};}
+  if(n>3270){const H=LEGS.find(l=>l.id==='H'),f=max(H.a+n-T.leg[LEGS.indexOf(H)].from,H.a),q=RUNON.at(LEGS.indexOf(H),n,peek('H',f)),w=glide5(3275,3350,n);rel=blend(rel,q.rel,w);Pn=posesBetween(Pn,q.P,w);br=between(br,q.broom,w);if(n>=3360)cl={f:q.f};}
   return{rel,P:Pn,broom:br,cl};};o.her=her;
  const blend=(a,b,t)=>{const p=[12,13,14].map(i=>mix(a[i],b[i],t));return unquat(slerp(quat(a),quat(b),t),p);};
  const item=(n,cw,pw,t)=>{const S=SCENES.S,it=o.own.call(S,MASTER.F0,cw,pw,t),h=her(n),g=her(n-.5);it.m=M.mul(cw.w,h.rel);it.pm=M.mul(pw.w,g.rel);it.P=h.P;it.P0=g.P;it.broom=h.broom;it.f=h.cl.f;it.f0=h.cl.f-.5;if(h.cl.mix)it.mix=h.cl.mix;else delete it.mix;it.lit=null;return it;};
@@ -31377,9 +31412,9 @@ for(const k of['D','J','M']){const own=AIRJ[k];AIRJ[k]=f=>{const r=own(f),w=JX?B
 
 // ---------- the one flight, above the clouds: after shot G and beside the airliner the eye stands some 14 degrees to her left, so that the cat before her is seen. Neither the eye nor her course moves: she herself is turned about the vertical, softly,
 // and stays seen from above and from behind as before ----------
-{const own=journeyRider,TURN_=[[3636,0],[3665,6],[3690,12],[3720,12],[3745,18],[3790,18],[3830,15],[3855,11],[3880,1],[3895,1],[3920,8],[3945,16],[3985,15],[4005,10],[4035,0]],
- turn=n=>n<=3636||n>=4035?0:rad(spline(TURN_,n)[0]),about=(m,a)=>{const p=[m[12],m[13],m[14]],r=M.mul(M.ry(a),m);r[12]=p[0];r[13]=p[1];r[14]=p[2];return r;},
- on=n=>n!=null&&n>3636&&n<4036,put=(it,n)=>{it.m=about(it.m,turn(n));if(it.pm)it.pm=about(it.pm,turn(n-.36));return it;};
+{const own=journeyRider,TURN_=[[3636,0],[3665,6],[3690,12],[3720,12],[3745,18],[3790,18],[3830,15],[3855,11],[3880,1],[3895,1],[3920,8],[3945,16],[3985,15],[4005,10],[4022,3.4],[4036,.5],[4046,0]],
+ turn=n=>n<=3636||n>=4046?0:rad(spline(TURN_,n)[0]),about=(m,a)=>{const p=[m[12],m[13],m[14]],r=M.mul(M.ry(a),m);r[12]=p[0];r[13]=p[1];r[14]=p[2];return r;},
+ on=n=>n!=null&&n>3636&&n<4046,put=(it,n)=>{it.m=about(it.m,turn(n));if(it.pm)it.pm=about(it.pm,turn(n-.36));return it;};
  // while one shot passes into the next her place comes through journeyRider(), afterwards from the world S itself
  journeyRider=function(it){const n=JNOW,go=JX&&!it.jx&&on(n);own(it);if(go&&!JX.peek&&it.m)put(it,n);};
  const S=SCENES.S,item=S.item;S.item=function(...a){const it=item.apply(this,a);return !JX&&JOURNEY&&on(JNOW)?put(it,JNOW):it;};}
@@ -31449,7 +31484,9 @@ const PWAY=(()=>{
     U={...camU(c,p,t_),...L,uSun:azel(0,mix(16.2,8,ev))},g=gl;
    const fg=this.fg||=new RT(W>>1,H>>1,1,{});if(fg.w!==W>>1||fg.h!==H>>1)fg.alloc(W>>1,H>>1);g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fg.bind([0,0,0,0]);
    fsq(this.pf||=new Prog('pwnear',FS_PWNEAR),{uL:H_.rD.tex[0],uZ:H_.rC.tex[1],uSc:SC});S.rt.bind();
-   PLANE.draw(n,U,m,{q,tm:along(n),flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),bank:1-glide5(82,108,t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
+   // as it goes away its engine stands still in the picture while its fin sweeps through it: the motion blur of its middle then holds for all of it, or the engine alone is sharp
+   const s2=(v,a)=>{const e=[0,1,3].map(i=>v[i]*a[12]+v[4+i]*a[13]+v[8+i]*a[14]+v[12+i]);return[e[0]/e[2],e[1]/e[2]];},one=glide5(298,314,t),vm=one>0?[...V.mul(V.sub([...s2(U.uVP,m),0],[...s2(U.uPVP,q),0]),.5).slice(0,2),one]:null;
+   PLANE.draw(n,U,m,{vm,q,tm:along(n),flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),bank:1-glide5(82,108,t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
    this.cloud(n,t,U,m,q,flex(t),fg);g.disable(g.BLEND);g.enable(g.DEPTH_TEST);g.depthMask(true);},
   // the cloud that pours off it, the steam at the place where it comes through, the rolls of its wake: marched at half size, laid over it
   cloud(n,t,U,m,q,fl,fg){const A=pour(t),D=flap(t),B=0,C=roll(t)*(1-glide5(338,362,t));/* the turn is over, the wings carry less: the air in the rolls is no longer wrung out */if(A+B+C+D<=.002)return;const S=SCENES.S,g=gl,r=this.rt||=new RT(W>>1,H>>1,2,{});if(r.w!==W>>1||r.h!==H>>1)r.alloc(W>>1,H>>1);const s=S.rt.resolve();
@@ -31513,6 +31550,8 @@ void main(){vec3 d=camRay(uv),o=(uI*vec4(0.,0.,0.,1.)).xyz,e=mat3(uI)*d;vec4 zz=
 {const cam=HIGH.cam;HIGH.cam=function(c,n){const r=cam.call(this,c,n);if(!SKIM.on(n))return r;const w=SKIM.look(r.w,n);if(w===r.w)return r;const keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;const e=mkCam([...w.slice(0,12),0,0,0,1],[0,0,0],r.F,.02,400);[CAMX,CAMO,SWING]=keep;return Object.assign({},r,e);};SKIM.cam0=HIGH.cam;}
 // she is drawn with SKIM.eye (68ld_dive_head.js puts its own eye in there)
 {const own=drawObjects;drawObjects=function(items,cam,pcam,...r){const n=JNOW,h=items.length===1&&items[0].kind==='rider2'&&SKIM.on(n)&&!items[0].land&&!items[0].takeoff;return h?own(items,SKIM.eye(cam,n),SKIM.eye(pcam,n-.36),...r):own(items,cam,pcam,...r);};}
+// no streaks of the air over the closed cloud while her hand is in it (film pictures 3325-3400): in the still picture one of them, there for a single picture, is a scratch. The trails at her broom stay
+{const own=AirLayer.prototype.build;AirLayer.prototype.build=function(f,...r){const S=own.call(this,f,...r),n=JNOW;if(!JOURNEY||n==null||!SKIM.on(n))return S;const k=1-glide5(4115,4130,n)*(1-glide5(4193,4205,n));if(k<1)for(const q of S)for(const e of q)if(e[11]===1){e[3]*=k;e[7]*=k;}return S;};}
 
 // ---------- the one flight, down through the cloud to the city (V 3380-3500): her head stands clear of the backpack ----------
 // From straight behind the pack hides her head and looks like a face itself. So the eye goes round her a little, up and to her right, and looks at the same point of her; and she lifts her head and looks ahead along her way.

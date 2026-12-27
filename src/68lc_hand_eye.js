@@ -3,3 +3,5 @@
 {const cam=HIGH.cam;HIGH.cam=function(c,n){const r=cam.call(this,c,n);if(!SKIM.on(n))return r;const w=SKIM.look(r.w,n);if(w===r.w)return r;const keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;const e=mkCam([...w.slice(0,12),0,0,0,1],[0,0,0],r.F,.02,400);[CAMX,CAMO,SWING]=keep;return Object.assign({},r,e);};SKIM.cam0=HIGH.cam;}
 // she is drawn with SKIM.eye (68ld_dive_head.js puts its own eye in there)
 {const own=drawObjects;drawObjects=function(items,cam,pcam,...r){const n=JNOW,h=items.length===1&&items[0].kind==='rider2'&&SKIM.on(n)&&!items[0].land&&!items[0].takeoff;return h?own(items,SKIM.eye(cam,n),SKIM.eye(pcam,n-.36),...r):own(items,cam,pcam,...r);};}
+// no streaks of the air over the closed cloud while her hand is in it (film pictures 3325-3400): in the still picture one of them, there for a single picture, is a scratch. The trails at her broom stay
+{const own=AirLayer.prototype.build;AirLayer.prototype.build=function(f,...r){const S=own.call(this,f,...r),n=JNOW;if(!JOURNEY||n==null||!SKIM.on(n))return S;const k=1-glide5(4115,4130,n)*(1-glide5(4193,4205,n));if(k<1)for(const q of S)for(const e of q)if(e[11]===1){e[3]*=k;e[7]*=k;}return S;};}
