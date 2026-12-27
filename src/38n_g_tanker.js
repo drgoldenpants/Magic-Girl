@@ -36,8 +36,9 @@ SHIPKIT.tanker=function(){const G=this.geo(),F=this.geo(),Mv=this.geo(),X_=this.
  // to starboard the anchor hangs in its place; to port it is down: its chain runs out over her head and into the sea. Link after link, each turned against the next
  {const x=78.2,yy=9.3,z=g=>g*(this.side(f,x,yy)+.04);for(const g of[1,-1]){const o=(a,b,d)=>[x+a,yy+b,z(g)+g*d];const n=14;for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU;G.quad(o(cos(a)*.95,sin(a)*.95,.14),o(cos(b)*.95,sin(b)*.95,.14),o(cos(b)*.5,sin(b)*.5,.02),o(cos(a)*.5,sin(a)*.5,.02),0,[54,40,34]);}G.quad(o(-.5,-.5,.05),o(.5,-.5,.05),o(.5,.5,.05),o(-.5,.5,.05),0,[14,12,12]);}
   const q=z(1);F.bar([x,yy+.3,q+.25],[x,yy-1.9,q+.3],.26,.24,0,[60,44,36]);for(const s of[-1,1])F.bar([x+s*.95,yy-1.1,q+.42],[x,yy-2.0,q+.3],.30,.34,0,[60,44,36]);F.bar([x-.7,yy-2.0,q+.3],[x+.7,yy-2.0,q+.3],.38,.38,0,[60,44,36]);
-  const A=[x+.35,yy+.1,z(-1)-.2],E=[140,-1.4,-10],at=t=>[mix(A[0],E[0],t),mix(A[1],E[1],t)-2.0*t*(1-t),mix(A[2],E[2],t)],len=V.len(V.sub(E,A)),n=Math.round(len/.40);
-  for(let i=0;i<n;i++){const p=at((i+.5)/n),t=V.norm(V.sub(at((i+1)/n),at(i/n))),s=V.norm(V.cross([0,1,0],t)),u=V.cross(t,s),w=i%2?s:u,R=Array.from({length:13},(_,k)=>{const a=k/12*TAU,c=cos(a),e=sin(a);return V.mad(V.mad(p,t,.30*c),w,.155*Math.sign(e)*Math.pow(abs(e),.6));}),col=V.mul([122,80,58],.75+.45*rd());const j=G.T.length;G.tube(R,.066,p[1]<.8?14:0,p[1]<.8?[34,40,28]:col,6);for(let k=j;k<G.T.length;k+=14){G.T[k+8]=p[0];G.T[k+9]=77;}}
-  F.line(Array.from({length:49},(_,i)=>at(i/48)),.2034,[44,28,17]);}
+  // it lies here straight ahead of her; CHAIN_AT in 38n_c_ship_kit.js hangs it up link by link
+  const A=[x+.35,yy+.1,z(-1)-.2],E=61.45,n=154;
+  for(let i=0;i<n;i++){const s=(i+.5)*.40,p=[A[0]+s,A[1],A[2]],t=[1,0,0],w=i%2?[0,0,1]:[0,1,0],R=Array.from({length:13},(_,k)=>{const a=k/12*TAU,c=cos(a),e=sin(a);return V.mad(V.mad(p,t,.30*c),w,.155*Math.sign(e)*Math.pow(abs(e),.6));}),col=V.mul([122,80,58],.75+.45*rd());const j=G.T.length;G.tube(R,.066,0,col,6);for(let k=j;k<G.T.length;k+=14){G.T[k+6]=A[2];G.T[k+8]=s;G.T[k+9]=77;}}
+  F.line(Array.from({length:65},(_,i)=>[A[0]+E*i/64,A[1],A[2]]),.2034,[62,53,47]);}
  this.letters(X_,f,5,57,75,8.4,10.0,[196,192,178],30);
  return this.finish({G,F,M:Mv,X:X_,S:{L,B,H,S:[-76,-54,23,11],hull:HU,sup:[180,176,160],boot:[120,44,36]},hb:[5.7,H,0,1.25],kd:3,L});};

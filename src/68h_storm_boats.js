@@ -39,8 +39,14 @@ const STORMBOAT={A:2540,B:2960,ST:2,
   const S=STORMSEA,sea=sstep(...S.ed,z),Y=(y-S.rise(n)*sea)/D.k;return M.mul(new Float32Array([d[0],0,d[2],0, 0,1,0,0, r[0],0,r[2],0, p[0],on*Y,p[2],1]),M.mul(M.rz(on*a),M.rx(on*b)));},
  // where the storm's water covers that of the world D, the latter gives way downwards: it would cover the hulls that ride on the storm's, and they would leave no distance there to be seen by
  sink(f){const no={uSnk:[0,0,0,0],uSnE:[0,1],uSqA:[0,0,0,0],uSqX:[0,0,0],uSqZ:[0,0,0]};if(!(JOURNEY||JX))return no;const n=f-this.off();if(n<this.A||n>this.B)return no;const D=STORMSEA.D(),z=(x,y)=>D.p([x,0,y])[2],c=z(0,0),x_=(x,y)=>D.p([x,0,y])[0],e=x_(0,0);return{...STORMSEA.squall(n),uSqX:[x_(1,0)-e,x_(0,1)-e,e],uSqZ:[z(1,0)-c,z(0,1)-c,c],uSnk:[z(1,0)-c,z(0,1)-c,c,5/D.k*sstep(2590,2620,n)],uSnE:STORMSEA.ed};},
- // the anchor chain hangs between the bow, that goes up and down, and the ground, that does not: lift of its ship end, sag and sway that come late
- chain(o,f){if(o.row[0]!=='tanker'||!(JOURNEY||JX))return[0,0,0,0];const q=this.ship(o,f);if(!q||q.n<=this.A+2||q.n>this.B-4)return[0,0,0,0];const on=sstep(2560,2600,q.n),a=this.read(q.t,q.n)[1],b=this.read(q.t,q.n-13)[1],c=this.read(q.t,q.n-7)[1];return[140*Math.tan(a)*on,(b-c)*70*on,1.1*sin(q.n/30*2.1)*on+(b-a)*30*on,1];},
+ // the anchor chain (CHAIN_AT, 38n_c_ship_kit.js): height of the bow over the ground, how far out it comes down there, sway, sine of her pitch.
+ // When her bow goes down it hangs slack and steep into the water close by; when the bow rises it is drawn tight, comes up out of the water and stands far out
+ GR:9,
+ chain(o,f){if(o.row[0]!=='tanker')return[0,1,0,0];const q=JOURNEY||JX?this.ship(o,f):null;if(!q||q.n<=this.A+2||q.n>this.B-4)return[9.4+this.GR,38,0,0];const on=sstep(2560,2600,q.n),hw=n=>{const r=this.read(q.t,n);return on*r[0]/q.D.k+78.5*sin(on*r[1])+9.4;},a=this.read(q.t,q.n)[1],b=this.read(q.t,q.n-13)[1];return[hw(q.n)+this.GR,mix(26,140,sstep(3.5,17,hw(q.n-4))),1.1*sin(q.n/30*2.1)*on+(b-a)*14*on,sin(on*a)];},
+ // where it goes into the water, in the axes of the storm
+ dip(o,f){const c=this.chain(o,f),q=this.ship(o,f);if(!q||q.n<=this.A+2||q.n>this.B-4)return null;const n=q.n,D=q.D,S=STORMSEA,{p,d}=o.P,wat=(x,z)=>{const e=D.p([x,0,z]),s=sstep(...S.ed,e[2]);return(s<1?this.open(x,z,f)*D.k/2*(1-s):0)+(s>0?this.H(e[0],e[2],n)*s:0);};
+  /* seen from low over the water the wave crests hide its last metres */const up=mix(-.2,.8,sstep(2670,2697,n));let lo=0,hi=c[1],r=null;const at=X=>{const w=78.5+X,z=-4-.12*X,u=1-X/c[1];return{x:p[0]+d[0]*w+o.P.r[0]*z,z:p[2]+d[2]*w+o.P.r[2]*z,y:c[0]*u*u-this.GR};};for(let i=0;i<12;i++){const X=(lo+hi)/2;r=at(X);r.w=wat(r.x,r.z)/D.k;if(r.y>r.w+up)lo=X;else hi=X;}
+  const e=D.p([r.x,0,r.z]);return[e[0],r.w*D.k-S.SEA,e[2]];},
  // the small spray of 38n_i_bowspray.js at the stem of the ship at anchor: her bow leaves the water here
  dry(o,f){const n=f-this.off();return !!(JOURNEY||JX)&&o.row[0]==='tanker'&&n>2590&&n<this.B;},
  // ---- shapes of the boats inside the storm: those of the fleet, the sails reefed
@@ -75,9 +81,12 @@ const STORMBOAT={A:2540,B:2960,ST:2,
    (this.pw||=new Prog('stormwet',FS_STWET,VS_STWET)).use({...U,uM:S,uEv:[...E[0],...E[1]],uSh:[o.K.L*.5,o.K.S.H,k,sstep(2575,2625,n)*(o.K.L>100?1:.5)]});o.K.b.draw();}},
  // sheets of spray, thrown up where a bow went under: for the boats here and for the ships of the world D alike
  spray(n,U,see){const E=[],life=78,add=(t,bw,lift)=>{for(const e of t.ev){const a=n-e.n;if(a<0||a>life)continue;const o=t.o,[x,z]=o.p(e.n);if(!see(x,z,o.L))continue;const c=this.read(t,e.n),big=o.L>100;E.push({e,o,big,K:t.K,at:[x+o.d[0]*o.L*.47,c[0]+c[1]*o.L*.46-STORMSEA.SEA,z+o.d[1]*o.L*.47]});}};
-  for(const k in this.S||{}){const t=this.S[k];if(n<2764)add(t);}if(n>2600)for(const b of this.near())add(b.t);if(!E.length)return;
+  for(const k in this.S||{}){const t=this.S[k];if(n<2764)add(t);}if(n>2600)for(const b of this.near())add(b.t);
+  // a little of it again and again where the anchor chain of the great ship cuts through the waves
+  if(n<2764){const o=SHIPS.list(n+this.off()).find(o=>o.K.fl&&o.row[0]==='tanker');if(o){const at=n>2600&&this.dip(o,n+this.off());if(at&&see(at[0],at[2],20))for(let i=Math.ceil((n-66)/6);i*6<=n;i++){const s=abs(noise1(i*1.7+5));E.push({e:{n:i*6,s:.1+.5*s},o:{d:[.25,.25],r:[.25,-.25],B:.9},K:{sp:.34+.3*s},few:34,at});}}}
+  if(!E.length)return;
   this.ps||=new Prog('stormspray',FS_BTSPR,VS_BTSPR);if(!this.va){const g=gl;this.va=g.createVertexArray();g.bindVertexArray(this.va);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);g.bindVertexArray(null);}
-  this.ps.use({...U,uPuf:sprayPuff(),uRy:H});gl.bindVertexArray(this.va);for(const{e,o,big,K,at}of E){this.ps.set('uAt',[...at,(n-e.n)/30]);this.ps.set('uDr',[o.d[0],o.d[1],o.r[0],o.r[1]]);this.ps.set('uSz',[K.sp*(.55+.6*e.s),o.B*.5,e.s,e.n%97]);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,big?420:230);}gl.bindVertexArray(null);},
+  this.ps.use({...U,uPuf:sprayPuff(),uRy:H});gl.bindVertexArray(this.va);for(const{e,o,big,few,K,at}of E){this.ps.set('uAt',[...at,(n-e.n)/30]);this.ps.set('uDr',[o.d[0],o.d[1],o.r[0],o.r[1]]);this.ps.set('uSz',[K.sp*(.55+.6*e.s),o.B*.5,e.s,e.n%97]);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,few||(big?420:230));}gl.bindVertexArray(null);},
 };
 STORMSEA.THINGS.push(o=>STORMBOAT.draw(o));
 const G_STPROJ=`uniform mat4 uFl;uniform vec3 uPos;uniform float uF,uAsp;vec4 proj(vec3 p){vec3 v=p-uPos;v=transpose(mat3(uFl))*vec3(v.xy,-v.z);float w=-v.z;return vec4(v.x*uF/uAsp,v.y*uF,w*1.00002-.6,w);}`;
