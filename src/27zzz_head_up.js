@@ -2,7 +2,8 @@
 // AT: [first picture, up, still up, down again], pictures of the film (V): one lift each, soft, 30 pictures or more either way. It comes on top of what her head does there already.
 // It joins the lift of the dive (DIVEH, 68ld): while that one goes, this one takes over, so that her head stays up. Her bag stays as it is.
 const HEADUP={off:0,v:null,LIFT:.35,NECK:.022,LAG:6,
- AT:[[201,232,430,464],[1688,1720,1890,1924],[2478,2510,2560,2594],[2778,2810,2840,2874],[3424,3458,3660,3696],[4056,4090,4110,4144],[4396,4428,4431,4461]],
+ // the last one is over, hair and all, before the letter begins (V 4462)
+ AT:[[201,232,430,464],[1688,1720,1890,1924],[2478,2510,2560,2594],[2778,2810,2840,2874],[3424,3458,3660,3696],[4056,4090,4110,4144],[4391,4422,4425,4455]],
  k(v){let s=0;for(const[a,b,c,d]of this.AT)if(v>a&&v<d)s=glide5(a,b,v)*(1-glide5(c,d,v));return s;},
  // radians that are added at picture v of the film
  up(v){const n=JNOW==null?null:JNOW+v-this.v,own=v>3370&&v<3510&&typeof DIVEH!=='undefined'&&DIVEH.on(JNOW)?DIVEH.LIFT*DIVEH.k(n):0;return max(0,this.k(v)*(own||v>3370&&v<3560?DIVEH.LIFT:this.LIFT)-own);},
