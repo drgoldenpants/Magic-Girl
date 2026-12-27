@@ -13096,7 +13096,7 @@ void main(){float g=floor(aU.z/32.+.01);vec3 n,n0,l;float R=aP.x<0.?-1.:1.;vec3 
  if(g>=4.){float px=distance(w.xyz,uEye)*2./(uF*uRes.y),k=1.-smoothstep(.25,.6,aU.x/px);p-=n*aU.x*k;b-=n0*aU.x*k;w=uM*vec4(p,1.);}
  vL=l;vW=w.xyz;vS=(uMq*vec4(b,1.)).xyz-w.xyz;vN=n;vU=vec3(aU.xy,aU.z-32.*g);gl_Position=uMVP*vec4(p,1.);}`;
  // ---- the skin
- const FS=(GLY,G_FG)=>G_NOISE+G_CAM+G_FG+`uniform mat4 uM;uniform vec3 uSun,uSunC,uSky,uHor,uGnd;uniform float uFr,uWet,uThr,uBnk;in vec3 vW,vN,vU,vL,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+ const FS=(GLY,G_FG)=>G_NOISE+G_CAM+G_FG+`uniform mat4 uM;uniform vec3 uSun,uSunC,uSky,uHor,uGnd;uniform float uFr,uWet,uThr,uBnk;uniform vec3 uVm;/* one speed for all of it on the screen, and how far it holds */in vec3 vW,vN,vU,vL,vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 ${G_BEND}
 const float PI2=6.28318;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -13262,7 +13262,7 @@ void main(){vec3 n=normalize(vN),vw=normalize(uEye-vW),v=vw*mat3(uM);if(dot(n,v)
  if(m==0.||m==3.||m==10.||m==1.||m==8.){float dn=smoothstep(.25,-.65,N.y);c+=uGnd*ROSE*dn*ao*(al*.70+.035+.20*pow(1.-nv,2.2))*(1.-glass)*(m==1.||m==8.?.55:m==3.?1.-.75*uBnk:1.);}
  c+=em;c=mix(c,uHor*.92,airH(D));
  // a rim seen edge-on or far off may not be brighter than white: smoothed against the dark sky it would stand as a row of dots or as teeth
- float cp=mix(.74,m==1.||m==8.?5.:12.,smoothstep(.10,.45,nv)*smoothstep(.10,.03,px)*cv),mx=max(c.r,max(c.g,c.b));c*=min(1.,cp/max(mx,1e-3));float fv=fgV(D);oC=vec4(c,1.)*fv;oV=vec4(velOf(vW,vS),D,1.)*fv;}`;
+ float cp=mix(.74,m==1.||m==8.?5.:12.,smoothstep(.10,.45,nv)*smoothstep(.10,.03,px)*cv),mx=max(c.r,max(c.g,c.b));c*=min(1.,cp/max(mx,1e-3));float fv=fgV(D);oC=vec4(c,1.)*fv;oV=vec4(mix(velOf(vW,vS),uVm.xy,uVm.z),D,1.)*fv;}`;
  return{EX,EY,HG,wy,wl,wc,skin,TOP,BOT,WID,MID,curve,build,G_BEND,VS,FS};})();
 
 // ---------- the one flight only: the airliner above the clouds (scene S, 38_above.js). Maker, airline and marks are invented. ----------
@@ -13344,7 +13344,7 @@ void main(){vec3 n=vec3(0.),q=abs(aP.x)>10.?bend(aP.xyz,min(abs(aP.x),15.),uPose
    // lamps [place, size, colour, kind: 0 steady, 1 red beacon, 2 white flash]: red and green in the bend of the wing tips, a white one at the tail. No landing lights
    const ty=PLANEBODY.wy(15)+.12,tz=PLANEBODY.wl(15)+.30;this.lamps=new Mesh([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1],[2],null,[15.45,ty,tz,.42,.05,1.9,.50,0,-15.45,ty,tz,.42,2.1,.07,.04,0,15.55,ty+.05,tz+.75,.40,2.2,2.3,2.5,2,-15.55,ty+.05,tz+.75,.40,2.2,2.3,2.5,2,0,1.13,15.14,.17,.6,.6,.68,0,0,1.90,-2.2,.75,2.3,.09,.045,1,0,-1.86,-.2,.75,2.3,.09,.045,1],[4,4]);},
   // f: picture (its clock), U: eye, light and air, m: its place; o: {q: its place .36 of a picture before; tm: the same place turned along its way, for the trails; flex, flq: how far the tips stand up now and then, both and right against left; fan, ail: each with the value of then; wet; bank: light of a bank of cloud close beside it; thr thrust, vap vapour, go trails, cam eye, fg: what clouds nearer than it leave of it}
-  draw(f,U,m,o){this.init();const u={...U,uM:m,uMVP:M.mul(U.uVP,m),uMq:o.q,uFr:f,uPose:[o.flex[0],o.flq[0],...o.fan],uLR:[o.flex[1],o.flq[1]],uAil:o.ail,uWet:o.wet,uThr:o.thr,uBnk:o.bank||0,uVap:o.vap,uGo:o.go,uRes:[W,H],uFgk:1,uFg:o.fg};
+  draw(f,U,m,o){this.init();const u={...U,uM:m,uMVP:M.mul(U.uVP,m),uMq:o.q,uFr:f,uPose:[o.flex[0],o.flq[0],...o.fan],uLR:[o.flex[1],o.flq[1]],uAil:o.ail,uWet:o.wet,uThr:o.thr,uBnk:o.bank||0,uVap:o.vap,uGo:o.go,uVm:o.vm||[0,0,0],uRes:[W,H],uFgk:1,uFg:o.fg};
    gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);this.pb.use(u);this.body.draw();
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);this.pt.use({...u,uM:o.tm||m,uBil:ABCLOUD.bil,uCv:SCENES.S.half.tex[1]});for(const s of[-1,1]){this.pt.set('uSide',s);this.trail.draw();}
@@ -24379,14 +24379,14 @@ const CALMSKY={A:3215,IN:3236,B:3885,
 // halfway between the two cloths lies a crumple whose outside turns over from one picture to the next: the fine folds, which stand out along it, step back there and return softly
 {const own=DRESSFOLD.share;DRESSFOLD.share=n=>own(n)*(n>3205&&n<3252?1-.94*glide5(3206,3218,n)*(1-glide5(3231,3251,n)):1);}
 
-// ---------- the one flight above the clouds: she skims her hand through the closed floor of cloud (film pictures 3310-3410, in the cloud 3344-3387; the airliner has just gone ahead, the evening comes) ----------
+// ---------- the one flight above the clouds: she skims her hand through the closed floor of cloud (film pictures 3296-3416, in the cloud 3334-3390; the airliner has just gone ahead, the evening comes) ----------
 // No cloud is added; the top of the floor is only evened out right beside her fingers, so that they do not lose it. She came down to this floor here already, some twenty pictures later: now she and the eye come down a little sooner in one smooth curve (3280-3342), and she sinks with it until her right hand reaches the tops.
-// It runs in them for a second and a half. The furrow is cut into the cloud itself, in the program of the sheets (38s_cloud_volume.js), so that it has the cloud's own light; a few torn threads run back from the fingertips. Then she is where she always was.
+// It runs in them for two seconds. The furrow is cut into the cloud itself, in the program of the sheets (38s_cloud_volume.js), so that it has the cloud's own light; a few torn threads run back from the fingertips. Then she is where she always was.
 // t: pictures of the film from the roll on, HSHORT.at(clock); film picture = t + 2716. Everything here is a pure function of t.
 const SKIM=(()=>{
- const LU=.85/* units of the sky in one metre of hers: so much that the floor lies where her hand is */,A=547,B=703,g5=(a,b,t)=>glide5(a,b,t),hump=(a,b,c,d,t)=>g5(a,b,t)*(1-g5(c,d,t)),
+ const LU=.85/* units of the sky in one metre of hers: so much that the floor lies where her hand is */,A=547,B=709,g5=(a,b,t)=>glide5(a,b,t),hump=(a,b,c,d,t)=>g5(a,b,t)*(1-g5(c,d,t)),
  // the right arm: hand leaves the stick, is there, goes back, is back
-  RH=[594,638,661,694],wR=t=>hump(...RH,t),at=n=>HSHORT.at(n),free=()=>JOURNEY&&JNOW!=null&&!(JX&&JX.peek),in_=n=>free()&&n>WAY[0][0]&&n<WAY.at(-1)[0],early=n=>free()&&n>3440&&n<3620,
+  RH=[580,624,667,700],wR=t=>hump(...RH,t),at=n=>HSHORT.at(n),free=()=>JOURNEY&&JNOW!=null&&!(JX&&JX.peek),in_=n=>free()&&n>WAY[0][0]&&n<WAY.at(-1)[0],early=n=>free()&&n>3440&&n<3620,
  // ONE movement for all of it: how the eye looks at the sky (right, up, lean in degrees), where she is before it (right, up, back in metres; the middle of her broom), how she lies in its picture (to the right, nose up, lean), how low the eye flies over the floor.
  // She comes down beside the wake of the airliner in one curve, stays at an even distance with her hand in the cloud (film pictures 3342-3374) and tips over into the dive in the same line. Nothing else moves her or the eye here: the wake does not shake her,
  // the old film's swing and lean, the rough air and the turn towards the airliner end where this begins. n: the clock of the flight (4085, 4115, 4141, 4167, 4187, 4207 are the film pictures 3288, 3312, 3336, 3368, 3392, 3416). The curve has no corner in speed or in its change
@@ -24460,8 +24460,8 @@ o.lean=mix(P.lean,1.06+.006*sin(t*.07),h);o.hyaw=mix(P.hyaw||0,mix(.50,.55,g5(A+
 
  // ================= hand and cloud =================
  // where the fingers are, in the axes and units of the sky (the clouds are drawn before she is: so it is taken from the wrist's own way); how deep they plough
- const EVEN=.10,ELB=[.10,-.04,-.10],PLG=[.42,.93,.08,.12],/* the top beside her fingers: over them, how evenly; the furrow: half its width, its depth */tipAt=(f,cam,n)=>V.add(to(f,cam,M.pt(cam.w,M.pt(lie(n),WR))),[.045,-.075+give(at(n)),-.01]),deep=t=>hump(RH[1]-10,RH[1]+4,RH[2]-4,RH[2]+10,t),
-  uni=(cam,n)=>{const no={uHnd:[0,0,0,0],uHnt:0,uPlg:PLG,uEvn:1};if(!cam||!in_(n))return no;const t=at(n),k=deep(t);if(k<=0)return no;const p=tipAt(frame(cam,n),cam,n);return{uEvn:EVEN,uHnd:[...V.mul([p[0],p[2],p[1]],LU),k],uHnt:t,uPlg:PLG};};
+ const EVEN=.10,ELB=[.10,-.04,-.10],PLG=[.42,.93,.08,.12],/* the top beside her fingers: over them, how evenly; the furrow: half its width, its depth */tipAt=(f,cam,n)=>V.add(to(f,cam,M.pt(cam.w,M.pt(lie(n),WR))),[.045,-.075+give(at(n)),-.01]),/* the furrow grows for ten pictures from the first finger that touches: slowly deeper, longer behind her as she flies on */deep=t=>sstep(RH[1]-9,RH[1]+8,t)*(1-g5(RH[2]-4,RH[2]+10,t)),long=t=>.25+1.45*sstep(RH[1]-7,RH[1]+12,t),
+  uni=(cam,n)=>{const no={uHnd:[0,0,0,0],uHnt:0,uHnl:1.7,uPlg:PLG,uEvn:1};if(!cam||!in_(n))return no;const t=at(n),k=deep(t);if(k<=0)return no;const p=tipAt(frame(cam,n),cam,n);return{uEvn:EVEN,uHnd:[...V.mul([p[0],p[2],p[1]],LU),k],uHnt:t,uHnl:long(t),uPlg:PLG};};
  // uCl: the layer of clouds as the sky drew it (speed, distance in units, cover). Arm and hand stay solid; only a soft breath of it lies before the tips of the fingers, always as much of it, wherever the billows just are
  const G_=G_CAM+`in vec2 uv;uniform sampler2D uCl,uCo,uD;uniform sampler3D uNoise;uniform vec2 uZN,uHu;uniform vec3 uR,uU_,uF_,uTip;uniform vec4 uH;uniform float uLU,uTi,uGo,uIn;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 // distance of the cloud (metres of hers) and its cover, smoothed
@@ -24494,10 +24494,10 @@ precision highp float;out vec2 uv;void main(){vec2 p=vec2(gl_VertexID&1,gl_Verte
 {const own=riderUpdate;riderUpdate=function(it){if(it.kind==='rider2'&&SKIM.on(JNOW)&&!it.land&&!it.takeoff&&!it.skimp){it.skimp=1;SKIM.pose(it,JNOW);}return own(it);};}
 {const own=drawRider;drawRider=function(it,cam,pcam,L,t,velK){own(it,cam,pcam,L,t,velK);if(SKIM.on(JNOW)&&it.kind==='rider2'&&!it.land&&!it.takeoff&&!cam.armIn&&!(typeof NORIDER!=='undefined'&&NORIDER))SKIM.draw(it,cam);};}
 // the furrow in the sheet of 38s_cloud_volume.js. uHnd: the fingers [right of her way, along it, height, how deep]: behind them the top is pressed in (no raised rims: the billows would fold them up into pointed peaks), further back it closes again
-{const own=CLOUDV.sheet;CLOUDV.sheet=function(...a){const s=own.apply(this,a),x='if(uPw.w>0.)furrow(w,k);return k;}',y='vec4 mp(vec2 w){';if(!s.includes(x)||!s.includes(y))throw new Error('cloud hands: the sheet has changed');return s.replace(y,`uniform vec4 uHnd,uPlg;uniform float uHnt,uEvn;
+{const own=CLOUDV.sheet;CLOUDV.sheet=function(...a){const s=own.apply(this,a),x='if(uPw.w>0.)furrow(w,k);return k;}',y='vec4 mp(vec2 w){';if(!s.includes(x)||!s.includes(y))throw new Error('cloud hands: the sheet has changed');return s.replace(y,`uniform vec4 uHnd,uPlg;uniform float uHnt,uHnl,uEvn;
 void plough(vec2 w,inout vec4 k){vec2 a=w-uOrg;float b=uHnd.y-dot(a,uWay.xy),l=dot(a,vec2(-uWay.y,uWay.x))-uHnd.x;if(b<-1.4||b>2.4||abs(l)>1.6)return;
  k.x=mix(k.x,uHnd.z+uPlg.x,uPlg.y*uHnd.w*exp(-(l*l+b*b*(b>0.?.45:1.))/uEvn));
- float n=sin(b*7.+uHnt*.9)*.6+sin(b*15.+uHnt*2.1+1.)*.4,x=(l-.018*n*min(b*3.,1.))/(uPlg.z+.075*max(b,0.)),g=uHnd.w*smoothstep(-.10,.08,b)*smoothstep(1.7,.25,b);if(abs(x)<4.)k.x-=g*uPlg.w*exp(-x*x);}
+ float n=sin(b*7.+uHnt*.9)*.6+sin(b*15.+uHnt*2.1+1.)*.4,x=(l-.018*n*min(b*3.,1.))/(uPlg.z+.075*max(b,0.)),g=uHnd.w*smoothstep(-.10,.08,b)*smoothstep(uHnl,uHnl*.15,b);if(abs(x)<4.)k.x-=g*uPlg.w*exp(-x*x);}
 `+y).replace(x,'if(uPw.w>0.)furrow(w,k);if(uHnd.w>0.)plough(w,k);return k;}');};
  const u=CLOUDV.uni;CLOUDV.uni=function(){return{...u.call(this),...SKIM.uni(this.shs.cam,this.shs.n)};};
  const w=CLOUDV.swap;CLOUDV.swap=function(cam,n,t){const b=w.call(this,cam,n,t);this.shs.cam=cam;return b;};}
@@ -30883,7 +30883,9 @@ const PWAY=(()=>{
     U={...camU(c,p,t_),...L,uSun:azel(0,mix(16.2,8,ev))},g=gl;
    const fg=this.fg||=new RT(W>>1,H>>1,1,{});if(fg.w!==W>>1||fg.h!==H>>1)fg.alloc(W>>1,H>>1);g.disable(g.BLEND);g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);fg.bind([0,0,0,0]);
    fsq(this.pf||=new Prog('pwnear',FS_PWNEAR),{uL:H_.rD.tex[0],uZ:H_.rC.tex[1],uSc:SC});S.rt.bind();
-   PLANE.draw(n,U,m,{q,tm:along(n),flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),bank:1-glide5(82,108,t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
+   // as it goes away its engine stands still in the picture while its fin sweeps through it: the motion blur of its middle then holds for all of it, or the engine alone is sharp
+   const s2=(v,a)=>{const e=[0,1,3].map(i=>v[i]*a[12]+v[4+i]*a[13]+v[8+i]*a[14]+v[12+i]);return[e[0]/e[2],e[1]/e[2]];},one=glide5(298,314,t),vm=one>0?[...V.mul(V.sub([...s2(U.uVP,m),0],[...s2(U.uPVP,q),0]),.5).slice(0,2),one]:null;
+   PLANE.draw(n,U,m,{vm,q,tm:along(n),flex:flex(t),flq:flex(t-.36),fan:[sim(t)[5],sim(t-.36)[5]],ail:[...ail(t),...ail(t-.36)],wet:wet(t),bank:1-glide5(82,108,t),thr:thr(t),vap:vap(t),go:[.9*glide5(262,300,t),1],cam:c,fg:fg.tex[0]});g.disable(g.BLEND);
    this.cloud(n,t,U,m,q,flex(t),fg);g.disable(g.BLEND);g.enable(g.DEPTH_TEST);g.depthMask(true);},
   // the cloud that pours off it, the steam at the place where it comes through, the rolls of its wake: marched at half size, laid over it
   cloud(n,t,U,m,q,fl,fg){const A=pour(t),D=flap(t),B=0,C=roll(t)*(1-glide5(338,362,t));/* the turn is over, the wings carry less: the air in the rolls is no longer wrung out */if(A+B+C+D<=.002)return;const S=SCENES.S,g=gl,r=this.rt||=new RT(W>>1,H>>1,2,{});if(r.w!==W>>1||r.h!==H>>1)r.alloc(W>>1,H>>1);const s=S.rt.resolve();
@@ -30947,6 +30949,8 @@ void main(){vec3 d=camRay(uv),o=(uI*vec4(0.,0.,0.,1.)).xyz,e=mat3(uI)*d;vec4 zz=
 {const cam=HIGH.cam;HIGH.cam=function(c,n){const r=cam.call(this,c,n);if(!SKIM.on(n))return r;const w=SKIM.look(r.w,n);if(w===r.w)return r;const keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;const e=mkCam([...w.slice(0,12),0,0,0,1],[0,0,0],r.F,.02,400);[CAMX,CAMO,SWING]=keep;return Object.assign({},r,e);};SKIM.cam0=HIGH.cam;}
 // she is drawn with SKIM.eye (68ld_dive_head.js puts its own eye in there)
 {const own=drawObjects;drawObjects=function(items,cam,pcam,...r){const n=JNOW,h=items.length===1&&items[0].kind==='rider2'&&SKIM.on(n)&&!items[0].land&&!items[0].takeoff;return h?own(items,SKIM.eye(cam,n),SKIM.eye(pcam,n-.36),...r):own(items,cam,pcam,...r);};}
+// no streaks of the air over the closed cloud while her hand is in it (film pictures 3325-3400): in the still picture one of them, there for a single picture, is a scratch. The trails at her broom stay
+{const own=AirLayer.prototype.build;AirLayer.prototype.build=function(f,...r){const S=own.call(this,f,...r),n=JNOW;if(!JOURNEY||n==null||!SKIM.on(n))return S;const k=1-glide5(4115,4130,n)*(1-glide5(4193,4205,n));if(k<1)for(const q of S)for(const e of q)if(e[11]===1){e[3]*=k;e[7]*=k;}return S;};}
 
 // ---------- the one flight, down through the cloud to the city (V 3380-3500): her head stands clear of the backpack ----------
 // From straight behind the pack hides her head and looks like a face itself. So the eye goes round her a little, up and to her right, and looks at the same point of her; and she lifts her head and looks ahead along her way.
