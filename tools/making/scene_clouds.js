@@ -160,5 +160,5 @@ MK.draw=(g,fn,a,m,n,inst)=>{if(MK.on&&!MK.busy){const P=MK.p2p.get(MK.cp);if(P){
 MK.one=(i,k,out)=>{const S=MK.SC[i];if(S.name==='clouds'&&k>=S.n+(S.out||MK.OUTK)[0]&&MK.SC[i+1]){const nx=MK.SC[i+1],x=k-S.n,T=MK.TURN;MK.mix=!nx.cutHer&&x>-T?{o:MK.herAt(MK.vAt(nx,x)),w:sstep(-T,T,x)}:null;MK.herOut=!!nx.cutHer;MK.K=1;MK.at=S.at3||[-.02,-.30,-2.32];return C.last(S,k,MK.vAt(S,k),out);}
  if(S.name!=='clouds'||k>=END)return C.one0(i,k,out);
  // she glides over from the scene before, as in stage.js
- const pv=MK.SC[i-1],T=MK.TURN;MK.mix=null;if(pv&&k<T)MK.mix={o:MK.herAt(MK.vAt(pv,pv.n+k)),w:1-sstep(-T,T,k)};MK.herOut=false;MK.K=1;MK.at=S.at3||[-.02,-.30,-2.32];return C.pic(S,k,MK.vAt(S,k),out);};
+ const pv=MK.SC[i-1],T=MK.TURN;MK.mix=null;if(pv&&k<T)MK.mix={o:MK.herAt(MK.vAt(pv,pv.n+k)),w:1-sstep(-T,T,k),y:1};MK.herOut=false;MK.K=1;MK.at=S.at3||[-.02,-.30,-2.32];return C.pic(S,k,MK.vAt(S,k),out);};
 }
