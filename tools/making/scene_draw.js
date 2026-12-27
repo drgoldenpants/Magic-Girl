@@ -6,4 +6,4 @@ MK.def.draw={v:k=>k<70?62+k*.10:k<140?69+(k-70)*.45:k<255?100.5+(k-140)*.42:148.
  ways:[[/^gdress/,{o:[0,-.67,0,.97],t:.014}],[/^gbody/,{o:[0,-.80,0,1.11],t:.018}],[/^(ghead|gface)/,{o:[0,-.67,0,.97]}],[/^[rg]lock/,{o:[0,-.67,0,.97],t:.035}],[/^(rstr|rstraw|gstraw|gbind|gloose)/,{o:[0,0,.5,.39],i:.10,s:.07,t:.045}],[/^rcat|^catg/,{o:[-1,0,0,2.03]}]],parts:[[/^rbow/,0],[/^(ghead|gface)/,.05],[/^(rlock|glock)/,.08],[/^gbody/,.06],[/^gdress/,.10],[/^(rstr|rstraw|gstraw|gbind|gloose)/,.14],[/^rcat|^catg/,1.38]]},
  d0:2.2,d1:900,span:.45,cell:5,fly:.10,sink:1.2,y0:0,lead:.35,skyd:.6,
  line:k=>mix(-.4,2.2,clamp((k-102)/124,0,1)),in:[122,252],
- farOrder:.24,order:[[/^farm/,-.10],[/^(tline|trim|ibrj)/,.04],[/^(gwood|gleaf|itr)/,.16],[/^(tland|igr|pstone|plitter)/,.42],[/^(gblade|gflower|tcrop|tdew|tpet)/,.52]]};
+ farOrder:.24,haze:.85,order:[[/^farm/,-.10],[/^(tline|trim|ibrj)/,.04],[/^(gwood|gleaf|itr)/,.16],[/^(tland|igr|pstone|plitter)/,.42],[/^(gblade|gflower|tcrop|tdew|tpet)/,.52]]};

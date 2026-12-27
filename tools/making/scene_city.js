@@ -2,7 +2,7 @@
 //   the plan of the streets is drawn by pens of light | the plots of the plan (CITY.plan) are pulled up as boxes of lines, storey by storey, while points of traffic run through the streets | in each box the real house grows from the
 //   ground, its storey lines and window grid with it, then its balconies; trees, lamps and cars rise in the streets | clay | stone and glass in the last light, the sky opens from the rim | the lamps go on, one district after the other
 // All times are pictures of the scene (k) and belong to places of the town, not to the eye: C.LG is the same clock for all shaders, C.lg for the plan. From picture 60 on the picture is the film itself.
-MK.def.city={out:[-26,2],odust:.3,far:.3,v:k=>3575+(k<40?k:k<75?k-(k-40)**2*.4/70:68+(k-75)*.6)/* the finished streets rush by more slowly than in the film: too many windows flicker past otherwise */,d0:5,d1:900,cell:26,mode:1,high:420,y0:0,
+MK.def.city={lamps:.72,out:[-26,2],odust:.3,far:.3,v:k=>3575+(k<40?k:k<75?k-(k-40)**2*.4/70:68+(k-75)*.6)/* the finished streets rush by more slowly than in the film: too many windows flicker past otherwise */,d0:5,d1:900,cell:26,mode:1,high:420,y0:0,
  first:/^(cgnd1|cslope0|csea1)$/,late:/^(chouf|cstr_cloth|cbird|ccat|life|gcrowd)$/,line:()=>9,sim:()=>9,in:[-60,60]};
 {const C=MK.city||={own:{one:MK.one,scene:MK.scene,two:MK.two,vals:MK.vals}},O=C.own;
 C.on=false;C.k=0;
