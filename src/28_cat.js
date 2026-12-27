@@ -41,7 +41,7 @@ const catAct=(mv,f,it)=>{for(const a of CATACT)mv=a(mv,f,it);return mv;};
 const VS_RCAT=VS_RMESH.replace('uniform mat4 uM,','uniform float uSh,uHT;uniform vec2 uPuf;uniform vec3 uFlow;out float vSh;uniform mat4 uM,')
  // shells: the skin moved outwards; the hairs lie down along the air stream towards their tips
  .replace('void main(){vec4 w=uM*vec4(aP,1.);','void main(){vec3 fl=uFlow-aN*dot(uFlow,aN),of=(aN*uSh+fl*uSh*uSh*.95*uPuf.y)*aC.y*.0056*uPuf.x*(1.+.30*sin(aP.z*95.-uHT*24.+aP.x*50.+2.*sin(aP.y*60.)));vSh=uSh;vec4 w=uM*vec4(aP+of,1.);').replace('vec4(aQ,1.)','vec4(aQ+of,1.)');
-const FS_RCAT=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uFlow,uEyeL,uGz;uniform float uCell,uBlink,uPup,uDimL,uPxS;uniform vec2 uJx;uniform vec4 uEdge;in float vSh;uniform mat4 uM;
+const FS_RCAT=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uFlow,uEyeL,uGz;uniform float uCell,uBlink,uPup,uDimL,uPxS;uniform vec2 uJx;in float vSh;uniform mat4 uM;
 float h31(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5);}
 void main(){float part=floor(vC.x*10.+.5),fur=vC.y,ao=vC.w;vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 r=vR;float fw=length(fwidth(r));vec3 E=vE;
  if(part==3.){if(vSh>0.)discard;   // eye: white, a round black pupil that turns with the glance, a light spot
@@ -72,7 +72,6 @@ void main(){float part=floor(vC.x*10.+.5),fur=vC.y,ao=vC.w;vec3 V=normalize(uEye
  if(uJx.y<0.&&inner>0.){vec3 w=vec3(.3,.5,.2),d=vec3(c.r,min(c.g,c.r*.51),min(c.b,c.r*.73));c=mix(c,d*.82*dot(d,w)/max(dot(c,w),1e-5),sat(inner*1.05));}   // the one flight: the inside of the ear is the dusty pink of the short film also where the light is not pink; the further from it, the darker
  if(uJx.y<0.){float hi=max(c.r,max(c.g,c.b)),lm=mix(.0135,.10,pow(1.-nv,4.))+clamp(inner,0.,1.)*2.;c*=hi>lm*.5?(lm*.5+lm*.5*(1.-exp(-(hi-lm*.5)/(lm*.5))))/hi:1.;}   // the one flight: black stays black in a flash of light, only the edge may glow
  if(uDimL>1.5)c+=vec3(.026,.034,.056)*(.06+1.9*pow(1.-nv,2.2))*mix(1.,ao,.6);   // in the glass wall: the evening sky lies on its coat
- if(uEdge.w>0.)c+=(uEdge.rgb*pow(1.-nv,2.4)*smoothstep(-.55,.55,dot(N,uL2))*mix(.6,1.,smoothstep(.2,.9,vSh))+uEdge.w*vec3(1.,.80,.58)*sat(dot(N,uSun)*.8+.2)*(.55+.45*vSh))*mix(1.,ao,.7)*(1.-.6*inner);   // alone in the dark at the end of the film (69f): the moon draws its outline, a breath of warm light lies on its front
  outp(c,0.);}`;
 // a foreleg taken off the stick (only the journey asks for it: o.arm={L:0..1,R:0..1} of catMove): the baked one is drawn up under the chest, T1.foreleg (27b) draws the reaching one
 const catArm=(A,x,y,z)=>{const a=(x<0?A.L:A.R)||0,w=a*sstep(-.155,-.20,y)*sstep(.012,-.004,z)*sstep(.058,.046,abs(x));return w>0?[mix(x,(x<0?-1:1)*.020,w*.8),mix(y,-.160+(y+.16)*.12,w),mix(z,-.012,w*.8)]:[x,y,z];};

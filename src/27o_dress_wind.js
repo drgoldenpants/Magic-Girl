@@ -8,12 +8,16 @@ const DRESSWIND={
  sim(){if(this.S!==undefined)return this.S;const b=typeof ASSET!=='undefined'&&ASSET['dress_wind.bin'];if(!b)return this.S=null;const S=new RiderSim(b),s=S.s.wind;let a=0;S.id=Uint32Array.from(S.h.id,d=>a+=d);S.v=new Float32Array(3*s.n);return this.S=S;},
  // how far the points of the fine mesh are from the seat in picture v of the film. The points are those of the coarse mesh, the ones between follow as in the dress itself
  far(D,v,o){const S=this.sim(),d=this.d&&this.d.length===3*D.n0?this.d:this.d=new Float32Array(3*D.n0);S.eval('wind',v,S.v);for(let i=0;i<S.id.length;i++){const j=3*S.id[i],k=3*i;d[j]=S.v[k];d[j+1]=S.v[k+1];d[j+2]=S.v[k+2];}return D.S.run(d,3,o);},
+ // the back lies on the bare stick like a tent, never lower than the wood: as overStick in tools/rider/windsim.mjs, for every point of the fine mesh and after the packing
+ tent(D,P,B,l,sh){const I=B?M.invRigid(B):null,u=B?[B[4],B[5],B[6]]:[0,1,0],R=D.RF;for(let c=0;c<l.length;c++){const i=3*l[c];if(R[i+2]<.4*abs(R[i]))continue;const p=I?M.pt(I,[P[i],P[i+1],P[i+2]]):[P[i],P[i+1],P[i+2]];if(p[2]<.10||p[2]>.95||abs(p[0])>.075)continue;const h=.026-.10*(p[0]/.075)**2;if(p[1]>=h||p[1]<-.09)continue;
+  const w=sh*(h-p[1])*sstep(-.09,-.05,p[1])*sstep(.10,.16,p[2]);P[i]+=u[0]*w;P[i+1]+=u[1]*w;P[i+2]+=u[2]*w;}},
  // share: only inside the pictures that were worked out
  share(v,S){return S.h.shots.some(([,a,n])=>v>a-.6&&v<a+n-.4)?1:0;},
  add(D,P,Q,it,n){const S=this.on&&this.sim();if(!S)return;const v=DRESSSEAT.clock(n),sh=DRESSSEAT.share(it)*this.share(v,S);if(sh<=0)return;const L=3*D.nf,A=this.A&&this.A.length===L?this.A:this.A=new Float32Array(L);this.far(D,v,A);
   const o=new Float32Array(7),B=DRESSSEAT.table(it,n),g=DRESSSEAT.GAP,l=DRESSFOLD.at(D).l,z0=.40+(BROOMBACK.at(it)||0);for(let i=0;i<L;i++)P[i]+=sh*A[i];
   // between the points of the coarse mesh the cloth may still dip into the straw: out of it
-  for(let u=0;u<l.length;u++){const j=3*l[u],z=P[j+2];if(z<z0||A[j]===0&&A[j+1]===0)continue;B.read(z,o);const r=o[3]+g,H=o[4]+g,ex=(P[j]-o[1])/r,ey=(P[j+1]-o[2])/H,d=Math.sqrt(ex*ex+ey*ey)+1e-6;if(d<1.02&&d>.3){P[j]=o[1]+ex/d*1.02*r;P[j+1]=o[2]+ey/d*1.02*H;}}},
+  for(let u=0;u<l.length;u++){const j=3*l[u],z=P[j+2];if(z<z0||A[j]===0&&A[j+1]===0)continue;B.read(z,o);const r=o[3]+g,H=o[4]+g,ex=(P[j]-o[1])/r,ey=(P[j+1]-o[2])/H,d=Math.sqrt(ex*ex+ey*ey)+1e-6;if(d<1.02&&d>.3){P[j]=o[1]+ex/d*1.02*r;P[j+1]=o[2]+ey/d*1.02*H;}}
+  this.tent(D,P,it.P&&it.P.broomM,l,sh);},
 };
 // ---- the garment of the one flight is a little shorter than the skirt that was sewn: hem a little under her knees. In the wind (above) that is in the cloth already; where another cloth is worn (start, landing) every point
 // takes the place that lies a little higher in the same cloth, so it falls and folds as before. The same length as LONG in tools/rider/windsim.mjs

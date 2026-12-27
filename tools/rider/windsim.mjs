@@ -60,6 +60,8 @@ export function overShoes(x,n,tri,O){const at=k=>[x[3*k],x[3*k+1],x[3*k+2]];let 
    if(!near.length)continue;for(const p of P){const o=V.mad(h,e,clamp(V.dot(V.sub(p,h),e)/ee,0,1)),d0=V.sub(p,o),L=V.len(d0),d=V.mul(d0,(L+.006)/L);let far=2;for(const[A_,B_,C_]of near){const u=V.sub(B_,A_),w=V.sub(C_,A_),q=V.cross(d,w),D_=V.dot(u,q);if(Math.abs(D_)<1e-12)continue;const s_=V.sub(o,A_),a_=V.dot(s_,q)/D_;if(a_<0||a_>1)continue;const y=V.cross(s_,u),b_=V.dot(d,y)/D_;if(b_<0||a_+b_>1)continue;const l=V.dot(w,y)/D_;if(l>0&&l<far)far=l;}
     if(far>=1)continue;any++;const m=(1-far)*(L+.006)+.001,dn=V.norm(d),c=V.mad(o,d,far);for(let k=0;k<n;k++){const X=x[3*k]-c[0],Y=x[3*k+1]-c[1],Z=x[3*k+2]-c[2],q=X*X+Y*Y+Z*Z;if(q>.0144)continue;const w=m*Math.exp(-q/.0018);if(w>D[4*k+3]){D[4*k]=dn[0]*w;D[4*k+1]=dn[1]*w;D[4*k+2]=dn[2]*w;D[4*k+3]=w;}}}}
   if(!any)break;moved+=any;for(let k=0;k<n;k++)for(let c=0;c<3;c++)x[3*k+c]+=D[4*k+c];}return moved;}
+// the back lies on the bare stick like a tent, never lower than the wood. x: the points, a: the way round, B: the broom
+export function overStick(x,n,a,B){const I=M.invRigid(B),u=[B[4],B[5],B[6]];for(let k=0;k<n;k++){if(Math.abs(a[k])>1.1)continue;const p=M.pt(I,[x[3*k],x[3*k+1],x[3*k+2]]);if(p[2]<.10||p[2]>.95||Math.abs(p[0])>.075)continue;const h=.026-.10*Math.pow(Math.abs(p[0])/.075,2);if(p[1]>=h||p[1]<-.09)continue;const w=(h-p[1])*sstep(-.09,-.05,p[1])*sstep(.10,.16,p[2]);for(let c=0;c<3;c++)x[3*k+c]+=u[c]*w;}}
 export function slideBack(r,d=SLIDE){if(!d)return;/* the broom farther back under her, along itself */const s=Math.round(d/.008),T=new Float32Array(r.tab.length);for(let i=0;i<72;i++){const k=i-s,q=Math.max(0,k);for(let c=0;c<7;c++)T[7*i+c]=r.tab[7*q+c];if(k<0){/* the bare stick: a long cone up to the binding, nothing to catch on, and under it a narrow fin, as her calves are there: the two halves of the back never close under the stick and hold on to it */
   const z=.34+.008*i,w=sstep(-16,0,k),b=.055,m=M.pt(r.broomM,[0,-b,z]);T[7*i+1]=m[0];T[7*i+2]=m[1];T[7*i+3]=mix(.024,T[7*i+3],w);T[7*i+4]=mix(.0175,T[7*i+4],w)+b;}else{const b=.055*(1-sstep(2,20,k)),d=M.dir(r.broomM,[0,-b,s*.008]);T[7*i+1]+=d[0];T[7*i+2]+=d[1];T[7*i+4]+=b;}}r.tab=T;}
 export function run(dir,out,A,B,o={}){const D=open(dir),h=D.h,S=skirt(h),{n,a,u,P,tri}=S,at=i=>[P[3*i],P[3*i+1],P[3*i+2]],nt=tri.length/3,t0=Date.now(),Lc=columns(S,o.length??LONG);
@@ -115,13 +117,13 @@ export function run(dir,out,A,B,o={}){const D=open(dir),h=D.h,S=skirt(h),{n,a,u,
  tube=(F,T)=>{T[0]=.34;T[1]=1/.008;T[2]=72;T[3]=o.gap??.007;T[4]=.18;for(let i=0;i<72;i++)for(let c=0;c<4;c++)T[5+4*i+c]=F.tab[7*i+1+c];};
  const nc=roof.length,pl=[0,1].map(()=>new Float64Array(4*C.cover.length)),walls=(F,X,T,q)=>{
    // from behind and low the eye would look under a hem that stands high over the straw, at the inside of the sides: there it may rise only a little; from above, from the side and from the front more
-   const e=F.eye,dz=e[2]-.6,far=Math.hypot(e[0],dz)+1e-6,behind=sstep(.35,.8,dz/far),el=Math.atan2(e[1]-.1,far),hi0=mix(o.rise??.10,mix(o.low??.022,o.rise??.10,sstep(.45,1.0,el)),behind);for(let i=0;i<nc;i++){const k=roof[i],j=3*k,f=1-firm[k],b=1-sstep(.9,1.5,aa[k]),w=u[k]*u[k];
+   const e=F.eye,dz=e[2]-.6,far=Math.hypot(e[0],dz)+1e-6,behind=sstep(.35,.8,dz/far),el=Math.atan2(e[1]-.1,far),hi0=mix(o.rise??.16,mix(o.low??.14,o.rise??.16,sstep(.45,1.0,el)),behind);for(let i=0;i<nc;i++){const k=roof[i],j=3*k,f=1-firm[k],b=1-sstep(.9,1.5,aa[k]),w=u[k]*u[k];
    // roof: the free edge may rise by a hand over the straw, at her sides hardly
    const r=.008+f*w*hi0*(b+(1-b)*.5);T[4*i]=0;T[4*i+1]=1;T[4*i+2]=0;T[4*i+3]=X[j+1]+r;
    // outwards
    const s=a[k]<0?-1:1,e=4*(nc+i);T[e]=s;T[e+1]=0;T[e+2]=0;T[e+3]=s*X[j]+.008+f*w*Math.sqrt(u[k])*(o.out??.13);}
    // floor: the middle of the back rides on the stick, it never drops down past it; the farther to the side, the deeper it may hang
-   const B=F.broomM,n0=V.norm([B[4],B[5],B[6]]),b0=V.dot(n0,[B[12],B[13],B[14]]);for(let i=0;i<floor.length;i++){const k=floor[i],e=4*(2*nc+i);T[e]=-n0[0];T[e+1]=-n0[1];T[e+2]=-n0[2];T[e+3]=-(b0+.012)+.30*sstep(.22,.95,aa[k])+.10*(1-sstep(.12,.35,u[k]));}};
+   const B=F.broomM,n0=V.norm([B[4],B[5],B[6]]),b0=V.dot(n0,[B[12],B[13],B[14]]);for(let i=0;i<floor.length;i++){const k=floor[i],e=4*(2*nc+i);T[e]=-n0[0];T[e+1]=-n0[1];T[e+2]=-n0[2];T[e+3]=-(b0+.030)+.30*sstep(.22,.95,aa[k])+.10*(1-sstep(.12,.35,u[k]));}};
  const air=eddies(o.seed??11),SH=(o.shed??.18);C.x.set(first.X);C.p.set(first.X);C.v.fill(0);
  const N=B-A+1,W=3*n,fd=fs.openSync(out,'w'),rows=[],PRE=o.pre??45;let F=first,qF=airOf(F),X0=F.X,bad=0,hemT=[];
  if(o.probe)o.probe({first,S,C,cut,P,firm,caps:caps(first),get});
@@ -133,12 +135,12 @@ export function run(dir,out,A,B,o={}){const D=open(dir),h=D.h,S=skirt(h),{n,a,u,
   net(F,qF.k*ea,C.neta);net(G,q.k*ea,C.netb);tube(F,C.tuba);tube(G,C.tubb);walls(F,X0,pl[0],qF);walls(G,X1,pl[1],q);
   const c0=caps(F),c1=caps(G),g=V.sub(V.mul(mid.up,-9.81),V.mul(mid.acc,(o.inert??.2)*ea)),tb=[qF.e,q.e].map((e,i)=>ea*SH*e*(.6+.9*Math.min(1.6,(i?q:qF).turb/Math.max(2,.12*(i?q:qF).base+1)))),wv=air(q.e,o.rate??1);
   C.R.damp=o.damp??6.5;Object.assign(C.R,{ct:.3},o.R||{});C.step({at:[X0,X1],frames:[[I16,I16],[hips(F),hips(G)]],g,caps:c0.map((c,k)=>[c[0],c[1],c1[k][0],c1[k][1],c[2],c[3],c[4]]),press:[0,0],flut:o.flut??.02,cover:[pl[0],pl[1],o.wall??.02],
-   wind:{U0:[0,0,0],U1:[0,0,0],S0:V.mul(qF.up,(o.lift??.05)*qF.e*ea),S1:V.mul(q.up,(o.lift??.05)*q.e*ea),tu:[0,0],ts:tb,wave:wv}},o.sub||80);
+   wind:{U0:[0,0,0],U1:[0,0,0],S0:V.mul(qF.up,(o.lift??.09)*qF.e*ea),S1:V.mul(q.up,(o.lift??.09)*q.e*ea),tu:[0,0],ts:tb,wave:wv}},o.sub||80);
   o.after?.({F:G,C,pl,roof,S,X1,q});if(!o.asis)overShoes(C.x,n,tri,G.O);const s=C.stats();if(!(s.rms<40)){bad++;throw new Error('the cloth broke at '+G.v+' '+JSON.stringify(s));}F=G;qF=q;X0=X1;return s;};
  for(let k=0;k<PRE;k++)step(get(A-PRE+k)||F,sstep(0,PRE*.6,k));
  const save=()=>{const r=new Float32Array(W);
   // what is left in a leg or a shoe is set on top of it
-  for(const c of caps(F).slice(0,10).filter((_,i)=>i%5<2)){const e=V.sub(c[1],c[0]),ee=V.dot(e,e);for(let k=0;k<n;k++){const x=[C.x[3*k],C.x[3*k+1],C.x[3*k+2]],t=clamp(V.dot(V.sub(x,c[0]),e)/ee,0,1),m=V.sub(x,V.mad(c[0],e,t)),d=V.len(m),R=c[2]+(c[3]-c[2])*t+.005;if(d<R&&d>1e-6)for(let q=0;q<3;q++)C.x[3*k+q]+=m[q]/d*(R-d);}}if(!o.asis)overShoes(C.x,n,tri,F.O);
+  for(const c of caps(F).slice(0,10).filter((_,i)=>i%5<2)){const e=V.sub(c[1],c[0]),ee=V.dot(e,e);for(let k=0;k<n;k++){const x=[C.x[3*k],C.x[3*k+1],C.x[3*k+2]],t=clamp(V.dot(V.sub(x,c[0]),e)/ee,0,1),m=V.sub(x,V.mad(c[0],e,t)),d=V.len(m),R=c[2]+(c[3]-c[2])*t+.005;if(d<R&&d>1e-6)for(let q=0;q<3;q++)C.x[3*k+q]+=m[q]/d*(R-d);}}if(!o.asis){overStick(C.x,n,a,F.broomM);overShoes(C.x,n,tri,F.O);}
   for(let i=0;i<W;i++)r[i]=C.x[i]-F.X0[i];fs.writeSync(fd,Buffer.from(r.buffer));};
  for(let v=A;v<=B;v++){const G=get(v)||{...F,v};const s=step(G);save();if((v-A)%(o.log??20)===0)console.log(v,JSON.stringify(s),((Date.now()-t0)/1000).toFixed(0)+' s');}
  fs.closeSync(fd);fs.writeFileSync(out.replace(/\.f32$/,'.json'),JSON.stringify({a:A,n:N,np:n,id:S.id}));console.log('done',N,'pictures',n,'points',((Date.now()-t0)/1000).toFixed(0)+' s');return{C,S,D};}
