@@ -10,7 +10,7 @@ const DIVEH={off:0,UP:11,SIDE:13,LIFT:.36,NECK:.022,T:[4177.4,4211,4249,4289],
  // between the two worlds (n 4264.5) her way bends before the eye by 20 degrees from one picture to the next, and the town began to run down the picture all at once: a small nod of the eye, as sharp as that bend, spreads it over 28 pictures
  bend(n){return 1.2*Math.max(0,1-abs(n-4264.5)/14)**2;},
  // the eye round her: c with its look and its place turned
- eye(c,n){if(!this.on(n)||c.dive)return c;const k=this.k(n);if(k<=0)return c;const p=spline(this.HER,n),A=M.mul(M.tr(...p),M.mul(M.mul(M.ry(rad(this.SIDE)*k),M.rx(-rad(this.UP*k-this.bend(n)))),M.tr(-p[0],-p[1],-p[2]))),w=M.mul(c.w,A),keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;
+ eye(c,n){if(!this.on(n)||c.dive)return c;const k=this.k(n);if(k<=0)return c;const p=SKIM.place(spline(this.HER,n),n)/* while her hand is in the cloud and on the way over: her own way, 39ed */,A=M.mul(M.tr(...p),M.mul(M.mul(M.ry(rad(this.SIDE)*k),M.rx(-rad(this.UP*k-this.bend(n)))),M.tr(-p[0],-p[1],-p[2]))),w=M.mul(c.w,A),keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;
   const q=mkCam([...w.slice(0,12),0,0,0,1],[w[12],w[13],w[14]],c.F,this.near,this.far);[CAMX,CAMO,SWING]=keep;return Object.assign({},c,q,{dive:1});},near:.05,far:2e5,
  look(P,n){const k=this.k(n);return k<=0?P:{...P,hpitch:(P.hpitch??P.lean*.62)+this.LIFT*k,neckY:(P.neckY??RIG.DEF.neckY)+this.NECK*k};}};
 {const D=DIVEH,lens=(a,b,fn)=>{const o=[D.near,D.far];D.near=a;D.far=b;try{return fn();}finally{[D.near,D.far]=o;}};
