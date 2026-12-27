@@ -238,7 +238,7 @@ SCENES.T={
    // standing upright she has the light of the open sky behind the eye on her back; as she lies down over the broom it becomes the one from above, as beside the train
    it.look={...it.look,...l,gaze:it.look.gaze,cat:it.look.cat,bow:V.mix([.52,.12,.11],l.bow,w),amb:V.mix([1.10,1.08,1.10],l.amb,w),key:[...V.norm(V.mix(q.slice(0,3),k.slice(0,3),u)),mix(q[3],k[3],u),...k.slice(4)]};}if(typeof TAKEACT!=='undefined'&&TAKEACT.item)TAKEACT.item(f,it);return it;},
  frame(f,t){this.targets();const P=POST,T=TAKEOFF,cam=T.cam(f),pc=T.cam(f-.45),L=T.light(f),ring=new Float32Array(T.ring(f).flat()),
-   U={...camU(cam,pc,t),...L,...LIVESKY.shade('A',LIVESKY.n(),1,ALP.toTrain()),uFr:f,uHer:T.pos(f),uMagic:T.magic(f),uCloudY:T.cloud.y,uDoor:T.cloud.door,uRing:ring};
+   U={...camU(cam,pc,t),...L,...LIVESKY.shade('A',LIVESKY.n(),1,ALP.toTrain()),uFr:f,uHer:EYEBACK.by(T.pos(f),T.her(f),cam),uMagic:T.magic(f),uCloudY:T.cloud.y,uDoor:T.cloud.door,uRing:ring};
   // the land, the sky and the viaduct are the train scene's, in the train's axes
   const cc=CROSS.toTrain(cam,f),pp=CROSS.toTrain(pc,f-.45),B=ALP.base(f,f-.45,cc,pp);
   const close=GLADE.near(f);Object.assign(U,GLADE.U);if(typeof FARM!=='undefined')FARM.build(f,U);if(close)GLADE.shadow(f,U,()=>FARM.shade());
