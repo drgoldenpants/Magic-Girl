@@ -10,7 +10,7 @@ const G_SLIVER='{vec3 a_=dFdx(vP),b_=dFdy(vP);if(length(a_)+length(b_)>uPxS*leng
 const FS_GBODY=FS_RBODY.replace('void main(){','uniform float uFree;void main(){'+G_SLIVER).replace('float fine=1.-smooth','if(uFree>0.&&sk>.4&&sk<.6)ao=mix(ao,max(ao,.92),uFree);float fine=1.-smooth').replace(' if(sk>.5){vec3 S=N;',` if(abs(r.x)>.062&&r.y>.25&&r.z<.07&&alb.b>alb.r*1.6&&sk>.2){sk=0.;we=0.;me=0.;ro=.9;alb=vec3(${FLYBLUE.map(v=>(v*.85).toFixed(4))});}
  if(sk>.5){vec3 S=N;`).replace('outp(k,0.);return;}','if(uFree>0.&&vC.w>=0.){/* her hands in the landing: a fine darker edge round every finger, else they melt into the lit wall and the flowers */float h=smoothstep(.16,.13,length(r-vec3(sign(r.x)*WRX)));k*=mix(vec3(1.),vec3(.80,.67,.62),uFree*h*smoothstep(.55,1.,1.-clamp(dot(S,V),0.,1.)));}{float h=smoothstep(.16,.13,length(r-vec3(sign(r.x)*WRX)));k=max(k,alb*uSkinT*uFace*uSunC*.115*uFree*h);}outp(k,0.);return;}').replaceAll('vec3(sign(r.x)*WRX)',`vec3(sign(r.x)*${RIGDATA.wrR[0].toFixed(4)},${(RIGDATA.wrR[1]-.05).toFixed(4)},${RIGDATA.wrR[2].toFixed(4)})`);if(!FS_GBODY.includes(">.062&&")||!FS_GBODY.includes('round every finger'))console.log('girl: the body shader has changed, FS_GBODY does not fit');
 // vR: place on the cut of the dress in metres; vC: distance to hem, neckline, cuffs (x 60 mm), w: under a strap; vF.z: curvature of the folds, + in the valleys; vE, vB: light of the sky outside and inside
-const FS_GDRESS=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uBlue;uniform float uLined;uniform vec2 uJx;uniform float uPxS;
+const FS_GDRESS=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`uniform vec3 uBlue;uniform float uLined,uLay;uniform vec2 uJx;uniform float uPxS;
 float charlie(float nh,float r){float i=1./r;return(2.+i)*pow(sqrt(max(1.-nh*nh,1e-4)),i)*.15915;}
 // small folds that the mesh does not have (metres): in the skirt they run down from the belt and travel with the wind, above it from the straps to the belt, in the sleeves round the arm
 // each size goes before it gets smaller than two pixels (w: metres of cloth in a pixel)
@@ -57,6 +57,8 @@ void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot
   // against the light the outermost fibres catch it
   c+=Lc[i]*sg*fib*.30*pow(1.-nv,4.)*pow(sat(.15-.95*dot(L,V)),1.5);}
  c+=fib*E*ao*pow(1.-nv,2.8)*.95*mix(1.,.55,smoothstep(.0015,.0050,fw))/* far away the pale edge of a fold is thinner than a pixel and would break into dots */;c+=pano(reflect(-V,N),6.)*uEnvI*(.008+.05*pow(1.-nv,5.))*sat(ao*ao)*sat(dot(E,vec3(.6)));
+ // the closed layer at the hem and the inside of the skirt face away from every lamp and would be a black hole at night: they get a share of what falls on the outside, thrown to and fro between the cloths, a little less in the hollows
+ if(uLay>.5||(bf&&!sv&&uLined<1.&&r.y<.235)){vec3 out_=max(vE,vB)+.318*(uSunC*.45+uL2C*.5+uL3C*.5);c=max(c,alb*out_*(.50+.16*dot(N,V)));}
  for(int i=0;i<3;i++)if(uPt[i].w>0.){vec3 l=uPt[i].xyz-vP;float z=dot(l,l);l/=sqrt(z);float nl=dot(N,l);c+=uPtC[i]/(z+uPt[i].w)*.318*(alb*sat(nl*.8+.2)+tc*sat(-nl))*mix(ao,1.,.3);}
  // the race: the lamps stand high and light the seat much brighter than back and sleeves, as if it were another cloth. Pack and back shade it from the waist down
  c*=1.-uRace*smoothstep(.31,.27,r.y)*(.20+.34*smoothstep(.10,.27,r.y));
