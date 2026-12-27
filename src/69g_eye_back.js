@@ -22,12 +22,21 @@ const EYEBACK=(()=>{const STEP=12,TAB=[/*TAB*/[0.2078,-2.267,-0.134],[0.2201,-2.
   // S: the swing of the scene (62_journey.js) or null
   swing(S,k){const X=k==='T'&&v!=null&&v<400?E.step(v,AT):null;if(!X)return S;const R0=S?S.R:M.id(),R=[...X.slice(0,12),0,0,0,1];return{...(S||{th:0,k:1}),R:M.mul(R0,R),o:V.add(S?S.o:[0,0,0],M.dir(R0,[X[12],X[13],X[14]])),step:X};},
   // she, just before she is drawn
-  her(it){if(it.eyeb||v==null)return;it.eyeb=1;const q=E.at(v);if(!q)return;const R=camTurn([q[1],q[2],0]),Ri=M.invRigid(R),X=it.cam.step||SWING&&SWING.step||null;
-   for(const[k,c]of[['m',it.cam],['pm',it.pcam],['mr',it.cam]])if(it[k]&&c){let r=M.mul(M.invRigid(c.w),it[k]);if(X)r=M.mul(X,r);r=r.slice();for(let e=12;e<15;e++)r[e]*=1+q[0];it[k]=M.mul(c.w,M.mul(Ri,r));}}};
+  her(it){if(it.eyeb||v==null)return;it.eyeb=1;if(E.at(v))for(const[k,c]of[['m',it.cam],['pm',it.pcam],['mr',it.cam]])if(it[k]&&c)it[k]=E.put(it[k],c);},
+  // her place m seen from the eye c, as it is drawn (k: how much of the step). What she touches, and what is reckoned from her way and not from where she is drawn, goes the same step with her:
+  put(m,c,k=1){const q=v==null||k<=0?null:E.at(v);if(!q)return m;const X=c.step||SWING&&SWING.step||null;let r=M.mul(M.invRigid(c.w),m);if(X)r=M.mul(X,r);r=r.slice();for(let e=12;e<15;e++)r[e]*=1+q[0]*k;return M.mul(c.w,M.mul(M.invRigid(camTurn([q[1]*k,q[2]*k,0])),r));},
+  // fn as it is d pictures of the flight later (earlier: below 0)
+  then(d,fn){if(v==null||!d)return fn();const k=v;v=filmOf(TEMPO.at(k)+d);try{return fn();}finally{v=k;}},
+  // a point p that goes with her
+  by(p,m,c){const n=E.put(m,c);return n===m?p:[p[0]+n[12]-m[12],p[1]+n[13]-m[13],p[2]+n[14]-m[14]];}};
  {const own=riderPose;riderPose=f=>{const q=own(f),X=SWING&&SWING.step;if(!X)return q;const m=M.mul(M.invRigid(X),poseM(q));return{...q,p:[m[12],m[13],m[14]],ypr:[Math.atan2(m[8],m[10]),Math.asin(clamp(-m[9],-1,1)),Math.atan2(m[1],m[5])]};};}
  // the letter has an eye of its own (39p_letter.js); her place and that of the driver hang on the car
  {const S=SCENES.F,own=S.rig;S.rig=function(f){const r=own.call(this,f),c=r.cc,X=c&&c.five&&v!=null?E.step(v,AT5):null;if(!X)return r;const w=M.mul(c.w,X),view=M.invRigid(w);if(c.w.jx!==undefined)w.jx=c.w.jx;r.cc={...c,w,pos:[w[12],w[13],w[14]],view,vp:M.mul(M.mul(c.vp,c.w),view),step:X};return r;};}
  const ready=it=>{if(it.kind!=='rider2'||it.eyeb||v==null||typeof NORIDER!=='undefined'&&NORIDER||JX&&JX.peek)return;if(JX)journeyRider(it);if(JOURNEY)RIDEFEEL.apply(it);E.her(it);};
  {const own=renderShadow;renderShadow=function(items,center,...r){const it=items[0],p=it&&it.kind==='rider2'?[it.m[12],it.m[13],it.m[14]]:null;if(p){if(!it.eyeb&&v!=null&&!(JX&&JX.peek)){if(JX)journeyRider(it);if(JOURNEY)RIDEFEEL.apply(it);const a=[it.m[12],it.m[13],it.m[14]];ready(it);if(it.eyeb)center=V.add(center,V.sub([it.m[12],it.m[13],it.m[14]],a));}}return own(items,center,...r);};}
  {const own=drawObjects;drawObjects=function(items,...r){for(const it of items)ready(it);return own(items,...r);};}
+ // the balloons in her hand and the gull she shoos away (39e_city_life.js) keep to her way: while she has to do with them they go with her; the step comes and goes slowly before and after
+ {const S=CITY.part.life;let c=null,done=0;for(const n of['draw','near']){const own=S[n];S[n]=function(X,...r){if(v==null)return own.call(this,X,...r);if(!done){done=1;const o=CITY.rider.moments();for(const[m,a,b,e,g]of[[o.balloons,o.c-70,o.c-12,o.r+10,o.r+90],[o.gull,o.g-100,o.g-50,o.g+16,o.g+76]]){const things=m.things;
+   m.things=function(w){const q=things.call(this,w),k=c?glide5(a,b,w)*(1-glide5(e,g,w)):0;if(k<=0||!q.a.length&&!q.l.length)return q;const h=CITY.rider.wMat(w),n=E.put(h,c,k);if(n===h)return q;const D=M.mul(n,M.invRigid(h)),t=p=>M.pt(D,p),B=l=>l&&l.map(b=>M.mul(D,b));return{...q,a:q.a.map(x=>({...x,b:B(x.b),q:B(x.q)})),l:q.l.map(x=>({...x,p:x.p.map(t),q:x.q&&x.q.map(t)}))};};}}
+   const k=c;c=X.cam;try{return own.call(this,X,...r);}finally{c=k;}};}}
  return E;})();
