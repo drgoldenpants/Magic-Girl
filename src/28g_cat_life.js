@@ -53,7 +53,7 @@ let CATL=(()=>{
   add(o,w,{eR:.5*(bell(121,2.4,m)+bell(151,2.4,m)),eL:.5*(bell(113,2.4,m)+bell(141,2.4,m)),puff:.35});
   // it feels what is coming: down, ears flat, eyes narrow
   const d=G4(m,180,196,232,256);put(o,d,{hy:0,hp:.12,eR:.95,eL:.95,ex:0,ey:.1,bl:.35*G4(m,190,200,206,218),tx:.25*sin(m*.30),tz:.0,wr:0,lx:0,lz:0,sq:0});add(o,d,{puff:.25});
-  o.bw=soft([[199,0],[210.5,1],[214,1],[233,0]],m,4);
+  o.bw=g5(196,219,m)*(1-g5(219,240,m));
   // the train comes in from far on the right: it turns its head to it, keeps it there, and looks up at the engine as they draw alongside
   const a=G4(m,308,340,475,498),up=sstep(415,448,m);put(o,a,{hy:.95+.08*sin(t*1.7),hp:.05+.35*up,ex:.35,ey:.35*up,eR:-.10,eL:-.02,tz:.45});};
  // claws in, down and ears back: the rim of the cliff, the dive into the city and its first street, the start of the race

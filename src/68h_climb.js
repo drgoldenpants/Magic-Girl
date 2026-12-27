@@ -158,7 +158,7 @@ const ASCENT=(()=>{const D=180/PI,A=2857,A1=2872,E1=3355,B=3365,N0=2866,N1=2940,
   // out of the turn in the storm: from the very place the flight before gives her
   if(n<2908){const q=nat(n<N0?n:N0+(A1-N0)*(1-exp((N0-n)/(A1-N0))))/* that flight ends at A1: she comes to rest there softly */,w=glide5(2866,2908,n);rel=blend(q.rel,rel,w);Pn=posesBetween(q.P,Pn,w);br=between(q.broom,br,w);if(n<2896)cl={f:q.f+min(max(n-A1,0),6)*.5,mix:{b:cl.f,t:sstep(2866,2896,n)}};}
   // into the flight above the clouds
-  if(n>3270){const H=LEGS.find(l=>l.id==='H'),f=max(H.a+n-T.leg[LEGS.indexOf(H)].from,H.a),q=peek('H',f),w=glide5(3275,3350,n);rel=blend(rel,q.rel,w);Pn=posesBetween(Pn,q.P,w);br=between(br,q.broom,w);if(n>=3360)cl={f:q.f};}
+  if(n>3270){const H=LEGS.find(l=>l.id==='H'),f=max(H.a+n-T.leg[LEGS.indexOf(H)].from,H.a),q=RUNON.at(LEGS.indexOf(H),n,peek('H',f)),w=glide5(3275,3350,n);rel=blend(rel,q.rel,w);Pn=posesBetween(Pn,q.P,w);br=between(br,q.broom,w);if(n>=3360)cl={f:q.f};}
   return{rel,P:Pn,broom:br,cl};};o.her=her;
  const blend=(a,b,t)=>{const p=[12,13,14].map(i=>mix(a[i],b[i],t));return unquat(slerp(quat(a),quat(b),t),p);};
  const item=(n,cw,pw,t)=>{const S=SCENES.S,it=o.own.call(S,MASTER.F0,cw,pw,t),h=her(n),g=her(n-.5);it.m=M.mul(cw.w,h.rel);it.pm=M.mul(pw.w,g.rel);it.P=h.P;it.P0=g.P;it.broom=h.broom;it.f=h.cl.f;it.f0=h.cl.f-.5;if(h.cl.mix)it.mix=h.cl.mix;else delete it.mix;it.lit=null;return it;};
