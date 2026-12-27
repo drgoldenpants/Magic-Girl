@@ -101,16 +101,18 @@ void main(){vec3 p=vP;vec3 V=uEye-p;float ds=length(V);V/=ds;vec3 N=normalize(vN
   float out_=smoothstep(.605,.66,h3+.45*(h2-.5)+.25*(hgt-.5))*(1.-.5*he);gr=mix(gr,land,ld);cov*=1.-.9*out_*ld;}
  vec3 al=mix(rk,gr,cov);vec3 Nn=normalize(mix(Nr,Ng,cov));
  // what rushes by faster than the eye can follow: the broad patches of light and dark are evened out and lie a little darker, so they no longer beat (at most three changes a second); fine grain stays and is drawn into streaks by the speed
+ // the turf on the top is no wall: it lies open in the sun. Evened out like the wall it went dark and flat as she skimmed over it (1788-1806); it keeps the light of its place, and its own light and dark only draw closer together round the same mean. Towards the brink that goes over into the look of the wall, slowly, with the height. tp: how far a place is such turf
+ float tp=cov*smoothstep(.45,.75,N.y)*smoothstep(118.,152.,p.y);
  vec2 v=vB.w<.02?vec2(0.):clamp((vC.xy/vC.w-vB.xy/vB.w)*.5,-1.,1.);float rs=smoothstep(.004,.030,length(v*vec2(1.,.5625))),ru=uRu*smoothstep(.007,.046,length(v*vec2(1.,.5625)));if(ru>.01){float g=w.x*texture(uRkC,a0*.71).r+w.y*texture(uRkC,a1*vec2(.62,.88)).r+w.z*texture(uRkC,a2*vec2(.62,.88)+.4).r;
   // the hue may change where the light may not: grey, ochre and brown stone, fresh and dry grass, all equally bright; the blades themselves are grain
-  float h1=smoothstep(.44,.56,big.a),h2=smoothstep(.42,.58,n2),g3=texture(uTfN,xz*.93+.2).w,g4=texture(uTfC,xz*.31+.6).x;vec3 hu=mix(mix(vec3(111.,107.,97.),vec3(125.,104.,79.),h1),vec3(121.,105.,83.),max(.5*h2,.8*brk)),gu=mix(vec3(94.,109.,50.),vec3(122.,103.,62.),.75*clamp(.55*h2+.9*(g4-.35),0.,1.))*(.62+.90*g3);
+  float h1=smoothstep(.44,.56,big.a),h2=smoothstep(.42,.58,n2),g3=texture(uTfN,xz*.93+.2).w,g4=texture(uTfC,xz*.31+.6).x;vec3 hu=mix(mix(vec3(111.,107.,97.),vec3(125.,104.,79.),h1),vec3(121.,105.,83.),max(.5*h2,.8*brk)),gu=mix(vec3(94.,109.,50.),vec3(122.,103.,62.),.75*clamp(.55*h2+.9*(g4-.35),0.,1.))*(.62+.90*g3);gu=mix(gu,gr*pow(108./max(dot(gr,vec3(.3,.6,.1)),24.),.75),tp);
   al=mix(al,mix(st*inversesqrt(dot(st,vec3(.3,.6,.1)))*mix(hu*mix(.53+.92*g,.30+1.38*g,wall),vec3(74.,71.,69.)*(.10+1.75*g)*clamp(1.+.8*cav,.45,1.3),blk),gu,smoothstep(.25,.75,cov)*(1.-.85*smoothstep(136.,124.,p.y)*(1.-ld))),ru);}Nn=normalize(mix(Nn,N,ru*(1.-.55*blk)));   // the low reef by the water stays black and rough
  // what lives on the reef: olive weed at the water, a pale belt of barnacles above it; pools in the hollows of the flat tops
  float pool=0.;if(blk>.02&&ds<500.){float b1=texture(uRkC,xz*.083+p.y*.05).a,b2=texture(uRkC,xz*.31+p.y*.11+.3).r;al=mix(al,vec3(68.,65.,34.)*(.35+1.1*b2),.75*blk*smoothstep(2.2,.9,ye+5.*(b1-.5)));al=mix(al,vec3(168.,160.,142.)*(.35+1.1*b2),.55*blk*smoothstep(2.4,3.2,ye)*smoothstep(5.6,4.2,ye)*smoothstep(.46,.60,b1+.5*(b2-.5)));
   pool=blk*smoothstep(.93,.975,N.y)*smoothstep(1.6,2.4,p.y);float pf=texture(uRkC,xz*.052+.17).a+.12*(b2-.5);al*=1.-.42*pool*smoothstep(.515,.462,pf);/* the stone round a pool is wet and dark */pool*=smoothstep(.462,.444,pf);}
  // light
- float sh=sunAt(p,N),cl=lvSun(p.xz);pool*=.15+.85*sh;sh*=cl;float nl=max(0.,dot(Nn,uSunD)),nv=max(0.,dot(Nn,V));nl=mix(mix(nl,.25+.75*nl,cov*.6),.62,ru*.90);sh=mix(sh,.6*cl,ru*.92);
- float vis=clamp(vS.a,0.,1.);vec3 sky=mix(vS.rgb,vS.rgb*.15+vec3(.122,.152,.192),ru*.9)*mix(1.,clamp(1.+1.3*cav,.4,1.25),(1.-cov)*(1.-ru));
+ float sh=sunAt(p,N),cl=lvSun(p.xz);pool*=.15+.85*sh;sh*=cl;float nl=max(0.,dot(Nn,uSunD)),nv=max(0.,dot(Nn,V));nl=mix(mix(nl,.25+.75*nl,cov*.6),mix(.62,.80,tp),ru*.90);sh=mix(sh,mix(.6*cl,mix(sh,.9*cl,.5),tp),ru*.92);
+ float vis=clamp(vS.a,0.,1.);vec3 sky=mix(vS.rgb,vS.rgb*.15+vec3(.122,.152,.192),ru*.9*(1.-tp))*mix(1.,clamp(1.+1.3*cav,.4,1.25),(1.-cov)*(1.-ru));
  vec3 E=vec3(1.05,.985,.86)*nl*sh+sky*(1.+.35*(Nn.y-N.y))+vec3(.055,.075,.080)*(1.-N.y)*(.4+.6*vis);   // sun, sky, light that comes back from the sea and the land
  vec3 aL=D(al.r,al.g,al.b);const vec3 lm=vec3(.2126,.7152,.0722);E*=pow(uCx.z/max(dot(E,lm),.02),uCx.x*rs);aL*=pow(uCx.w/max(dot(aL,lm),.004),uCx.y*rs);   // what rushes by keeps its shapes, but light and shadow lie closer together: no flicker
  vec3 c=aL*E;
