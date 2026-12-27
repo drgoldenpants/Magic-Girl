@@ -9526,6 +9526,11 @@ const CLIFFB=(()=>{const B={};
       // seen from outside the corners go round to the left; the world has z = -n, which turns them once more
       if(f0<0)F.push(id4[3],id4[2],id4[1],id4[0]);else F.push(id4[0],id4[1],id4[2],id4[3]);}}}}
   for(const b of bl){b.v=b.c=b.near=null;}
+  // where joints cut all round a block it was left hanging in the air (a slab beside the ridge, V 1728-1770): a piece that has no hold on the rock and does not reach down to the sea is left out
+  const loose=[];{const up=new Int32Array(nv+1).map((_,i)=>i),top=i=>{while(up[i]!==i){up[i]=up[up[i]];i=up[i];}return i;};for(let q=0;q<F.length;q+=4){const a=top(F[q]);for(let k=1;k<4;k++){const b=top(F[q+k]);if(a!==b)up[b]=a;}}
+   const box=new Map();for(let i=1;i<=nv;i++){const o=(i-1)*4,c=P[o+3];if(!c)continue;const t=top(i);let b=box.get(t);if(!b)box.set(t,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let g=0;g<3;g++){const v=P[o+g]/c;if(v<b[g])b[g]=v;if(v>b[g+3])b[g+3]=v;}}
+   const off=new Set();for(const[t,b]of box)if(b[1]>1&&max(b[3]-b[0],b[4]-b[1],b[5]-b[2])<40){off.add(t);loose.push(b);}
+   if(off.size){let w=0;for(let q=0;q<F.length;q+=4)if(!off.has(top(F[q])))for(let k=0;k<4;k++)F[w++]=F[q+k];F.length=w;}}
   // the coast beyond the cells
   nv=FARC.add(P,F,nv,plat);
   // inland, beyond the cells: the same plateau as a plain net of heights out to the horizon
@@ -9539,7 +9544,7 @@ const CLIFFB=(()=>{const B={};
   for(let i=0;i<nv;i++){const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;N[i*3]/=l;N[i*3+1]/=l;N[i*3+2]/=l;}
   for(const c of ch){c.m=c.lo.map((v,g)=>(v+c.hi[g])/2);c.r=Math.hypot(...c.lo.map((v,g)=>(c.hi[g]-v)/2));}
   const A=new Float32Array(nv*2);for(let i=0;i<nv;i++){const x=V[i*3],y=V[i*3+1],n=-V[i*3+2];if(i>=FARC.first){const j=i-FARC.last;A[i*2]=j<0?FARC.turf[i-FARC.first]:1.1;A[i*2+1]=j>=0&&i<FARC.end?FARC.foam[j]:.5;continue;}base(x,y,n);A[i*2]=turf(x,y,n,wl);fine=0;field(x-N[i*3]*.12,y-N[i*3+1]*.12,n+N[i*3+2]*.12);A[i*2+1]=id;}
-  return B.M_={V,N,A,I,ch,nv,ev,lost,blocks:bl.length,ms:performance.now()-t0};};
+  return B.M_={V,N,A,I,ch,nv,ev,lost,loose,blocks:bl.length,ms:performance.now()-t0};};
  // ---- maps for the water: way to the shore, height of the land, its shadow on the sea (as 34_cliff.js keeps them for the short film)
  const sweep=(E,w,h)=>{for(let n=0;n<h;n++)for(let x=0;x<w;x++){const o=n*w+x;let e=E[o];if(x&&E[o-1]+1<e)e=E[o-1]+1;if(n){if(E[o-w]+1<e)e=E[o-w]+1;if(x&&E[o-w-1]+1.4142<e)e=E[o-w-1]+1.4142;if(x<w-1&&E[o-w+1]+1.4142<e)e=E[o-w+1]+1.4142;}E[o]=e;}
   for(let n=h-1;n>=0;n--)for(let x=w-1;x>=0;x--){const o=n*w+x;let e=E[o];if(x<w-1&&E[o+1]+1<e)e=E[o+1]+1;if(n<h-1){if(E[o+w]+1<e)e=E[o+w]+1;if(x<w-1&&E[o+w+1]+1.4142<e)e=E[o+w+1]+1.4142;if(x&&E[o+w-1]+1.4142<e)e=E[o+w-1]+1.4142;}E[o]=e;}};
