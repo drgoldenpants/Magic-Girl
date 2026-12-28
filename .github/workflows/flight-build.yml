@@ -1,5 +1,6 @@
-name: Soften the last passing trees
+name: Build Magic Delivery in 1080p
 on:
+  workflow_dispatch:
   push:
     branches: [ghibli-style]
     paths: ['.github/workflows/flight-build.yml']
@@ -9,7 +10,7 @@ permissions:
 
 jobs:
   draw:
-    if: contains(github.event.head_commit.message, '[render]')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[render]')
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     strategy:
@@ -18,7 +19,39 @@ jobs:
       # Each end is exclusive. Whole tenths of a second keep the encodes
       # exactly aligned with the 30 fps clock, including at segment joins.
       matrix:
-        span: ['1119-1137', '1137-1155', '1155-1170']
+        span:
+          - '0-60'
+          - '1068-1170'
+          - '3825-3996'
+          - '5352-5562'
+          - '60-216'
+          - '216-366'
+          - '366-501'
+          - '501-702'
+          - '702-870'
+          - '870-975'
+          - '975-1068'
+          - '1170-1320'
+          - '1320-1470'
+          - '1470-1608'
+          - '1608-1800'
+          - '1800-1956'
+          - '1956-2205'
+          - '2205-2385'
+          - '2385-2595'
+          - '2595-2775'
+          - '2775-3024'
+          - '3024-3270'
+          - '3270-3477'
+          - '3477-3651'
+          - '3651-3825'
+          - '3996-4167'
+          - '4167-4440'
+          - '4440-4737'
+          - '4737-4968'
+          - '4968-5100'
+          - '5100-5232'
+          - '5232-5352'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,6 +61,7 @@ jobs:
             /src/
             /assets/
             !/assets/song.mp3
+            !/assets/flight.mp3
             /tools/
       - name: Build the painted flight
         run: |
@@ -74,3 +108,73 @@ jobs:
           retention-days: 4
           compression-level: 0
           if-no-files-found: error
+
+  assemble:
+    needs: draw
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /assets/
+            !/assets/song.mp3
+            !/assets/flight.mp3
+            /tools/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: part-*
+          path: pieces
+          merge-multiple: true
+      - name: Make the stereo effects mix
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends -y ffmpeg python3-numpy >/dev/null
+          python3 -m venv .venv
+          .venv/bin/pip -q install numpy scipy
+          .venv/bin/python tools/sound/mix.py - effects.wav
+          ffmpeg -v error -i effects.wav -ar 44100 -ac 2 -c:a libmp3lame -b:a 96k -y assets/flight.mp3
+      - name: Combine, decode and check every picture
+        run: |
+          python3 tools/flight/finish.py master pieces effects.wav out
+          /usr/bin/python3 tools/flight/verify.py out/Magic-Delivery-master.mp4 --pieces pieces --report review/master
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Magic-Delivery-master
+          path: out/Magic-Delivery-master.mp4
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - name: Prepare the viewing copy and chapter player
+        run: |
+          mkdir -p film
+          cp out/film/*.jpg film/
+          python3 tools/flight/finish.py web out/Magic-Delivery-master.mp4 film
+          /usr/bin/python3 tools/flight/verify.py film/Magic-Delivery.mp4
+          npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
+          node tools/build.mjs
+          node tools/look/syntax.cjs index.html | grep '2 scripts ok'
+          node tools/flight/test-screening.mjs index.html review/player
+          node tools/build_web.mjs web
+          node tools/flight/test-screening.mjs web/index.html review/site --static
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Magic-Delivery-player
+          path: |
+            index.html
+            film/Magic-Delivery.mp4
+            film/cover.jpg
+            film/scenes.jpg
+            film/storyboard.jpg
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playback-review
+          path: review/
+          retention-days: 4
