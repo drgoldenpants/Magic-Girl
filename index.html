@@ -13574,7 +13574,7 @@ void main(){vec2 n=uv*2.-1.;float a=dot(uN,vec3(n*uK,-1.)),z=a>1e-5?uD/a:1e9;vec
   const rt=rs();o.bind();fsq(this.joinP.mix,{uC:h.tex[0],uV:h.tex[1],uC2:rt.tex[0],uV2:rt.tex[1],uN:N,uK:[ASP/cam.F,1/cam.F],uD:D/T.k,uW:w,uUp:M.dir(cam.view,[0,1,0]),uNd:vw?M.dir(cam.view,vw.n):[0,0,0],uDd:vw?V.dot(vw.n,V.sub(vw.o,cam.pos)):0});
   // what hides behind what is read from the land's target later (the firs of the veil): it gets the joined picture too
   gl.bindFramebuffer(gl.FRAMEBUFFER,Land.rt.fb);gl.viewport(0,0,W,H);fsq(this.joinP.copy,{uC:o.tex[0],uV:o.tex[1]});return o;},
- frame(f,t){const jy=LNEW(),i=f<2860?0:f<2950.5?1:2,r=this.room(i),one=!!(JOURNEY||JX),SH=one&&!jy?.30+.80*sstep(3014,3032,f)+.70*sstep(3040,3048,f)/* on the way out bright sky stands behind trunks that whirl past: a longer shutter, or it would flicker */:LSH(f)*(jy?.22:1),P=POST,p=this.p;this.airs=null;
+ frame(f,t){const jy=LNEW(),i=f<2860?0:f<2950.5?1:2,r=this.room(i),one=!!(JOURNEY||JX),SH=one&&!jy?.30+1.50*sstep(2970,2984,f)/* from V 1070 on bright sky stands behind trunks that whirl past: a longer shutter, or it would flicker (tools/look/flash.py) */:LSH(f)*(jy?.22:1),P=POST,p=this.p;this.airs=null;
   // seen from outside, from the way that leads down to it (38l_canopy.js): what lies beyond the door n, o, and before it the trees of that way (after) in the light and mist of this wood
   const vw=LWOOD.view;if(vw){const c=vw.cam,q=vw.pc(SH),N=vw.n&&M.dir(c.view,vw.n),D=vw.n?V.dot(vw.n,V.sub(vw.o,c.pos)):0;this.airs=this.air(0,0);const w1=sstep(2799,2818,f),first=()=>{this.world(0,f,D>.05?this.beyond(c,N,D):c,D>.05?this.beyond(q,N,D):q,t);if(vw.after)vw.after(r,c,q,t);},src=w1>0?this.joined(0,2860,f,c,q,t,w1,first):(first(),null);this.airs=null;
    const g={exp:1.1,bloom:.11,th:.9,vig:.24,con:.20,sat:1.04,grain:.008};return{rt:composite(vw.dome?{tex:[Land.rt.resolve().tex[0],Land.zero]}:this.expose(c.ks,[9,.20,.02,.15],1,src),null,{k:0,seed:floor(f)}),grade:g};}
@@ -16409,9 +16409,12 @@ uniform vec4 uWay[12];uniform float uWay0;vec3 wayOf(vec3 p,out vec3 e1,out vec3
  T=normalize(T);e1=normalize(cross(T,vec3(0.,1.,0.)));e2=cross(e1,T);vec3 r=(p-c/W)*q/W;return vec3(dot(r,e1),dot(r,e2),uWay0+s/W);}
 vec3 dayAir(vec3 d){float m=max(dot(d,uEdS),0.);return(vec3(.34,.47,.46)*(1.+.25*d.y)+vec3(.85,.78,.50)*(.30*pow(m,3.)+.5*pow(m,16.)))*uEdE.z;}
 `,
- // the air: on the part of the ray that lies in daylight it is thin and bright, and warm towards the sun
+ // the air: on the part of the ray that lies in daylight it is bright, and warm towards the sun: the sunlit mist of the wood's edge. It is so thick (26 m; 95 deeper in, it grows with her way over the last twenty metres: V 1070-1080) that the many small dark stems and crowns that whirl past
+ // before bright gaps stay close to them in brightness, else the way out flickered (V 1125-1160). Beyond the edge the ray leaves the wood and it is gone
  AIR=`float dayWay(vec3 d,float z){float a=dot(d,uEdg.xyz),e=dot(uEdO.xyz,uEdg.xyz)-uEdg.w,s=0.;for(int i=0;i<4;i++)s+=smoothstep(-uEdW.x,-uEdW.y,e+a*z*(.1+.3*float(i)));return s*.25;}
-vec4 HZ(vec3 d,float z){vec4 h=HZN(d,z);if(uEdW.x<=0.)return h;float w=dayWay(d,z),t=exp(-z*uEdO.w/95.);return mix(h,vec4(dayAir(d)*(1.-t),t),w);}
+vec4 HZ(vec3 d,float z){vec4 h=HZN(d,z);if(uEdW.x<=0.)return h;float w=dayWay(d,z),e=uEdg.w-dot(uEdO.xyz,uEdg.xyz),k=smoothstep(21.2,19.9,e*uEdO.w);vec3 D=dayAir(d);if(k<=0.){float t=exp(-z*uEdO.w/95.);return mix(h,vec4(D*(1.-t),t),w);}
+ float t=exp(-z*uEdO.w*mix(1./95.,1./26.,k)),q=clamp((e-.5*(uEdW.x+uEdW.y))/max(dot(d,uEdg.xyz),1e-3),0.,z);
+ /* before the daylight lies the blue mist of the deep wood, as far as the day is away: without it the sky stood behind the near dark trunks as bright as outside and beat (V 1081-1110) */vec4 b=HZN(d,q*1.5*k);return mix(h,vec4(b.rgb+b.a*D*(1.-t),b.a*t),w);}
 `;
  // adds the daylight to the text of a program: head first, the mist after its own function. R: changes [from, to] in the rest, each has to fit exactly once
  E.add=(src,R=[])=>{let s=src;const m=s.match(/vec4 (l?haze)\(vec3 d,float z\)\{/);if(m){const i=s.indexOf(m[0]),e=s.indexOf('\n',i)+1;s=s.slice(0,i)+s.slice(i,e).replace(m[1]+'(','HZN(')+AIR.replace('HZ(',m[1]+'(')+s.slice(e);}
