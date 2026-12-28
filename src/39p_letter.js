@@ -10,6 +10,8 @@ const FIVE=(()=>{
  // ================= the ways of the eye and of her =================
  // the eye: place, and the point it looks at (car)
  const EYE=[[5536,.90,1.95,.10,-.92,1.36,-2.40],[5556,.82,1.76,-.56,-.83,1.21,-2.54],[5652,.80,1.72,-.62,-.83,1.20,-2.54],[5682,.77,1.62,-.92,-.78,1.22,-2.54],[5759,.79,1.62,-.90,-.78,1.25,-2.54],[5775,.86,2.00,.20,-.62,1.90,-2.6],[5786,.92,2.10,.9,-.5,2.42,-2.6],[5800,1.0,2.18,1.5,-.5,2.9,-2.6]];
+ // the pictures in which her arm is up and the eye looks under it: the even edge of the sleeves (it ends before the arm comes down on the bag, which would press a nick into it), and the soft shadow on her collar
+ const under=p=>hump(5659,5671,5718,5728,p),near=p=>hump(5659,5671,5730,5742,p);
  const eyeW=p=>g5(5532,5574,p)*(1-g5(5755,5801,p));
  // she: the place of the broom under her (car), heading (right +), nose up, bank (right +), degrees
  const HER=[[5534,-1.50,1.24,-1.90,4,-3,-1],[5550,-1.40,1.12,-2.15,3,-2,0],[5568,-1.32,1.02,-2.38,2,-1,1],[5610,-1.29,1.00,-2.46,1,0,3],[5655,-1.28,.99,-2.53,1,0,3],[5676,-1.21,.95,-2.61,0,0,5],[5694,-1.115,.92,-2.67,0,0,9],[5706,-1.16,.94,-2.67,0,1,6],[5722,-1.27,1.03,-2.62,-1,2,1],[5742,-1.32,1.10,-2.62,-1,4,-2],[5757,-1.32,1.12,-2.62,-1,5,-2],[5770,-1.18,1.40,-2.15,3,11,-6],[5784,-.85,1.90,-1.45,7,12,-3],[5800,-.50,2.46,-.65,7,12,-3]];
@@ -161,9 +163,11 @@ const FIVE=(()=>{
    const S=[];for(const R of[Q.L,Q.R])if(R)for(let i=0;i<33;i++)for(let z=0;z<3;z++){const y=z/3,m=[0,1,2].map(k=>mix((R[6*i+k]+R[6*i+3+k])/2,(R[6*i+6+k]+R[6*i+9+k])/2,y)),q=M.pt(T,m),r=ax(q);if(r.h>.034&&r.h<.12&&!(r.g===0&&r.t<.02))S.push({q,...r});}
    if(S.length)l.forEach(([v],i)=>{if((W[6*v+2+o]+W[6*v+4+o])<.4)return;const p=[X[3*v],X[3*v+1],X[3*v+2]],r=ax(p);let m=r.h;for(const s of S){const d=V.sub(p,s.q);if(V.dot(d,d)>.012)continue;const c=V.dot(r.u,s.u);if(c<.6)continue;const n=V.dot(d,s.u),z=Math.sqrt(max(0,V.dot(d,d)-n*n));if(z>.040)continue;m=min(m,mix(max(.030,s.h-.007),r.h,sstep(.021,.040,z)));}if(m<r.h)E.push([v,r.u,m-r.h]);});}
    for(const[v,u,d]of E)for(let k=0;k<3;k++)X[3*v+k]+=u[k]*d;}};
- {const own=Dress.prototype.pose;Dress.prototype.pose=function(f,O,out){own.call(this,f,O,out);const w=F.on?hump(5538,5558,5754,5780,F.p):0;if(w>0){/* both sleeves: one bell of cloth round the arm, to just below the elbow, open in the wind (WAVE.bell, 27zz_wave.js) */WAVE.bell(this,out,O,f,{w:[w,w],len:.90,air:[.05*sin(F.p*.23),0,.50+.06*sin(F.p*.31)],rd:.060,up:.35,t:F.p});const b=hump(5574,5584,5728,5738,F.p);if(b>0)LAP_.run(this,out,O,b);if(tied)LAP_.tie(this,out,O,tied);}};}
+ {const own=Dress.prototype.pose;Dress.prototype.pose=function(f,O,out){own.call(this,f,O,out);const w=F.on?hump(5538,5558,5754,5780,F.p):0,e=this.even=F.on?under(F.p):0;/* while her arm is up and the eye looks under it: no slit in the edge */if(w>0){/* both sleeves: one bell of cloth round the arm, to just below the elbow, open in the wind (WAVE.bell, 27zz_wave.js) */WAVE.bell(this,out,O,f,{w:[w,w],len:.90,air:[.05*sin(F.p*.23),0,.50+.06*sin(F.p*.31)],rd:.060,up:.35,t:F.p,even:e});const b=hump(5574,5584,5728,5738,F.p);if(b>0)LAP_.run(this,out,O,b);if(tied)LAP_.tie(this,out,O,tied);}};}
 
  // ================= into the race =================
+ // here her shoulders are seen from near: the shadow of her hair lay on the collar in hard teeth; it gets a soft edge as wide as that of a lamp
+ const SOFT=.045;
  Object.assign(F,{inCar,eyeAt,EYE,HER,SIT,BAG,HEAD,key,stage,driver,wrist,inHis,meet,level,herAt,straps,elbow,gripOf,H_,open:p=>g5(5533,5546,p)*(1-g5(5774,5788,p))/* no picture shows it shut from above */});
  const clock=f=>LAP.now?5400+LAP.jOf(f):f+(f>LAP.FX+1e-3?4753:4453)/* long before the lap LAP.now is not there yet: those pictures must not be taken for the letter's */,SF=SCENES.F,rig0=SF.rig,frame0=SF.frame,item0=riderItem,feel0=RIDEFEEL.apply,draw0=RCAR.draw,her0=drawRider,soft0=SOFTHAND.mesh;
  SF.frame=function(f,t){F.p=0;F.on=false;if(JOURNEY||JX){F.want=1;}try{return frame0.call(this,f,t);}finally{F.want=0;F.on=false;F.p=0;}};
@@ -172,7 +176,7 @@ const FIVE=(()=>{
  // the picture that is being drawn: known as soon as its frame asks for its place
  {const b0=SF.build;SF.build=function(f,...a){const p=clock(f);F.p=p;F.on=!!F.want&&p>=A&&p<=B;const o=b0.call(this,f,...a);return o;};}
  const mine=(m,c)=>{const q=c.five;if(!q)return m;const rel=M.mul(M.invRigid(c.w),m);return toward(M.mul(q.old,rel),M.mul(q.old0,rel),herAt(q.L,q.p),herW(q.p));};
- riderItem=function(f,cam,pcam,t,extra){const it=item0(f,cam,pcam,t,extra);if(cam&&cam.five){it.m=mine(it.m,cam);it.pm=mine(it.pm,pcam);it.five=1;}return it;};
+ riderItem=function(f,cam,pcam,t,extra){const it=item0(f,cam,pcam,t,extra);if(cam&&cam.five){it.m=mine(it.m,cam);it.pm=mine(it.pm,pcam);it.five=1;const e=near(cam.five.p);if(e>0)it.look={...it.look,shw:max((it.look&&it.look.shw)||0,SOFT*e)};}return it;};
  RIDEFEEL.apply=function(it,...a){const m=it.m,pm=it.pm,q=it.five&&it.cam.five;if(!q||it.fived)return feel0.call(this,it,...a);it.fived=1;feel0.call(this,it,...a);const q0=(it.pcam&&it.pcam.five)||q,w=hump(5534,5562,5756,5784,q.p);
   if(w>0){it.m=toward(it.m,it.m,m,w);it.pm=toward(it.pm,it.pm,pm,w);}{const u=hump(5736,5745,5766,5780,q.p);if(u>0){const f=it.face||{};it.face={...f,smile:mix(f.smile??.55,1,u)};}}{const a=hump(5530,5560,5772,5797,q.p);if(a>0)it.face={...it.face,arm:a};/* her face in the light of her arms */}it.P=act(it,it.P,q.p);it.P0=act(it,it.P0||it.P,q0===q?q.p-.5:q0.p);for(const k of['handR','handL','bagX'])if(it.P[k]&&!it.P0[k])it.P0[k]=it.P[k];};
  RCAR.draw=function(mesh_,it,cam,pcam,L,t,lane,bg){if(!F.on||it.no||mesh_!==CAR)return draw0.call(this,mesh_,it,cam,pcam,L,t,lane,bg);const o=F.open(F.p);draw0.call(this,mesh_,{...it,open:o},cam,pcam,L,t,lane,bg);if(o>0)DRIVER.draw(it,cam,pcam,L,t,lane,driver(F.p,inCar(cam)),driver(F.p-.5,inCar(pcam)));};
