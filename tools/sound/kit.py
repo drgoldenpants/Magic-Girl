@@ -24,6 +24,7 @@ def when(x):                                                   # the ending runs
         w=np.concatenate([[0],np.cumsum(1-1/r)*.125]); y=np.interp(x,X,X-w*k/w[-1]); o=np.where((x>X[0])&(x<X[-1]),np.where(y<a,y,y+k),o)
     return o
 def db(x): return 10**(x/20)
+AMBIENT=BIRDS=False                                            # the owner wants only the sounds of what happens: no lasting background (wind, sea, rain, town, leaves, crickets), no birds. True: they are there again
 class Track:
     """stereo sound from picture a to picture b (with a tail that may ring on behind it)"""
     def __init__(s,a,b,tail=4.): s.t0=float(film_second(a)); s.n=int(round((float(film_second(b))-s.t0+tail)*SR)); s.y=np.zeros((s.n,2)); s.len=s.n/SR
@@ -36,6 +37,9 @@ class Track:
         x=np.asarray(x,float); e=np.abs(x).max() if peak else loudest(x); x=x*(db(level)/(e+1e-12)); x=place(x,pan) if x.ndim==1 else x; i=int(round((float(film_second(n))-s.t0)*SR)); a,b=max(0,-i),min(len(x),s.n-i)
         if b>a: s.y[i+a:i+b]+=x[a:b]
         return s
+    def amb(s,*a,**k): return s.bed(*a,**k) if AMBIENT else s      # background that lasts
+    def ambput(s,*a,**k): return s.put(*a,**k) if AMBIENT else s   # single small sounds that only belong to the background
+    def bird(s,*a,**k): return s.put(*a,**k) if BIRDS else s
 def rms(x): return float(np.sqrt((np.asarray(x)**2).mean()))
 def loudest(x,w=.05): p=np.asarray(x)**2; p=p if p.ndim==1 else p.mean(1); k=min(len(p),int(w*SR)); c=np.cumsum(np.concatenate([[0],p])); return float(np.sqrt(max((c[k:]-c[:-k]).max()/k,0)))
 def place(x,pan): p=(np.clip(pan,-1,1)+1)*np.pi/4; return np.stack([x*np.cos(p),x*np.sin(p)],1)*2**.5
@@ -60,6 +64,9 @@ def room(x,seconds=1.6,share=.25,seed=9,lo=200,hi=6000):       # soft reverberat
     x=x if x.ndim==2 else np.stack([x,x],1); n=int(seconds*1.3*SR); h=band(noise(n,seed,1.),lo,hi)*(10**(-3*np.arange(n)/SR/seconds))[:,None]; h/=np.sqrt((h**2).sum(0)*SR/2/(hi-lo)); y=np.concatenate([x,np.zeros((n,2))]); return y+share*np.stack([fftconvolve(y[:,c],h[:,c])[:len(y)] for c in (0,1)],1)
 def wind(n,seed,dark=140,bright=620,air=.25,gust=.5):          # wind in stereo: soft body and a little air, comes in gusts, never hisses
     x=noise(n,seed,.75); g=1-gust+gust*2*wander(n,.45,seed+1)*wander(n,1.3,seed+2,.4,1); a=band(x,dark,bright); b=band(x,1800,6500); return (a/rms(a)+air*b/rms(b)*g[:,None])*g[:,None]
+def lean(seed,seconds=1.1,lo=210,hi=900,cloth=.55):           # she leans over in full flight: the air is pressed aside and lets go again, dress and ribbon beat a few times in it, the straw rustles
+    n=int(seconds*SR); u=np.arange(n)/n; r=np.random.default_rng(seed); e=np.where(u<.45,u/.45,(1-u)/.55); x=sweep(r.standard_normal(n),lo*(hi/lo)**(np.sin(np.pi/2*e)**2),1.6,8); x=x/rms(x)*np.sin(np.pi/2*e)**2.2
+    ph=np.cumsum(8.5*(.6+.8*wander(n,3,seed+1)))/SR; c=band(r.standard_normal(n),170,1300,1); s=band(r.standard_normal(n),1500,4200,1); return x+(cloth*c/rms(c)*np.abs(np.sin(np.pi*ph))**4+.16*s/rms(s)*wander(n,19,seed+2)**2)*np.sin(np.pi*np.minimum(1,u*1.05))**.8
 if __name__=='__main__':                                         # python3 kit.py part_x.py -> part_x.wav and part_x.png (loudness over time, spectrum): look at it, one cannot hear here
     import importlib.util,subprocess
     p=Path(sys.argv[1]).resolve(); q=importlib.util.spec_from_file_location(p.stem,p); m=importlib.util.module_from_spec(q); sys.path.insert(0,str(p.parent)); q.loader.exec_module(m); T=m.make(); out=Path(sys.argv[2] if len(sys.argv)>2 else '.')/(p.stem+'.wav')

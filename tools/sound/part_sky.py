@@ -7,7 +7,7 @@ A sound comes with its picture, not later by its way through the air.
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.signal import lfilter
-from kit import FPS,SKIPS,SR,Track,band,db,noise,place,rms,room,sweep,wander
+from kit import AMBIENT,lean,FPS,SKIPS,SR,Track,band,db,noise,place,rms,room,sweep,wander
 FROM,TO=3180,4290
 # clouds that pass close (0 at the end: she tears through it or it goes by under her): comes, nearest, gone, side at the end, dB
 CLOUDS=[(3168,3186,3214,0,-27),(3214,3222,3228,-.6,-32),(3231,3239,3245,.6,-32),(3266,3273,3278,0,-26),(3270,3276,3281,.65,-30.5),(3383,3390,3395,.65,-30.5),(3392,3399,3405,0,-27),(3401,3408,3414,-.65,-30),(3468,3478,3485,.6,-31),(3482,3489,3494,.7,-29),(3487,3493,3498,-.6,-30.5),
@@ -40,25 +40,26 @@ def make():
     T=Track(FROM,TO+30,tail=.05); n=T.n; t=T.t()
     c=lambda pts,s=.25: smooth(T.curve([(new(p),v) for p,v in pts]),s)                    # a value over time without corners
     on=lambda a,b: soft(T.curve([(new(a),0),(new(b),1)]))
-    out=np.zeros((n,2)); add=lambda x,g: np.add(out,x*(np.asarray(g)[:,None] if np.ndim(g) else g),out=out)
+    out=np.zeros((n,2)); amb=lambda x,g: add(AMBIENT*x,g); add=lambda x,g: np.add(out,x*(np.asarray(g)[:,None] if np.ndim(g) else g),out=out)
     u=T.curve(UP); du=lambda a,b: np.clip(smooth(soft((u-a)/(b-a)),.12),0,1)
     # ---- the wind up here, in three depths. fast: how fast she flies; gusts wander over from the left to the right, two or three slow ones laid over each other, so that none comes twice
     fast=c([(3180,.5),(3230,.6),(3300,.95),(3391,1),(3436,1.25),(3490,1),(3700,1),(3900,.95),(4060,.8),(4170,.7),(4215,.8),(4250,1),(4290,.8)],1.)
     q=int(.45*SR); G=wander(n+q,.16,300)*.5+wander(n+q,.37,301)*.3+wander(n+q,.9,302)*.2; G=np.clip((G-.5)*2.2+.5,0,1); gust=np.stack([G[q:],G[:n]],1); lull=-3.5+7*gust
     def air(seed,centre,width,steps=12): return unit(np.stack([sweep(noise(n,seed+k,0.)[:,0],centre[:,k] if centre.ndim>1 else centre,width,steps) for k in (0,1)],1))
-    add(unit(band(noise(n,303,.95),70,260))*db(.7*lull),db(-32.5+4*fast))                                                      # far: the great body of air under and over her, dark and wide
-    add(band(air(305,300+260*gust+190*fast[:,None],1.9),0,2600)*db(lull),db(-33.5+6*fast))                                      # the stream she flies in
-    add(band(air(308,1050+800*gust+300*fast[:,None],1.3),0,5200)*db(1.3*lull),db(-43+7*fast))                                   # its bright edge, only in the gusts
-    add(unit(np.stack([band(noise(n,311+k,0.)[:,0],55,210)*(.25+.75*ring(cues(3.4+3.2*gust[:,k],313+k),.03,.11)) for k in (0,1)],1)),db(-37+8*fast))      # near: it buffets at her ears, one feels it more than one hears it
-    for k in (0,1): out[:,k]+=unit(sweep(noise(n,320+k,0.)[:,0],560+430*fast+420*gust[:,k],.38))*wander(n,.5,325+k,.1,1)*db(-45+5*fast)     # a breath of a whistle where it is torn at the stick; too wide for a note
+    amb(unit(band(noise(n,303,.95),70,260))*db(.7*lull),db(-32.5+4*fast))                                                      # far: the great body of air under and over her, dark and wide
+    amb(band(air(305,300+260*gust+190*fast[:,None],1.9),0,2600)*db(lull),db(-33.5+6*fast))                                      # the stream she flies in
+    amb(band(air(308,1050+800*gust+300*fast[:,None],1.3),0,5200)*db(1.3*lull),db(-43+7*fast))                                   # its bright edge, only in the gusts
+    amb(unit(np.stack([band(noise(n,311+k,0.)[:,0],55,210)*(.25+.75*ring(cues(3.4+3.2*gust[:,k],313+k),.03,.11)) for k in (0,1)],1)),db(-37+8*fast))      # near: it buffets at her ears, one feels it more than one hears it
+    for k in (0,1): out[:,k]+=AMBIENT*unit(sweep(noise(n,320+k,0.)[:,0],560+430*fast+420*gust[:,k],.38))*wander(n,.5,325+k,.1,1)*db(-45+5*fast)     # a breath of a whistle where it is torn at the stick; too wide for a note
     # her dress and the straw of the broom
-    add(flutter(n,6.5+7*fast*(.5+G[:n]),150,900,330),db(-43+9*fast)*wander(n,.8,337,.45,1)); add(place(unit(band(noise(n,340,0.)[:,0],620,2600))*(.3+ring(cues(17+16*fast,341),.003,.02)),.12),db(-50+7*fast)*wander(n,1.3,343,.4,1)); add(grains(n,24+30*fast,1300,4200,345,.006),db(-52+7*fast))
+    amb(flutter(n,6.5+7*fast*(.5+G[:n]),150,900,330),db(-43+9*fast)*wander(n,.8,337,.45,1)); amb(place(unit(band(noise(n,340,0.)[:,0],620,2600))*(.3+ring(cues(17+16*fast,341),.003,.02)),.12),db(-50+7*fast)*wander(n,1.3,343,.4,1)); amb(grains(n,24+30*fast,1300,4200,345,.006),db(-52+7*fast))
     # ---- clouds: a soft swell that ends sooner than it came, its colour sinks as it goes by; those she tears through are damp and heavy and leave fine drops
     for i,(a,m,b,side,level) in enumerate(CLOUDS):
         up,dn=T.curve([(a,0),(m,1)]) if a>FROM else np.ones(n),T.curve([(m,0),(b,1)]); e=soft(up)**1.6*(1-soft(dn)); k=np.nonzero(e>1e-5)[0]; lo,hi=k[0],k[-1]+1; s=slice(lo,hi); d=hi-lo; full=abs(side)<.2
         x=unit(sweep(noise(d,400+i,0.)[:,0],240+480*soft(up[s])-310*soft(dn[s]),1.8,10))+.33*unit(sweep(noise(d,440+i,0.)[:,0],1300+800*up[s]-950*dn[s],1.4,8)); x=unit(band(x,0,3600))*(.72+.55*wander(d,3.2,480+i))
         out[s]+=place(x,side*(.25+.75*soft(up[s])))*(e[s]*db(level+4.5))[:,None]; out[s]+=unit(band(noise(d,560+i,.7 if full else .3),60,190))*(e[s]**1.4*db(level+(5 if full else 1)))[:,None]                     # its weight
         if full: out[s]+=grains(d,np.full(d,130.),1500,4800,700+20*i,.005)*(e[s]*soft(up[s])*db(level-11))[:,None]
+    for i,(p,s,side,l) in enumerate(((3247,1.3,-.5,-27),(3387,1.2,.6,-27),(3552,1.2,-.6,-27),(3569,1.4,.6,-26.5),(3590,1.3,-.5,-26.5),(3604,1.2,.4,-27),(4262,1.3,.6,-25),(4279,1.3,-.6,-25))): x=lean(1893+7*i,s); T.put(x,p-.45*s*FPS,l,np.linspace(-.3*side,side,len(x)))      # she swings from side to side
     # ---- the roll: sea and clouds, and with them the thick air, go once round her: right, over her, left, back below. It presses in the middle of it, broom and strap give a creak at both ends
     r=np.radians(c(ROLL,.3)); g=on(3386,3412)*(1-on(3462,3494)); low,thin=(unit(sweep(noise(n,s_,0.)[:,0],f*(1-.38*np.cos(r)),1.6,8)) for s_,f in ((350,330),(351,1150)))
     turned=np.abs(np.sin(r/2)); add(place(band(low,0,2500),.95*np.sin(r))*(.80+.20*np.cos(r))[:,None],g*db(-23.5)); add(place(band(thin,0,4000),.95*np.sin(r-.6)),g*db(-29)); add(place(unit(band(noise(n,353,0.)[:,0],48,170)),-.6*np.sin(r)),g*turned**2*db(-23.5))
@@ -90,9 +91,9 @@ def make():
     add(place(unit(band(noise(n,548,0.)[:,0],50,230)),-.2),du(260,274)*(1-du(280,302))*db(-19)); wake=du(292,310)*np.exp(-np.maximum(0,u-310)/FPS/1.15)*(u<440)
     sway=np.stack([ring(cues(2.2+1.6*wander(n,.7,549+k_),585+k_),.10,.22) for k_ in (0,1)],1); sway/=sway.max(0); add(unit(band(noise(n,550,.7),45,210))*(.45+.8*sway),wake*db(-20)); add(unit(band(noise(n,551,.7),210,1300))*(.3+.9*sway),wake*db(-25.5)); add(flutter(n,13+5*wander(n,1.2,554),220,1500,588,.035),wake*db(-28))
     # the rolls it leaves in the cloud: a slow, far turning
-    add(unit(band(noise(n,556,.9),50,260))*wander(n,.6,559,.35,1)[:,None],du(306,330)*(1-du(362,410))*db(-30))
+    amb(unit(band(noise(n,556,.9),50,260))*wander(n,.6,559,.35,1)[:,None],du(306,330)*(1-du(362,410))*db(-30))
     # ---- the floor of cloud close under her: a wide, soft rush that comes nearer with her
-    add(unit(band(noise(n,560,.9),120,560))*wander(n,.8,561,.6,1)[:,None],du(258,318)*(1-du(358,384))*db(-29.5))
+    amb(unit(band(noise(n,560,.9),120,560))*wander(n,.8,561,.6,1)[:,None],du(258,318)*(1-du(358,384))*db(-29.5))
     # ---- her right hand in it (39ed_cloud_hands.js), film pictures 3334-3390: damp and soft, it grows with the furrow; each finger draws its own thread, small drops run off
     h=du(303,319)*(1-du(351,362)); x=unit(sweep(noise(n,360,0.)[:,0],1150+650*wander(n,1.6,361),1.7,6)); fl=.55+.6*wander(n,7.,362)*wander(n,2.4,363,.4,1)
     add(place(band(x,0,4500)*fl,.55),h*db(-23.5)); add(place(unit(band(noise(n,364,0.)[:,0],170,560))*wander(n,3.5,365,.45,1),.5),h*db(-25))
@@ -103,7 +104,7 @@ def make():
     out+=unit(np.stack([sweep(noise(n,700+k_,0.)[:,0],150+130*on(4200,4244)+70*wander(n,.8,702+k_),1.7,8) for k_ in (0,1)],1))*(wander(n,1.1,704,.62,1)*k*db(-24))[:,None]; out+=unit(band(noise(n,705,.6),48,120))*(wander(n,1.9,706,.5,1)*k*db(-25.5))[:,None]
     e=on(4228,4246)*(1-on(4246,4276)); out+=band(unit(np.stack([sweep(noise(n,707+k_,0.)[:,0],380+620*on(4228,4252),1.7,8) for k_ in (0,1)],1)),0,3000)*(e*db(-26))[:,None]
     # ---- the city from high above, rising from below: a hum of many streets, near and far ones in slow waves, no single car; the sea at its feet
-    hum=unit(band(noise(n,710,.8),60,230))+.5*unit(band(noise(n,711,.9),230,850))*wander(n,.7,712,.45,1)[:,None]; out+=unit(hum)*(wander(n,.4,714,.8,1)*on(4226,4286)*db(-26.5))[:,None]; out+=unit(band(noise(n,715,1.),350,1500))*(wander(n,.28,716,.2,1)*on(4244,4290)*db(-37))[:,None]
+    hum=unit(band(noise(n,710,.8),60,230))+.5*unit(band(noise(n,711,.9),230,850))*wander(n,.7,712,.45,1)[:,None]; out+=AMBIENT*unit(hum)*(wander(n,.4,714,.8,1)*on(4226,4286)*db(-26.5))[:,None]; out+=unit(band(noise(n,715,1.),350,1500))*(wander(n,.28,716,.2,1)*on(4244,4290)*db(-37))[:,None]
     T.y=db(-1.2)*band(T.y+out,0,7500,1)                                                                                 # up here nothing hisses
     T.y*=(np.sin(np.pi/2*T.curve([(FROM,0),(FROM+30,1)]))*np.cos(np.pi/2*T.curve([(TO,0),(TO+30,1)])))[:,None]          # crosses over with the neighbours, thirty pictures into the next stretch
     return T

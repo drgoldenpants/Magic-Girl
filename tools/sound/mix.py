@@ -2,7 +2,8 @@
 """mix.py <song.wav or -> <out.wav> [second at which the song begins, 0] - the soundtrack of the one flight: the song, and under it the sounds of the places (part_*.py).
 
 The song is laid in as it is: no cut, no other speed. While it plays the sounds stay well under it and give way once more where it is loud; when it has ended they come up softly and carry the
-film alone to its last picture. With - instead of a song: the sounds alone. That is the film as the owner wants it now: no music, only the sounds of the places and of all that moves."""
+film alone to its last picture. With - instead of a song: the sounds alone. That is the film as the owner wants it now: no music, no birds, no lasting
+background (AMBIENT and BIRDS in kit.py), only the sounds of what happens."""
 import importlib.util,subprocess,sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
