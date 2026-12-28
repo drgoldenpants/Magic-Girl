@@ -56,9 +56,9 @@ def pictures(source, out):
     select = "+".join("eq(n," + str(c["still"]) + ")" for c in CHAPTERS)
     filt = (
         f"[0:v:0]select='{select}',split=3[cover][strip][sheet];"
-        "[cover]trim=end_frame=1,scale=1920:1080:in_color_matrix=bt709:out_range=full[poster];"
-        f"[strip]scale=240:135:flags=lanczos:in_color_matrix=bt709:out_range=full,tile={n}x1[stills];"
-        f"[sheet]scale=512:288:flags=lanczos:in_color_matrix=bt709:out_range=full,"
+        "[cover]trim=end_frame=1,scale=1920:1080:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full[poster];"
+        f"[strip]scale=240:135:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full,tile={n}x1[stills];"
+        f"[sheet]scale=512:288:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full,"
         f"tile=3x{(n+2)//3}:padding=4:color=0x0c1a1c[grid]"
     )
     options = []
@@ -78,6 +78,9 @@ def web(source, out):
     # Give dense landscapes more of the available rate than the dark end card.
     with TemporaryDirectory() as tmp:
         common = ["-i", source, "-map", "0:v:0", "-c:v", "libx264", "-preset", "slow",
+                  "-profile:v", "high", "-level:v", "4.1", "-refs", "4",
+                  "-force_key_frames", ",".join(f"{c['from']/FPS:.6f}" for c in CHAPTERS),
+                  "-x264-params", "aq-mode=2:aq-strength=0.85:deblock=-1,-1",
                   "-pix_fmt", "yuv420p", "-b:v", "3990k", "-g", "90", "-r", str(FPS),
                   "-fps_mode", "cfr", "-colorspace", "bt709", "-color_primaries", "bt709",
                   "-color_trc", "bt709", "-color_range", "tv", "-passlogfile", Path(tmp) / "rate"]

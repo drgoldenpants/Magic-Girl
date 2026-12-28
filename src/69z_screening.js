@@ -32,7 +32,7 @@ function screenFlight(cut) {
  box.append(line);
 
  const clock=f=>Math.floor(f/60/cut.fps)+':'+String(Math.floor(f/cut.fps)%60).padStart(2,'0');
- let active=-1,hovered=false;
+ let active=-1;
  const scene=(i)=>{
     const c=cut.chapters[i];
     now.textContent=clock(c.from)+'   '+c.name;
@@ -44,7 +44,7 @@ function screenFlight(cut) {
    if(active>=0)guide.children[active].removeAttribute('aria-current');
    guide.children[i].setAttribute('aria-current','true');
    active=i;
-   if(!hovered)scene(i);
+   scene(i);
  };
  const idle=message=>{
    v.controls=false;
@@ -73,8 +73,9 @@ function screenFlight(cut) {
    b.style.backgroundPosition=(100*i/(cut.chapters.length-1))+'% center';
    b.style.backgroundSize=(cut.chapters.length*100)+'% 100%';
    b.addEventListener('click',()=>play(c.from));
-   for(const e of ['pointerenter','focus'])b.addEventListener(e,()=>{hovered=true;scene(i);});
-   for(const e of ['pointerleave','blur'])b.addEventListener(e,()=>{hovered=false;scene(active);});
+   b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')scene(i);});
+   b.addEventListener('focus',()=>scene(i));
+   for(const e of ['pointerleave','blur'])b.addEventListener(e,()=>scene(active));
    guide.append(b);
  });
  start.lastElementChild.textContent='Play film';
@@ -85,9 +86,10 @@ function screenFlight(cut) {
  v.addEventListener('playing',()=>{
    start.removeAttribute('aria-busy');
    box.classList.remove('idle');
+   const moveFocus=cover.contains(document.activeElement);
    cover.hidden=true;
    v.controls=true;
-   if(cover.contains(document.activeElement))v.focus({preventScroll:true});
+   if(moveFocus)v.focus({preventScroll:true});
  });
  v.addEventListener('ended',()=>{
    start.lastElementChild.textContent='Play again';

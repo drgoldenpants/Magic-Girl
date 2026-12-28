@@ -31,6 +31,7 @@ def clock(path):
         require(abs(float(s["start_time"])) < .001, "Misaligned stream start")
     require((v["width"], v["height"], v["pix_fmt"], v["codec_name"]) ==
             (1920, 1080, "yuv420p", "h264"), "Unexpected picture format")
+    require(v.get("color_range") == "tv", "Unexpected color range")
     require(v["color_space"] == v["color_primaries"] == v["color_transfer"] == "bt709",
             "Unexpected color description")
     require(Fraction(v["avg_frame_rate"]) == FPS, "Wrong frame rate")
@@ -66,7 +67,7 @@ def sound(path):
 def inspect_frames(path, pieces, report):
     # Measure the image stream after a full error-checked decode. A reduced copy
     # is enough for finding bad joins and changes in large areas of light.
-    w, h = 128, 72
+    w, h = 64, 36
     cmd = ["ffmpeg", "-v", "error", "-xerror", "-i", path, "-map", "0:v:0",
            "-vf", f"scale={w}:{h}:flags=area:in_color_matrix=bt709", "-fps_mode", "passthrough",
            "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
@@ -116,7 +117,14 @@ def inspect_frames(path, pieces, report):
     print("Largest frame changes", sorted(range(END), key=lambda i: -steps[i])[:15])
     print("Highest share with >6 luminance reversals in 1s", round(max(flashes), 4), "at",
           np.argmax(flashes), "forest", round(max(flashes[975:1200]), 4), flush=True)
-    require(not dark, "Completely black video frame")
+    # In ENDLET.LAST_ the lettering, coat and eyes fade at END-4, -3 and -1.
+    # The moment each disappears below 12/255 can vary with the encoder.
+    require(len(dark) <= 6 and dark == list(range(END-len(dark), END)),
+            "Unexpected black frames outside the final title fade")
+    high = np.flatnonzero(np.array(flashes) > .25)
+    if len(high):
+        runs = np.split(high, np.flatnonzero(np.diff(high)>1)+1)
+        print("Review high-motion ranges", [(int(g[0]), int(g[-1])) for g in runs])
     if report:
         report.mkdir(exist_ok=True, parents=True)
         data = np.column_stack((np.arange(END), colors, steps, changes, flashes))
@@ -124,7 +132,8 @@ def inspect_frames(path, pieces, report):
                    header="frame,red,green,blue,mean_step,turn_share,repeated_turn_share")
         (report/"joins.json").write_text(json.dumps(scores, indent=2))
         for name, first, stride in [("wood", 1048, 8), ("landing", 4915, 12),
-                                    ("title", 5352, 13), ("storm", 2385, 17)]:
+                                    ("title", 5352, 13), ("storm", 2385, 17),
+                                    ("trees", 404, 3), ("climb", 4688, 1)]:
             ffmpeg("-ss", f"{first/FPS:.6f}", "-i", path, "-vf",
                    f"select='not(mod(n,{stride}))',scale=384:216:in_color_matrix=bt709,tile=4x4:padding=2",
                    "-frames:v", "1", "-q:v", "2", "-update", "1", report/(name+".jpg"))

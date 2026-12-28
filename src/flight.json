@@ -8,12 +8,12 @@
     {"from":  701, "still": 1000, "name": "Lantern wood"},
     {"from": 1169, "still": 1350, "name": "Wildflowers"},
     {"from": 1608, "still": 1760, "name": "The cliffs"},
-    {"from": 1956, "still": 2150, "name": "Open sea"},
+    {"from": 1956, "still": 2080, "name": "Open sea"},
     {"from": 2385, "still": 2500, "name": "Thunderstorm"},
-    {"from": 2669, "still": 3100, "name": "Cloud towers"},
+    {"from": 2669, "still": 3147, "name": "Cloud towers"},
     {"from": 3476, "still": 3850, "name": "Moonlit harbor"},
-    {"from": 4168, "still": 4462, "name": "The night race"},
-    {"from": 4737, "still": 4870, "name": "Fireworks"},
+    {"from": 4168, "still": 4303, "name": "The night race"},
+    {"from": 4737, "still": 4852, "name": "Fireworks"},
     {"from": 4970, "still": 5320, "name": "Home again"}
   ]
 }

@@ -63,7 +63,11 @@ jobs:
           ffmpeg -v error -i sound/effects.wav -ar 44100 -ac 2 -c:a libmp3lame -b:a 96k assets/flight.mp3
           node tools/build.mjs
           node tools/look/syntax.cjs index.html | grep '2 scripts ok'
+          mkdir -p film
+          cp out/film/*.jpg film/
+          ln -s ../out/Magic-Delivery-master.mp4 film/Magic-Delivery.mp4
           node tools/build_web.mjs web
+          test -s web/film/Magic-Delivery.mp4 && test -s web/film/cover.jpg && test -s web/film/scenes.jpg
           node tools/look/syntax.cjs web/index.html | grep '1 scripts ok'
       - name: Decode all frames and check chapter, sound and picture clocks
         run: |
@@ -71,6 +75,11 @@ jobs:
           /usr/bin/python3 tools/yardstick.py out/Magic-Delivery-master.mp4 > review/yardstick.txt
           head -3 review/yardstick.txt
           sha256sum out/Magic-Delivery-master.mp4 | tee review/master.sha256
+      - name: Check the desktop and mobile players
+        run: |
+          npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
+          node tools/flight/test-screening.mjs index.html review/player
+          node tools/flight/test-screening.mjs web/index.html review/web --static
       - name: Share the contact sheet and inspection results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -78,7 +87,7 @@ jobs:
           name: flight-review
           path: |
             out/film/*.jpg
-            review/*
+            review/
           retention-days: 7
           if-no-files-found: warn
       - name: Preserve the full-quality MP4

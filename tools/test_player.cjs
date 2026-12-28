@@ -9,7 +9,7 @@ function standIn(name,wave,initMs=20){const src=fs.readFileSync(path.join(__dirn
  execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i',`aevalsrc='${wave}':s=44100:d=91.4666667`,'-ac','2','-c:a','libmp3lame','-b:a','128k',mp3]);
  let h=cut(src,'const ASSETS={','"};','const ASSETS={"song.mp3":"'+fs.readFileSync(mp3).toString('base64')+'"};');h=cut(h,'const SIZES=[','360]','const SIZES=[1080,900,720,576,432,360,180,90]');
  if(/const SONG=/.test(h))h=h.replace(/const SONG=/,'const SONG_REAL=');
- h=cut(h,'const film=','startPlayer();',`programList=()=>[];initRider=()=>{};buildCar=()=>null;initShared=()=>{};const DRAWN=[];
+ h=cut(h,'const film=HEADLESS','startPlayer();',`programList=()=>[];initRider=()=>{};buildCar=()=>null;initShared=()=>{};const DRAWN=[];
 {const cs=document.createElement('canvas');cs.width=640;cs.height=360;const c=cs.getContext('2d',{willReadFrequently:true});let P,tx;
  'ABCDFGHIJKLMN'.split('').forEach((k,i)=>SCENES[k]={init(){const e=performance.now()+${initMs};while(performance.now()<e);if(window.FAILING===k)throw new Error('made to fail');},frame(f){if(!P){P=new Prog('standin','in vec2 uv;uniform sampler2D uC;out vec4 o;void main(){o=vec4(pow(texture(uC,vec2(uv.x,1.-uv.y)).rgb,vec3(2.2))*1.4,1.);}');tx=gl.createTexture();}
   const n=sourceToFilm(f);DRAWN.push([performance.now(),n,H,FGK,POST.fg.w/W]);c.fillStyle='hsl('+i*28+' 45% 34%)';c.fillRect(0,0,640,360);c.fillStyle='rgba(255,255,255,.25)';for(let j=0;j<8;j++)c.fillRect((j*80+f*7)%640,0,24,360);c.fillStyle='#fff';c.textAlign='center';c.font='bold 110px sans-serif';c.fillText(floor(n),320,170);c.font='40px sans-serif';c.fillText(chapterAt(n).name+' '+H+'p',320,235);
