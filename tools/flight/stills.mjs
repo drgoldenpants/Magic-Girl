@@ -29,6 +29,34 @@ try {
     CITY.probeWidth = probeWidth;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     console.log('Driver', gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
+    // A separate coverage image lets the colour test measure the rider and
+    // landscape independently. Read the resolved alpha, never a colour key.
+    window.coverage = () => {
+      const layer = POST.fg;
+      const previous = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+      const pixels = new Float32Array(layer.w * layer.h * 4);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, layer.fb);
+      const buffer = gl.getParameter(gl.READ_BUFFER);
+      gl.readBuffer(gl.COLOR_ATTACHMENT0);
+      gl.readPixels(0, 0, layer.w, layer.h, gl.RGBA, gl.FLOAT, pixels);
+      gl.readBuffer(buffer);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, previous);
+      const error = gl.getError();
+      if (error) throw new Error('Foreground read error ' + error);
+      const mask = document.createElement('canvas');
+      mask.width = layer.w;
+      mask.height = layer.h;
+      const ctx = mask.getContext('2d');
+      const p = ctx.createImageData(mask.width, mask.height);
+      for (let y = 0; y < mask.height; y++) for (let x = 0; x < mask.width; x++) {
+        const i = (y*mask.width+x)*4;
+        const j = ((mask.height-1-y)*mask.width+x)*4;
+        p.data[i] = p.data[i+1] = p.data[i+2] = 255*pixels[j+3];
+        p.data[i+3] = 255;
+      }
+      ctx.putImageData(p,0,0);
+      return mask.toDataURL('image/png').split(',')[1];
+    };
     window.still = n => {
       const start = performance.now();
       drawFlight(n);
@@ -56,6 +84,10 @@ try {
     const bytes = Buffer.from(jpg, 'base64');
     assert(bytes.length > 1000);
     writeFileSync(join(dir, String(n).padStart(5,'0')+'.jpg'), bytes);
+    if (process.env.COVERAGE === '1') {
+      const mask = await page.evaluate(() => coverage());
+      writeFileSync(join(dir, String(n).padStart(5,'0')+'.png'), Buffer.from(mask,'base64'));
+    }
     console.log('Frame', n, ms+'ms', bytes.length+' bytes');
     previous = n;
   }

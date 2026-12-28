@@ -1,0 +1,79 @@
+name: Compare flight colors
+on:
+  push:
+    branches: [ghibli-style]
+    paths: ['.github/workflows/flight-palette.yml']
+permissions:
+  contents: read
+jobs:
+  sample:
+    if: startsWith(github.event.head_commit.message, '[palette]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        frames:
+          - '145 355'
+          - '605 650'
+          - '850 1000 1154'
+          - '1162 1350 1514'
+          - '1760 1890'
+          - '2080 2245'
+          - '2420 2520'
+          - '2772 3147 3350'
+          - '3610 3850 3972'
+          - '4303 4520'
+          - '4788 4852'
+          - '5195 5320 5505'
+    env:
+      DRIVER: mesa
+      CAP_PROBE: '1'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      COVERAGE: '1'
+      FRAMES: ${{ matrix.frames }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /assets/
+            !/assets/song.mp3
+            !/assets/flight.mp3
+            /tools/
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: reference
+          ref: a655962234d1cc859163147bee80d04c20dbcd3c
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /assets/
+            !/assets/song.mp3
+            !/assets/flight.mp3
+            /tools/
+      - name: Prepare the two renderers
+        run: |
+          npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
+          npx playwright install chromium
+          node reference/tools/build.mjs
+          node tools/build.mjs
+      - name: Render the same frames in the source 3D project
+        run: PAGE=reference/index.html xvfb-run -a node tools/flight/stills.mjs original 1280 $FRAMES
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: original-${{ strategy.job-index }}
+          path: original/
+          retention-days: 5
+          if-no-files-found: error
+      - name: Measure the first painting pass
+        run: xvfb-run -a node tools/flight/stills.mjs first 1280 $FRAMES
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: first-${{ strategy.job-index }}
+          path: first/
+          retention-days: 5
+          if-no-files-found: error
