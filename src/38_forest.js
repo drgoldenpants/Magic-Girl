@@ -134,7 +134,13 @@ void main(){o=(g(uv)*4.+g(uv+uPx)+g(uv-uPx)+g(uv+vec2(uPx.x,-uPx.y))+g(uv+vec2(-
 const FS_FSU=`in vec2 uv;uniform sampler2D uC,uB;uniform vec2 uPx;uniform float uMix;out vec4 o;vec4 g(float x,float y){return textureLod(uC,uv+vec2(x,y)*uPx,0.);}
 void main(){vec4 a=(g(-2.,0.)+g(2.,0.)+g(0.,-2.)+g(0.,2.)+2.*(g(1.,1.)+g(-1.,1.)+g(1.,-1.)+g(-1.,-1.)))/12.;o=mix(textureLod(uB,uv,0.),a,uMix);}`;
 const FS_FSC=`in vec2 uv;uniform sampler2D uC,uV,uN,uG,uD;uniform vec4 uS;uniform float uKs;out vec4 o;
-void main(){vec3 c=textureLod(uC,uv,0.).rgb;if(any(isnan(c))||any(isinf(c)))c=vec3(0.);vec4 n=textureLod(uN,uv,0.),g=textureLod(uG,uv,0.);float f=1.-exp(-max(0.,textureLod(uV,uv,0.).z)*uKs/uS.x);c=mix(c,n.rgb/max(n.a,1e-4),uS.y*f*f);c=mix(c,g.rgb/max(g.a,1e-4),uS.z+uS.w*f);
+void main(){vec3 c=textureLod(uC,uv,0.).rgb;if(any(isnan(c))||any(isinf(c)))c=vec3(0.);vec4 n=textureLod(uN,uv,0.),g=textureLod(uG,uv,0.);float f=1.-exp(-max(0.,textureLod(uV,uv,0.).z)*uKs/uS.x);c=mix(c,n.rgb/max(n.a,1e-4),.74*uS.y*f*f);c=mix(c,g.rgb/max(g.a,1e-4),uS.z+.82*uS.w*f);
+ // Light caught in the canopy. Deep bark takes indigo, the lit mist
+ // a cooler mint. Keep the lantern flowers and the sunny field intact.
+ float blue=smoothstep(.015,.17,c.b-c.r)*(1.-smoothstep(.03,.17,c.r-c.g));
+ float stain=smoothstep(.055,.21,c.g);
+ c=mix(c,c*mix(vec3(1.20,.97,.84),vec3(.91,1.19,.90),stain),blue);
+ c+=blue*stain*vec3(.006,.013,.009);
  // things right in front of the lens are out of focus and soften over what is behind them
  vec4 d=textureLod(uD,uv,0.);o=vec4(mix(c,d.rgb/max(d.a,1e-4),smoothstep(.02,.92,d.a)),1.);}`;
 // motion blur along the largest motion of the neighbourhood; all lengths follow the size of the picture (k = height / 720)
@@ -321,13 +327,17 @@ SCENES.L={
  size(){const n=max(3,Math.round(Math.log2(H/45))),q=Math.round(16*H/720),fit=(r,w,h,o)=>{if(!r)return new RT(w,h,1,o);if(r.w!==w||r.h!==h)r.alloc(w,h);return r;},row=(L=[],m)=>{for(const r of L.splice(m))r.alloc(2,2);for(let i=0;i<m;i++)L[i]=fit(L[i],max(2,W>>i+1),max(2,H>>i+1));return L;},a=Math.ceil(W/q),b=Math.ceil(H/q);
   this.sd=row(this.sd,n);this.su=row(this.su,n);this.nd=row(this.nd,n-2);this.nu=row(this.nu,n-2);this.sct=fit(this.sct,W,H);this.t1=fit(this.t1,a,b,{nearest:true});this.t2=fit(this.t2,a,b);this.t3=fit(this.t3,a,b);this.sz=W+'x'+H;},
  // from the drawn picture to the exposed one: haze scatter, then motion blur
- expose(ks,sc,nz=1,src=null){if(this.sz!==W+'x'+H)this.size();const rt=src||Land.rt.resolve(),p=this.p,D=this.sd,S=this.su,n=D.length,k=H/720,open=src&&src.open;if(src)src.open=0;/* the field stands beyond the edge: LAY.door */gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+ expose(ks,sc,nz=1,src=null,frame=0){if(this.sz!==W+'x'+H)this.size();const rt=src||Land.rt.resolve(),p=this.p,D=this.sd,S=this.su,n=D.length,k=H/720,open=src&&src.open;if(src)src.open=0;/* the field stands beyond the edge: LAY.door */gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
   for(let i=0;i<n;i++){const a=i?D[i-1]:{w:W,h:H,tex:rt.tex};D[i].bind();fsq(p.sd,{uC:a.tex[0],uV:rt.tex[1],uPx:[1/a.w,1/a.h],uZ:i?0:ks/5});}
   for(let i=n-2;i>=0;i--){const c=i===n-2?D[n-1]:S[i+1];S[i].bind();fsq(p.su,{uC:c.tex[0],uB:D[i].tex[0],uPx:[.5/c.w,.5/c.h],uMix:.80});}
   {const D=this.nd,S=this.nu,n=D.length;for(let i=0;i<n;i++){const a=i?D[i-1]:{w:W,h:H,tex:rt.tex};D[i].bind();fsq(open?p.sdo||=new Prog('fsdo',WOODEDGE.swap(FS_FSD,[['float z=max(0.,textureLod(uV,p,0.).z);','vec4 e=textureLod(uV,p,0.);float z=e.a>1.5?1e4:max(0.,e.z);']])):p.sd,{uC:a.tex[0],uV:rt.tex[1],uPx:[1/a.w,1/a.h],uZ:i?0:-ks*nz});}for(let i=n-2;i>=0;i--){const c=i===n-2?D[n-1]:S[i+1];S[i].bind();fsq(p.su,{uC:c.tex[0],uB:D[i].tex[0],uPx:[.5/c.w,.5/c.h],uMix:1});}}
   this.sct.bind();fsq(p.sc,{uD:this.nu[0].tex[0],uC:rt.tex[0],uV:rt.tex[1],uN:D[max(0,n-4)].tex[0],uG:S[max(0,n-4)].tex[0],uS:sc,uKs:ks});
   this.t1.bind();fsq(Land.p.til,{uV:rt.tex[1],uPx:[2*k/W,2*k/H]});const px=[1/this.t1.w,1/this.t1.h];this.t2.bind();fsq(Land.p.nbr,{uV:this.t1.tex[0],uPx:px});this.t3.bind();fsq(Land.p.nbr,{uV:this.t2.tex[0],uPx:px});
-  const u={uV:rt.tex[1],uRes:[W,H],uK:this.nb?0:2,uMaxL:.22,uH:k,uS:56},nk=this.nearK||0;this.nearK=0;POST.b.bind();fsq(nk>0?p.blrN||=new Prog('fblrn',WOODEDGE.swap(FS_FBLR,[['uniform int uS;','uniform int uS;uniform vec2 uNk;'],['cq=clamp(','so=(1.-b)*smoothstep(9.,5.,vc.z*uNk.y)*uNk.x,cq=clamp('],['s+=min(textureLod(uC,p,0.).rgb,vec3(40.))*k;','vec3 sc=min(textureLod(uC,p,0.).rgb,vec3(40.));const vec3 lw=vec3(.21,.72,.07);sc=mix(sc,(c0.rgb+.01)*min(dot(sc,lw)/dot(c0.rgb+.01,lw),1.9/* a white cloud behind it lay across the bark like a pale band (1147-1160) */),q.z>vc.z?so:0.);s+=sc*k;']])):p.blr,{...u,...(nk>0?{uNk:[nk,ks]}:{}),uC:this.sct.tex[0],uN:this.t3.tex[0]});Land.r2.bind();fsq(p.bl2,{...u,uC:POST.b.tex[0]});return{tex:[Land.r2.tex[0],Land.zero]};},
+  // The wood has its own shutter. Hold detail on the moss, then let the
+  // bright moving gaps between the last trunks sweep over a wider area.
+  const nk=this.nearK||0,exit=sstep(2955,3012,frame);
+  const u={uV:rt.tex[1],uRes:[W,H],uK:this.nb?0:mix(.73,1.6,exit),
+   uMaxL:mix(.015,.043,exit),uH:k,uS:42};this.nearK=0;POST.b.bind();fsq(nk>0?p.blrN||=new Prog('fblrn',WOODEDGE.swap(FS_FBLR,[['uniform int uS;','uniform int uS;uniform vec2 uNk;'],['cq=clamp(','so=(1.-b)*smoothstep(9.,5.,vc.z*uNk.y)*uNk.x,cq=clamp('],['s+=min(textureLod(uC,p,0.).rgb,vec3(40.))*k;','vec3 sc=min(textureLod(uC,p,0.).rgb,vec3(40.));const vec3 lw=vec3(.21,.72,.07);sc=mix(sc,(c0.rgb+.01)*min(dot(sc,lw)/dot(c0.rgb+.01,lw),1.9/* a white cloud behind it lay across the bark like a pale band (1147-1160) */),q.z>vc.z?so:0.);s+=sc*k;']])):p.blr,{...u,...(nk>0?{uNk:[nk,ks]}:{}),uC:this.sct.tex[0],uN:this.t3.tex[0]});Land.r2.bind();fsq(p.bl2,{...u,uC:POST.b.tex[0]});return{tex:[Land.r2.tex[0],Land.zero]};},
  // place seen at pixel x,y of a frame, z metres away
  px(i,f,x,y,z){const c=this.shot(i,f),k=z/c.ks/(c.F*360);return M.pt(c.w,[(x-640)*k,(360-y)*k,-z/c.ks]);},
  // instanced draw helper: static instance data, optional index range
@@ -527,7 +537,7 @@ void main(){vec2 n=uv*2.-1.;float a=dot(uN,vec3(n*uK,-1.)),z=a>1e-5?uD/a:1e9;vec
  frame(f,t){const jy=LNEW(),i=f<2860?0:f<2950.5?1:2,r=this.room(i),one=!!(JOURNEY||JX),SH=one&&!jy?.30+.90*sstep(2970,2984,f)+.60*sstep(3012,3026,f)/* from V 1070 on bright sky stands behind trunks that whirl past: a longer shutter, or it would flicker (tools/look/flash.py) */:LSH(f)*(jy?.22:1),P=POST,p=this.p;this.airs=null;
   // seen from outside, from the way that leads down to it (38l_canopy.js): what lies beyond the door n, o, and before it the trees of that way (after) in the light and mist of this wood
   const vw=LWOOD.view;if(vw){const c=vw.cam,q=vw.pc(SH),N=vw.n&&M.dir(c.view,vw.n),D=vw.n?V.dot(vw.n,V.sub(vw.o,c.pos)):0;this.airs=this.air(0,0);const w1=sstep(2799,2818,f),first=()=>{this.world(0,f,D>.05?this.beyond(c,N,D):c,D>.05?this.beyond(q,N,D):q,t);if(vw.after)vw.after(r,c,q,t);},src=w1>0?this.joined(0,2860,f,c,q,t,w1,first):(first(),null);this.airs=null;
-   const g={exp:1.1,bloom:.11,th:.9,vig:.24,con:.20,sat:1.04,grain:.008};return{rt:composite(vw.dome?{tex:[Land.rt.resolve().tex[0],Land.zero]}:this.expose(c.ks,[9,.20,.02,.15],1,src),null,{k:0,seed:floor(f)}),grade:g};}
+   const g={exp:1.1,bloom:.11,th:.9,vig:.24,con:.20,sat:1.04,grain:.008};return{rt:composite(vw.dome?{tex:[Land.rt.resolve().tex[0],Land.zero]}:this.expose(c.ks,[9,.20,.02,.15],1,src,f),null,{k:0,seed:floor(f)}),grade:g};}
   const own=(k,g)=>{const ly=LAY.cam('L',g);if(ly)return ly;const c=this.cam(k,g);if(one&&k){const s=k===1?2860:2950.5,F=this.raw(k-1,s).F;c.F=mix(F,c.F,sstep(s,s+24,g));Object.assign(c,{view:M.invRigid(c.w),vp:M.mul(M.persp(c.F,ASP,.03,400),M.invRigid(c.w))});}return c;};
   const cam=own(i,f),pc=own(i,f-.5*SH),s=i===0?2860:i===1?2950.5:0,w=one&&s?jy?+(f>s-44):sstep(s-66,s-46,f):0;
   let fj,src=null;if(one&&!jy)this.airs=this.air(i,i===0?sstep(2821,2860,f):i===1?sstep(2900,2950.5,f):0);
@@ -536,7 +546,7 @@ void main(){vec2 n=uv*2.-1.;float a=dot(uN,vec3(n*uK,-1.)),z=a>1e-5?uD/a:1e9;vec
   if(LAY.now&&LAY.now.door&&LAY.back)src=LAY.door(this,src,i,cam);
   const air=this.airs&&this.airs[i];this.airs=null;
   const ex=k=>jy?(k?[9,.12,.01,.08]:[9,.07,.01,.06]):k?[9,.42,.02,.22]:[9,.20,.02,.15],u=one&&i===0?sstep(2830,2859,f):1,sc=one&&i<2?ex(i).map((v,k)=>mix(ex(0)[k],ex(1)[k],u)):ex(i);
-  this.nearK=WOODEDGE.flight()&&WOODEDGE.on(i)?WOODEDGE.close(cam):0;/* the last trunks: a bark right before the lens let the blue sky behind it through; now it keeps that light, but in its own colour (left out altogether, the picture flickered more) */const e=this.expose(cam.ks,sc,jy?1.8:1,src);
+  this.nearK=WOODEDGE.flight()&&WOODEDGE.on(i)?WOODEDGE.close(cam):0;/* the last trunks: a bark right before the lens let the blue sky behind it through; now it keeps that light, but in its own colour (left out altogether, the picture flickered more) */const e=this.expose(cam.ks,sc,jy?1.8:1,src,f);
   const it=riderItem(f,cam.r,pc.r,t,{uFlare:.12});
   const pn=air?air.pano:r.pano,Lr={uPano:pn.tex,uPanoR:pn.range,uSun:V.norm([.25,.9,-.35]),uSunC:[1.10,1.0,.95],uSky:[.20,.33,.62],uHor:[.13,.24,.48],uGnd:[.05,.07,.11],uL2:V.norm([-.5,.3,-.8]),uL2C:[.20,.42,.85],uEnvI:.45};
   if(one&&!jy&&i<2){const T=this.through(i,s),q=i===0?sstep(2821,2860,f):sstep(2900,2950.5,f);for(const n of['uSun','uL2'])Lr[n]=V.norm(V.mix(Lr[n],M.dir(T.Ri,Lr[n]),q));}

@@ -1,0 +1,108 @@
+name: Paint the full flight in 1080p
+on:
+  push:
+    branches: [ghibli-style]
+    paths: ['.github/workflows/flight-build.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  draw:
+    if: contains(github.event.head_commit.message, '[render]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      # Each end is exclusive. Whole tenths of a second keep the encodes
+      # exactly aligned with the 30 fps clock, including at segment joins.
+      matrix:
+        span:
+          - '0-60'
+          - '1068-1170'
+          - '3825-3996'
+          - '5352-5562'
+          - '60-216'
+          - '216-366'
+          - '366-501'
+          - '501-702'
+          - '702-870'
+          - '870-975'
+          - '975-1068'
+          - '1170-1320'
+          - '1320-1470'
+          - '1470-1608'
+          - '1608-1800'
+          - '1800-1956'
+          - '1956-2205'
+          - '2205-2385'
+          - '2385-2595'
+          - '2595-2775'
+          - '2775-3024'
+          - '3024-3270'
+          - '3270-3477'
+          - '3477-3651'
+          - '3651-3825'
+          - '3996-4167'
+          - '4167-4440'
+          - '4440-4737'
+          - '4737-4968'
+          - '4968-5100'
+          - '5100-5232'
+          - '5232-5352'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /assets/
+            !/assets/song.mp3
+            /tools/
+      - name: Build the painted flight
+        run: |
+          npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
+          npx playwright install chromium
+          node tools/build.mjs
+          node tools/look/syntax.cjs index.html | grep '2 scripts ok'
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install --no-install-recommends -y ffmpeg >/dev/null
+          fi
+      - name: Draw and encode at 30 fps
+        env:
+          DRIVER: mesa
+          CAP_PROBE: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          FRAME_TIMEOUT: '1200'
+          NP: '1'
+          CRF: '15'
+          FAIL_FAST: '1'
+          SPAN: ${{ matrix.span }}
+        run: |
+          xvfb-run -a node tools/render_part.mjs work "V:$SPAN" --size 1920x1080
+          first=${SPAN%-*}
+          end=${SPAN#*-}
+          for n in "$first" "$(((first+end)/2))" "$((end-1))"; do
+            f=$(printf '%05d' "$n")
+            ffmpeg -v error -i "work/frames/$f.png" -q:v 2 -frames:v 1 "work/pieces/$f.jpg"
+          done
+          test -s "work/pieces/$(printf '%05d' "$first")_V.mkv"
+      - name: Share review frames
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frames-${{ matrix.span }}
+          path: work/pieces/*.jpg
+          retention-days: 4
+          compression-level: 0
+          if-no-files-found: error
+      - name: Save encoded film segment
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: part-${{ matrix.span }}
+          path: work/pieces/*.mkv
+          retention-days: 4
+          compression-level: 0
+          if-no-files-found: error

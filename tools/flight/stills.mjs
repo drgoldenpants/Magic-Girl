@@ -10,15 +10,8 @@ const [dir, width, ...samples] = process.argv.slice(2);
 const w = Number(width), h = w * 9 / 16;
 assert(dir && Number.isInteger(h) && w >= 320 && samples.length);
 mkdirSync(dir, {recursive: true});
-const mesa = process.env.DRIVER === 'mesa';
-const browser = await chromium.launch({
-  headless: !mesa,
-  args: [
-    ...(mesa ? ['--use-gl=angle','--use-angle=gl', '--ozone-platform=x11']
-             : ['--use-angle=swiftshader','--enable-unsafe-swiftshader']),
-    '--ignore-gpu-blocklist','--disable-dev-shm-usage'
-  ]
-});
+import {launchOptions, probeWidth} from './chromium.mjs';
+const browser = await chromium.launch(launchOptions);
 try {
   const page = await browser.newPage();
   page.on('pageerror', err => console.error(err));
@@ -26,15 +19,16 @@ try {
     if (msg.type() !== 'debug') console.error(msg.text().slice(0, 900));
   });
   await page.goto(pathToFileURL(resolve(process.env.PAGE || 'index.html')).href + '?headless=1');
-  const info = await page.evaluate(async ({w,h,scenery, quick}) => {
+  const info = await page.evaluate(async ({w,h,scenery,probeWidth}) => {
     await loadAssets();
     const canvas = document.getElementById('c');
     canvas.width = w;
     canvas.height = h;
     boot(canvas, {q:1, fg:1, ss:1, fine:0, sm:2048});
     if (scenery) drawRider = () => {};
-    if (quick) CITY.probeWidth = 1536;
-    console.log('Driver', gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL));
+    CITY.probeWidth = probeWidth;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    console.log('Driver', gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
     window.still = n => {
       const start = performance.now();
       drawFlight(n);
@@ -50,7 +44,7 @@ try {
       if (chapters.at(-1)?.id !== id) chapters.push({frame:i, id});
     }
     return {length:TEMPO.length(), fps:FPS, chapters};
-  }, {w,h,scenery:process.env.SCENERY === '1',quick:process.env.CAP_PROBE === '1'});
+  }, {w,h,scenery:process.env.SCENERY === '1',probeWidth});
   console.log(JSON.stringify(info));
   assert.equal(info.length, 5562);
   assert.equal(info.fps, 30);
