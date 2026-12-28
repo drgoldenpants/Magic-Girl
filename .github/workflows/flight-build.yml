@@ -19,39 +19,43 @@ jobs:
       # Each end is exclusive. Whole tenths of a second keep the encodes
       # exactly aligned with the 30 fps clock, including at segment joins.
       matrix:
+        # Start the heavy city, storm and forest work early. Shorter segments
+        # fill free workers as these finish. The assembler sorts by frame number.
         span:
           - '0-60'
-          - '1068-1170'
-          - '3825-3996'
-          - '5352-5562'
+          - '3996-4167'
+          - '3477-3651'
+          - '2205-2385'
+          - '3825-3912'
+          - '3912-3996'
+          - '3651-3825'
+          - '4737-4968'
+          - '4167-4440'
+          - '2385-2490'
+          - '2490-2595'
+          - '1170-1320'
+          - '702-870'
+          - '1320-1470'
+          - '975-1068'
+          - '3270-3477'
+          - '4440-4737'
           - '60-216'
+          - '1470-1608'
+          - '1068-1170'
+          - '870-975'
+          - '1956-2205'
+          - '501-702'
+          - '4968-5100'
+          - '5232-5352'
+          - '2775-3024'
+          - '5100-5232'
+          - '1608-1800'
+          - '5352-5562'
+          - '3024-3270'
+          - '1800-1956'
+          - '2595-2775'
           - '216-366'
           - '366-501'
-          - '501-702'
-          - '702-870'
-          - '870-975'
-          - '975-1068'
-          - '1170-1320'
-          - '1320-1470'
-          - '1470-1608'
-          - '1608-1800'
-          - '1800-1956'
-          - '1956-2205'
-          - '2205-2385'
-          - '2385-2595'
-          - '2595-2775'
-          - '2775-3024'
-          - '3024-3270'
-          - '3270-3477'
-          - '3477-3651'
-          - '3651-3825'
-          - '3996-4167'
-          - '4167-4440'
-          - '4440-4737'
-          - '4737-4968'
-          - '4968-5100'
-          - '5100-5232'
-          - '5232-5352'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -141,11 +145,12 @@ jobs:
         run: |
           python3 tools/flight/finish.py master pieces effects.wav out
           /usr/bin/python3 tools/flight/verify.py out/Magic-Delivery-master.mp4 --pieces pieces --report review/master
+          sha256sum out/Magic-Delivery-master.mp4 | tee review/master.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Magic-Delivery-master
           path: out/Magic-Delivery-master.mp4
-          retention-days: 14
+          retention-days: 90
           compression-level: 0
           if-no-files-found: error
       - name: Prepare the viewing copy and chapter player
@@ -153,13 +158,23 @@ jobs:
           mkdir -p film
           cp out/film/*.jpg film/
           python3 tools/flight/finish.py web out/Magic-Delivery-master.mp4 film
-          /usr/bin/python3 tools/flight/verify.py film/Magic-Delivery.mp4
+          /usr/bin/python3 tools/flight/verify.py film/Magic-Delivery.mp4 --report review/film
           npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
           node tools/build.mjs
           node tools/look/syntax.cjs index.html | grep '2 scripts ok'
           node tools/flight/test-screening.mjs index.html review/player
           node tools/build_web.mjs web
           node tools/flight/test-screening.mjs web/index.html review/site --static
+          sha256sum index.html film/{Magic-Delivery.mp4,cover.jpg,scenes.jpg,storyboard.jpg} assets/flight.mp3 | tee manifest.sha256
+          cp manifest.sha256 review/
+      - name: Compare all 5,562 frames to the master and save stills
+        run: |
+          set -o pipefail
+          ffmpeg -hide_banner -nostats -i out/Magic-Delivery-master.mp4 -i film/Magic-Delivery.mp4 -lavfi 'ssim=stats_file=review/similarity.txt' -an -f null - 2>&1 | tail -3
+          test "$(wc -l < review/similarity.txt)" = 5562
+          ffmpeg -v error -i film/Magic-Delivery.mp4 -vf "select='eq(n,145)+eq(n,605)+eq(n,1000)+eq(n,1154)+eq(n,1350)+eq(n,1760)+eq(n,2080)+eq(n,2420)+eq(n,3147)+eq(n,3850)+eq(n,4303)+eq(n,4852)+eq(n,5320)+eq(n,5505)',scale=1280:720:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full" -fps_mode vfr -q:v 2 review/shot-%02d.jpg
+          test -s review/shot-14.jpg
+          cp film/storyboard.jpg review/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Magic-Delivery-player
@@ -169,6 +184,8 @@ jobs:
             film/cover.jpg
             film/scenes.jpg
             film/storyboard.jpg
+            assets/flight.mp3
+            manifest.sha256
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
@@ -177,4 +194,4 @@ jobs:
         with:
           name: playback-review
           path: review/
-          retention-days: 4
+          retention-days: 14
