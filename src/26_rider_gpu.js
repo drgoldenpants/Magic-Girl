@@ -39,7 +39,7 @@ void outp(vec3 c,float fz){vec2 v=(vS.xy/vS.w-vV.xy/vV.w)*.5*uVelK;oC=vec4(clamp
 // uShW: width (m) of the soft edge of cast shadows under a clouded sun, 0 = clear sun. The samples lie in the plane of the surface, so it does not shade itself
 uniform float uShW;
 float sunAt(vec3 p,vec3 n){if(uShW<=0.||uShOn<.5)return shadowAt(p,n);vec3 X=normalize(vec3(uSM[0][0],uSM[1][0],uSM[2][0])),Y=normalize(vec3(uSM[0][1],uSM[1][1],uSM[2][1]));float a=6.283*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))),r=0.,nl=max(dot(n,uSun),.3);
- for(int i=0;i<40;i++){float t=a+float(i)*2.39996,d=sqrt((float(i)+.5)/40.)*uShW;vec3 o=X*(cos(t)*d)+Y*(sin(t)*d);o-=uSun*(dot(n,o)/nl);vec3 q=(uSM*vec4(p+n*.006+uSun*(.012+.25*d)+o,1.)).xyz*.5+.5;r+=any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.)))?1.:texture(uShadow,vec3(q.xy,q.z-.0012));}return r/40.;}
+ for(int i=0;i<40;i++){float t=a+float(i)*2.39996,d=sqrt((float(i)+.5)/40.)*uShW;vec3 o=X*(cos(t)*d)+Y*(sin(t)*d);o-=uSun*(dot(n,o)/nl);vec3 q=(uSM*vec4(p+n*.006+uSun*(.012+.25*d)+o,1.)).xyz*.5+.5;r+=any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.)))?1.:texture(uShadow,vec3(q.xy,q.z-.0012));}r/=40.;return uShW<.02?mix(shadowAt(p,n),r,uShW*50.):r;/* a width that grows from nothing begins with the sharp shadow */}
 vec3 gWr=vec3(.22,.13,.10),gNg=vec3(0.);float gSo=0.,gLs=0.;   // gNg: normal of the surface, if the caller already knows it
 vec3 surf(vec3 alb,vec3 N,vec3 V,float ro,float sp,float sheen,float tr,float sk,float metal,float ao,vec3 E,vec3 Bk){
  vec3 Ng=normalize(vN);if(!gl_FrontFacing)Ng=-Ng;if(dot(gNg,gNg)>.5)Ng=gNg;float s=mix(sunAt(vP+uSun*gSo,Ng),1.,gLs),nv=clamp(dot(N,V),.02,1.);vec3 F0=mix(vec3(sp),alb,metal),df=alb*(1.-metal);
