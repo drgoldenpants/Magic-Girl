@@ -104,7 +104,7 @@ void main(){vec3 e=vP-uEye;float z=length(e);vec3 v=-e/z,N=normalize(vN);vec4 hz
   for(const a of W_.trees){const[x,y,z]=a,Q=sc.q(z),u=hash1(floor(x*7.1)*13+floor(z*5.3)*3.1),u2=hash1(u*91.7+3),u3=hash1(u*37.3+5);let dO=1e9,dY=1e9,d=1e9;for(const b of L){const e=Math.hypot(b.x-x,b.z-z)/Q;if(b.k>11)dO=min(dO,e);else dY=min(dY,e);}for(const p of P)d=min(d,Math.hypot(p[0]-x,p[2]-z)/Q);
    if(dO>6.6&&d>2.6){const k=floor(u*2.999),h=mix(23,30,u2)*Q,w=mix(.94,1.16,u3);let bt=0,bd=0;for(let j=0;j<12;j++){const T=(u+j/12)*TAU,c=fits(k,x,y,z,h,w,T,P,bd);if(c>bd){bd=c;bt=T;}}if(bd>1.5*Q){L.push({x,y:y-.12*Q,z,h,k:12+k,T:bt,w,b:0,u,Q});continue;}}
    if(dO>2.1&&dY>2.6&&d>2.4&&u2<.60){const h=mix(12,19,u3)*Q,b=mix(.36,.52,u),r=.26*h*.8+1.2*Q;if(P.some(p=>Math.hypot(p[0]-x,p[2]-z)<r&&p[1]-y>b*h-1.5*Q))continue;L.push({x,y:y-.08*Q,z,h,k:7+floor(hash1(u*11.9)*2.999),T:u*TAU,w:.8,b,u,Q});}}
-  return L;})();
+  /* one tree at the way out: a long bough of it lay across the sky just over the flowers, its foot out of sight (1068-1092) */return i===2?L.filter(t=>Math.hypot(t.x-7.4,t.z+27.2)>.2):L;})();
  return{FORM,FS_DAY,FS_GLOW,grow,place,init,BARK,GLOW,LUT,VELO,VS,VAR,tex,rows,tube,put,NV,mesh,
   // B: [form][detail] -> rows of 16 numbers
   draw(B,p,U){const s=init(),q=p==='glow'?s.glow||=new Prog('owglow',WOODEDGE.glow(FS_GLOW()),VS):s.day;q.use({uKs:1,...U,...(p==='day'?FIRWOOD.light():{}),...tex()});gl.disable(gl.CULL_FACE);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);rows(B);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);},

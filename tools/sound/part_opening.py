@@ -100,25 +100,25 @@ def valley(x,lo=160,hi=1500,back=((.62,-10,-.7),(1.27,-15,.6),(2.15,-20,-.3))): 
 def morning(T,r):
     n=T.n; END=[(207,-46),(214,-90),(TO,-90)]
     # far: wind over the hills and the wood; it breathes, and holds its breath before the blast
-    T.amb(wind(n,11,70,330,.02,.5),[(0,-36),(45,-34.5),(98,-36),(150,-34),(181,-36),(196,-39.5),(204,-41)]+END)
-    T.amb(band(noise(n,14,1.),260,1100,1)*wander(n,.35,15,.35,1)[:,None],[(0,-39),(60,-38),(120,-38.5),(176,-37),(196,-43),(205,-45)]+END)
+    T.bed(wind(n,11,70,330,.02,.5),[(0,-36),(45,-34.5),(98,-36),(150,-34),(181,-36),(196,-39.5),(204,-41)]+END)
+    T.bed(band(noise(n,14,1.),260,1100,1)*wander(n,.35,15,.35,1)[:,None],[(0,-39),(60,-38),(120,-38.5),(176,-37),(196,-43),(205,-45)]+END)
     # middle: the great trees left and right, each with gusts of its own; near: grass and dry stalks
     g=np.stack([.18+.82*wander(n,.55,s)**2*wander(n,2.3,s+1,.45,1) for s in (16,18)],1)
-    leaves=np.stack([grains(n,20+i,g[:,i],16000,550,3000,False) for i in (0,1)],1); T.amb(leaves,[(0,-38.5),(70,-37.5),(100,-37),(178,-34.5),(194,-42),(205,-45)]+END)
-    T.amb(grains(n,24,.12+.88*wander(n,1.1,25)**3,2600,1200,4600),[(0,-43),(100,-43),(176,-42),(194,-46),(205,-48)]+END)
+    leaves=np.stack([grains(n,20+i,g[:,i],16000,550,3000,False) for i in (0,1)],1); T.bed(leaves,[(0,-38.5),(70,-37.5),(100,-37),(178,-34.5),(194,-42),(205,-45)]+END)
+    T.bed(grains(n,24,.12+.88*wander(n,1.1,25)**3,2600,1200,4600),[(0,-43),(100,-43),(176,-42),(194,-46),(205,-48)]+END)
     # birds: near in the trees of the farm, sparrows at the cottage, swallows overhead; far away the whole wood sings. As the wind gathers they fall silent, one after the other
     for at,kind,pan,lev in [(3,'thrush',-.7,-32),(14,'sparrow',-.35,-37),(25,'tit',.55,-34),(38,'swallow',.2,-38),(46,'finch',-.25,-35),(57,'thrush',.75,-35),(72,'sparrow',-.45,-38),(84,'tit',-.6,-34),(93,'wren',.65,-37),(104,'thrush',-.75,-34),(121,'finch',.6,-38),(133,'sparrow',-.3,-40),(145,'tit',.7,-41)]:
-        T.bird(room(place(bird(r,kind),pan),1.1,1.,31+at,700,5000),at,lev)
+        T.put(room(place(bird(r,kind),pan),1.1,1.,31+at,700,5000),at,lev)
     at=1.
-    while at<176: k=r.choice(['thrush','finch','tit','wren','sparrow','thrush','finch']); T.bird(room(place(dull(bird(r,k),150),r.uniform(-.95,.95)),1.9,2.2,300+int(at*7),500,3600),at,r.uniform(-46,-41)-3*np.clip((at-120)/60,0,1)); at+=r.uniform(5,17)
-    for at,p in ((9,.8),(67,-.85),(128,.7)): T.bird(room(place(bird(r,'dove'),p),1.8,1.6,int(at)+77,250,1500),at,-39)
-    T.bird(room(place(dull(cock(r),90),-.55),2.1,1.8,88,400,2600),30,-37)                               # a cock, some farms away
-    for at,k,p,l in [(5,3,.42,-37),(20,5,-.5,-39),(44,2,.5,-38),(62,6,.38,-37),(80,3,-.55,-40),(99,4,.45,-38),(118,2,-.4,-39),(139,5,.5,-37),(168,2,.4,-38),(185,3,-.5,-36)]: T.bird(room(place(cluck(r,k),p),.5,.5,int(at)+61,400,2600),at,l+4)      # the hens at both sides
-    for at,s,a in ((22,2.6,1.2),(92,2.2,1.),(148,2.,.9)): b=bee(r,s,a); T.ambput(b if at!=92 else b[:,::-1],at,-37)
+    while at<176: k=r.choice(['thrush','finch','tit','wren','sparrow','thrush','finch']); T.put(room(place(dull(bird(r,k),150),r.uniform(-.95,.95)),1.9,2.2,300+int(at*7),500,3600),at,r.uniform(-46,-41)-3*np.clip((at-120)/60,0,1)); at+=r.uniform(5,17)
+    for at,p in ((9,.8),(67,-.85),(128,.7)): T.put(room(place(bird(r,'dove'),p),1.8,1.6,int(at)+77,250,1500),at,-39)
+    T.put(room(place(dull(cock(r),90),-.55),2.1,1.8,88,400,2600),30,-37)                               # a cock, some farms away
+    for at,k,p,l in [(5,3,.42,-37),(20,5,-.5,-39),(44,2,.5,-38),(62,6,.38,-37),(80,3,-.55,-40),(99,4,.45,-38),(118,2,-.4,-39),(139,5,.5,-37),(168,2,.4,-38),(185,3,-.5,-36)]: T.put(room(place(cluck(r,k),p),.5,.5,int(at)+61,400,2600),at,l+4)      # the hens at both sides
+    for at,s,a in ((22,2.6,1.2),(92,2.2,1.),(148,2.,.9)): b=bee(r,s,a); T.put(b if at!=92 else b[:,::-1],at,-37)
     at=8.
-    while at<170: s=r.uniform(.6,1.7); T.ambput(place(cricket(r,s),r.uniform(-.95,.95)),at,r.uniform(-42.5,-39)); at+=r.uniform(9,24)
+    while at<170: s=r.uniform(.6,1.7); T.put(place(cricket(r,s),r.uniform(-.95,.95)),at,r.uniform(-42.5,-39)); at+=r.uniform(9,24)
     # the mill stands still and groans in the breeze; at 145 the magic reaches it and it begins to turn: the shaft, and a breath for each sail
-    for at,s,f,l in ((17,.8,24,-42),(76,.6,28,-43),(119,.7,24,-42),(146,1.1,20,-38),(164,.9,30,-36.5),(180,.75,42,-35),(193,.5,55,-36)): (T.put if at>=146 else T.ambput)(room(place(dull(creak(r,s,f,f*2.1,(210,470,980)),41),.16),1.2,.9,int(at)+40,180,1800),at,l+3.5)
+    for at,s,f,l in ((17,.8,24,-42),(76,.6,28,-43),(119,.7,24,-42),(146,1.1,20,-38),(164,.9,30,-36.5),(180,.75,42,-35),(193,.5,55,-36)): T.put(room(place(dull(creak(r,s,f,f*2.1,(210,470,980)),41),.16),1.2,.9,int(at)+40,180,1800),at,l+3.5)
     a=.55-np.pi/2+.45*np.linspace(0,2.03,400)**2; P=np.linspace(145,206,400)
     for k in range(-1,2):
         q=np.interp(k*np.pi/2,a,P)
@@ -178,44 +178,44 @@ def blast(T,r):
     for q,l in ((BLAST+13,-20),(BLAST+17.5,-23.5),(BLAST+20,-26)): T.put(place(metal(r,.5,[r.uniform(410,470),r.uniform(760,880),r.uniform(1290,1430),r.uniform(2150,2400)],.055)+.8*burst(r,.5,200,1500,.001,.02),.7),q,l)     # the milk can
     for i,q in enumerate((7,11,14.5,19)): T.put(place(burst(r,.4,55,240,.006,.06)+.25*grains(int(.4*SR),500+i,env(int(.4*SR),.01,.06),9000,700,3000,False),(-.8,.8,-.7,.75)[i]),BLAST+q,-27-i)
     for i,p in enumerate((.6,.75,-.7,.55,-.8)):                      # hens fly up: wings and a shriek each
-        m=int(.9*SR); u=np.arange(m)/SR; T.bird(place(band(r.standard_normal(m),180,1500)*np.maximum(0,np.sin(2*np.pi*r.uniform(8.6,10.6)*u))**2*env(m,.03,.28),p),BLAST+4+i,-22-i*.6)
-        if i%2==0: T.bird(room(place(voice(r,[(0,520),(.10,860),(.34,560)],tuple((q,1/q**.6) for q in range(1,7)),.7,500,3000),p),.7,.5,int(i)+71),BLAST+6+2.5*i,-23-i)
+        m=int(.9*SR); u=np.arange(m)/SR; T.put(place(band(r.standard_normal(m),180,1500)*np.maximum(0,np.sin(2*np.pi*r.uniform(8.6,10.6)*u))**2*env(m,.03,.28),p),BLAST+4+i,-22-i*.6)
+        if i%2==0: T.put(room(place(voice(r,[(0,520),(.10,860),(.34,560)],tuple((q,1/q**.6) for q in range(1,7)),.7,500,3000),p),.7,.5,int(i)+71),BLAST+6+2.5*i,-23-i)
     m=int(1.7*SR); u=np.arange(m)/SR; T.put(place(band(r.standard_normal(m),120,700)*(.25+.75*np.sin(np.pi*3.7*u*(1+.14*u))**4)*env(m,.15,.55),np.linspace(.15,.5,m)),BLAST+7,-24)     # the mill races
     T.put(buckle(r,6),BLAST+5,-24,.05); T.put(cloth(r,.9),BLAST+2,-25,0)
 
 # ---------- 206-440: the road; what stands beside it flies by ----------
 def road(T,r):
     n=T.n; O=[(0,-90),(204,-90)]; t=T.t()*FPS
-    T.amb(wind(n,51,90,480,.05,.62),O+[(209,-31),(222,-29),(262,-30.5),(330,-28.5),(400,-29),(450,-30.5),(500,-32),(560,-32),(640,-31.5),(690,-29.5),(715,-27.5),(TO,-27)])     # the air round her ears
-    T.amb(band(noise(n,55,.4),38,130)*(.2+.8*wander(n,6.5,56)**2*wander(n,.9,57,.4,1))[:,None],O+[(210,-31),(230,-29.5),(330,-30),(440,-31),(520,-34),(690,-32),(TO,-30)])                    # it thumps in them when she turns her head or a gust comes
-    T.amb(band(noise(n,52,.5),240,1700)*(wander(n,13,53,0,1)**2*wander(n,1.1,54,.35,1))[:,None],O+[(206,-90),(212,-31),(300,-33),(440,-33.5),(520,-37),(690,-35),(TO,-34)])                 # cloth and ribbon flutter
-    T.amb(grains(n,58,.35+.65*wander(n,4.,59),14000,600,2900),O+[(208,-60),(216,-33),(300,-31.5),(420,-32),(446,-32),(476,-39),(500,-60),(520,-90),(TO,-90)])                                 # grass and flowers stream past below
-    T.amb(grains(n,60,.2+.8*wander(n,9.,61)**2,5200,500,2100),O+[(210,-37),(300,-37),(450,-38),(TO,-38)],-.05)                                                                               # the straw behind her trembles
+    T.bed(wind(n,51,90,480,.05,.62),O+[(209,-31),(222,-29),(262,-30.5),(330,-28.5),(400,-29),(450,-30.5),(500,-32),(560,-32),(640,-31.5),(690,-29.5),(715,-27.5),(TO,-27)])     # the air round her ears
+    T.bed(band(noise(n,55,.4),38,130)*(.2+.8*wander(n,6.5,56)**2*wander(n,.9,57,.4,1))[:,None],O+[(210,-31),(230,-29.5),(330,-30),(440,-31),(520,-34),(690,-32),(TO,-30)])                    # it thumps in them when she turns her head or a gust comes
+    T.bed(band(noise(n,52,.5),240,1700)*(wander(n,13,53,0,1)**2*wander(n,1.1,54,.35,1))[:,None],O+[(206,-90),(212,-31),(300,-33),(440,-33.5),(520,-37),(690,-35),(TO,-34)])                 # cloth and ribbon flutter
+    T.bed(grains(n,58,.35+.65*wander(n,4.,59),14000,600,2900),O+[(208,-60),(216,-33),(300,-31.5),(420,-32),(446,-32),(476,-39),(500,-60),(520,-90),(TO,-90)])                                 # grass and flowers stream past below
+    T.bed(grains(n,60,.2+.8*wander(n,9.,61)**2,5200,500,2100),O+[(210,-37),(300,-37),(450,-38),(TO,-38)],-.05)                                                                               # the straw behind her trembles
     for i,(q,d,x) in enumerate(D['posts']):                          # fence posts: a quick soft flutter at both sides
         if q>436: continue
         s=.075; T.put(swell(r,s,.42,560,330,1.8,2.),q-.5*s*FPS,-27.5-14*np.log10(max(d,3)/3)+r.uniform(-3.,1.5),np.clip(x/3.2,-1,1)*.85)
     for q,d,x,h in D['trees']:                                        # a crown that rushes by: longer, lower, the bigger and nearer the louder; it swings from the front to the side, its leaves in it, now and then a bird
         s=.50+.024*d; m=int(s*SR); g=grains(m,int(r.integers(1e6)),np.hanning(m)**1.5,26000,650,3200,False); w=swell(r,s,.5,430,240,1.9); w=w/rms(w)+.7*g/rms(g); pan=np.sign(x)*np.linspace(.35,1.,m)*.95; lev=-20-17*np.log10(max(d,6.5)/6.5)+1.2*(h-5)
         T.put(w,q-.5*s*FPS,lev,pan)
-        if d<19: b=bird(r,r.choice(['sparrow','finch','wren'])); b=b[:int(.7*SR)]; b=b*np.hanning(len(b)); T.bird(b,q-.5*len(b)/SR*FPS,-33,np.sign(x)*np.linspace(.3,.95,len(b)))
-    for at,s,p,l in [(232,1.,-.7,-40),(252,1.2,.8,-39),(281,.9,-.85,-38),(304,1.3,.6,-39),(344,1.,-.7,-38),(371,1.2,.85,-39),(402,1.,-.8,-40),(428,1.1,.5,-41)]: x=cricket(r,s,2900,6400); T.ambput(x,at,l+2.5,p*np.linspace(.4,1.1,len(x)))      # grasshoppers, left behind one after the other
+        if d<19: b=bird(r,r.choice(['sparrow','finch','wren'])); b=b[:int(.7*SR)]; b=b*np.hanning(len(b)); T.put(b,q-.5*len(b)/SR*FPS,-33,np.sign(x)*np.linspace(.3,.95,len(b)))
+    for at,s,p,l in [(232,1.,-.7,-40),(252,1.2,.8,-39),(281,.9,-.85,-38),(304,1.3,.6,-39),(344,1.,-.7,-38),(371,1.2,.85,-39),(402,1.,-.8,-40),(428,1.1,.5,-41)]: x=cricket(r,s,2900,6400); T.put(x,at,l+2.5,p*np.linspace(.4,1.1,len(x)))      # grasshoppers, left behind one after the other
     for at,p,l in ((246,-.6,-33),(296,.7,-34),(359,-.75,-34)): x=cow(r); T.put(room(place(dull(x,30),p*np.linspace(.6,1.2,len(x))),1.2,.8,int(at),150,1400),at,l+5)                                # cows look up
     L=[]                                                                # a lark high over the meadows: hurried, never the same, comes and goes with the wind
     for _ in range(115): f=r.uniform(2300,4600); L+=[note(r,f,f*r.choice([r.uniform(.72,.92),r.uniform(1.08,1.34)]),r.uniform(.03,.085),.02,55)*r.uniform(.5,1),gap(r,.004,.03)]
-    x=np.concatenate(L); u=np.arange(len(x))/len(x); T.bird(room(place(dull(x,60)*np.sin(np.pi*u)**.8*wander(len(x),.9,77,.35,1),-.75+1.2*u),1.4,.8,78,900,4500),262,-35.5)
-    for at,p in ((338,.5),(396,-.4)): x=bird(r,'swallow'); T.bird(place(x,np.linspace(-p,p,len(x))),at,-35)
+    x=np.concatenate(L); u=np.arange(len(x))/len(x); T.put(room(place(dull(x,60)*np.sin(np.pi*u)**.8*wander(len(x),.9,77,.35,1),-.75+1.2*u),1.4,.8,78,900,4500),262,-35.5)
+    for at,p in ((338,.5),(396,-.4)): x=bird(r,'swallow'); T.put(place(x,np.linspace(-p,p,len(x))),at,-35)
     m=int(2.*SR); w=np.zeros(m)                                       # the pond at the right: small water at its rim
     for q in r.uniform(.1,1.8,110): i=int(q*SR); k=int(r.uniform(.02,.05)*SR); f=r.uniform(380,1000); e=min(k,m-i); w[i:i+e]+=(np.sin(2*np.pi*f*(1+.5*np.arange(k)/k)*np.arange(k)/SR)*np.sin(np.pi*np.arange(k)/k)**2)[:e]*r.uniform(.2,1)
-    T.ambput((w+.5*rms(w)*band(r.standard_normal(m),400,1800)/.3)*np.sin(np.pi*np.arange(m)/m)**1.5,315,-31,np.linspace(.45,.95,m))
+    T.put((w+.5*rms(w)*band(r.standard_normal(m),400,1800)/.3)*np.sin(np.pi*np.arange(m)/m)**1.5,315,-31,np.linspace(.45,.95,m))
     for at,k,l in ((224,3,-34),(243,2,-36),(270,3,-35),(311,2,-37),(352,3,-36),(388,4,-34),(414,3,-34),(436,4,-33),(470,3,-35),(512,2,-37),(574,3,-37),(640,2,-38),(706,4,-34)): T.put(buckle(r,k),at,l+5,.06); T.put(leather(r),at+1.5,l+2,.05)     # the backpack works as she leans over
     for at,s,l in ((228,.7,-31),(272,.6,-33),(318,.6,-33),(386,.8,-31),(420,.9,-30),(468,.7,-32),(560,.6,-35),(700,.8,-31)): T.put(cloth(r,s),at,l+3.5,0); T.put(creak(r,.4,30,70,(280,640,1300)),at+4,l+.5,-.05)
     # 476-735: under her the valley opens: hollow wind, a river far below, the wood with its birds
     V=[(0,-90),(462,-90),(478,-44)]
-    T.amb(room(band(noise(n,81,1.),90,420),2.,1.,82,90,1200)[:n]*wander(n,.5,83,.45,1)[:,None],V+[(502,-32),(560,-31),(640,-31),(700,-31),(TO,-31)])
-    T.amb(band(noise(n,84,1.),280,1500,1)*(wander(n,.6,85,.5,1)*wander(n,7,86,.75,1))[:,None],V+[(505,-36),(560,-34.5),(650,-35),(TO,-37)])
-    T.amb(grains(n,87,.2+.8*wander(n,.7,88)**2,12000,600,2600),V+[(520,-39),(600,-37),(690,-34),(TO,-32)])
-    for at,p in ((497,-.7),(566,.75),(668,.8)): T.bird(valley(room(place(dull(crow(r),60),p),1.6,1.,int(at),400,2400),400,1900),at,-28.5)
-    for at,p in ((516,.6),(548,-.6),(607,.4),(634,-.8),(690,.7),(716,-.6)): x=bird(r,r.choice(['swift','thrush','finch'])); T.bird(valley(room(place(dull(x,70),p),1.9,1.6,int(at),700,3800),700,2600),at,-37)
+    T.bed(room(band(noise(n,81,1.),90,420),2.,1.,82,90,1200)[:n]*wander(n,.5,83,.45,1)[:,None],V+[(502,-32),(560,-31),(640,-31),(700,-31),(TO,-31)])
+    T.bed(band(noise(n,84,1.),280,1500,1)*(wander(n,.6,85,.5,1)*wander(n,7,86,.75,1))[:,None],V+[(505,-36),(560,-34.5),(650,-35),(TO,-37)])
+    T.bed(grains(n,87,.2+.8*wander(n,.7,88)**2,12000,600,2600),V+[(520,-39),(600,-37),(690,-34),(TO,-32)])
+    for at,p in ((497,-.7),(566,.75),(668,.8)): T.put(valley(room(place(dull(crow(r),60),p),1.6,1.,int(at),400,2400),400,1900),at,-28.5)
+    for at,p in ((516,.6),(548,-.6),(607,.4),(634,-.8),(690,.7),(716,-.6)): x=bird(r,r.choice(['swift','thrush','finch'])); T.put(valley(room(place(dull(x,70),p),1.9,1.6,int(at),700,3800),700,2600),at,-37)
 
 AXLES=[-16.6,-12.35,-10.4,-8.45,-6.5,-3.9,1.75,3.65,9.05,10.95,16.55,18.25,32.4,34.5]                   # 36c_train_flight.js: AX, last coach: 38g_crossing.js
 def vT(n): u=np.clip((n+7499-7885)/107,0,1); return 1.15+(16/30-1.15)*u*u*(3-2*u)                       # metres a picture (38g_crossing.js), 16 m/s from the viaduct on
