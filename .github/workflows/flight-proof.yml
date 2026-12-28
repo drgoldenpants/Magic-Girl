@@ -1,0 +1,40 @@
+name: Flight screen tests
+on:
+  push:
+    branches: [ghibli-style]
+    paths: ['.github/workflows/flight-proof.yml']
+permissions:
+  contents: read
+jobs:
+  frames:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        frames: ['145 146 147', '1350 1351 1352', '3100 3101 3102', '3850 3851 3852']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /assets/
+            !/assets/song.mp3
+            /tools/
+      - name: Prepare the renderer
+        run: |
+          npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
+          npx playwright install --only-shell chromium
+          node tools/build.mjs
+          node tools/look/syntax.cjs index.html | grep '2 scripts ok'
+      - name: Test the environments and measure frame times
+        run: SCENERY=1 node tools/flight/stills.mjs stills 1920 ${{ matrix.frames }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stills-${{ strategy.job-index }}
+          path: stills/*.jpg
+          retention-days: 2
+          compression-level: 0
