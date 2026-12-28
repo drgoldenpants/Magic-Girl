@@ -335,9 +335,13 @@ SCENES.L={
   this.t1.bind();fsq(Land.p.til,{uV:rt.tex[1],uPx:[2*k/W,2*k/H]});const px=[1/this.t1.w,1/this.t1.h];this.t2.bind();fsq(Land.p.nbr,{uV:this.t1.tex[0],uPx:px});this.t3.bind();fsq(Land.p.nbr,{uV:this.t2.tex[0],uPx:px});
   // The wood has its own shutter. Hold detail on the moss, then let the
   // bright moving gaps between the last trunks sweep over a wider area.
+  // Only at the very last trees (film 1120 onward), widen the shutter
+  // for fast foreground motion. Bright strips of field alternate with bark
+  // here. The rider and the field keep their own, shorter exposures.
   const nk=this.nearK||0,exit=sstep(2955,3012,frame);
-  const u={uV:rt.tex[1],uRes:[W,H],uK:this.nb?0:mix(.73,1.6,exit),
-   uMaxL:mix(.015,.043,exit),uH:k,uS:42};this.nearK=0;POST.b.bind();fsq(nk>0?p.blrN||=new Prog('fblrn',WOODEDGE.swap(FS_FBLR,[['uniform int uS;','uniform int uS;uniform vec2 uNk;'],['cq=clamp(','so=(1.-b)*smoothstep(9.,5.,vc.z*uNk.y)*uNk.x,cq=clamp('],['s+=min(textureLod(uC,p,0.).rgb,vec3(40.))*k;','vec3 sc=min(textureLod(uC,p,0.).rgb,vec3(40.));const vec3 lw=vec3(.21,.72,.07);sc=mix(sc,(c0.rgb+.01)*min(dot(sc,lw)/dot(c0.rgb+.01,lw),1.9/* a white cloud behind it lay across the bark like a pale band (1147-1160) */),q.z>vc.z?so:0.);s+=sc*k;']])):p.blr,{...u,...(nk>0?{uNk:[nk,ks]}:{}),uC:this.sct.tex[0],uN:this.t3.tex[0]});Land.r2.bind();fsq(p.bl2,{...u,uC:POST.b.tex[0]});return{tex:[Land.r2.tex[0],Land.zero]};},
+  const gaps=WOODEDGE.flight()?sstep(3019,3033,frame):0;
+  const u={uV:rt.tex[1],uRes:[W,H],uK:this.nb?0:mix(.73,1.6,exit)+.4*gaps,
+   uMaxL:mix(.015,.043,exit)+.177*gaps,uH:k,uS:42+Math.round(14*gaps)};this.nearK=0;POST.b.bind();fsq(nk>0?p.blrN||=new Prog('fblrn',WOODEDGE.swap(FS_FBLR,[['uniform int uS;','uniform int uS;uniform vec2 uNk;'],['cq=clamp(','so=(1.-b)*smoothstep(9.,5.,vc.z*uNk.y)*uNk.x,cq=clamp('],['s+=min(textureLod(uC,p,0.).rgb,vec3(40.))*k;','vec3 sc=min(textureLod(uC,p,0.).rgb,vec3(40.));const vec3 lw=vec3(.21,.72,.07);sc=mix(sc,(c0.rgb+.01)*min(dot(sc,lw)/dot(c0.rgb+.01,lw),1.9/* a white cloud behind it lay across the bark like a pale band (1147-1160) */),q.z>vc.z?so:0.);s+=sc*k;']])):p.blr,{...u,...(nk>0?{uNk:[nk,ks]}:{}),uC:this.sct.tex[0],uN:this.t3.tex[0]});Land.r2.bind();fsq(p.bl2,{...u,uC:POST.b.tex[0]});return{tex:[Land.r2.tex[0],Land.zero]};},
  // place seen at pixel x,y of a frame, z metres away
  px(i,f,x,y,z){const c=this.shot(i,f),k=z/c.ks/(c.F*360);return M.pt(c.w,[(x-640)*k,(360-y)*k,-z/c.ks]);},
  // instanced draw helper: static instance data, optional index range

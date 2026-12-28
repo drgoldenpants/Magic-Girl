@@ -1,4 +1,4 @@
-name: Paint the full flight in 1080p
+name: Soften the last passing trees
 on:
   push:
     branches: [ghibli-style]
@@ -18,39 +18,7 @@ jobs:
       # Each end is exclusive. Whole tenths of a second keep the encodes
       # exactly aligned with the 30 fps clock, including at segment joins.
       matrix:
-        span:
-          - '0-60'
-          - '1068-1170'
-          - '3825-3996'
-          - '5352-5562'
-          - '60-216'
-          - '216-366'
-          - '366-501'
-          - '501-702'
-          - '702-870'
-          - '870-975'
-          - '975-1068'
-          - '1170-1320'
-          - '1320-1470'
-          - '1470-1608'
-          - '1608-1800'
-          - '1800-1956'
-          - '1956-2205'
-          - '2205-2385'
-          - '2385-2595'
-          - '2595-2775'
-          - '2775-3024'
-          - '3024-3270'
-          - '3270-3477'
-          - '3477-3651'
-          - '3651-3825'
-          - '3996-4167'
-          - '4167-4440'
-          - '4440-4737'
-          - '4737-4968'
-          - '4968-5100'
-          - '5100-5232'
-          - '5232-5352'
+        span: ['1119-1137', '1137-1155', '1155-1170']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
