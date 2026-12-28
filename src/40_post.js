@@ -115,7 +115,7 @@ function finishFrame(src,g,seed,target){const P=POST;g={...GRADE0,...g};gl.disab
  P.bl.forEach((r,i)=>{r.bind();fsq(P.down,{uC:s,uPx:[1/w,1/h],uTh:i?0:g.th});s=r.tex[0];w=r.w;h=r.h;});
  let u=P.bl[5];const up=(r,b,k)=>{r.bind();fsq(P.up,{uC:u.tex[0],uB:b,uPx:[1/u.w,1/u.h],uMix:k});u=r;};for(let i=4;i>=0;i--)up(P.bu[i],P.bl[i].tex[0],.95);if(big)up(P.b1,P.black,1);
  const k=max(1,H/720),fl=target==='float',L={uSeed:seed,uGrain:.2*g.grain*GRAINK*max(1,OH/720)*g.fade,uDith:0},
-  F={uC:src.tex[0],uB:u.tex[0],uPx:[k/W,k/H],uExp:g.exp,uBloom:.77*g.bloom,uSat:g.sat,uCon:g.con,uVig:.48*g.vig,uCA:0,uSharp:.28*g.sharp*SHARPK,uLift:g.lift,uGamma:g.gamma,uGain:g.gain,uFade:g.fade,uShk:g.shk||[0,0,1],uT0:g.tone[0],uT1:g.tone[1],uT2:g.tone[2]};
+  F={uC:src.tex[0],uB:u.tex[0],uPx:[k/W,k/H],uExp:g.exp,uBloom:g.bloom,uSat:g.sat,uCon:g.con,uVig:g.vig,uCA:0,uSharp:.28*g.sharp*SHARPK,uLift:g.lift,uGamma:g.gamma,uGain:g.gain,uFade:g.fade,uShk:g.shk||[0,0,1],uT0:g.tone[0],uT1:g.tone[1],uT2:g.tone[2]};
  if(fl){P.out=P.out||new RT(OW,OH,1,{fmt:gl.RGBA32F,nearest:true});target=P.out.fb;}const last=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);gl.viewport(0,0,OW,OH);};
  if(SS===1){last();fsq(P.fin,{...F,...L,uLin:0});return;}
  P.big=P.big||new RT(W,H);P.mid=P.mid||new RT(OW,H);P.big.bind();fsq(P.fin,{...F,...L,uLin:1});P.mid.bind();fsq(P.scale,{...L,uC:P.big.tex[0],uZ:W/OW,uY:0,uBC:[0,.5]});last();fsq(P.scale,{...L,uC:P.mid.tex[0],uZ:H/OH,uY:1,uBC:[0,.5]});}
@@ -136,20 +136,14 @@ vec4 dab(vec3 a,vec3 b,vec3 d){
  float k=1./(1.+24.*scatter);
  return vec4(.25*s,1.)*(k*k);
 }
+// Use the original exposure, bloom, vignette and colour curves. The paint
+// groups neighbouring colours by value without changing the illuminant.
+// A gentle tonal step only inside the midtones keeps highlights continuous.
 vec3 pigments(vec3 c){
  float l=dot(Y,c);
- float shadow=1.-smoothstep(.12,.66,l),sun=smoothstep(.32,.88,l);
- float green=smoothstep(.02,.24,c.g-max(c.r,c.b));
- float sky=smoothstep(.12,.47,c.b-c.r)*smoothstep(.02,.24,c.b-c.g);
- // Penumbra in blue violet, pale yellow light, soft chalk at the top.
- vec3 a=c-vec3(l);
- float chroma=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
- c=vec3(l)+a*mix(1.06,.89,smoothstep(.25,.80,chroma));
- c+=vec3(.031,.042,.094)*shadow*smoothstep(0.,.15,l);
- c+=sun*mix(vec3(.063,.036,-.019),vec3(0.,-.014,-.061),smoothstep(.73,1.,l));
- c+=green*mix(vec3(-.055,.012,.072),vec3(.088,.022,-.017),smoothstep(.29,.65,l));
- c+=sky*vec3(-.018,.035,.009);
- return c;
+ float mid=smoothstep(.08,.28,l)*(1.-smoothstep(.70,.92,l));
+ float brush=sin(50.26548246*l);
+ return c*(1.-.0045*mid*brush/max(.15,l));
 }
 void main(){
  // A broad, slightly tilted oval groups fine flecks into broken strokes.
@@ -159,14 +153,14 @@ void main(){
  vec4 q=dab(n,e,atPaint(y+x)-c)+dab(e,s,atPaint(x-y)-c)
        +dab(s,w,atPaint(-x-y)-c)+dab(w,n,atPaint(y-x)-c);
  c+=.84*q.rgb/max(.30,q.a);
- // A thin, coloured seam on the dark bank of a strong edge. Demand both
+ // A thin ink seam on the dark bank of a strong edge. Demand both
  // a gradient and positive curvature so that flat gradients and single
  // flecks of pollen stay clean. Bright spark centres keep their light.
  vec2 slope=vec2(dot(e-w,Y),dot(n-s,Y));
  float line=smoothstep(.013,.118,.25*dot(e+w+n+s,Y))
            *smoothstep(.11,.36,length(slope))*(1.-smoothstep(.56,.87,dot(c,Y)));
  c=pigments(c);
- c*=1.-line*vec3(.32,.34,.27);
+ c*=1.-line*.27;
  // The paper stays still. Fine tooth, longer fibres and broad variations
  // in the wash have different scales. Preserve black in the last title.
  vec2 p=uv/uStep;
@@ -174,7 +168,7 @@ void main(){
  float fibre=n2(p*vec2(.12,.55)+p.yx*vec2(-.042,.08))-.5;
  float wash=n2(p*vec2(.024,.048)+p.yx*vec2(.009,-.008))-.5;
  float l=dot(c,Y),paper=smoothstep(.008,.14,l)*(1.-.45*smoothstep(.74,1.,l));
- c+=paper*uTooth*(.015*grit+.018*fibre+wash*vec3(.020,.014,.008));
+ c+=paper*uTooth*(.015*grit+.018*fibre+wash*.015);
  o=vec4(clamp(c+grit*uDither,0.,1.),1.);
 }`;
 

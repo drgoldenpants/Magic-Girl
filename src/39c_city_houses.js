@@ -510,7 +510,7 @@ void main(){if(vP.y<uClip)discard;vec3 n=normalize(vN),V=vP-uEye;float dist=leng
    float wash=n2(vec2(z,.008*(vP.x-vP.z)))+.12*n2(vec2(z*4.,vP.y*.19));
    float stroke=smoothstep(.61,.69,wash)+.47*smoothstep(.83,.88,wash);
    float cool=smoothstep(.02,.135,c.b)*(1.-smoothstep(.04,.16,c.r-c.b));
-   c*=mix(vec3(1.),vec3(.83,.94,1.07)+vec3(.22,.36,.27)*stroke,cool);
+   c*=1.+cool*.115*(stroke-.35);
   }
   // the lit end of the glass house grows darker the nearer she comes to its corner: when it slips past, the dark mirror behind the corner takes its place without a jump
   if(uJ>.5&&gw>.5&&n.z>.9)c*=mix(vec3(.24,.29,.40),vec3(1.),max(smoothstep(1.,34.,uEye.z-vP.z),.55*uPane));}

@@ -1,5 +1,5 @@
 // ---------- the one flight: the skirt is closed, and the broom reaches farther back ----------
-// A closed layer of the same green lies just inside the hem: a centimetre up along the inside, then straight across from side to side. Shins, shoes and the stick come out of it; above it nothing can be
+// A closed layer of the same blue lies just inside the hem: a centimetre up along the inside, then straight across from side to side. Shins, shoes and the stick come out of it; above it nothing can be
 // seen, wherever the eye stands and however the wind lifts the hem, and nobody looks into a hollow skirt. A pure function of the picture (the hem and her legs); the short film has none.
 const LINING={
  on:true,RINGS:11,IN:.003,UP:.010,SHADE:.72,EVEN:12,sh:null,
@@ -17,7 +17,7 @@ const LINING={
   for(let i=0;i<c;i++){const x=H[3*i],y=H[3*i+1],z=H[3*i+2];for(let r=0;r<=K;r++){const g=r/(K+1),f=1-g,j=3*(i+r*c),h=min(this.UP,g*.20),px=m[0]+(x-m[0])*f,pz=m[2]+(z-m[2])*f,w=sstep(.05,.30,g),py=m[1]+(y-m[1])*f;o[j]=mix(x+E[3*i]*h,px,w);o[j+1]=mix(y+E[3*i+1]*h,py,w);o[j+2]=mix(z+E[3*i+2]*h,pz,w);const q=give(o[j],o[j+1],o[j+2])*sstep(.04,.30,g);for(let c=0;c<3;c++)o[j+c]+=nn[c]*q;}}
   const j=3*(this.n-1);const q=give(m[0],m[1],m[2]);for(let c=0;c<3;c++)o[j+c]=m[c]+nn[c]*q;},
  run(D,O,O0){if(!this.sh)this.init(D);O=SLIMHIP.knees(O);O0=SLIMHIP.knees(O0);const s=this.sh;this.lay(D.sh.P,O,s.P);this.lay(D.sh.Q,O0,s.Q);s.finish(.75,0);},
- // what is drawn: the shader of the dress, the same green in shade
+ // what is drawn: the shader of the dress, the same blue in shade
  draw(R,U,blue){if(!this.on||!this.sh)return;R.p.dressF.use({...U,uBlue:blue.map(x=>x*this.SHADE),uLined:1,uLay:1,uUnder:.012});gl.vertexAttrib4f(5,.95,0,0,0);/* a good centimetre deeper for the eye, so that it never comes through the skirt from inside */gl.bindVertexArray(this.sh.vd);gl.drawElements(gl.TRIANGLES,this.sh.ni,gl.UNSIGNED_INT,0);gl.vertexAttrib4f(5,.8,0,0,0);}};
 {const own=Dress.prototype.update;Dress.prototype.update=function(f,O,f0,O0){own.call(this,f,O,f0,O0);if(LINING.on&&girlFlies()&&DRESSWIND.on)LINING.run(this,O,O0);};}
 // She sits farther in front on the stick, so that the straw with its binding is seen behind the skirt: the broom lies BACK metres farther back under her, along itself, and its stick is longer in front: it ends FRONT metres before

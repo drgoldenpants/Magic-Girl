@@ -134,13 +134,7 @@ void main(){o=(g(uv)*4.+g(uv+uPx)+g(uv-uPx)+g(uv+vec2(uPx.x,-uPx.y))+g(uv+vec2(-
 const FS_FSU=`in vec2 uv;uniform sampler2D uC,uB;uniform vec2 uPx;uniform float uMix;out vec4 o;vec4 g(float x,float y){return textureLod(uC,uv+vec2(x,y)*uPx,0.);}
 void main(){vec4 a=(g(-2.,0.)+g(2.,0.)+g(0.,-2.)+g(0.,2.)+2.*(g(1.,1.)+g(-1.,1.)+g(1.,-1.)+g(-1.,-1.)))/12.;o=mix(textureLod(uB,uv,0.),a,uMix);}`;
 const FS_FSC=`in vec2 uv;uniform sampler2D uC,uV,uN,uG,uD;uniform vec4 uS;uniform float uKs;out vec4 o;
-void main(){vec3 c=textureLod(uC,uv,0.).rgb;if(any(isnan(c))||any(isinf(c)))c=vec3(0.);vec4 n=textureLod(uN,uv,0.),g=textureLod(uG,uv,0.);float f=1.-exp(-max(0.,textureLod(uV,uv,0.).z)*uKs/uS.x);c=mix(c,n.rgb/max(n.a,1e-4),.74*uS.y*f*f);c=mix(c,g.rgb/max(g.a,1e-4),uS.z+.82*uS.w*f);
- // Light caught in the canopy. Deep bark takes indigo, the lit mist
- // a cooler mint. Keep the lantern flowers and the sunny field intact.
- float blue=smoothstep(.015,.17,c.b-c.r)*(1.-smoothstep(.03,.17,c.r-c.g));
- float stain=smoothstep(.055,.21,c.g);
- c=mix(c,c*mix(vec3(1.20,.97,.84),vec3(.91,1.19,.90),stain),blue);
- c+=blue*stain*vec3(.006,.013,.009);
+void main(){vec3 c=textureLod(uC,uv,0.).rgb;if(any(isnan(c))||any(isinf(c)))c=vec3(0.);vec4 n=textureLod(uN,uv,0.),g=textureLod(uG,uv,0.);float f=1.-exp(-max(0.,textureLod(uV,uv,0.).z)*uKs/uS.x);c=mix(c,n.rgb/max(n.a,1e-4),uS.y*f*f);c=mix(c,g.rgb/max(g.a,1e-4),uS.z+uS.w*f);
  // things right in front of the lens are out of focus and soften over what is behind them
  vec4 d=textureLod(uD,uv,0.);o=vec4(mix(c,d.rgb/max(d.a,1e-4),smoothstep(.02,.92,d.a)),1.);}`;
 // motion blur along the largest motion of the neighbourhood; all lengths follow the size of the picture (k = height / 720)

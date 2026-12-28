@@ -2,20 +2,16 @@
 // Everything is placed in world metres. Plants live in square cells, sorted by a random rank, so that thinning out with
 // distance is a simple count and never flickers. Flowers close to the lens are drawn as analytic motion streaks.
 // Pigment on the scenery, before the scene's own mist, depth and shutter.
-// These are linear colours. Grass, leaves and their distant painted doubles
-// share a ramp so a tuft can give way to a line of grass without changing hue.
+// Keep the 3D material and its light. A single gain on linear RGB gives
+// the leaves broad steps in value without repainting the shadows green.
 const G_LEAF_PAINT=`
 vec3 leafPaint(vec3 c){
  float g=max(c.g,0.);
  float leaf=smoothstep(.05,.32,(g-max(c.r,.94*c.b))/max(g,.016));
- // Three loads of paint: malachite in shade, sap green and a sunlit yellow.
- // Leave some of the leaf's own colour in every plane, especially the tips.
  float sky=smoothstep(.065,.110,g),sun=smoothstep(.165,.240,g);
- vec3 ink=mix(vec3(.32,1.05,.86),vec3(.42,1.05,.44),sky);
- ink=mix(ink,vec3(.64,1.03,.23),sun);
- ink=mix(ink,vec3(.91,1.,.38),smoothstep(.33,.49,g));
  float tone=.043+.089*sky+.139*sun+.153*smoothstep(.33,.49,g);
- return mix(c,ink*mix(g,tone,.47),leaf*.62*smoothstep(.008,.045,g));
+ float dab=clamp(tone/max(g,.016)-1.,-.16,.16);
+ return c*(1.+dab*.45*leaf*smoothstep(.008,.045,g)*(1.-smoothstep(.42,.62,g)));
 }
 `;
 
@@ -24,9 +20,8 @@ vec3 leafPaint(vec3 c){
 const G_MEADOW_PAINT=G_LEAF_PAINT+`
 vec3 meadowPaint(vec3 c,float broad,float broken){
  float mark=broad*.71+broken*.29;
- vec3 load=mix(vec3(.64,.84,1.09),vec3(1.04,1.02,.99),smoothstep(.34,.414,mark));
- load+=vec3(.30,.12,.023)*smoothstep(.56,.63,mark);
- return leafPaint(c)*mix(vec3(1.),load,smoothstep(.02,.24,(c.g-max(c.r,c.b))/max(.018,c.g)));
+ float load=smoothstep(.56,.63,mark)-smoothstep(.56,.63,1.-mark);
+ return leafPaint(c)*(1.+.088*load*smoothstep(.02,.24,(c.g-max(c.r,c.b))/max(.018,c.g)));
 }
 `;
 

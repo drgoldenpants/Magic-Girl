@@ -43,37 +43,17 @@ jobs:
             !/assets/song.mp3
             !/assets/flight.mp3
             /tools/
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: reference
-          ref: a655962234d1cc859163147bee80d04c20dbcd3c
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /src/
-            /assets/
-            !/assets/song.mp3
-            !/assets/flight.mp3
-            /tools/
-      - name: Prepare the two renderers
+      - name: Prepare the painted renderer
         run: |
           npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
           npx playwright install chromium
-          node reference/tools/build.mjs
           node tools/build.mjs
-      - name: Render the same frames in the source 3D project
-        run: PAGE=reference/index.html xvfb-run -a node tools/flight/stills.mjs original 1280 $FRAMES
+          node tools/look/syntax.cjs index.html | grep '2 scripts ok'
+      - name: Draw color-matched samples with foreground masks
+        run: xvfb-run -a node tools/flight/stills.mjs painted 1280 $FRAMES
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: original-${{ strategy.job-index }}
-          path: original/
-          retention-days: 5
-          if-no-files-found: error
-      - name: Measure the first painting pass
-        run: xvfb-run -a node tools/flight/stills.mjs first 1280 $FRAMES
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: first-${{ strategy.job-index }}
-          path: first/
+          name: painted-${{ strategy.job-index }}
+          path: painted/
           retention-days: 5
           if-no-files-found: error

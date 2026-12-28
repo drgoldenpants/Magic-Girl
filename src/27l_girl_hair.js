@@ -1,4 +1,4 @@
-// ---------- her hair in the one flight: simulated locks shaded in copper and burnt umber; fringe and side locks are few big claws of their own (23_girl_hair_data.js, tools/rider/girl_hair.py) ----------
+// ---------- her hair in the one flight: simulated locks shaded in dark umber; fringe and side locks are few big claws of their own (23_girl_hair_data.js, tools/rider/girl_hair.py) ----------
 // The locks behind the band keep their places, so her outline from behind stays what it was. No single strands are drawn.
 const G_GLOCK=G_LOCK.replace('(id.w>0.?2.2*(1.-smoothstep(.35,.75,s)):0.)','(.40*(1.-smoothstep(.10,.50,s)))'),
  VS_GLOCK=VS_RLOCK.replace(G_LOCK,()=>G_GLOCK).replace('1.-mix(.30,.52,fr)*smoothstep(mix(.45,.38,fr),1.,aV.x)','1.-(1.-fr)*.10*smoothstep(.55,1.,aV.x)'),
@@ -24,9 +24,20 @@ void main(){
  float w=clamp(fwidth(a)*.66,.012,.13),span=(.026+.063*r)*(1.-.61*edge);
  float gleam=1.-smoothstep(span-w,span+w,abs(a));
  gleam*=smoothstep(-.18,.30,dot(N,up))*gap*(.50+.50*vL.w);
- c+=vec3(.24,.108,.048)*celLamp(ambient(up)+.067*uSunC*vQ.y)*gleam;
+ // The 3D locks pick up the sky on the crown and at the narrow turning edge.
+ // Separate the broad reflected colour from the small graphic glint.
+ vec3 sky=ambient(reflect(-V,N))*vL.w;
+ c+=vec3(1.,.70,.70)*sky*gap*(.017+.045*pow(1.-sat(dot(N,V)),4.));
+ c+=vec3(.090,.062,.060)*celLamp(ambient(up)+.067*uSunC*vQ.y)*gleam;
  float rim=(1.-smoothstep(.09,.31,dot(N,V)))*smoothstep(.18,.43,dot(n,uSun))*vQ.y;
- c+=vec3(.093,.047,.018)*uSunC*rim*gap;
+ c+=vec3(.035,.029,.030)*uSunC*rim*gap;
+ vec3 lamps[3]=vec3[3](uSun,uL2,uL3);
+ vec3 radiance[3]=vec3[3](uSunC*vQ.y,uL2C*vL.w,uL3C*vL.w);
+ for(int i=0;i<3;i++){
+  vec3 L=lamps[i],H=normalize(L+V);
+  float sparkle=smoothstep(.75,.97,dot(N,H))*sat(dot(N,L)*1.2+.1);
+  c+=radiance[i]*vec3(.024,.017,.016)*sparkle*gap;
+ }
  float line=smoothstep(.91-width*.44,.99+width*.44,edge)*smoothstep(.23,.59,s);
  c*=1.-.55*line*(1.-smoothstep(.20,.37,width));
  for(int i=0;i<3;i++)if(uPt[i].w>0.){

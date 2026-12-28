@@ -1,8 +1,8 @@
-// ---------- the dress in the one flight: a sea-green dress in every place, changed only by the light it stands in (FS_RDRESS in 26_rider_gpu.js stays the dress of the short film) ----------
+// ---------- the dress in the one flight: one indigo cloth in every place, changed only by the light it stands in (FS_RDRESS in 26_rider_gpu.js stays the dress of the short film) ----------
 // true while a picture of the flight is drawn, in every one of its places (in K, C and D0 only LAY knows)
 const girlFlies=()=>!!(JX||JOURNEY||LAY.now);
 // the colour of the dyed cloth, the same from the first picture to the last
-const FLYCLOTH=[.025,.216,.190];
+const FLYCLOTH=[.0290,.0650,.1920];
 // triangles seen exactly from the edge get a wild depth in the renderer (their slope is almost endless) and stand as single light or dark pixels in whatever lies in front of them: they are left out
 const G_SLIVER='{vec3 a_=dFdx(vP),b_=dFdy(vP);if(length(a_)+length(b_)>uPxS*length(uEyeO-vP)*60.)discard;}';
 // (the short sleeves under the dress are dyed like it: where a raised arm shows them, nothing of another dye stands there)
@@ -38,13 +38,13 @@ void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot
  float cuff=1.-smoothstep(7.-px,7.+px,abs(min(ed.y,ed.z)-7.));
  float trim=max(max(braid,cuff),cord*.73);
  vec3 cloth=uBlue*(.965+.07*dirt(r*8.));
- vec3 alb=mix(cloth,vec3(.86,.588,.22),trim);
- // Small cream lozenges on the skirt, fading together at a distance.
+ vec3 alb=mix(cloth,cloth*1.78+vec3(.021,.018,.017),trim);
+ // Small blue lozenges on the skirt, fading together at a distance.
  float weave=atan(r.x,-r.z)*4.4563384; // 28 around the cut
  float shape=abs(fract(weave)-.5)*.040+abs(ed.x-31.)*.0012;
  float wa=clamp(fw,.0007,.010);
  float inlay=(1.-smoothstep(.008-wa,.008+wa,shape))*(1.-smoothstep(.003,.010,fw));
- alb=mix(alb,vec3(.80,.69,.40),inlay*.91);
+ alb=mix(alb,cloth*2.05+vec3(.055,.047,.032),inlay*.85);
  if(bf&&!sv&&r.y<.235)alb*=uLined;
  vec2 fl=clamp(vF.xy,0.,1.);
  if(uStand>0.)fl=mix(fl,fillAt(transpose(mat3(uM))*(vP-uM[3].xyz)+normalize(transpose(mat3(uM))*Ng)*.012-uAc),uStand);
@@ -56,7 +56,7 @@ void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot
  float direct=sunAt(vP,Ng),nv=sat(dot(N,V));
  vec3 c=celLight(alb,N,sky,direct,fl,ao,0.,aa);
  // Dusty blue at the bottom of the fold, a broken line of ink deep in the crease.
- c*=mix(vec3(1.),vec3(.45,.62,.89),deep*.61);
+ c*=mix(vec3(1.),vec3(.68,.75,.85),deep*.51);
  c*=1.-.42*seam*far;
  float hem=1.-smoothstep(6.,48.,ed.x);
  vec3 through=alb*vec3(.85,1.,1.14)*(.082+.21*hem)*(bf?.34:1.);
@@ -65,10 +65,16 @@ void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot
  float grazing=1.-smoothstep(.13,.27,nv);
  float rim=grazing*smoothstep(.06,.32,dot(N,uSun))*direct;
  c=celTurn(c,nv,.53*(1.-rim));
- c+=rim*vec3(.044,.056,.034)*uSunC*(1.-.72*uRace);
+ c+=rim*vec3(.018,.025,.043)*uSunC*(1.-.72*uRace);
+ // Match the dye under changing scene light. Unlit blue receives the same
+ // pale sky reflection and sheen as the fabric in the 3D flight.
+ vec3 fibre=mix(alb,vec3(dot(alb,vec3(.30,.45,.25))),.45)*1.25+.010;
+ vec3 reflection=pano(reflect(-V,N),6.)*uEnvI;
+ c+=reflection*(.007+.035*pow(1.-nv,5.))*sat(ao*ao)*sat(dot(sky,vec3(.6)));
+ c+=fibre*sky*ao*pow(1.-nv,2.8)*mix(.45,.79,far);
  if(uLay>.5||(bf&&!sv&&uLined<1.&&r.y<.235)){
   vec3 outside=max(vE,vB)+.318*(uSunC*.45+uL2C*.5+uL3C*.5);
-  c=max(c,alb*outside*(.46+.13*nv));
+  c=max(c,alb*outside*(.50+.16*nv));
  }
  for(int i=0;i<3;i++)if(uPt[i].w>0.){
   vec3 l=uPt[i].xyz-vP;float z=dot(l,l),nl=dot(N,l*inversesqrt(max(z,1e-6)));

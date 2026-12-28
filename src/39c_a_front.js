@@ -4,8 +4,8 @@
 // joints, courses and slabs by their mean. Near by there are rooms behind the windows, reveals, curtains, frames, grain, rain marks and the light of the lamps.
 const HFRONT=(()=>{
 // the light in every window of the city: 4 boards of 128 x 128 windows, on each a larger share is lit. Flats are one to three windows wide and have one colour of light;
-// Pools of apricot and cream rise up the walls. Between them a few windows catch the blue of the bay.
-function windows(){const n=256,d=new Float32Array(n*n*4),R=rng(9090),P=[.32,.46,.60,.76],T=[[1.09,.54,.24],[1.04,.73,.38],[1.02,.85,.60],[.62,.89,1.1],[.45,.91,.96],[1.07,.43,.24]],W=[.27,.56,.78,.88,.95,1];
+// most of it is warm, a few rooms are neutral or cool; a few lamps are so bright that they burn out in the picture, most are dim, as in photographs of a town by night
+function windows(){const n=256,d=new Float32Array(n*n*4),R=rng(9090),P=[.32,.46,.60,.76],T=[[1,.68,.38],[1,.74,.46],[1,.80,.56],[1,.87,.69],[.90,.95,1.02],[1,.60,.32]],W=[.30,.56,.76,.90,.96,1];
  for(let b=0;b<4;b++)for(let j=0;j<128;j++)for(let i=0;i<128;){const on=R()<P[b],k=R(),c=T[W.findIndex(w=>k<w)],l=min(2.7,.60*Math.exp((R()+R()+R()-1.5)*2.5)),w=1+(R()*3|0);
   for(let m=0;m<w&&i<128;m++,i++){const r=R(),q=on?(r<.20?.02:l*(.65+.7*R())):r<.05?.16:0,o=(((b>>1)*128+j)*n+(b&1)*128+i)*4;for(let a=0;a<3;a++)d[o+a]=c[a]*q;d[o+3]=R();}}
  const t=tex2D(n,n,gl.RGBA16F,{mips:true,repeat:true});gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,n,n,gl.RGBA,gl.FLOAT,d);gl.generateMipmap(gl.TEXTURE_2D);
@@ -22,9 +22,10 @@ const LI=`const vec3 MOON=vec3(.600,.215,-.770);   // where the moon stands (CIT
 void lights(vec3 n,float g,float hg,out vec3 top,out vec3 low){float up=n.y*.5+.5,open=mix(1.,smoothstep(-8.,52.,hg+22.*max(n.y,0.)),.66*g),w=max(0.,dot(n,normalize(vec3(-1.,.12,-.30)))),h=hg-7.,q=64.+h*h,lamp=512./(q*sqrt(q));
  // Cool flat planes on the upper walls and steps of warm light below the eaves.
  float dk=mix(.40,.74,max(n.y,0.));
- lamp=mix(lamp,.12+.39*smoothstep(.18,.30,lamp)+.49*smoothstep(.60,.75,lamp),.46*smoothstep(.06,.20,lamp));
- top=dk*(D(78.,116.,174.)*(.27+.74*up)*open+mix(D(206.,160.,150.),D(232.,176.,140.),smoothstep(60.,190.,hg))*.34*w*w*smoothstep(26.,100.,hg)+D(150.,166.,206.)*.66*max(0.,dot(n,MOON))*mix(.10,1.,smoothstep(8.,85.,hg)));
- low=vec3(1.10,.67,.32)*g*(lamp*(.92-.46*n.y)+exp(-max(hg,0.)*.034)*.36*(1.05-.95*n.y));}
+ float stepLight=.12+.39*smoothstep(.18,.30,lamp)+.49*smoothstep(.60,.75,lamp);
+ lamp+=clamp(stepLight-lamp,-.15*lamp,.15*lamp)*.42*smoothstep(.06,.20,lamp);
+ top=dk*(D(97.,112.,162.)*(.27+.74*up)*open+mix(D(206.,160.,150.),D(232.,176.,140.),smoothstep(60.,190.,hg))*.34*w*w*smoothstep(26.,100.,hg)+D(150.,166.,206.)*.66*max(0.,dot(n,MOON))*mix(.10,1.,smoothstep(8.,85.,hg)));
+ low=vec3(1.,.71,.41)*g*(lamp*(.92-.46*n.y)+exp(-max(hg,0.)*.034)*.36*(1.05-.95*n.y));}
 vec3 hlight(vec3 n,float g,float hg){vec3 a,b;lights(n,g,hg,a,b);return a+b;}
 `;
 const GL=`

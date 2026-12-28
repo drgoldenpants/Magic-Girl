@@ -80,11 +80,9 @@ void main(){vec3 d=skyRay(uv);if(uPan>.5){vec2 a=vec2((uv.x-.5)*6.2831853,uv.y*1
     c+=vec3(1.05,.50,.33)*town(p.xz)*(k==0?.62:.30)*exp(-td)*(1.-.5*h);
     A+=Q*(1.-q)*c;D2+=T*Q*(1.-q)*vec2(t*.001,1.);Q*=q;if(Q<.025)break;}
    A+=mc*(.80*exp(-max(far-.8,0.)*.75)+.16*exp(-max(far-.8,0.)*.22))*Q*(1.-Q)*.75;   // silver edges round the moon
-   // A pale edge, then blue-violet in the folds. Work on the two actual
-   // cloud layers so the same rim is reflected in glass and harbour water.
+   // Lift the same light at the cloud edges in the sky and its reflections.
    float border=smoothstep(.14,.44,Q)*(1.-smoothstep(.65,.93,Q));
-   A*=mix(vec3(.84,.97,1.13),vec3(1.04,1.06,1.),smoothstep(.17,.64,Q));
-   A+=vec3(.55,.77,1.)*(.009+.055*ph)*border;
+   A*=1.+border*(.043+.057*ph);
    A=mix(A,sky*(1.-Q),hz);L+=T*A;T*=Q;}
   // ice fibres, nine kilometres up: thin, long, combed by the wind
   {float t=reach(9000.-uEye.y,s);vec2 p=(uEye.xz+d.xz*t)/1000.+vec2(.052,.020)*uSk;vec2 q=vec2(p.x*.90+p.y*.44,p.y*.90-p.x*.44);float px=t*uCp/1000.;
@@ -122,7 +120,7 @@ void main(){vec2 p=(uv*2.-1.)*1.04;float r=length(p),z2=1.-r*r;vec3 v=vec3(p,sqr
  float sh=mix(mu/(mu+max(v.z,.05))*2.,mu,.45);sh=min(sh,1.2)*smoothstep(.0,.30,me);
  // Two ivory washes on the moon's face, a thinner one over the seas.
  float plains=.54+.225*smoothstep(.56,.65,al)+.18*smoothstep(.81,.91,al);
- al=mix(al,plains,.64);
+ al+=clamp(plains-al,-.11,.11)*.49;
  o=vec4(vec3(al*sh),1.);o.g=al;o.b=me;}`;};
 // ---- the milky way, baked once as a strip along its middle: 0 to 120 degrees from the horizon up (x), 35 degrees to both sides (y). Star clouds, the bulge at the middle of the galaxy, lanes of dust, dust of stars
 const FS_NWAY=()=>G_NOISE+`in vec2 uv;out vec4 o;
@@ -168,7 +166,7 @@ void main(){vec3 d=skyRay(uv),dw=fwidth(d);float h=d.y;vec3 c=csky(d)*mix(1.,.72
    // the bright band shines through what hangs in front of it
    {float t=mix(cl.a,1.,.45*smoothstep(.03,.13,l)*clr);cl=vec4(cl.rgb*(1.-t)/max(1.-cl.a,1e-3),t);}c+=w*min(pow(l/.15,.55),1.1)*.88*clr;}
   vec2 mw=fwidth(mq.xy);float on=clamp((1.-length(mq.xy))*1.4/(mw.x+mw.y+1e-4)+.5,0.,1.);if(uMd.w<.5&&dot(d,uMoon)<.5)on=0.;vec3 f=vec3(0.);vec2 q=mat2(.80,-.60,.60,.80)*mq.xy/2.08,qx=dFdx(q),qy=dFdy(q);if(on>0.)f=textureGrad(uFace,q+.5,qx,qy).rgb;
-  c+=mix(vec3(1.12,.81,.52),vec3(1.17,1.03,.78),smoothstep(.4,.95,f.g))*(f.r*f.r*.52+f.r*.25)*on;
+  c+=mix(vec3(1.05,.82,.58),vec3(1.12,.95,.70),smoothstep(.4,.95,f.g))*(f.r*f.r*.52+f.r*.22)*on;
   c+=D(206.,212.,236.)*(.13*exp(-max(far-1.,0.)*2.4)+.045*exp(-max(far-1.,0.)*.55))*(1.-on*.9*smoothstep(.0,.45,f.b));
   c=c*cl.a+cl.rgb;
   if(uJ>.5){float az=atan(d.x,-d.z),st=smoothstep(.17,.015,h)*smoothstep(-.02,.01,h),fh=fwidth(h);

@@ -55,6 +55,15 @@ vec3 celLight(vec3 pigment,vec3 n,vec3 sky,float sun,vec2 fill,float shade,float
  light=mix(light,vec3(dot(light,vec3(.32,.54,.14)))*vec3(1.03,.99,.93),.29*skin);
  return pigment*light;
 }
+// Take the hue of the actual light on the material. The cel supplies the
+// steps in brightness. Keep the original exposure near shadows and bright glints.
+vec3 celFromLight(vec3 lit,vec3 painted,float amount){
+ const vec3 Y=vec3(.30,.60,.10);
+ vec3 base=max(lit,vec3(0.));
+ float key=dot(base,Y),level=dot(max(painted,vec3(0.)),Y);
+ float relief=clamp((level+.002)/(key+.002),.53,1.64);
+ return base*mix(1.,relief,amount);
+}
 // Colour of the narrow line where a surface turns away. Leave the outer
 // silhouette to the compositor, which knows what is behind the rider.
 vec3 celTurn(vec3 c,float nv,float strength){
@@ -109,12 +118,12 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);float vd=dot(N,V);if(vd<0
 
  float fine=1.-smoothstep(.0006,.0022,fw),mid=1.-smoothstep(.003,.010,fw);
  // on the journey an underskirt of dark blue covers her legs down to below the knees: where two folds part, cloth is seen between them, never her leg
- if(uJx.x>0.&&sk>.6&&r.y<-.01&&r.y>-uUnd+.012*sin(atan(r.z,abs(r.x)-.14)*3.)&&abs(r.x)<.24){float w=n3(r*vec3(60.,22.,60.));sk=0.;ro=.9;we=0.;alb=vec3(.012,.075,.078)*(.95+.10*w);}
+ if(uJx.x>0.&&sk>.6&&r.y<-.01&&r.y>-uUnd+.012*sin(atan(r.z,abs(r.x)-.14)*3.)&&abs(r.x)<.24){float w=n3(r*vec3(60.,22.,60.));sk=0.;ro=.9;we=0.;alb=vec3(.017,.040,.185)*(.95+.10*w);}
  if(sk>.5){vec3 S=N;float mi=1.-smoothstep(.0002,.0011,fw);N=bump(N,r,1500.,.035*mi);N=bump(N,r,520.,.03*mi);vec3 k=skin(alb*uSkinT,N,S,V,ro,ao,vE*uFace*vec3(1.11,1.035,.82));
   // journey: green light from a meadow or a wood does not turn skin yellow, the blood under it answers in red; it only gets a little paler
   if(uJx.x>0.){float l=dot(k,vec3(.3,.6,.1)),y=smoothstep(.50,.70,k.g/max(k.r,1e-5))*smoothstep(.95,.55,k.b/max(k.g,1e-5));vec3 n=vec3(1.,.520,.365);k=mix(k,n*l/dot(n,vec3(.3,.6,.1)),.92*y);}
   vec3 cSkin=celLight(alb*uSkinT,S,vE*uFace,softSh(vP+S*.007+uSun*.003,.008),vF.xy,ao,1.,.068);
-  k=celTurn(mix(k,cSkin,.77),dot(S,V),.48);
+  k=celTurn(celFromLight(k,cSkin,.72),dot(S,V),.48);
   outp(k,0.);return;}
  // on the journey, seen from behind and below, the pale soles would pass for bare skin: dark leather
  if(uJx.x>0.&&sk<.4&&r.y<-.5)alb=mix(alb,vec3(.046,.019,.011)*(.8+.4*n3(r*vec3(160.,90.,160.))),smoothstep(.22,.36,alb.g/max(alb.r,.01)));
@@ -132,11 +141,12 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);float vd=dot(N,V);if(vd<0
  else{float far=smoothstep(.0006,.0018,px)*(uJx.x>0.?.45:1.);ro=clamp(mix(ro*(.85+.35*n3(r*vec3(240.,900.,240.))),.7,far),.05,1.);alb*=1.-.55*far;}   // metal, a little scratched; buckles smaller than a few pixels are dull, or they sparkle
  // journey: the band round the straws is a cord of hemp, three strands twisted, with short loose fibres
  if(uJx.x>0.&&abs(r.z-.509)<.013&&abs(we-.30)<.06&&abs(length(r.xy)-.0462)<.012){float an=atan(r.y,r.x),b=atan(r.z-.509,length(r.xy)-.0462),q=3.*b+38.*an,k=1.-smoothstep(.0012,.0042,px),h=.5+.5*cos(q),fb=n3(vec3(q*1.3,b*9.-an*60.,an*9.));alb=mix(vec3(.24,.135,.055),vec3(.38,.24,.108),mix(.55,.35+.65*h,k))*mix(1.,.72+.5*fb,k);ao*=mix(.80,.48+.52*smoothstep(0.,.45,h),k);N=normalize(N+k*.55*sin(q)*normalize(vec3(-sin(an),cos(an),.35)));ro=.82;}
- float sheen=we>.05?.35:.05;if(me<.5)N=normalize(N+V*max(0.,.16-dot(N,V)));if(uJx.x>0.&&sk<.2)ao*=mix(.62,1.,smoothstep(.10,.65,dot(vE,vec3(.3,.5,.2))/uJx.x));// The little sunrise badge lives on the flap, in the coordinates of the sewn bag.
+ float sheen=we>.05?.35:.05;if(me<.5)N=normalize(N+V*max(0.,.16-dot(N,V)));if(uJx.x>0.&&sk<.2)ao*=mix(.62,1.,smoothstep(.10,.65,dot(vE,vec3(.3,.5,.2))/uJx.x));
+ // The little sunrise badge lives on the flap, in the coordinates of the sewn bag.
  if(sk<.2&&me<.5&&r.z>.179&&r.y>.37){
   vec2 pin=(r.xy-vec2(.048,.423))/.024;
   float rad=length(pin),w=clamp(px/.024,.024,.55);
-  vec3 enamel=mix(vec3(.012,.087,.085),vec3(.84,.43,.075),smoothstep(.73-w,.78+w,rad));
+  vec3 enamel=mix(vec3(.018,.037,.095),vec3(.84,.43,.075),smoothstep(.73-w,.78+w,rad));
   float sun=1.-smoothstep(.38-w,.38+w,length(pin-vec2(0.,.03)));
   float horizon=1.-smoothstep(.054,.074+w,abs(pin.y+.14));
   enamel=mix(enamel,vec3(.96,.69,.24),max(sun*smoothstep(-.10,-.035,pin.y),horizon));
@@ -144,7 +154,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);float vd=dot(N,V);if(vd<0
  }
  vec3 c=surf(alb,N,V,ro,mix(.04,.045,cl),sheen,0.,0.,me,ao,vE,vB);
  vec3 painted=celLight(alb,gNg,vE,shadowAt(vP,gNg),vF.xy,ao,0.,.072);
- c=mix(c,painted,.82-.40*me);
+ c=celFromLight(c,painted,.70-.49*me);
  outp(celTurn(c,dot(gNg,V),.55),0.);}`;
 // head: painted skin (rider_face.webp, front view) lit with separate normals per colour (light spreads under the skin), eyeballs with cornea, single lashes, crimson band
 // vM.y: 0 skin, .25 eye, .5 hairs, .75 cloth; vM.z: thin red parts (ear), vM.w: scalp under the hair; vSn: smoothed normal, vTx: share of the painting
@@ -228,20 +238,20 @@ void main(){
  float u=sat(vC.x),v=clamp(vC.y,-1.,1.),part=vC.z;
  float fw=clamp(fwidth(u)+.15*fwidth(v),.012,.22),wa=length(fwidth(N))*.33;
  vec3 gold=vec3(.86,.45,.087),ivory=vec3(.94,.78,.46);
- vec3 paint=vec3(.022,.139,.131); // the headband
+ vec3 paint=uBowC*.79; // red band
  if(part<1.5){
-  paint=part<.5?uBowC:gold;
+  paint=part<.5?uBowC:uBowC*vec3(.84,1.18,1.25);
   paint*=mix(.64,1.,smoothstep(-.09,.06,v));
   // A fine cream spine, a darker vane at the base and a light tip.
   float t=u-.11*abs(v),stripe=1.-smoothstep(.024,.024+fw,abs(t-.64));
   paint=mix(paint,paint*vec3(.54,.43,.62),1.-smoothstep(.08,.42,t));
-  paint=mix(paint,ivory,max(stripe*.75,smoothstep(.76-fw,.76+fw,t)));
+  paint=mix(paint,ivory,max(stripe*.19,.22*smoothstep(.83-fw,.83+fw,t)));
   float shaft=(1.-smoothstep(.025,.055+fw,abs(v)))*(1.-smoothstep(.5,.9,u));
-  paint=mix(paint,ivory,shaft*.82);
+  paint=mix(paint,ivory,shaft*.42);
  }else if(part<3.5)paint=gold;
  float ao=.69+.31*sat(vC.a),direct=shadowAt(vP,N);
  vec3 c=celLight(paint,N,vE,direct,clamp(vF.xy,0.,1.),ao,0.,wa);
- if(part<1.5)c+=paint*celLamp(uSunC)*.084*sat(-dot(N,uSun))*mix(.4,1.,u);
+ if(part<1.5)c+=uBowC*uSunC*.24*sat(-dot(N,uSun))*mix(.4,1.,u);
  else if(part<3.5)c+=ivory*.18*smoothstep(.94,.99,dot(N,normalize(V+uSun)))*uSunC*direct;
  outp(celTurn(c,dot(N,V),.60),0.);
 }`;
@@ -294,7 +304,7 @@ void main(){vec4 gQ=vQ,gK=vK;float gG=vG;
  vec3 ochre=mix(uStrawA,uStrawB,.15+.62*smoothstep(.28,.72,gG));
  float damp=clamp(dot(alb,vec3(.3,.6,.1))/max(dot(ochre,vec3(.3,.6,.1)),.01),.22,1.3);
  vec3 paint=celLight(ochre,Na,am,gQ.y,vec2(.8),ao,0.,.15);
- c=mix(c,paint*(.65+.35*damp),.49*(1.-gK.z));
+ c=celFromLight(c,paint*(.65+.35*damp),.40*(1.-gK.z));
  oC=vec4(clamp(c,0.,uMaxC),1.);oV=vec4(vDr/max(length(vDr),1e-5),length(uEyeO-vP),uSoft*smoothstep(.25,.95,tt)); // direction of the straw in the picture (see FS_COMP)
  }`;
 const VS_RSTRAWD=`#version 300 es

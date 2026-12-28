@@ -1,7 +1,7 @@
 // ---------- her face in the one flight: a smooth, round head (assets/rider_girl.bm.gz, tools/rider/girl_head.py) on which the shader draws eyes, brows, blush and mouth as clean curves ----------
 // All places are in the coordinates of her head at rest, millimetres. The mouth is a real opening: the skin inside its outline is pushed back (faceMove), and what lies behind it (teeth, tongue, throat) is worked out along the line of sight.
 // it.face = {open 0..1 closed smile .. open laugh, smile 0..1, brow 0..1 raised, blush}; blinks and gaze come from it.look as everywhere else
-const GHAIRC=[.164,.046,.023];   // copper hair, in scene light
+const GHAIRC=[.043,.0178,.0140];   // warm dark brown shared by scalp and locks
 const GFACE={eye:[41,735.5,14.8,15.4],mouth:681.5};
 const G_GFACE=`uniform vec4 uFc;   // open, smile, brows raised, share of blush
 float sm(float a,float b,float x){return smoothstep(a,b,x);}
@@ -41,7 +41,7 @@ vec3 skin(vec3 alb,vec3 N,vec3 S,vec3 V,float ao,vec3 E){float s=softSh(vP+S*.01
  // reflected light from the envelope during the close-up.
  vec3 painted=celLight(alb,S,E,s,gVis,ao,1.,.077);
  painted*=mix(vec3(1.),vec3(1.24,1.07,1.0),uArm);
- return celTurn(mix(painted,c,.24+.17*uArm),dot(N,V),.41);}
+ return celTurn(celFromLight(c,painted,.73-.17*uArm),dot(N,V),.41);}
 // ---- inside the mouth, mm in the space of her head
 float jaw(){return 7.5*uFc.x;}
 float upT(vec3 p){vec2 e=p.xz-vec2(0.,-98.);float R=length(e/vec2(25.,27.5)),d=abs((R-1.)*24.)-2.;float an=atan(e.x,-e.y),lx=min(abs(p.x)/mW(),1.),lo=MY+mix(2.-(1.-uFc.x*.85)*mix(1.2,5.,uFc.y)*(1.-lx*lx)+3.4*uFc.x*sqrt(max(0.,1.-lx*lx*lx*lx)),-4.2,sm(.12,.9,uFc.x));/* their edge follows the lip and comes out from behind it only when she laughs */vec2 q=vec2(d,max(lo-p.y,p.y-(MY+9.)))+1.4;return length(max(q,0.))+min(max(q.x,q.y),0.)-1.4;}
@@ -89,9 +89,9 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
    float eye=max(white+7.*sm(.55,.97,uClose),un)/* the lower rim comes up to the lid: shut, there is only the line */,on=sm(px*.6,-px*.6,eye);
    // the ball
    float gx=uGaze.x*sd,gy=uGaze.y;vec2 ic=e-vec2(-1.0+gx*15.,-1.0+gy*15.);float ir=ELL(ic,vec2(8.6,11.9));vec3 wh=vec3(.90,.885,.80);wh*=mix(1.,.80,sm(-3.,-13.,-abs(e.x)+4.))*mix(.70,1.,sm(.2,3.4,-un));
-   vec3 iris=vec3(.027,.013,.010);
+   vec3 iris=mix(vec3(.018,.009,.007),vec3(.052,.026,.020),sm(-6.,10.,ic.y));
    float amber=sm(.18,.85,-ic.y/11.9)*sm(-.35,-2.6,ir)*sm(-6.,-3.,ir);
-   iris=mix(iris,vec3(.28,.096,.027),amber*.86);
+   iris=mix(iris,vec3(.095,.039,.022),amber*.66);
    vec3 bc=mix(wh,iris,sm(px*.6,-px*.6,ir));
    vec2 hc=ic-vec2(4.0*sd,4.6);float hi=length(hc)-2.5;float sun=softSh(vP+S*.006+uSun*.004,.010);vec3 Se=normalize(S+normalize(V)*.35);
    vec3 Le=Ein*.95+uSunC*.318*(.30+.70*sun)*sat((dot(Se,uSun)+.5)/1.5)+uL2C*.318*gVis.x*sat(dot(Se,uL2)*.7+.3)+uL3C*.318*gVis.y*sat(dot(Se,uL3)*.7+.3);

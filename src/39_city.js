@@ -104,9 +104,7 @@ layout(location=0)out vec4 o;layout(location=1)out vec4 vel;uniform vec3 uEye;un
 vec4 cmap(vec2 xz){return texture(uMap,(xz-uBox.xy)*uBox.zw);}
 // blue hour: last light behind the mountains in the west (-x), dark blue over the sea in the east
 vec3 csky(vec3 d){float a=dot(normalize(d.xz+1e-5),normalize(vec2(-1.,-.30)))*.5+.5,w=a*a*a*a,h=max(d.y,0.);
- // The same washes tint the sky, the harbour and the mirrors in the towers.
- vec3 lo=mix(D(80.,105.,147.),vec3(1.12,.37,.157),w),mi=mix(D(48.,78.,130.),D(224.,144.,133.),w);
- vec3 hi=mix(D(28.,52.,105.),D(105.,93.,151.),w),ze=D(15.,28.,66.);
+ vec3 lo=mix(D(66.,84.,136.),vec3(1.05,.31,.125),w),mi=mix(D(46.,66.,126.),D(214.,134.,112.),w),hi=mix(D(26.,46.,104.),D(92.,92.,150.),w),ze=D(11.,24.,66.);
  vec3 c=mix(lo,mi,smoothstep(0.,.11,h));c=mix(c,hi,smoothstep(.07,.30,h));return mix(c,ze,smoothstep(.24,.85,h));}
 // the same with the clouds of the picture in it, for all that mirrors it (39k_sky_mirror.js)
 uniform sampler2D uClP;uniform float uClK;vec3 skyR(vec3 r){vec3 c=csky(r);if(uClK<.5||r.y<=0.)return c;r=normalize(r);vec4 q=textureLod(uClP,vec2(atan(r.x,-r.z)/6.2831853+.5,clamp(asin(r.y)/1.5707963,.008,.992)),0.);return mix(c,c*q.a+q.rgb,smoothstep(.01,.06,r.y));}

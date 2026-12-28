@@ -22,16 +22,16 @@ float seaDab(vec2 p,float px){
 vec3 seaPaint(vec3 c,vec2 x,vec2 slope,float t,float px,float sun){
  vec2 p=vec2(dot(x,vec2(.53,.848)),dot(x,vec2(.848,-.53)));
  float face=dot(slope,vec2(.848,-.53));
- // Long washes ride the broad swell. Only the exposed facets catch cream.
+ // Keep the wave's own mix of body colour and sky. Only individual
+ // brush tips catch highlights, which fade as the squall comes in.
  float fleck=clamp(.5+face*3.,0.,1.);
- vec3 under=mix(vec3(.84,.94,1.02),vec3(.94,1.17,1.08),smoothstep(.28,.57,fleck));
- c=mix(c,c*under+vec3(.004,.014,.012),sun);
+ c*=1.+sun*.074*(smoothstep(.345,.655,fleck)-.5);
  if(px<.94){
   p-=vec2(t*.36,t*1.52);
   float glint=seaDab(p/vec2(18.,5.),px*.20)
        +.82*seaDab(p/vec2(6.,1.9)+vec2(8.7,.41*t),px*.526);
   float lit=smoothstep(.22,.66,fleck);
-  c+=sun*glint*mix(vec3(.027,.125,.13),vec3(.70,.86,.79),lit);
+  c+=sun*glint*mix(c*.30,vec3(.48,.57,.64),lit);
  }
  return c;
 }
