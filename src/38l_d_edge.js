@@ -28,9 +28,12 @@ uniform vec4 uWay[12];uniform float uWay0;vec3 wayOf(vec3 p,out vec3 e1,out vec3
  T=normalize(T);e1=normalize(cross(T,vec3(0.,1.,0.)));e2=cross(e1,T);vec3 r=(p-c/W)*q/W;return vec3(dot(r,e1),dot(r,e2),uWay0+s/W);}
 vec3 dayAir(vec3 d){float m=max(dot(d,uEdS),0.);return(vec3(.34,.47,.46)*(1.+.25*d.y)+vec3(.85,.78,.50)*(.30*pow(m,3.)+.5*pow(m,16.)))*uEdE.z;}
 `,
- // the air: on the part of the ray that lies in daylight it is thin and bright, and warm towards the sun
+ // the air: on the part of the ray that lies in daylight it is bright, and warm towards the sun: the sunlit mist of the wood's edge. It is so thick (26 m; 95 deeper in, it grows with her way over the last twenty metres: V 1070-1080) that the many small dark stems and crowns that whirl past
+ // before bright gaps stay close to them in brightness, else the way out flickered (V 1125-1160). Beyond the edge the ray leaves the wood and it is gone
  AIR=`float dayWay(vec3 d,float z){float a=dot(d,uEdg.xyz),e=dot(uEdO.xyz,uEdg.xyz)-uEdg.w,s=0.;for(int i=0;i<4;i++)s+=smoothstep(-uEdW.x,-uEdW.y,e+a*z*(.1+.3*float(i)));return s*.25;}
-vec4 HZ(vec3 d,float z){vec4 h=HZN(d,z);if(uEdW.x<=0.)return h;float w=dayWay(d,z),t=exp(-z*uEdO.w/95.);return mix(h,vec4(dayAir(d)*(1.-t),t),w);}
+vec4 HZ(vec3 d,float z){vec4 h=HZN(d,z);if(uEdW.x<=0.)return h;float w=dayWay(d,z),e=uEdg.w-dot(uEdO.xyz,uEdg.xyz),k=smoothstep(21.2,19.9,e*uEdO.w);vec3 D=dayAir(d);if(k<=0.){float t=exp(-z*uEdO.w/95.);return mix(h,vec4(D*(1.-t),t),w);}
+ float t=exp(-z*uEdO.w*mix(1./95.,1./26.,k)),q=clamp((e-.5*(uEdW.x+uEdW.y))/max(dot(d,uEdg.xyz),1e-3),0.,z);
+ /* before the daylight lies the blue mist of the deep wood, as far as the day is away: without it the sky stood behind the near dark trunks as bright as outside and beat (V 1081-1110) */vec4 b=HZN(d,q*1.5*k);return mix(h,vec4(b.rgb+b.a*D*(1.-t),b.a*t),w);}
 `;
  // adds the daylight to the text of a program: head first, the mist after its own function. R: changes [from, to] in the rest, each has to fit exactly once
  E.add=(src,R=[])=>{let s=src;const m=s.match(/vec4 (l?haze)\(vec3 d,float z\)\{/);if(m){const i=s.indexOf(m[0]),e=s.indexOf('\n',i)+1;s=s.slice(0,i)+s.slice(i,e).replace(m[1]+'(','HZN(')+AIR.replace('HZ(',m[1]+'(')+s.slice(e);}
