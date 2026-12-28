@@ -234,7 +234,7 @@ void main(){vec2 q=textureLod(uTm,(uv*(uGrid-1.)+.5)/uGrid,0.).xy;vec3 t=texture
   float ms=max(mo,.75*smoothstep(.55,.66,fbm2(vec2(q.x*.034,q.y*.075)+50.,4))*smoothstep(14.,40.,q.y))*(1.-g0*.6);float mv=fbm2(q*vec2(.6,.8),4);float mp=smoothstep(.92,1.,mo);c=mix(c,mix(mix(vec3(20.,32.,14.),vec3(62.,68.,26.),mp),mix(vec3(88.,108.,32.),mix(vec3(142.,126.,40.),vec3(134.,124.,54.),mp),smoothstep(.45,.6,fbm2(q*.11+70.,3)))*(1.+.2*mp),smoothstep(.22,.66,mv)),ms*.8);t=c;}
  t=mix(t,vec3(7.,9.,12.),clamp(dk,0.,1.)*.96);o=vec4(clamp(t,0.,255.)/255.,1.);}`;
 const FOAM0=new Float32Array(96).map((v,i)=>i%4<2?1e6:1),NOTRAIL=new Float32Array(96);
-const FS_DSEA=G_NOISE+G_D+G_CAM+G_PANO+G_LIVE+G_LVSUN+G_LVMIR+G_JTR+`in vec2 uv;uniform sampler2D uFar,uNear,uWv,uDet;uniform vec4 uMF,uMN,uRF,uRN;uniform vec3 uSun,uFogC,uFogL;uniform float uFogD,uGlint,uDeep,uLow;uniform vec4 uFP[24],uSpk,uWk[18];uniform vec4 uWq;uniform float uNewC,uJy;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+const FS_DSEA=G_NOISE+G_SEA_PAINT+G_D+G_CAM+G_PANO+G_LIVE+G_LVSUN+G_LVMIR+G_JTR+`in vec2 uv;uniform sampler2D uFar,uNear,uWv,uDet;uniform vec4 uMF,uMN,uRF,uRN;uniform vec3 uSun,uFogC,uFogL;uniform float uFogD,uGlint,uDeep,uLow;uniform vec4 uFP[24],uSpk,uWk[18];uniform vec4 uWq;uniform float uNewC,uJy;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 float land(vec2 xn,vec2 dr,float tn,float k){float r=0.;for(int i=1;i<=12;i++){float q=k*pow(1.42,float(i));vec2 s=(xn+dr*q-uMF.xy)/uMF.zw;if(min(s.x,s.y)<0.||max(s.x,s.y)>1.)break;float h=textureLod(uFar,s,clamp(log2(q*.11),0.,4.)).y*uRF.z;r=max(r,smoothstep(-.20,.26,h/q-tn)*smoothstep(.5,6.,h));}return r;}
 void main(){vec3 d=camRay(uv);vec3 col=pano(d,1.2*uLow);if(uLvK.z>0.&&d.y>-.0006)col=lvAll(d);vec2 vel=velDir(d);float dep=.99999,lf=smoothstep(-.22,-.50,d.x/length(d.xz))*(1.-uLow)*(1.-uNewC); // lf: the far water to the left lies in the shade of the clouds
  if(d.y>-.001&&lf>0.){float az=atan(d.x,-d.z);col=mix(col,D(206.,220.,232.),lf*.75*smoothstep(.20,.01,d.y)*smoothstep(.30,.62,fbm2(vec2(az*5.,d.y*30.)+4.,4)+.10));}
@@ -251,6 +251,9 @@ void main(){vec3 d=camRay(uv);vec3 col=pano(d,1.2*uLow);if(uLvK.z>0.&&d.y>-.0006
   float big=fbm2(xn*vec2(.011,.008)+3.,4),mid=fbm2(R2*xn*vec2(.05,.02)+7.,3);vec3 body=mix(D(0.,37.,51.),D(0.,76.,93.),sat(.25+.75*(big-.25)+.30*(mid-.45)));body=mix(body,D(0.,66.,104.),uLow*.5);body*=mix(.72,1.,smoothstep(0.,7.,sd+4.*(mid-.5)))*mix(vec3(1.),vec3(.26,.30,.38),shd)*mix(1.,.74,uDeep*(1.-uLow))*(1.+1.6*dot(g,normalize(vec2(d.x,-d.z)+1e-4))*(1.-far));
   float sunk=uLvW.w>0.?lvSun(p.xz):1.;if(uLvW.w>0.){body*=mix(vec3(.62,.70,.80),vec3(1.22,1.16,1.08),sunk);sk*=mix(.90,1.05,sunk);}   // the clouds of the living sky throw their shadows on the water
   col=mix(body,sk*mix(mix(vec3(.55,.97,.95),vec3(.28,.52,.59),uLow),mix(vec3(1.,1.,.95),vec3(.72,.90,1.),uLow)*(1.-.22*uLow),gz),F);
+  // One coast unit is two metres. The cliff clock starts 200 seconds
+  // after the open-water one. Match the brush marks through the overlap.
+  col=seaPaint(col,2.*p.xz,vec2(g.x,-g.y),uT+200.,4.*t/(uF*uRes.y*max(-d.y,.001)),sunk*(1.-shd));
   // sun glitter
   {vec3 h=normalize(uSun+v);vec2 q=vec2(-h.x,h.z)/h.y-g;float P=exp(-dot(q,q)/var)/(3.1416*var),Fh=.02+.98*pow(max(1.-max(0.,dot(h,v)),0.),5.);col+=mix(.15,1.,sunk)*vec3(1.02,1.,.93)*min(3.,3.1416*Fh*P/(4.*max(.12,d.y*-1.)*pow(h.y,4.)))*uGlint*uSpk.w*mix(1.,.10+.90*smoothstep(34.,90.,t),min(uWq.w,1.)*smoothstep(16.,5.,uEye.y));/* low over the water it lies far ahead: under the eye it was one pale blot */
    // single wavelets that mirror the sun: a pebbled field of sparks

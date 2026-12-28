@@ -160,7 +160,7 @@ const TAKECAT=(()=>{
   for(let i=0;i<n0;i++)if(isHead(i)){map[i]=hv.length;hv.push(i);}
   const I=[],src=cat.sh.idx;for(let t=0;t<src.length;t+=3){const a=map[src[t]],b=map[src[t+1]],c=map[src[t+2]];if(a>=0&&b>=0&&c>=0)I.push(a,b,c);}
   let n=hv.length;const C=[];for(const i of hv)C.push(cat.c[4*i],cat.c[4*i+1],cat.c[4*i+2],cat.c[4*i+3]);
-  PARTS.forEach((q,m)=>{for(let j=0;j<q.N;j++){const v=j/(q.N-1);for(let i=0;i<q.S;i++)C.push(0,m===6?.95:m<2?.68:.52,0,m>=2&&m<6?.74:.80);if(j<q.N-1)for(let i=0;i<q.S;i++){const a=n+j*q.S+i,b=n+j*q.S+(i+1)%q.S;I.push(a,b,a+q.S,b,b+q.S,a+q.S);}}n+=q.N*q.S;});
+  PARTS.forEach((q,m)=>{for(let j=0;j<q.N;j++){const v=j/(q.N-1);for(let i=0;i<q.S;i++)C.push(0,m===6?.95:m<2?.68:.52,tabbyMark(m,v),m>=2&&m<6?.74:.80);if(j<q.N-1)for(let i=0;i<q.S;i++){const a=n+j*q.S+i,b=n+j*q.S+(i+1)%q.S;I.push(a,b,a+q.S,b,b+q.S,a+q.S);}}n+=q.N*q.S;});
   D={hv};const rest=make({c:[0,-.11,.09],yaw:0,head:[0,0,0]}),Rv=new Float32Array(3*n),j=head(cat,rest,Rv);
   let q=0;for(const i of hv){Rv[q++]=cat.R[3*i];Rv[q++]=cat.R[3*i+1];Rv[q++]=cat.R[3*i+2];}skin(rest,Rv,j);
   // the hairs stand in the cells of the skin at rest: as large as on the figure (which is drawn RCAT.k times its size), and turned askew, so that they never stand in rows along the straight body

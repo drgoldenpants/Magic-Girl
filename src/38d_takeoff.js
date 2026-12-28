@@ -29,13 +29,13 @@ float band(vec2 p){float d=length(p),s=0.;for(int i=0;i<8;i++){float b=i==6?1.:0
 vec2 wind(vec2 p){float d=length(p)+1e-3,s=0.;for(int i=0;i<8;i++){float x=(d-uRing[i].x)/(.45+uRing[i].x*.07);s+=uRing[i].y*exp(-x*x)*(x<0.?1.:.8);if(d<uRing[i].x)s+=uRing[i].y*.07*exp(-(uRing[i].x-d)*.25);}return p/d*s;}
 `;
 // the train scene's own sky (FS_ISKY); its clouds are laid over the finished land (ALP.air)
-const G_TSKY=`uniform vec3 uSun;uniform float uCloudY;uniform vec2 uDoor;
-vec3 tsky(vec3 d){float e=degrees(asin(clamp(d.y,-1.,1.)));vec3 c=mix(D(206.,226.,236.),D(158.,214.,246.),smoothstep(-1.,3.5,e));c=mix(c,D(84.,186.,246.),smoothstep(3.,8.,e));return mix(c,D(34.,144.,226.),smoothstep(7.,17.,e));}
+const G_TSKY=G_RAIL_SKY+`uniform vec3 uSun;uniform float uCloudY;uniform vec2 uDoor;
+vec3 tsky(vec3 d){return railSky(degrees(asin(clamp(d.y,-1.,1.))));}
 `;
 // light on the land: the high clear sun of the train scene, its haze in the distance
 // clsun(p): how much of the sun the clouds of the one flight let through at the point p (1 in the film with cuts)
-const G_TLIT=G_LVSUN+`float clsun(vec3 p){return uLvW.w>0.?mix(.34,1.,lvSun(p.xz)):1.;}uniform vec3 uFogSun;const vec3 SUNL=vec3(1.50,1.38,1.16),SKYL=vec3(.40,.50,.60);
-vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);return mix(D(52.,136.,198.),c,exp(-d*.00042-.0000014*d*d));}
+const G_TLIT=G_LVSUN+G_LEAF_PAINT+`float clsun(vec3 p){return uLvW.w>0.?mix(.34,1.,lvSun(p.xz)):1.;}uniform vec3 uFogSun;const vec3 SUNL=vec3(1.50,1.38,1.16),SKYL=vec3(.40,.50,.60);
+vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);return mix(D(52.,136.,198.),leafPaint(c),exp(-d*.00042-.0000014*d*d));}
 `;
 const VS_TLAND=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aS;uniform mat4 uVP;out vec3 vP,vN;out vec2 vS;void main(){vP=aP;vN=aN;vS=aS;gl_Position=uVP*vec4(aP,1.);}`;

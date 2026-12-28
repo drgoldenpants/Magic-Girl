@@ -35,7 +35,8 @@ function riderItem(f,cam,pcam,t,extra={}){const q=flyPose(f),f0=max(shotAt(f)[1]
  const it={kind:'rider2',f,f0,t:f/FPS,cam,pcam,cw:cam.w,P:riderParams(f,q),P0:riderParams(f0,q0),m:M.mul(cam.w,poseM(q)),pm:M.mul(pcam.w,poseM(q0)),look:RLOOK[q.k]?RLOOK[q.k](f,q):{},broom:broomShape(q,RBROOM[q.k]?RBROOM[q.k](f,q):{}),u:{...extra},q};return typeof qRider==='function'?qRider(it):it;}
 
 function drawScene(f,opt={}){if(typeof COUNTRYSCENE!=='undefined'&&SCENES.K===COUNTRYSCENE)SCENES.K=COUNTRYSCENE.film;f=f<2000?clamp(f,0,1371-1e-3):min(f,3373-1e-3);const[k]=shotAt(f);const S=SCENES[opt.scene||sceneOf(f)];if(!S.ready){S.init(opt.bakeQ||QUAL);S.ready=true;}
- const out=S.frame(f,f/FPS,k);finishFrame(out.rt,{...out.grade,tone:toneAt(f,k)},(opt.seed??floor(f*7))%997,opt.target);}
+ const out=S.frame(f,f/FPS,k);
+ paintPicture(opt.target,target=>finishFrame(out.rt,{...out.grade,tone:toneAt(f,k)},(opt.seed??floor(f*7))%997,target));}
 // shared layer flow: blur env -> composite foreground
 let JONLY=0;   // the journey draws a world without her
 // The one flight: a face seen edge-on can give a single point a value far out of range; blur and glow would spread it to a blot. Such a point takes the light of its neighbours
@@ -46,6 +47,8 @@ const FS_MEND=`in vec2 uv;uniform sampler2D uC;uniform float uDot;out vec4 o;flo
   vec3 e=max(o.rgb,0.);if(p>x2+.10||(p<y2-.10&&a>.9)||any(greaterThan(sqrt(e/(1.+e)),h2+.18)))o.rgb=s/max(n,.5)*o.a;}}`;
 function mend(rt,key,dot=0){const P=POST;let m=P[key];const w=rt.w||W,h=rt.h||H;/* as large as what it reads point by point: the layer with her may be twice the picture (fg 2) */if(!m||m.w!==w||m.h!==h){m=P[key]=m||new RT(w,h,1);if(m.w!==w||m.h!==h)m.alloc(w,h);}gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);m.bind();fsq(P.mendP||=new Prog('mend',FS_MEND),{uC:rt.tex[0],uDot:dot});return m.tex[0];}
 function composite(env,fg,o={}){const P=POST;if(JONLY&&fg)fg.bind([0,0,0,0]);P.dep=env.dep||null;const ly=LAY.now,ar=ly&&(JONLY||NORIDER)?null:AIR,sp=ar?speedAt(ar.f):0;AIR=null;if(ar&&o.k)o={...o,k:o.k*(JOURNEY&&shotAt(ar.f)[0]==='E'?mix(1,.55,cityEnds(ar.f)):BLURK[shotAt(ar.f)[0]]??1)*(1+.45*(ar?airk(ar.f).blur:0)*sp*sp),n:Math.round((o.n||28)*1.25)};const fine=FINE&&o.k!==0,mb={uV:env.tex[1],uRes:[W,H],uK:(o.k==null?1:o.k)*(JOURNEY?Math.pow(TEMPO.rate,.8):1),uSeed:o.seed||0,uN:fine?max(40,o.n||28):o.n||28,uTap:o.tap||0,uFt:o.front||0};gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);const src=JOURNEY&&env.tex[0]?mend(env,'mendE'):env.tex[0];
+ // A short exposure keeps the strokes on fast ground and water readable.
+ mb.uK*=.36;
  if(fine){P.b.bind();fsq(P.blur,{...mb,uC:src,uPass:1});}P.a.bind();fsq(P.blur,{...mb,uC:fine?P.b.tex[0]:src,uPass:fine?2:0});
  let cur=P.a,nxt=P.b;if(o.over){o.over(cur);}
  if(JOURNEY&&!(JX&&JX.peek)&&JLIGHT.k)[cur,nxt]=JLIGHT.ground(cur,nxt);

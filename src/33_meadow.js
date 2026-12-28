@@ -75,7 +75,7 @@ float cdr(vec2 g,sampler2D nz){vec2 q=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y)*vec2(.5
 vec3 cgc(vec3 c,float k){return mix(c,dot(c,vec3(.3,.55,.15))*vec3(.62,1.40,.32),.86*k);}
 `;
 const VS_CGND=VS_LGND.replace('out vec3 vW',G_CFAR+'layout(location=5)in vec2 aU;out vec2 vP;out vec3 vW').replace('void main(){','void main(){vP=aU;vec3 aq=vec3(aP.x,aP.y-cdp(aP.xz),aP.z);').replace('uVP*vec4(aP,1.);vB=uPVP*vec4(aP,1.)','uVP*vec4(aq,1.);vB=uPVP*vec4(aq,1.)');
-const FS_CGND=G_NOISE+G_D+LANDGL+LANDV+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uNz;uniform float uFar,uT;uniform vec3 uHz;uniform vec4 uHzK;`+G_CJY+G_CFAR+`layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+const FS_CGND=G_MEADOW_PAINT+G_NOISE+G_D+LANDGL+LANDV+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uNz;uniform float uFar,uT;uniform vec3 uHz;uniform vec4 uHzK;`+G_CJY+G_CFAR+`layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);if(d>uFar)discard;vec2 g=vW.xz,h=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y);vec4 A=texture(uNz,g/41.),B=texture(uNz,h/13.7+.31),C=texture(uNz,h/97.+.11);
  float big=C.r*.5+A.g*.5,md=A.b*.35+B.r*.65,fin=B.b*.6+B.a*.4;float fd=smoothstep(35.,110.,d);vec4 P1=texture(uNz,vP*vec2(.21,.013)),P2=texture(uNz,vP*vec2(.63,.037)+.37);float sk=clamp(.5+(P1.g-.5)*.9+(P2.g-.5)*.8,0.,1.);md=mix(sk,md,max(smoothstep(20.,48.,d),smoothstep(10.,22.,abs(vP.x))));vec3 K=D(vK.r,vK.g,vK.b),G=D(vS.r*255.,vS.g*255.,vS.b*255.);float a=min(vS.w,.86);
  // seen from afar: grass in green, gold and dark gaps, and over it the carpet of blooms; the mean stays the measured one
@@ -85,6 +85,7 @@ void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);if(d>uFar)discard;vec
  vec3 av=max(textureLod(uTile,vec2(.5),9.).rgb,.02),t1=texture(uTile,g*.25).rgb/av;vec3 e=G*(.30+.70*t1)*mix(vec3(.30,.40,.22),vec3(1.50,1.38,1.28),smoothstep(.2,.8,md));e=mix(e,mix(F*.72,D(216.,190.,152.),P1.b),smoothstep(.62,.80,P2.r*.6+P1.r*.4)*.6*(1.-.8*uJy.y));
  c=mix(e,c,smoothstep(5.,19.,d));c*=mix(vec3(1.),vec3(1.05,.955,1.04),smoothstep(12.,70.,d))*mix(vec3(1.),vec3(.60,.65,.50),smoothstep(28.,75.,d));if(uJy.x>0.)c=cjy(c,vW.xz,uNz);
  if(uGf>0.){c=cgc(c,uGf*(1.-smoothstep(1.02,1.40,c.b/max(c.g,.004))));vec3 gr=mix(D(52.,128.,40.),D(104.,178.,62.),smoothstep(.3,.7,big))*(.74+.52*mix(fin,md,.5))*(.80+.36*clamp(dot(n,normalize(uL)),0.,1.)),pk=mix(D(232.,172.,206.),D(246.,214.,232.),fin);float dr=cdr(g,uNz);c=mix(c,mix(gr,pk,dr*smoothstep(.03,.22,vS.w)*mix(smoothstep(.40,.62,B.b*.55+A.a*.45),.30+.45*smoothstep(.35,.7,C.b*.6+B.r*.4),smoothstep(50.,150.,d))*.85),uGf*smoothstep(14.,55.,d));if(uJy.x<=0.)c=cld(c,g);}
+ c=meadowPaint(c,C.g,P1.b);
  c=mix(c,uHz,uHzK.x*(1.-exp(-d*uHzK.y)));oC=vec4(c,1.);oV=velo(vA,vB);}`;
 // tufts: colours are what the eye sees; dark at the foot, light at the tips
 const VS_CGRS=`#version 300 es

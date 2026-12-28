@@ -121,7 +121,13 @@ function journeyScene(k){if(k==='K'&&LEGS.some(l=>l.id==='W'))SCENES.K=COUNTRYSC
  if(!(S.warm||={})[k]){S.warm[k]=1;journeyScene.n=(journeyScene.n||0)+1;const l=LEGS.find(l=>l.k===k&&l.id!=='D0')||LEGS.find(l=>l.k===k);S.frame(l.a+20,(l.a+20)/FPS,k);}return S;}
 // draws picture n of the journey
 // setting up a world draws: if that happened while a picture was under way, the picture is drawn once more, else the first picture after loading (of every part of the film) could show another world
-function drawJourney(n,opt={}){const a=journeyScene.n;drawJourneyOnce(n,opt);if(journeyScene.n!==a)drawJourneyOnce(n,opt);}
+function drawJourney(n,opt={}){
+ paintPicture(opt.target,target=>{
+  const a=journeyScene.n,frame={...opt,target};
+  drawJourneyOnce(n,frame);
+  if(journeyScene.n!==a)drawJourneyOnce(n,frame);
+ });
+}
 function drawJourneyOnce(n,opt={}){n=clamp(n,0,journeyLength()-.01);JNOW=n;if(LAY.takes(n))return LAY.draw(n,opt);if(ASCENT.takes(n))return ASCENT.draw(n,opt);const s=journeyAt(n),K=s.link,X=K?K.L.cross??min(K.L.hold/2,9):0;let t=opt.target||null;
  const side=(leg,target,bare)=>{const l=LEGS[leg],S=journeyScene(l.k),q=!bare&&K&&(leg===K.j||leg===K.j+1)?K:null,
    // a link through which one looks into the next world (VEILS.*.eye) says from where that world is seen before the change, and which of its pictures

@@ -503,6 +503,15 @@ void main(){if(vP.y<uClip)discard;vec3 n=normalize(vN),V=vP-uEye;float dist=leng
   if(mat==4.||gn<1.)c=curtain(n,V,al,li,gw);
   if(mat==0.&&gn>0.)c=mix(c,front(n,V,dist,hg,m,al,gw),gn);
   if(uPane>.001&&gw>.5&&n.x>.9&&vU.y>vG)c=mix(c,paneWall(n,V,al,li,dist),uPane);
+  // Oblique reflections on the glass run across entire floors. Use the
+  // axes of the building, with no screen-space pattern on the windows.
+  if(mat==4.||gw>.5){
+   float z=(vP.x+vP.z)*.037+vP.y*.063;
+   float wash=n2(vec2(z,.008*(vP.x-vP.z)))+.12*n2(vec2(z*4.,vP.y*.19));
+   float stroke=smoothstep(.61,.69,wash)+.47*smoothstep(.83,.88,wash);
+   float cool=smoothstep(.02,.135,c.b)*(1.-smoothstep(.04,.16,c.r-c.b));
+   c*=mix(vec3(1.),vec3(.83,.94,1.07)+vec3(.22,.36,.27)*stroke,cool);
+  }
   // the lit end of the glass house grows darker the nearer she comes to its corner: when it slips past, the dark mirror behind the corner takes its place without a jump
   if(uJ>.5&&gw>.5&&n.z>.9)c*=mix(vec3(.24,.29,.40),vec3(1.),max(smoothstep(1.,34.,uEye.z-vP.z),.55*uPane));}
  else if(mat==2.){c+=al*D(180.,184.,204.)*.28*max(n.y,0.);float s=fwidth(vU.x*3.3)+fwidth(vU.y*2.6);float t=(.75+.25*abs(sin(vU.x*10.4)))*(.82+.18*fract(vU.y*2.6));c*=mix(t,.79,smoothstep(.3,.9,s))*(.8+.4*n2(vU*.7));}

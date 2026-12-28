@@ -100,6 +100,9 @@ function drawTail(j,k,opt){const S=qScene(j.a),n=j.L,e=j.end,a1=qRel(e),a0=qRel(
  try{S.camAt=f=>{if(f<=e)return own.call(S,f);const t=slow(f),c=c1.map((v,i)=>v+(v-c0[i])*t*(1-.5*clamp(t/n)));return mkCam(camRot(F,c[0],c[1],rad(c[2])),[p1[0]+(p1[0]-p0[0])*t,S.H0,p1[1]+(p1[1]-p0[1])*t],F);};
   QOV={rider:{now:state(k+1),prev:state(k)}};const f=e+k+1,out=S.frame(f,f/FPS,j.a);finishFrame(out.rt,{...out.grade,tone:toneAt(e,j.a)},floor(f*7)%997,opt.target||null);}
  finally{S.camAt=own;QOV=null;}}
-function drawQ(n,opt={}){const J=qTable(),j=J.find(x=>n<x.to)||J.at(-1),k=n-j.from;if(j.kind==='between')return drawBetween(j,k,opt);if(j.kind==='tail')return drawTail(j,k,opt);const f=j.begin+k,S=SCENES.A;if(!S.ready){S.init(QUAL);S.ready=true;}
+function drawQ(n,opt={}){const J=qTable(),j=J.find(x=>n<x.to)||J.at(-1),k=n-j.from;
+ if(j.kind==='between')return paintPicture(opt.target,target=>drawBetween(j,k,{...opt,target}));
+ if(j.kind==='tail')return paintPicture(opt.target,target=>drawTail(j,k,{...opt,target}));
+ const f=j.begin+k,S=SCENES.A;if(!S.ready){S.init(QUAL);S.ready=true;}
  const own=S.cam,far=SKYFAR.A,now=qEase(j,k),prev=k?qEase(j,k-1):qRel(j.end),w=qRest(1,0,k,j.L);SKYFAR.A=qSkyFar(j,w);S.cam=qSkyCam(j);QOV={rider:{now,prev},gl:mix(1.8,1,w)};
  try{drawScene(f,opt);}finally{S.cam=own;SKYFAR.A=far;QOV=null;}}

@@ -1,4 +1,4 @@
-// ---------- post: velocity motion blur, bloom, grade ----------
+// ---------- short exposure, cel contours, bloom, colour and paint ----------
 // Lengths in pixels are meant for a picture with 720 lines and grow with it: a larger picture looks the same, only cleaner.
 const FS_MBLUR=G_NOISE+`in vec2 uv;uniform sampler2D uC,uV;uniform vec2 uRes;uniform float uK,uSeed,uTap,uFt;uniform int uN,uPass;out vec4 o;   // uFt: what stands calmly in front of a rushing sky keeps its own speed and does not smear into the sky (z of uV: distance, 0 = far away)
 // a pixel without a value (0/0 somewhere in a scene) takes the one beside it: glow and blur would spread it over the picture
@@ -8,8 +8,11 @@ void main(){vec2 v=texture(uV,uv).xy*uK;if(!(dot(v,v)<1e9))v=vec2(0.);float z=ma
  if(uFt>0.&&z0>0.){ivec2 c0=ivec2(gl_FragCoord.xy),c1=textureSize(uV,0)-1;float lo=z0,hi=z0;vec2 vh=v;for(int i=0;i<9;i++){vec3 q=texelFetch(uV,clamp(c0+ivec2(i%3-1,i/3-1),ivec2(0),c1),0).xyz;lo=min(lo,q.z);if(q.z>hi){hi=q.z;vh=q.xy*uK;}}if(lo<=0.&&dot(vh,vh)<1e9){v=vh;z0=hi;}}
  // dilate slightly so fast pixels smear over slow silhouettes
  for(int i=0;i<4;i++){vec3 q3=texture(uV,uv+vec2(i<2?-1.:1.,(i&1)==0?-1.:1.)*6.*z/uRes).xyz;vec2 q=q3.xy*uK;if(dot(q,q)>dot(v,v)*1.6&&!(uFt>0.&&z0>0.&&(q3.z<=0.||q3.z>z0*1.3)))v=mix(v,q,.5);}
- float l=length(v*uRes);if(l<.7){o=tc(uv);return;}float mxl=uRes.x*.17;if(l>mxl)v*=mxl/l;l=min(l,mxl);
- int n=int(clamp(l*(uFt>0.?1.1:.6),6.,float(uN)));vec4 s=vec4(0.);float w=0.;
+ // Even in a steep dive keep a brush-width of detail in the near ground.
+ float l=length(v*uRes);if(l<.7){o=tc(uv);return;}
+ float kSpeed=l/(uRes.y*.030),shutter=inversesqrt(1.+kSpeed*kSpeed);
+ v*=shutter;l*=shutter;
+ int n=int(clamp(l*(uFt>0.?1.1:.93),5.,float(uN)));vec4 s=vec4(0.);float w=0.;
  // fine blur: pass 1 takes evenly spaced samples without noise, pass 2 the mean over the gap between two of them: together one smooth streak
  if(uPass==2){vec2 g=v/float(n);float e=length(g*uRes);if(e<1.){o=tc(uv);return;}int m=int(min(ceil(e),32.));for(int i=0;i<m;i++){vec2 p=uv+g*((float(i)+.5)/float(m)-.5);float k=1.;if(uFt>0.){vec3 q=texture(uV,p).xyz;if(z0<=0.?q.z>0.&&length(q.xy*uK)<.92*length(v):q.z<=0.)k=.02;}s+=tc(p)*k;w+=k;}o=s/w;return;}
  float j=uPass==1?.5:fract(52.9829189*fract(dot(gl_FragCoord.xy+mod(uSeed,8.)*5.588,vec2(.06711056,.00583715))));
@@ -20,15 +23,65 @@ const FS_DOWN=`in vec2 uv;uniform sampler2D uC;uniform vec2 uPx;uniform float uT
 void main(){vec3 s=vec3(0.);float w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float k=(i==0?2.:1.)*(j==0?2.:1.);vec3 c=texture(uC,uv+vec2(i,j)*uPx).rgb;if(!(dot(c,c)<1e18))c=vec3(0.);if(uTh>0.){float l=max(c.r,max(c.g,c.b));k/=1.+l*.08;c*=smoothstep(uTh*.5,uTh*1.6,l);}s+=c*k;w+=k;}o=vec4(s/w,1.);}`;
 const FS_UP=`in vec2 uv;uniform sampler2D uC,uB;uniform vec2 uPx;uniform float uMix;out vec4 o;
 void main(){vec3 s=vec3(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)s+=texture(uC,uv+vec2(i,j)*uPx).rgb*(i==0?2.:1.)*(j==0?2.:1.);o=vec4(texture(uB,uv).rgb+s/16.*uMix,1.);}`;
-const FS_COMP=`in vec2 uv;uniform sampler2D uC,uF,uM;uniform float uHaze;uniform vec3 uHazeC,uFz,uTint;uniform int uFn;out vec4 o;void main(){vec4 f=texture(uF,uv);
- // straw: soft, slightly out-of-focus bristles (uM.w = how soft)
- if(uFz.x>0.){vec4 M=texture(uM,uv);float m0=M.w,m=m0;for(int i=0;i<16;i++){float a=float(i)*.7854;vec4 e=texture(uM,uv+vec2(cos(a),sin(a))*uFz.x*(i<8?1.:2.2)*uFz.yz);if(e.w>m){m=e.w;M=e;}}vec2 D=M.xy/max(length(M.xy),.01),A=vec2(-D.y,D.x)*.55;D*=2.4;
-  if(m>.05&&(m0>.2||f.a<.97)){vec4 s=f;float a0=6.283*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));for(int i=0;i<uFn;i++){float t=(float(i)+.5)/float(uFn),a=a0+float(i)*2.39996;s+=texture(uF,uv+(D*cos(a)+A*sin(a))*sqrt(t)*uFz.x*m*uFz.yz);}f=s/float(uFn+1);}}
- vec3 c=texture(uC,uv).rgb;if(uHazeC.r<0.)f*=1.-uHaze;else f.rgb=mix(f.rgb*uTint,uHazeC*f.a,uHaze);o=vec4(c*(1.-f.a)+f.rgb,1.);}`;
+const FS_COMP=`in vec2 uv;uniform sampler2D uC,uF,uM;uniform float uHaze;
+uniform vec3 uHazeC,uFz,uTint;uniform int uFn;out vec4 o;
+
+// Pull a line just inside the painted cel. The light-facing side has a finer
+// nib. The eight samples follow actual subpixel coverage, including loose hair.
+// Depth separates overlapping limbs without tracing every shadow or highlight.
+vec3 contour(vec4 f,vec4 mark){
+ if(f.a<.025 || mark.z<=0.)return f.rgb;  // additive sparks, cast shadows
+ float z=mark.z/max(.25,f.a);
+ vec2 nib=uFz.yz*max(.70,1./(720.*uFz.z))*clamp(1.19-.068*z,.83,1.14);
+ float clearSide=1.,farSide=mark.z;
+ for(int i=0;i<8;i++){
+  float a=float(i)*.78539816;
+  vec2 d=vec2(cos(a),sin(a));
+  vec2 p=uv+nib*d*(1.09+dot(d,vec2(.10,-.22)));
+  clearSide=min(clearSide,textureLod(uF,p,0.).a);
+  if(i%2==0)farSide=max(farSide,textureLod(uM,p,0.).z);
+ }
+ float edge=clamp((f.a-clearSide)/max(f.a,.35),0.,1.);
+ float overlap=smoothstep(.022,.104,(farSide-z)/max(1.,z))*smoothstep(.88,1.,f.a);
+ float amount=max(edge,.83*overlap)*(1.-.79*smoothstep(.015,.28,mark.w));
+ // Aubergine ink picks up a little local pigment. Blend in perceptual
+ // units so that the same stroke is legible over both linen and dark hair.
+ vec3 c=max(vec3(0.),f.rgb),ink=vec3(.009,.006,.014)+.030*c/(.32*f.a+c);
+ vec3 q=mix(sqrt(c),sqrt(min(c,ink*f.a)),.94*amount);
+ return q*q;
+}
+void main(){
+ vec4 f=texture(uF,uv),mark=texture(uM,uv);
+ // Feather the straw only a short way along its direction. A single search
+ // ring replaces the two wide rings used for defocused bristles.
+ if(uFz.x>0.){
+  vec4 M=mark;
+  for(int i=0;i<8;i++){
+   float a=float(i)*.78539816;
+   vec4 e=texture(uM,uv+vec2(cos(a),sin(a))*uFz.x*uFz.yz);
+   if(e.w>M.w)M=e;
+  }
+  if(M.w>.05&&(mark.w>.2||f.a<.97)){
+   vec2 D=M.xy/max(length(M.xy),.01),A=vec2(-D.y,D.x)*.36;
+   vec4 s=f;
+   for(int i=0;i<uFn;i++){
+    float t=(float(i)+.5)/float(uFn),a=float(i)*2.39996;
+    s+=textureLod(uF,uv+(D*cos(a)+A*sin(a))*sqrt(t)*uFz.x*M.w*uFz.yz,0.);
+   }
+   f=s/float(uFn+1);
+  }
+ }
+ f.rgb=contour(f,mark);
+ vec3 c=texture(uC,uv).rgb;
+ if(uHazeC.r<0.)f*=1.-uHaze;
+ else f.rgb=mix(f.rgb*uTint,uHazeC*f.a,uHaze);
+ o=vec4(c*(1.-f.a)+f.rgb,1.);
+}`;
 // whole-layer motion blur along one screen vector (rider sweeping past the camera)
 const FS_LBLUR=`in vec2 uv;uniform sampler2D uC;uniform vec2 uVc,uAc;uniform int uN;out vec4 o;void main(){float j=uN>18?.5:fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec4 s=vec4(0.);for(int i=0;i<uN;i++)s+=texture(uC,uv+uVc*((float(i)+j)/float(uN)-.5)+uAc*(float(i&1)-.5));o=s/float(uN);}`;
 const FS_COPY=`in vec2 uv;uniform sampler2D uC;out vec4 o;void main(){o=texture(uC,uv);}`;
-// last step before the picture leaves: grain that is as strong on any size when the whole picture is looked at, and noise of one 8-bit step (uDith) against bands in smooth skies
+// Small residual scene grain. Paper texture and 8-bit dither are applied
+// after the last composite, to avoid building up noise through cloud layers.
 const G_LAST=`uniform float uGrain,uSeed,uDith;vec3 last(vec3 c){c+=(h12(ivec2(gl_FragCoord.xy)+int(uSeed)*131)-.5)*uGrain;return c+(fract(52.9829189*fract(dot(gl_FragCoord.xy+mod(uSeed,64.)*5.588238,vec2(.06711056,.00583715))))-.5)*uDith;}`;
 const FS_FINAL=G_NOISE+G_LAST+`in vec2 uv;uniform sampler2D uC,uB;uniform vec2 uPx;uniform float uExp,uBloom,uSat,uCon,uVig,uCA,uSharp,uFade,uLin;uniform vec3 uLift,uGamma,uGain,uShk,uT0,uT1,uT2;out vec4 o;
 vec3 tm(vec3 x){x=max(x,0.);return(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);}
@@ -53,16 +106,91 @@ function initPost(){
  // bloom: always the same steps, so that the glow is as wide in every picture size. b0, b1: start and end of the chain for more than 720 lines
  for(let i=0;i<6;i++){const w=1280>>(i+1),h=720>>(i+1);p.bl.push(new RT(w,h));p.bu.push(new RT(w,h));}p.b0=p.b1=null;p.black=tex2D(1,1);
  POST=p;}
-// grain: the clips have none to speak of (0.3 of 255 in smooth sky); .005 is just enough to keep smooth skies free of bands
-const GRADE0={exp:1,bloom:.12,th:1.2,sat:1,con:0,vig:.25,ca:.006,sharp:.5,grain:.005,lift:[0,0,0],gamma:[1,1,1],gain:[1,1,1],fade:1,tone:[[0,0,0],[1,1,1],[1,1,1]]};
+// The city pre-compensates tiny lights with this same ca value.
+const GRADE0={exp:1,bloom:.12,th:1.2,sat:1,con:0,vig:.25,ca:0,sharp:.5,grain:.005,lift:[0,0,0],gamma:[1,1,1],gain:[1,1,1],fade:1,tone:[[0,0,0],[1,1,1],[1,1,1]]};
 // target: a framebuffer for the picture instead of the canvas; 'float': P.out gets it with 32 bits and without the 8-bit noise
 function finishFrame(src,g,seed,target){const P=POST;g={...GRADE0,...g};gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
  let s=src.tex[0],w=src.w,h=src.h;const big=w>1280;
  if(big){P.b0=P.b0||new RT(1280,720);P.b1=P.b1||new RT(1280,720);P.b0.bind();fsq(P.box,{uC:s,uPx:[1/1280,1/720],uN:Math.ceil(w/1280)});s=P.b0.tex[0];w=1280;h=720;}
  P.bl.forEach((r,i)=>{r.bind();fsq(P.down,{uC:s,uPx:[1/w,1/h],uTh:i?0:g.th});s=r.tex[0];w=r.w;h=r.h;});
  let u=P.bl[5];const up=(r,b,k)=>{r.bind();fsq(P.up,{uC:u.tex[0],uB:b,uPx:[1/u.w,1/u.h],uMix:k});u=r;};for(let i=4;i>=0;i--)up(P.bu[i],P.bl[i].tex[0],.95);if(big)up(P.b1,P.black,1);
- const k=max(1,H/720),fl=target==='float',L={uSeed:seed,uGrain:g.grain*GRAINK*max(1,OH/720)*g.fade,uDith:fl?0:1/255},
-  F={uC:src.tex[0],uB:u.tex[0],uPx:[k/W,k/H],uExp:g.exp,uBloom:g.bloom,uSat:g.sat,uCon:g.con,uVig:g.vig,uCA:g.ca,uSharp:g.sharp*SHARPK,uLift:g.lift,uGamma:g.gamma,uGain:g.gain,uFade:g.fade,uShk:g.shk||[0,0,1],uT0:g.tone[0],uT1:g.tone[1],uT2:g.tone[2]};
+ const k=max(1,H/720),fl=target==='float',L={uSeed:seed,uGrain:.2*g.grain*GRAINK*max(1,OH/720)*g.fade,uDith:0},
+  F={uC:src.tex[0],uB:u.tex[0],uPx:[k/W,k/H],uExp:g.exp,uBloom:.77*g.bloom,uSat:g.sat,uCon:g.con,uVig:.48*g.vig,uCA:0,uSharp:.28*g.sharp*SHARPK,uLift:g.lift,uGamma:g.gamma,uGain:g.gain,uFade:g.fade,uShk:g.shk||[0,0,1],uT0:g.tone[0],uT1:g.tone[1],uT2:g.tone[2]};
  if(fl){P.out=P.out||new RT(OW,OH,1,{fmt:gl.RGBA32F,nearest:true});target=P.out.fb;}const last=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);gl.viewport(0,0,OW,OH);};
  if(SS===1){last();fsq(P.fin,{...F,...L,uLin:0});return;}
  P.big=P.big||new RT(W,H);P.mid=P.mid||new RT(OW,H);P.big.bind();fsq(P.fin,{...F,...L,uLin:1});P.mid.bind();fsq(P.scale,{...L,uC:P.big.tex[0],uZ:W/OW,uY:0,uBC:[0,.5]});last();fsq(P.scale,{...L,uC:P.mid.tex[0],uZ:H/OH,uY:1,uBC:[0,.5]});}
+
+// The completed picture, in display colours. Four overlapping brush areas
+// share nine taps. Favour the quietest patch on this side of a boundary
+// (a softened Kuwahara filter). No hard choice of sector as the camera moves.
+const FS_PIGMENTS=G_NOISE+`in vec2 uv;out vec4 o;
+uniform sampler2D uC;
+uniform vec2 uStep;
+uniform float uTooth,uDither;
+const vec3 Y=vec3(.25,.62,.13);
+vec3 atPaint(vec2 d){return clamp(texture(uC,uv+uStep*d).rgb,0.,1.);}
+// a, b and d are differences from the common fourth sample, the centre.
+vec4 dab(vec3 a,vec3 b,vec3 d){
+ vec3 s=a+b+d;
+ float scatter=max(0.,dot(a,a)+dot(b,b)+dot(d,d)-.25*dot(s,s));
+ float k=1./(1.+24.*scatter);
+ return vec4(.25*s,1.)*(k*k);
+}
+vec3 pigments(vec3 c){
+ float l=dot(Y,c);
+ float shadow=1.-smoothstep(.12,.66,l),sun=smoothstep(.32,.88,l);
+ float green=smoothstep(.02,.24,c.g-max(c.r,c.b));
+ float sky=smoothstep(.12,.47,c.b-c.r)*smoothstep(.02,.24,c.b-c.g);
+ // Penumbra in blue violet, pale yellow light, soft chalk at the top.
+ vec3 a=c-vec3(l);
+ float chroma=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+ c=vec3(l)+a*mix(1.06,.89,smoothstep(.25,.80,chroma));
+ c+=vec3(.031,.042,.094)*shadow*smoothstep(0.,.15,l);
+ c+=sun*mix(vec3(.063,.036,-.019),vec3(0.,-.014,-.061),smoothstep(.73,1.,l));
+ c+=green*mix(vec3(-.055,.012,.072),vec3(.088,.022,-.017),smoothstep(.29,.65,l));
+ c+=sky*vec3(-.018,.035,.009);
+ return c;
+}
+void main(){
+ // A broad, slightly tilted oval groups fine flecks into broken strokes.
+ vec2 x=vec2(1.62,.40),y=vec2(-.28,1.15);
+ vec3 c=atPaint(vec2(0.)),e=atPaint(x)-c,w=atPaint(-x)-c,
+      n=atPaint(y)-c,s=atPaint(-y)-c;
+ vec4 q=dab(n,e,atPaint(y+x)-c)+dab(e,s,atPaint(x-y)-c)
+       +dab(s,w,atPaint(-x-y)-c)+dab(w,n,atPaint(y-x)-c);
+ c+=.84*q.rgb/max(.30,q.a);
+ // A thin, coloured seam on the dark bank of a strong edge. Demand both
+ // a gradient and positive curvature so that flat gradients and single
+ // flecks of pollen stay clean. Bright spark centres keep their light.
+ vec2 slope=vec2(dot(e-w,Y),dot(n-s,Y));
+ float line=smoothstep(.013,.118,.25*dot(e+w+n+s,Y))
+           *smoothstep(.11,.36,length(slope))*(1.-smoothstep(.56,.87,dot(c,Y)));
+ c=pigments(c);
+ c*=1.-line*vec3(.32,.34,.27);
+ // The paper stays still. Fine tooth, longer fibres and broad variations
+ // in the wash have different scales. Preserve black in the last title.
+ vec2 p=uv/uStep;
+ float grit=h12(ivec2(gl_FragCoord.xy))-.5;
+ float fibre=n2(p*vec2(.12,.55)+p.yx*vec2(-.042,.08))-.5;
+ float wash=n2(p*vec2(.024,.048)+p.yx*vec2(.009,-.008))-.5;
+ float l=dot(c,Y),paper=smoothstep(.008,.14,l)*(1.-.45*smoothstep(.74,1.,l));
+ c+=paper*uTooth*(.015*grit+.018*fibre+wash*vec3(.020,.014,.008));
+ o=vec4(clamp(c+grit*uDither,0.,1.),1.);
+}`;
+
+// Wrap only a public picture. The light calibration ramp, views of a world
+// ahead, both sides of a seam and the cat's subpixel samples all finish first.
+// This surface follows the final output size even with SS or FGK above one.
+function paintPicture(target,draw){
+ const P=POST,plate=P.plate||=new RT(OW,OH);
+ if(plate.w!==OW||plate.h!==OH)plate.alloc(OW,OH);
+ draw(plate.fb);
+ const floating=target==='float',scale=max(.60,OH/720);
+ if(floating)target=(P.out||=new RT(OW,OH,1,{fmt:gl.RGBA32F,nearest:true})).fb;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);
+ gl.viewport(0,0,OW,OH);
+ gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+ fsq(P.paint||=new Prog('pigments',FS_PIGMENTS),{
+  uC:plate.tex[0],uStep:[scale/OW,scale/OH],uTooth:GRAINK,uDither:floating?0:1/255
+ });
+}

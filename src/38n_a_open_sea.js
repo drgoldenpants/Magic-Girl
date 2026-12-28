@@ -21,7 +21,7 @@ const VS_OSEA=`#version 300 es
 precision highp float;precision highp sampler2D;layout(location=0)in vec2 aG;uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uAz;uniform float uLift,uWOn;uniform vec4 uSnk;uniform vec2 uSnE;uniform sampler2D uWb;out vec2 vX;out vec3 vW;`+G_SEA+`
 void main(){float az=uAz.x+aG.x*uAz.y,v=max(aG.y,1e-4),th=uAz.z*pow(v,uAz.w),h=uEye.y*2.,r=min(h/tan(th),3e4);if(aG.y<=0.)r=3e4;vec2 x=uEye.xz*2.+r*vec2(sin(az),-cos(az));float dt=uAz.z*uAz.w*pow(v,uAz.w-1.)/${SEA_NY}.,cl=max(dt*(h*h+r*r)/h*.8,r*uAz.y/${SEA_NX}.);
  vec3 d=seaD(x,cl)*uLift;if(uWOn>0.){vec4 q=uVP*vec4(x.x*.5,0.,x.y*.5,1.);if(q.w>.05){vec2 u=q.xy/(q.w*uWOn)*.5+.5;if(min(u.x,u.y)>.004&&max(u.x,u.y)<.996)d.y+=textureLod(uWb,u,0.).z;}}vX=x;vW=vec3(x.x+d.x,d.y,x.y+d.z)*.5;if(uSnk.w>0.)vW.y-=uSnk.w*smoothstep(uSnE.x,uSnE.y,dot(uSnk.xyz,vec3(vW.xz,1.)));gl_Position=uVP*vec4(vW,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99998);}`;
-const FS_OSEA=()=>G_NOISE+G_D+G_CAM+G_LVSUN+G_SEA+G_SQUALL+`uniform vec3 uSqX,uSqZ;in vec2 vX;in vec3 vW;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+const FS_OSEA=()=>G_NOISE+G_SEA_PAINT+G_D+G_CAM+G_LVSUN+G_SEA+G_SQUALL+`uniform vec3 uSqX,uSqZ;in vec2 vX;in vec3 vW;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 uniform sampler2D uFm,uLeft,uEnv,uMir,uMirD,uWa,uWb,uFar;uniform vec4 uEr,uMF,uRF,uSt;uniform float uEw,uOw,uFogD,uWOn;uniform vec3 uSun,uFogC,uFogL,uHz;uniform vec2 uWd,uJa;uniform vec4 uHer,uHeD;
 // uHer: where she is over the water (m: x, height, z) and how much of her shows on it | uHeD: her way (x, z)
 // uEr: right and forward of the sky picture | uSt: white caps, streaks of foam, how grey the light is, roughness | uJa: from which fold on a crest is white | uWd: the wind blows to here
@@ -53,7 +53,7 @@ void main(){vec3 E=uEye-vW;float ds=length(E),m=ds*2.;vec3 V=E/ds;vec2 x=vX;
  vec4 left=texture(uLeft,x/uSeaL.x);float up=smoothstep(-.4,1.5,H/max(uSeaA.x,.2)),toS=dot(normalize(uSun.xz),-ah),thin=up*(.45+.55*max(0.,toS))*clamp(.55+2.2*dot(s,-ah),0.,1.6)*smoothstep(900.,160.,m);
  float big=n2(x*.0017+5.);vec3 body=mix(D(1.,34.,62.),D(3.,62.,92.),clamp(.30+.55*(big-.5)+.25*(gu-.5)+.8*dot(s,-ah),0.,1.));body=mix(body,mix(D(10.,112.,118.),D(28.,146.,132.),smoothstep(.45,1.3,thin)),clamp(thin*.95,0.,.86));body*=mix(vec3(.50,.58,.68),vec3(1.10,1.08,1.04),sun);
  float bub=clamp(left.b*.55*uSt.x+wa.w,0.,1.);body=mix(body,D(46.,150.,164.)*mix(.55,1.,sun),bub*.62);
- vec3 col=body*(1.-F)+R;
+ vec3 col=seaPaint(body*(1.-F)+R,x,s,uT,px,sun*(1.-uSt.z));
  // her mirror image: upright below her, drawn out towards the eye and torn into pieces by the small waves
  if(uHer.w>0.){vec2 e=uEye.xz*2.,h=uHer.xz;float ey=uEye.y*2.,k=ey/(ey+uHer.y);vec2 q=x-mix(e,h,k),dv=normalize(h-e);float D_=length(h-e)*k,sp=.10+.13*min(1.,uHer.y/20.);vec2 t=vec2(dot(q,dv),dot(q,vec2(-dv.y,dv.x)))+vec2(5.,2.2)*s*min(1.,uHer.y*.12);
   t/=vec2(.8*k*length(vec2(D_,ey))/max(ey,1.)+D_*sp*.55,.55*k+uHer.y*.028);float g=exp(-dot(t,t)*1.3)*smoothstep(-.35,.25,dot(s,vec2(-dv.y,dv.x))+.6*(n2(x*2.1+uT)-.35));col=mix(col,D(22.,34.,66.),uHer.w*g*.62*mix(1.,.45,min(1.,uHer.y/34.)));}

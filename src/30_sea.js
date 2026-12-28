@@ -1,6 +1,42 @@
 // ---------- FFT ocean shared by the sea shots (B, E, J, M) ----------
 // A JONSWAP wave spectrum is split over three rotated tiles (long, middle and short waves). For any time t the GPU
 // evaluates displacement, slopes and the folding of the surface, so every frame can be drawn on its own.
+// Marks swept laterally across the swell. Both the cliffs and the open
+// water supply metres in the coast's axes and seconds on the sea clock.
+// One curved brush stroke and a short, broken companion share each crest.
+// Resolve the width on the water before perspective would turn it to dots.
+const G_SEA_PAINT=`
+float seaDab(vec2 p,float px){
+ vec2 id=floor(p),rnd=h22(ivec2(id));
+ vec2 q=fract(p)-.5-(rnd-.5)*vec2(.17,.44);
+ q.y+=q.x*((rnd.y-.5)*.25+q.x*(rnd.x-.47)*.72);
+ float w=max(.014,px),k=1.-smoothstep(.064,.19,px);
+ float r=abs(q.y)+.062*smoothstep(.11,.34,abs(q.x));
+ float mainDab=1.-smoothstep(.018-w,.047+w,r);
+ float tip=1.-smoothstep(.07,.22,abs(q.x+.09));
+ float secondDab=tip*(1.-smoothstep(.003,.025+w,abs(q.y-.109)));
+ float tail=1.-smoothstep(.24,.40,abs(q.x)+.11*(rnd.x-.5));
+ return k*tail*(mainDab+.65*secondDab)*smoothstep(.24,.76,rnd.x)
+      *(1.-smoothstep(.32,.5,abs(fract(p.y)-.5)));
+}
+vec3 seaPaint(vec3 c,vec2 x,vec2 slope,float t,float px,float sun){
+ vec2 p=vec2(dot(x,vec2(.53,.848)),dot(x,vec2(.848,-.53)));
+ float face=dot(slope,vec2(.848,-.53));
+ // Long washes ride the broad swell. Only the exposed facets catch cream.
+ float fleck=clamp(.5+face*3.,0.,1.);
+ vec3 under=mix(vec3(.84,.94,1.02),vec3(.94,1.17,1.08),smoothstep(.28,.57,fleck));
+ c=mix(c,c*under+vec3(.004,.014,.012),sun);
+ if(px<.94){
+  p-=vec2(t*.36,t*1.52);
+  float glint=seaDab(p/vec2(18.,5.),px*.20)
+       +.82*seaDab(p/vec2(6.,1.9)+vec2(8.7,.41*t),px*.526);
+  float lit=smoothstep(.22,.66,fleck);
+  c+=sun*glint*mix(vec3(.027,.125,.13),vec3(.70,.86,.79),lit);
+ }
+ return c;
+}
+`;
+
 const SEA_N=256,SEA_ROT=[0,.62,1.37];
 const SEA_MAT=SEA_ROT.map(a=>`mat2(${cos(a).toFixed(6)},${sin(a).toFixed(6)},${(-sin(a)).toFixed(6)},${cos(a).toFixed(6)})`);
 const FS_SEA_SPEC=`uniform sampler2D uH;uniform float uT,uL;layout(location=0)out vec4 a;layout(location=1)out vec4 b;

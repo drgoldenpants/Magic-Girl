@@ -102,7 +102,32 @@ class Bow{constructor(sim){const m=parseMesh('rider_bow.bm'),n=this.n=m.n,R=this
   const R=c.map(d=>{const a=V.norm(d),ax=V.cross(a,w),l=V.len(ax);return{ax:l>1e-4?V.mul(ax,1/l):[1,0,0],a,q:1+BOWSEAT.long*sstep(-.45,.55,V.dot(a,w)),an:mix(BOWSEAT.bend[0],BOWSEAT.bend[1],sstep(-.45,.55,V.dot(a,w)))*Math.atan2(l,V.dot(a,w))};});
   for(let i=0,j=0;i<this.n;i++,j+=3){if(p[i]>3.5)continue;let x=(o[j]-kx)*s,y=(o[j+1]-ky)*s,z=(o[j+2]-kz)*s;if(p[i]<1.5){const r=R[p[i]<.5?0:1],[ux,uy,uz]=r.ax,e=(r.q-1)*Math.max(0,x*r.a[0]+y*r.a[1]+z*r.a[2]);x+=e*r.a[0];y+=e*r.a[1];z+=e*r.a[2];const g=r.an*sstep(.004,.055,Math.hypot(x,y,z)),co=cos(g),si=sin(g),d=(ux*x+uy*y+uz*z)*(1-co),X=x*co+(uy*z-uz*y)*si+ux*d,Y=y*co+(uz*x-ux*z)*si+uy*d;z=z*co+(ux*y-uy*x)*si+uz*d;x=X;y=Y;}
    o[j]=kx+x;o[j+1]=ky+y-BOWSEAT.low;o[j+2]=kz+z;}return o;}
- update(f,O,f0,O0,mv,still){this.pl=[1,-1].map(g=>V.norm(M.dir(O[3],[-.25*g,-.30,1])));const g=(f,H)=>still?(this.out.set(this.R),this.out):CLOTHX?CLOTHX.bow(this.lean(this.at(f),H),this):this.lean(this.at(f),H);mv(O0[3],g(f0,O0[3]),this.sh.Q);mv(O[3],g(f,O[3]),this.sh.P);this.sh.finish(1.2);}}
+ // The feather pin has one long, swept vane and a shorter upright one. Work
+ // in each loop's rest frame, then add its simulated motion around the clasp.
+ // This keeps the same wind, drag and inertia in the colour and shadow passes.
+ feathers(o){
+  const [cx,cy,cz]=BOWCAGE.knot,R=this.R;
+  for(let i=0,j=0;i<this.n;i++,j+=3){
+   if(this.pt[i]>1.5)continue;
+   const long=this.pt[i]<.5,x=R[j]-cx,y=R[j+1]-cy,z=R[j+2]-cz;
+   const l=long?.874*x+.486*y:-.711*x+.702*y;
+   const w=(long?-.486*x+.874*y:.702*x+.711*y)*(1-.62*sstep(.066,.146,l));
+   const lift=.014*sin(PI*clamp(l/.145,0,1)),lag=long?.70:.48;
+   o[j]=cx+(long?.86*l-.19*w:.20*l+.37*w)+lag*(o[j]-R[j]);
+   o[j+1]=cy+(long?.34*l+.46*w:.66*l-.12*w)+lift+lag*(o[j+1]-R[j+1]);
+   o[j+2]=cz+(long?.39*l+.45*z:.24*l+.38*z)+lag*(o[j+2]-R[j+2]);
+  }
+  return o;
+ }
+ update(f,O,f0,O0,mv,still){
+  const g=(f,H)=>{
+   const posed=still?(this.out.set(this.R),this.out):this.lean(this.at(f),H);
+   return this.feathers(!still&&CLOTHX?CLOTHX.bow(posed,this):posed);
+  };
+  mv(O0[3],g(f0,O0[3]),this.sh.Q);
+  mv(O[3],g(f,O[3]),this.sh.P);
+  this.sh.finish(1.2);
+ }}
 // bristles. Outside: locks side by side; behind them a second ring that shows dark in the gaps; loose filling; a few single straws that stand off; 400 stubs in front of the band
 // per straw: angle at the band, radius 0..1, length, random | angle and radius of its lock, random, kind (0 straw, .3 single, 1 stub)
 function straws(n){const R=rng(77),o=new Float32Array(n*8),ring=(m,q,dq,l,dl)=>{const w=Array.from({length:m},()=>.5+R()),s=w.reduce((a,b)=>a+b),L=[];let a=R()*TAU;for(const x of w){const h=x/s*PI;a+=h;L.push({a,h,q:q+dq*R(),l:l+dl*R(),r:R(),c:R()});a+=h;}return L;},
@@ -145,7 +170,7 @@ function riderDepth(it,mvp,tiles){const R=RID,s=RAMB.s,each=(prog,draw)=>{if(!ti
  const D=BROOMBACK.of(it),Di=D&&M.invRigid(D);
  const w=(R.bl?STRAWLIFE.prog(R,'depth'):R.p.strawD).use({uHT:t,...R.bu,uSeg:lo?4:7,uMinW:0,uWide:lo?6:1.6,uPxS:0,uEyeR:D?M.pt(Di,eye||[0,.8,-3]):eye||[0,.8,-3]});gl.bindVertexArray(R.straw);const ws=lo?10:16,wn=lo?500:4500;if(tiles)for(let i=0;i<32;i++){gl.viewport((i&7)*s,(i>>3)*s,s,s);w.set('uMVP',D?M.mul(tiles[i],D):tiles[i]);{const e=V.mad(RAMB.c,R.dir[i],9);w.set('uEyeR',D?M.pt(Di,e):e);}gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,ws,wn);}else{w.set('uMVP',D?M.mul(mvp,D):mvp);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,ws,wn);}}
 const skyRad=(L,d)=>{const y=d[1];return y>0?V.mix(L.uHor,L.uSky,sstep(0,.62,y)):V.mix(L.uHor,L.uGnd,sstep(0,.45,-y));};
-const RCOL={lipA:lin(206,104,104),lipB:lin(226,130,124),lipL:lin(136,60,62),irisA:lin(30,17,15),irisB:lin(68,42,35),irisC:lin(112,76,62),dress:lin(45,61,106),skirt:lin(45,61,106),bow:lin(188,40,32),hairA:lin(27,14,15),hairB:lin(60,36,33),hairC:[.130,.079,.062],strawA:lin(78,56,38),strawB:lin(172,136,94),strawD:lin(50,28,16),skin:[.88,.66,.56]};
+const RCOL={lipA:lin(206,104,104),lipB:lin(226,130,124),lipL:lin(136,60,62),irisA:lin(30,17,15),irisB:lin(68,42,35),irisC:lin(112,76,62),dress:FLYCLOTH,skirt:FLYCLOTH,bow:lin(234,115,58),hairA:lin(112,53,34),hairB:lin(139,70,43),hairC:[.130,.079,.062],strawA:lin(78,56,38),strawB:lin(172,136,94),strawD:lin(50,28,16),skin:[.88,.66,.56]};
 // light on the rider: a scene hands over its own; look.key (direction in camera space, strength, colour) replaces the sun and look.amb scales the light from everywhere else
 function riderLight(it,L){const k=it.look||{};L={...LIGHT0,...L};if(it.lit)return{...it.lit,uSM:L.uSM};const o={...L},a=k.amb;if(a!=null){const s=c=>c.map((v,i)=>v*(a.length?a[i]:a));for(const n of['uSky','uHor','uGnd'])o[n]=s(L[n]);o.uEnvI=L.uEnvI*(a.length?(a[0]+a[1]+a[2])/3:a);}
  if(k.key){const[x,y,z,g,c]=k.key;o.uSun=V.norm(it.cw?M.dir(it.cw,[x,y,z]):[x,y,z]);o.uSunC=(c||[1,.86,.72]).map(v=>v*g);o.uL2C=[0,0,0];o.uL3C=[0,0,0];}
@@ -160,7 +185,7 @@ function drawRider(it,cam,pcam,L,t,velK=1){
  const eyeR=M.pt(inv,cam.pos),F2=V.norm(M.dir(inv,V.norm(L.uL2))),F3=V.norm(M.dir(inv,V.norm(L.uL3))),px=2/(cam.F*H*FGK),amb={...R.amb,uAl:al,uF2:F2,uF3:F3},hd=V.len(V.sub(M.pt(R.hd,[0,.78,0]),eyeR))*px*FGK;
  // sky light along the hair guides
  gl.getParameter;const fb=gl.getParameter(gl.FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT);gl.disable(gl.DEPTH_TEST);R.glt.bind();fsq(R.p.gl,{...amb,uGd:R.gtx});gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(...vp);gl.enable(gl.DEPTH_TEST);
- const C={...RCOL,...(k.col||{})},tint=(a,b)=>b?a.map((v,i)=>v*b[i]):a,U={...L,...amb,uVPo:cam.vp,uPVPo:pcam.vp,uM:m,uPM:it.pm||m,uEyeO:cam.pos,uShadow:SHADOW.tex,uShOn:L.uSM?1:0,uShW:k.shw||0,uVelK:velK,uMaxC:k.max||1e3,uEyeR:eyeR,uPxS:px,uSunR:V.norm(M.dir(inv,L.uSun)),uHT:it.t||0,uDimL:cam.armIn?JOURNEY?2:1:0,/* 2: and a cool edge on its black coat, so that it can be seen before the dark; */ /* her picture in the glass: the cat's ear and eye less pale, from the side they look like loose threads */uPackT:k.pack||[1,1,1],uSkinT:tint(C.skin,k.skin),uFace:k.face||[1,1,1],uDressC:tint(C.dress,k.dress),uSkirtC:tint(C.skirt,k.dress),uBowC:tint(C.bow,k.bow),uBowA:M.dir(m,R.bow.pl[0]),uBowB:M.dir(m,R.bow.pl[1]),uUnd:it.takeoff&&!it.land?mix(.52,.325,sstep(7912,7944,(it.t||0)*30)):.325,uJx:[jx,it.t||0]};
+ const C={...RCOL,...(k.col||{})},tint=(a,b)=>b?a.map((v,i)=>v*b[i]):a,U={...L,...amb,uVPo:cam.vp,uPVPo:pcam.vp,uM:m,uPM:it.pm||m,uEyeO:cam.pos,uShadow:SHADOW.tex,uShOn:L.uSM?1:0,uShW:k.shw||0,uVelK:velK,uMaxC:k.max||1e3,uEyeR:eyeR,uPxS:px,uSunR:V.norm(M.dir(inv,L.uSun)),uHT:it.t||0,uDimL:cam.armIn?JOURNEY?2:1:0,/* 2: and a cool edge on its black coat, so that it can be seen before the dark; */ /* her picture in the glass: the cat's ear and eye less pale, from the side they look like loose threads */uPackT:k.pack||[1,1,1],uSkinT:tint(C.skin,k.skin),uFace:k.face||[1,1,1],uDressC:tint(C.dress,k.dress),uSkirtC:tint(C.skirt,k.dress),uBowC:tint(C.bow,k.bow),uUnd:it.takeoff&&!it.land?mix(.52,.325,sstep(7912,7944,(it.t||0)*30)):.325,uJx:[jx,it.t||0]};
  gl.vertexAttrib1f(6,0);const eh=M.pt(M.invRigid(R.hd),eyeR),HD=HEADDATA;let gz=k.gaze||[0,0];if(gz==='cam'||gz.cam){const d=V.norm(V.sub(eh,[0,HD.eye[1],HD.eye[2]])),a=gz.cam??1;gz=[clamp(Math.atan2(d[0],-d[2])*a*.55+(gz.x||0),-.24,.24),clamp(Math.asin(d[1])*a*.55+(gz.y||0),-.09,.08)];}
  const HE=R.he,gfc=fly?GIRLFACE.fc(it):null;RAIR.run(fly?VS_GFACE:VS_RHEAD,HE,fly?{...U,uHdM:R.hd,uFc:gfc}:{...U,uHdM:R.hd});for(const p of R.parts)if(p!==HE)RAIR.run(VS_RMESH,p,U);RAIR.run(VS_RMESH,R.dress.sh,U);if(fly&&LINING.sh&&DRESSWIND.on)RAIR.run(VS_RMESH,LINING.sh,U);RAIR.run(VS_RBOW,R.bow.sh,U);   // light of the surroundings, once for each point (26e_rider_air.js)
  (fly?GIRLFACE.p:R.p.head).use({...U,uFc:gfc,uHdM:R.hd,uMh:M.mul(m,R.hd),uEyeH:eh,uGaze:gz,uClose:fly?GIRLFACE.shut(it):lidOf(it),uArm:it.face&&it.face.arm||0,/* with the rest, not by hand: while she is bent (68g, 68h) another program stands in for this one */uEyeS:HD.eye,uSkin:R.skTex,uSkTex:HD.tex,uIrisA:C.irisA,uIrisB:C.irisB,uIrisC:C.irisC});gl.bindVertexArray(HE.vd);gl.drawElements(gl.TRIANGLES,HE.ni,gl.UNSIGNED_INT,0);
@@ -168,7 +193,7 @@ function drawRider(it,cam,pcam,L,t,velK=1){
   // a raised arm of the journey lies 9 mm deeper than it is, so that no skin shows through the sleeve
   const up=(R.liftL||cam.armIn&&it.P.handL)&&(p===R.arm.Lo||p===R.arm.Lg)||(R.liftR||cam.armIn&&it.P.handR)&&(p===R.arm.Ro||p===R.arm.Rg);if(up){const c=M.pt(m,[0,.3,0]),v=cam.vp,z=q=>(v[2]*q[0]+v[6]*q[1]+v[10]*q[2]+v[14])/(v[3]*q[0]+v[7]*q[1]+v[11]*q[2]+v[15]);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(0,(z(V.mad(c,V.norm(V.sub(c,cam.pos)),cam.armIn||.009))-z(c))*.5*2**24);}
   const thin=up&&cam.armIn;if(thin)(fly?R.p.bodyF:R.p.body).set('uThin',.016);gl.bindVertexArray(p.vd);gl.drawElements(gl.TRIANGLES,p.ni,gl.UNSIGNED_INT,0);if(up)gl.disable(gl.POLYGON_OFFSET_FILL);if(thin)(fly?R.p.bodyF:R.p.body).set('uThin',0);}
- gl.vertexAttrib4f(5,.8,0,0,0);(fly?R.p.dressF:R.p.dress).use(fly?{...U,uBlue:FLYBLUE,uLay:0,uLined:LINING.on&&DRESSWIND.on?.72:1,uStand:it.free||0,uRace:it.race||0}:U);gl.bindVertexArray(R.dress.sh.vd);gl.drawElements(gl.TRIANGLES,R.dress.sh.ni,gl.UNSIGNED_INT,0);if(fly&&DRESSWIND.on)LINING.draw(R,{...U,uStand:it.free||0,uRace:it.race||0},FLYBLUE);R.p.bow.use(U);gl.bindVertexArray(R.bow.sh.vd);gl.drawElements(gl.TRIANGLES,R.bow.sh.ni,gl.UNSIGNED_INT,0);
+ gl.vertexAttrib4f(5,.8,0,0,0);(fly?R.p.dressF:R.p.dress).use(fly?{...U,uBlue:FLYCLOTH,uLay:0,uLined:LINING.on&&DRESSWIND.on?.72:1,uStand:it.free||0,uRace:it.race||0}:U);gl.bindVertexArray(R.dress.sh.vd);gl.drawElements(gl.TRIANGLES,R.dress.sh.ni,gl.UNSIGNED_INT,0);if(fly&&DRESSWIND.on)LINING.draw(R,{...U,uStand:it.free||0,uRace:it.race||0},FLYCLOTH);R.p.bow.use(U);gl.bindVertexArray(R.bow.sh.vd);gl.drawElements(gl.TRIANGLES,R.bow.sh.ni,gl.UNSIGNED_INT,0);
  if(R.catOn)R.cat.draw(U,it.look||{},eyeR);
  drawHair(R,U,C,k,hd,tint);
  const sw=clamp(2.1*V.len(V.sub(BROOMBACK.of(it)?M.pt(BROOMBACK.of(it),[0,0,.41+.60*R.bu.uBr[0]]):[0,0,.41+.60*R.bu.uBr[0]],eyeR))*2/(cam.F*720),.0018,.0046)*R.bk[1]**-.25;   // a straw is about two pixels wide in a picture 1280 wide: the closer, the thinner and the more

@@ -1,21 +1,40 @@
-// ---------- her hair in the one flight: the same locks, moved by the same simulation, but smooth and full like modelled clay, with a broad soft shine; fringe and side locks are few big claws of their own (23_girl_hair_data.js, tools/rider/girl_hair.py) ----------
+// ---------- her hair in the one flight: simulated locks shaded in copper and burnt umber; fringe and side locks are few big claws of their own (23_girl_hair_data.js, tools/rider/girl_hair.py) ----------
 // The locks behind the band keep their places, so her outline from behind stays what it was. No single strands are drawn.
 const G_GLOCK=G_LOCK.replace('(id.w>0.?2.2*(1.-smoothstep(.35,.75,s)):0.)','(.40*(1.-smoothstep(.10,.50,s)))'),
  VS_GLOCK=VS_RLOCK.replace(G_LOCK,()=>G_GLOCK).replace('1.-mix(.30,.52,fr)*smoothstep(mix(.45,.38,fr),1.,aV.x)','1.-(1.-fr)*.10*smoothstep(.55,1.,aV.x)'),
- FS_GLOCK=G_NOISE+G_PANO+G_LIGHT+G_HAIRL+`in vec3 vW;in vec4 vU;const vec3 GHAIR=vec3(${GHAIRC});
-void main(){vec3 V=normalize(uEyeO-vP),T=normalize(vT),N=normalize(vN),W=normalize(vW);if(dot(N,V)<0.)N=normalize(N-1.02*V*dot(N,V));float s=vU.y,r=vQ.z,x=vU.x,fw=fwidth(x)+1e-6;
- // soft grooves drawn with the finger, from the root towards the tip
- float w=max(abs(vU.x)/max(abs(vQ.w),.05),.004),u=x*150.+r*37.,k=1.-smoothstep(.25,.9,fw*150.),e=.12,g0=n2(vec2(u-e,s*1.3+r*9.)),g1=n2(vec2(u+e,s*1.3+r*9.));N=normalize(N-W*(g1-g0)*.42*k*smoothstep(.02,.25,s)*smoothstep(1.,.7,s));
- float fa=1.-smoothstep(.0011,.0032,fw);/* from afar the thin light edges of the locks would break up into dots */float in_=smoothstep(.10,-.55,vU.w),ed=abs(vQ.w),gap=(1.-.50*in_)*mix(.55,1.,smoothstep(.0,.12,s))*(1.-.50*smoothstep(.55,1.,ed)*smoothstep(1.,.70,s));if(vU.z>2.5&&vU.z<3.5)gap*=.74;
- vec3 alb=GHAIR*(.82+.28*smoothstep(.0,.9,s)+.16*(r-.5)+.16*(g0-.5)*k);
- vec3 am=ambient(N);float ar=clamp(dot(am,vec3(1.))/max(dot(ambient(vec3(0.,.25,0.)),vec3(1.)),1e-4),.35,1.7),nv=sat(dot(N,V)),tv=dot(T,V),to=asin(clamp(tv,-1.,1.));vec3 c=alb*vL.rgb*gap*mix(1.,ar,.75)*1.15;
- // the sky as a wide soft gleam on the rounded upper sides
- vec3 R=reflect(-V,N);c+=vec3(1.,.70,.70)*ambient(R)*vL.w*gap*(.022+.11*fa*pow(1.-nv,4.));
- vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC*vQ.y,uL2C*vL.w,uL3C*vL.w);
- for(int i=0;i<3;i++){vec3 L=Ls[i],H=normalize(L+V);float nl=dot(N,L),df=sat(nl*.72+.28),nh=sat(dot(N,H)),sl=dot(T,L),h=(asin(clamp(sl,-1.,1.))+to)*.5,an=g1_(h+.05,.24);
-  c+=Lc[i]*gap*(alb*.318*df*1.05+vec3(1.,.72,.68)*(.050*ggx(nh,.36)*.318*sat(nl*1.2+.1)+.034*an*df*pow(nh,3.))+vec3(1.,.84,.88)*.04*fa*pow(1.-nv,4.)*sat(nl+.35));}
- for(int i=0;i<3;i++)if(uPt[i].w>0.){vec3 d=uPt[i].xyz-vP;float q=dot(d,d);c+=uPtC[i]/(q+uPt[i].w)*alb*.16*sat(.4+.6*dot(N,d)/sqrt(q));}
- outH(c,0.);}`.replace('void main(){','float g1_(float x,float w){return exp(-x*x/(2.*w*w));}\nvoid main(){');
+ FS_GLOCK=G_NOISE+G_PANO+G_LIGHT+G_HAIRL+G_RIDER_CEL+`
+in vec3 vW;in vec4 vU;const vec3 GHAIR=vec3(${GHAIRC});
+void main(){
+ vec3 V=normalize(uEyeO-vP),N=normalize(vN),radial=normalize(vR);
+ if(dot(N,V)<0.)N=normalize(N-1.02*V*dot(N,V));
+ float s=vU.y,r=vQ.z,edge=abs(vQ.w),width=clamp(fwidth(vQ.w),.025,.37);
+ // Shade groups from the skull out. The tips move away from it and take
+ // their own light as the wind separates them.
+ vec3 n=normalize(mix(N,radial,.64-.40*smoothstep(.49,.89,s)));
+ float slot=1.-smoothstep(-.55,.10,vU.w);
+ float turn=smoothstep(.68-width*.2,.84+width*.2,edge)*smoothstep(.14,.52,s);
+ float gap=(1.-.42*slot)*(1.-.39*turn)*mix(.72,1.,smoothstep(.0,.12,s));
+ if(vU.z>2.5&&vU.z<3.5)gap*=.78;
+ vec3 dye=GHAIR*(.87+.19*smoothstep(.11,.82,s)+.17*(r-.5));
+ vec3 c=celLight(dye,n,vL.rgb,vQ.y,vec2(vL.w),gap,0.,length(fwidth(n))*.39);
+ // A broken arc of reflected sky follows the crown, cut into short pointed
+ // accents by the individual locks. All coordinates are on the moving hair.
+ vec3 up=normalize(vec3(0.,1.,0.)+V*.33);
+ float a=dot(radial,up)-.60+.105*(r-.5)+.048*vQ.w;
+ float w=clamp(fwidth(a)*.66,.012,.13),span=(.026+.063*r)*(1.-.61*edge);
+ float gleam=1.-smoothstep(span-w,span+w,abs(a));
+ gleam*=smoothstep(-.18,.30,dot(N,up))*gap*(.50+.50*vL.w);
+ c+=vec3(.24,.108,.048)*celLamp(ambient(up)+.067*uSunC*vQ.y)*gleam;
+ float rim=(1.-smoothstep(.09,.31,dot(N,V)))*smoothstep(.18,.43,dot(n,uSun))*vQ.y;
+ c+=vec3(.093,.047,.018)*uSunC*rim*gap;
+ float line=smoothstep(.91-width*.44,.99+width*.44,edge)*smoothstep(.23,.59,s);
+ c*=1.-.55*line*(1.-smoothstep(.20,.37,width));
+ for(int i=0;i<3;i++)if(uPt[i].w>0.){
+  vec3 d=uPt[i].xyz-vP;float q=dot(d,d);
+  c+=uPtC[i]/(q+uPt[i].w)*dye*.18*celLevel(dot(n,d*inversesqrt(max(q,1e-6))),.11);
+ }
+ outH(celTurn(c,dot(N,V),.48*(1.-rim)),0.);
+}`;
 if(!VS_GLOCK.includes('(1.-fr)*.10')||!G_GLOCK.includes('.40*(1.-smooth'))console.log('girl: the lock shader has changed, 27l does not fit');
 const GIRLLOCKS={init(R){if(this.R===R)return this;this.R=R;const H=HAIRDATA,Y=GIRLHAIR,n=H.n,D=s=>new Uint16Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer),u=D(H.d),v=D(Y.d),at=new Float32Array(n*135),kind=H.kind.slice(),cr=H.crease.slice();
   for(let i=0;i<n*15;i++)for(let k=0;k<9;k++)at[i*9+k]=u[i*9+k]*H.sc[k]+H.lo[k];
