@@ -85,7 +85,7 @@ void main(){vec3 d=skyRay(uv);if(uPan>.5){vec2 a=vec2((uv.x-.5)*6.2831853,uv.y*1
    float border=smoothstep(.14,.44,Q)*(1.-smoothstep(.65,.93,Q));
    A*=mix(vec3(.84,.97,1.13),vec3(1.04,1.06,1.),smoothstep(.17,.64,Q));
    A+=vec3(.55,.77,1.)*(.009+.055*ph)*border;
-   A=mix(A,sky*(1.-Q),hz);L+=T*A;T*=Q;}}
+   A=mix(A,sky*(1.-Q),hz);L+=T*A;T*=Q;}
   // ice fibres, nine kilometres up: thin, long, combed by the wind
   {float t=reach(9000.-uEye.y,s);vec2 p=(uEye.xz+d.xz*t)/1000.+vec2(.052,.020)*uSk;vec2 q=vec2(p.x*.90+p.y*.44,p.y*.90-p.x*.44);float px=t*uCp/1000.;
    float wv=n2(q*vec2(.045,.09)+uSk*.004),pa=smoothstep(.46,.78,n2(q*vec2(.030,.052)+vec2(4.4,9.1))*.65+wv*.35);

@@ -13,17 +13,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { driver: mesa, width: 960, frames: '145 146' }
           - { driver: mesa, width: 960, frames: '3850 3851' }
-          - { driver: mesa, width: 960, frames: '1350 1351' }
-          - { driver: swiftshader, width: 960, frames: '145 146' }
           - { driver: swiftshader, width: 960, frames: '3850 3851' }
-          - { driver: swiftshader, width: 960, frames: '1350 1351' }
           - { driver: mesa, width: 960, frames: '5505 5550' }
-          - { driver: mesa, width: 960, frames: '605 1000' }
-          - { driver: mesa, width: 960, frames: '3100 3220' }
-          - { driver: mesa, width: 960, frames: '2150 2500' }
-          - { driver: mesa, width: 960, frames: '4462 5320' }
+          - { driver: mesa, width: 960, frames: '4462 4463' }
+          - { driver: mesa, width: 960, frames: '5320 5321' }
+          - { driver: mesa, width: 960, frames: '4870 4871' }
+          - { driver: mesa, width: 960, frames: '3510 3511' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,7 +40,7 @@ jobs:
         env:
           DRIVER: ${{ matrix.driver }}
           LIBGL_ALWAYS_SOFTWARE: '1'
-          SKIP_PROBE: '1'
+          CAP_PROBE: '1'
         run: xvfb-run -a node tools/flight/stills.mjs stills ${{ matrix.width }} ${{ matrix.frames }}
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

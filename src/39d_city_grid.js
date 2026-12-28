@@ -279,10 +279,12 @@ Object.assign(GRID,{
  // two pictures of the city from the very place in it where she comes onto the track (EYE), once: a wide one, and a narrow one as sharp as the screen for what lies ahead. Nothing in it moves at the change
  EYE:[-1.905,3.93,-275],
  horizon(){if(this.hor)return this.hor;const S=journeyScene('E'),keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;
-  const bake=(w,h,F,y)=>{const A=w/h,rt=new RT(w,h,2,{depth:true,ms:4}),cam=mkCam(M.id(),this.EYE,F,1,9000);
+  // Keep the lens and 8:3 aspect fixed for both views of the race horizon.
+  const width=min(CITY.probeWidth||3200,3200);
+  const bake=(w,h,F,y)=>{const A=w/h,rt=new RT(w,h,2,{depth:true,ms:CITY.probeWidth?0:4}),cam=mkCam(M.id(),this.EYE,F,1,9000);
    // lens moved up: a part of the picture lies below the horizon
    const P=M.persp(F,A,1,9000);P[9]=y*2-1;cam.vp=M.mul(P,cam.view);cam.asp=A;cam.shy=P[9];const o=CITY.order;CITY.order=o.filter(k=>k!=='grid'&&k!=='life');this.baking=1;/* the houses as fine as when she flies among them */try{rt.bind([0,0,0,1]);S.world(CITY.B-21,cam,cam,'pano',POST.black);}finally{CITY.order=o;this.baking=0;}rt.resolve();gl.bindTexture(gl.TEXTURE_2D,rt.tex[0]);
-   return{tex:rt.tex[0],dep:rt.tex[1],r:[A/F,1/F,.5-(y*2-1)*.5,0]};},a=bake(3200,1200,1.15,.62),b=bake(3200,1200,2.5,.62);[CAMX,CAMO,SWING]=keep;
+   return{tex:rt.tex[0],dep:rt.tex[1],r:[A/F,1/F,.5-(y*2-1)*.5,0]};},a=bake(width,width*3/8,1.15,.62),b=bake(width,width*3/8,2.5,.62);[CAMX,CAMO,SWING]=keep;
   return this.hor={tr:this.tr(),tex:a.tex,dep:a.dep,r:a.r,n:b};},
  // table: light of the city -> light of the track that looks the same when each has gone through the grading of its own scene
  gradeMap(back){const T=(k,f,g)=>{gradeInv({...GRADE0,...g,tone:toneAt(f,k)},this.t0||=tex2D(256,1,gl.RGBA16F));return gradeInv.last.slice();},E=T('E',4800,GRID.gE),F=T('F',790,GRID.gF),[a,b]=back?[F,E]:[E,F],n=512,o=new Float32Array(n*4);

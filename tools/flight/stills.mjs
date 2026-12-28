@@ -33,7 +33,7 @@ try {
     canvas.height = h;
     boot(canvas, {q:1, fg:1, ss:1, fine:0, sm:2048});
     if (scenery) drawRider = () => {};
-    if (quick) CITY.part.houses.en = 1;
+    if (quick) CITY.probeWidth = 1536;
     console.log('Driver', gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL));
     window.still = n => {
       const start = performance.now();
@@ -50,7 +50,7 @@ try {
       if (chapters.at(-1)?.id !== id) chapters.push({frame:i, id});
     }
     return {length:TEMPO.length(), fps:FPS, chapters};
-  }, {w,h,scenery:process.env.SCENERY === '1',quick:process.env.SKIP_PROBE === '1'});
+  }, {w,h,scenery:process.env.SCENERY === '1',quick:process.env.CAP_PROBE === '1'});
   console.log(JSON.stringify(info));
   assert.equal(info.length, 5562);
   assert.equal(info.fps, 30);
