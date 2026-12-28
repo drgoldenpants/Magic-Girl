@@ -1,0 +1,92 @@
+name: Finish and inspect Magic Delivery
+on:
+  push:
+    branches: [ghibli-style]
+    paths: ['.github/workflows/flight-finish.yml']
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  finish:
+    if: contains(github.event.head_commit.message, '[review]') || contains(github.event.head_commit.message, '[master]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /tools/
+            /assets/
+            !/assets/song.mp3
+      - name: Collect the full flight
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52300262106'
+          pattern: part-*
+          path: pieces
+          merge-multiple: true
+      - name: Collect the effects mix
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52224815527'
+          name: flight-sound
+          path: sound
+      - name: Collect the repainted forest
+        if: contains(github.event.head_commit.message, '[master]')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52344820686'
+          pattern: part-*
+          path: corrections
+          merge-multiple: true
+      - name: Check segment count and prepare FFmpeg
+        run: |
+          test "$(find pieces -name '*_V.mkv' | wc -l)" = 32
+          if test -d corrections; then
+            for i in 00975 01023 01068 01119; do
+              cp "corrections/${i}_V.mkv" pieces/
+            done
+            test "$(find pieces -name '*_V.mkv' | wc -l)" = 34
+          fi
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends -y ffmpeg python3-numpy > /dev/null
+      - name: Join picture and sound without recompressing the picture
+        run: |
+          python3 tools/flight/finish.py master pieces sound/effects.wav out
+          ffmpeg -v error -i sound/effects.wav -ar 44100 -ac 2 -c:a libmp3lame -b:a 96k assets/flight.mp3
+          node tools/build.mjs
+          node tools/look/syntax.cjs index.html | grep '2 scripts ok'
+          node tools/build_web.mjs web
+          node tools/look/syntax.cjs web/index.html | grep '1 scripts ok'
+      - name: Decode all frames and check chapter, sound and picture clocks
+        run: |
+          /usr/bin/python3 tools/flight/verify.py out/Magic-Delivery-master.mp4 --pieces pieces --report review
+          /usr/bin/python3 tools/yardstick.py out/Magic-Delivery-master.mp4 > review/yardstick.txt
+          head -3 review/yardstick.txt
+          sha256sum out/Magic-Delivery-master.mp4 | tee review/master.sha256
+      - name: Share the contact sheet and inspection results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flight-review
+          path: |
+            out/film/*.jpg
+            review/*
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Preserve the full-quality MP4
+        if: success() && contains(github.event.head_commit.message, '[master]')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Magic-Delivery-master
+          path: out/Magic-Delivery-master.mp4
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error

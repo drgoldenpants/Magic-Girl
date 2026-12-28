@@ -7,14 +7,25 @@ const ICON={play:'M8 5v14l11-7z',pause:'M7 5h4v14H7zM13 5h4v14h-4z',again:'M12 5
  mute:'M4 9v6h4l5 4V5L8 9zm15.600 3 1.900-1.900-1.200-1.200-1.900 1.900-1.900-1.900-1.200 1.200 1.900 1.900-1.900 1.900 1.200 1.200 1.900-1.900 1.900 1.900 1.200-1.200z',full:'M5 5h5v2H7v3H5zM14 5h5v5h-2V7h-3zM5 14h2v3h3v2H5zM17 14h2v5h-5v-2h3z',small:'M8 5h2v5H5V8h3zM14 5h2v3h3v2h-5zM5 14h5v5H8v-3H5zM14 14h5v2h-3v3h-2z'};
 const clockText=s=>floor(s/60)+':'+String(floor(s%60)).padStart(2,'0');
 
-function startPlayer(){
+function startPlayer(full=false){
  const $=id=>document.getElementById(id),box=$('film'),cv=$('c'),cover=$('cover'),startB=$('start'),statusP=$('status'),note=$('note'),segs=$('segs'),strip=$('strip'),seekI=$('seek'),tip=$('tip'),head=$('head'),veil=$('veil').firstElementChild,playB=$('play'),timeB=$('time').firstElementChild,sceneS=$('scene'),muteB=$('mute'),volI=$('vol'),sizeS=$('size'),fullB=$('full');
- const END=FRAMES+HOLD,LEN=END/FPS,B=1000/FPS;
- const sound=new Sound(LEN),clock=new FilmClock(),cad=new Cadence(FPS),pace=new Pace();
+ const END=full?TEMPO.length():FRAMES+HOLD,LEN=END/FPS,B=1000/FPS;
+ const chapters=full?FLIGHT_CUT.chapters.map(({from,name},i,all)=>({
+   name,from,to:all[i+1]?.from??END,key:'flight-'+i
+ })):CHAPTERS;
+ const chapterFor=full?n=>chapters.find(c=>n<c.to)||chapters.at(-1):chapterAt;
+ const livePage=full||location.hash==='#short';
+ if(livePage){
+   const a=document.createElement('a');
+   a.id='draw-back';a.href='#video';a.textContent='Watch video';cover.append(a);
+   $('about').firstElementChild.textContent=full?'WebGL · Drawing the full flight live':'WebGL · Original short edit';
+   if(!full)cover.querySelector('h1').textContent='Broom flight';
+ }
+ const sound=new Sound(LEN,full),clock=new FilmClock(),cad=new Cadence(FPS),pace=new Pace();
  // phase: load, ready (never started), run (started at least once), fail. n: film frame, a fraction while the film runs
  const st={phase:'load',wanted:false,playing:false,hold:false,starting:false,n:0,from:0,size:720,fg:1,shown:null,drawn:0,left:0};
  const dead={};                                   // scenes this computer cannot draw: key -> error
- const costKey=n=>{const f=filmToSource(n);return sceneOf(f)+shotAt(f)[0];};
+ const costKey=full?n=>chapterFor(n).key:n=>{const f=filmToSource(n);return sceneOf(f)+shotAt(f)[0];};
  const wait=ms=>new Promise(r=>setTimeout(r,ms)),breathe=()=>Promise.race([new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0))),wait(80)]);   // lets the page paint, also in a hidden tab
 
  // ---- pictures -------------------------------------------------------------------------------------------------
@@ -23,9 +34,9 @@ function startPlayer(){
  let few=false;function fitTo(h,fg){if(h!==H||fg<FGK){POST.fg.ms=4;resizeAll(h*16/9,h,1);}if(fg<=FGK)return;
   try{POST.fg.ms=few&&h>720?2:4;resizeAll(W,H,fg);for(let e;(e=gl.getError());)if(e===gl.OUT_OF_MEMORY)throw new Error('not enough graphics memory');}
   catch(e){console.warn('The rider is drawn at picture size: '+(e&&e.message||e));POST.fg.ms=4;POST.fg.alloc(W,H);FGK=pace.fg=st.fg=1;pace.twin={};pace.big=false;}}
- function paint(n,h,fg=1){const f=filmToSource(min(n,FRAMES-1)),k=costKey(n),t0=performance.now();
+ function paint(n,h,fg=1){const f=full?clamp(Math.round(n),0,END-1):filmToSource(min(n,FRAMES-1)),k=costKey(n),t0=performance.now();
   if(h!==H||fg!==FGK)fitTo(h,fg);
-  try{if(dead[k])throw dead[k];drawScene(f);}
+  try{if(dead[k])throw dead[k];if(full)drawFlight(f);else drawScene(f);}
   catch(e){if(!dead[k]){dead[k]=e;console.error('Scene '+k+' cannot be drawn: '+(e&&e.message||e));}gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.disable(gl.SCISSOR_TEST);gl.colorMask(true,true,true,true);gl.clearColor(.06,.08,.09,1);gl.clear(gl.COLOR_BUFFER_BIT);}
   st.shown={n,k,h,fg:FGK};return t0;}
  // hands a picture over and watches when it is done; that time is what the choice of size works with
@@ -68,7 +79,7 @@ function startPlayer(){
  let settle=0;function hold(n){n=clamp(Math.round(n),0,END-1);clearTimeout(settle);if(st.playing&&!st.hold){st.hold=true;sound.stop();}st.n=n;still(n);meter(true);wakeUi();}
  function release(ms=0){clearTimeout(settle);settle=setTimeout(()=>{if(st.playing&&st.hold&&!st.starting){st.hold=false;begin();}},ms);}
  function seek(n){if(st.phase!=='run')return;hold(n);release(140);}
- const chapterStep=d=>{const i=CHAPTERS.indexOf(chapterAt(st.n)),back=d<0&&st.n-CHAPTERS[i].from>45?i:i+d;return CHAPTERS[clamp(back,0,CHAPTERS.length-1)].from;};
+ const chapterStep=d=>{const i=chapters.indexOf(chapterFor(st.n)),back=d<0&&st.n-chapters[i].from>45?i:i+d;return chapters[clamp(back,0,chapters.length-1)].from;};
  let lock=null;async function stayAwake(on){const may=document.featurePolicy||document.permissionsPolicy;try{if(on&&!lock&&navigator.wakeLock&&!(may&&!may.allowsFeature('screen-wake-lock')))lock=await navigator.wakeLock.request('screen');else if(!on&&lock){const l=lock;lock=null;await l.release();}}catch(e){lock=null;}}
 
  // ---- controls -------------------------------------------------------------------------------------------------
@@ -80,9 +91,9 @@ function startPlayer(){
  let noteT=0;function say(t,ms){note.textContent=t;clearTimeout(noteT);noteT=setTimeout(()=>note.textContent='',ms);}
  // places on the strip: every chapter has its own piece, wide as its length, with a gap between
  let geo=[],wide=1;function measureStrip(){const r=strip.getBoundingClientRect();wide=r.width||1;geo=[...segs.children].map(e=>{const q=e.getBoundingClientRect();return[q.left-r.left,q.width];});}
- const xOf=n=>{const i=CHAPTERS.indexOf(chapterAt(min(n,FRAMES-1))),c=CHAPTERS[i],g=geo[i];return g?g[0]+g[1]*clamp((n-c.from)/(c.to-c.from)):0;};
- const nOf=x=>{for(let i=0;i<geo.length;i++){const[a,w]=geo[i],c=CHAPTERS[i];if(x<a+w+1.5||i===geo.length-1)return clamp(c.from+(c.to-c.from)*(x-a)/w,c.from,c.to-1);}return 0;};
- let sec=-1,chap=null;function meter(byHand){const n=min(st.n,END-1),x=xOf(n),s=floor(n/FPS+1e-6),c=chapterAt(n);head.style.transform=`translateX(${x}px)`;veil.style.transform=`translateX(${x}px)`;
+ const xOf=n=>{const i=chapters.indexOf(chapterFor(min(n,END-1))),c=chapters[i],g=geo[i];return g?g[0]+g[1]*clamp((n-c.from)/(c.to-c.from)):0;};
+ const nOf=x=>{for(let i=0;i<geo.length;i++){const[a,w]=geo[i],c=chapters[i];if(x<a+w+1.5||i===geo.length-1)return clamp(c.from+(c.to-c.from)*(x-a)/w,c.from,c.to-1);}return 0;};
+ let sec=-1,chap=null;function meter(byHand){const n=min(st.n,END-1),x=xOf(n),s=floor(n/FPS+1e-6),c=chapterFor(n);head.style.transform=`translateX(${x}px)`;veil.style.transform=`translateX(${x}px)`;
   if(s!==sec||byHand){sec=s;timeB.textContent=clockText(s);if(byHand||document.activeElement!==seekI){seekI.value=floor(n);seekI.setAttribute('aria-valuetext',`${floor(s/60)} min ${s%60} s, ${c.name}`);}}
   if(c!==chap){chap=c;sceneS.value=c.key;cv.setAttribute('aria-label','Film picture: '+c.name);}}
  // while the film runs the controls leave after a moment without movement
@@ -99,7 +110,7 @@ function startPlayer(){
 
  startB.addEventListener('click',()=>{if(st.phase==='fail')return location.reload();sound.wake();if(st.phase==='load'){st.wanted=true;startB.setAttribute('aria-busy','true');startB.lastElementChild.textContent='Starts by itself';tell('Getting ready. The film starts by itself.');return;}play();});
  playB.addEventListener('click',toggle);muteB.addEventListener('click',()=>volume(sound.vol||1,!sound.mute));volI.addEventListener('input',()=>volume(volI.value/100,false));fullB.addEventListener('click',fullscreen);
- sceneS.addEventListener('change',()=>{seek(CHAPTERS.find(c=>c.key===sceneS.value).from);choosing=0;sceneS.blur();});sizeS.addEventListener('change',()=>{pace.mode(+sizeS.value);sceneNow='';if(!st.playing&&st.shown){st.shown.h=0;still(st.n);}sizeText();choosing=0;sizeS.blur();});
+ sceneS.addEventListener('change',()=>{seek(chapters.find(c=>c.key===sceneS.value).from);choosing=0;sceneS.blur();});sizeS.addEventListener('change',()=>{pace.mode(+sizeS.value);sceneNow='';if(!st.playing&&st.shown){st.shown.h=0;still(st.n);}sizeText();choosing=0;sizeS.blur();});
  seekI.addEventListener('input',()=>seek(+seekI.value));
  // picture: a click stops and starts; the first tap on a touch screen only brings the controls back
  let shy=false;$('stage').addEventListener('pointerdown',e=>{shy=e.pointerType!=='mouse'&&box.classList.contains('calm');wakeUi();});
@@ -107,7 +118,7 @@ function startPlayer(){
  for(const e of['pointermove','pointerdown','focusin'])box.addEventListener(e,wakeUi);$('ui').addEventListener('pointerenter',e=>over=e.pointerType==='mouse');$('ui').addEventListener('pointerleave',()=>over=false);
  // strip
  let drag=false;const place=e=>nOf(e.clientX-strip.getBoundingClientRect().left);
- function hint(e){const n=place(e),x=clamp(e.clientX-strip.getBoundingClientRect().left,0,wide);tip.textContent=clockText(n/FPS)+'  '+chapterAt(n).name;tip.classList.add('on');const w=tip.offsetWidth;tip.style.transform=`translateX(${clamp(x-w/2,0,max(0,wide-w))}px)`;}
+ function hint(e){const n=place(e),x=clamp(e.clientX-strip.getBoundingClientRect().left,0,wide);tip.textContent=clockText(n/FPS)+'  '+chapterFor(n).name;tip.classList.add('on');const w=tip.offsetWidth;tip.style.transform=`translateX(${clamp(x-w/2,0,max(0,wide-w))}px)`;}
  strip.addEventListener('pointerdown',e=>{if(e.button||st.phase!=='run'&&st.phase!=='ready')return;if(st.phase==='ready'){st.n=floor(place(e));play();return;}drag=true;strip.setPointerCapture(e.pointerId);hint(e);hold(place(e));seekI.focus({preventScroll:true,focusVisible:false});e.preventDefault();});
  strip.addEventListener('pointermove',e=>{if(drag||e.pointerType==='mouse')hint(e);if(drag)hold(place(e));});
  const drop=()=>{if(!drag)return;drag=false;release();tip.classList.remove('on');};strip.addEventListener('pointerup',drop);strip.addEventListener('pointercancel',drop);strip.addEventListener('pointerleave',()=>{if(!drag)tip.classList.remove('on');});
@@ -139,37 +150,40 @@ function startPlayer(){
   const translate=async()=>{if(!par||typeof programList!=='function')return;let i=0;for(const[fs,vs]of programList()){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs||VS_FSQ],[gl.FRAGMENT_SHADER,FS_HEAD+fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);}gl.linkProgram(p);jobs.push(p);const key=(vs||VS_FSQ)+fs;Prog.ready.has(key)||Prog.ready.set(key,[]);Prog.ready.get(key).push(p);if(++i%6===0)await wait(0);}};
   step('Unpacking shapes and pictures');tell('Getting ready');await breathe();const tr=translate();await loadAssets();$('data')?.remove();await tr;
   for(let n=-1,since=performance.now();par;){const d=jobs.filter(p=>gl.getProgramParameter(p,par.COMPLETION_STATUS_KHR)).length;if(d===jobs.length)break;if(d!==n){n=d;since=performance.now();step(`Preparing the graphics card: ${d} of ${jobs.length}`);}else if(performance.now()-since>25000)break;await wait(40);}
-  step('Dressing the rider');await breathe();layout();cv.width=1280;cv.height=720;boot(cv,{q:1,keep:false});few=[gl.RGBA16F,gl.DEPTH_COMPONENT24].every(f=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,f,gl.SAMPLES)||[]).includes(2));
+  step('Dressing the rider');await breathe();layout();cv.width=1280;cv.height=720;boot(cv,{q:1,keep:false});if(full)CITY.probeWidth=1536;few=[gl.RGBA16F,gl.DEPTH_COMPONENT24].every(f=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,f,gl.SAMPLES)||[]).includes(2));
   // scenes, one after the other. Each is drawn once or twice: the driver finishes its work, the strip gets its pictures, the speed gets known
-  let slow=null,h1=720;const T=CHAPTERS.length;
-  for(const[i,c]of CHAPTERS.entries()){const e=segs.children[i];e.classList.add('now');step(`Preparing scene ${i+1} of ${T}: ${c.name}`);await breathe();if(gl.isContextLost())return;
-   try{const S=SCENES[sceneOf(filmToSource(c.from))];if(!S)throw new Error('not there');if(!S.ready){S.init(QUAL);S.ready=true;}}catch(x){dead[costKey(c.from)]=x;console.error('Scene '+c.key+' cannot be prepared: '+(x&&x.message||x));}
+  let slow=null,h1=720;const T=chapters.length;
+  for(const[i,c]of chapters.entries()){const e=segs.children[i];e.classList.add('now');step(`Preparing scene ${i+1} of ${T}: ${c.name}`);await breathe();if(gl.isContextLost())return;
+   if(!full)try{const S=SCENES[sceneOf(filmToSource(c.from))];if(!S)throw new Error('not there');if(!S.ready){S.init(QUAL);S.ready=true;}}catch(x){dead[costKey(c.from)]=x;console.error('Scene '+c.key+' cannot be prepared: '+(x&&x.message||x));}
    await breathe();const k=costKey(c.from);
-   if(!dead[k]){if(slow==null){const n=i?c.from:POSTER,p=$('poster'),h=pace.fit;let ms=timed(n,720);if(ms>200)ms=timed(n,720);   // the first drawing holds work that the driver does only once
+   if(!dead[k]){if(slow==null){const n=i?c.from:full?FLIGHT_CUT.chapters[0].still:POSTER,p=$('poster'),h=pace.fit;let ms=timed(n,720);if(ms>200)ms=timed(n,720);   // the first drawing holds work that the driver does only once
      slow=ms>1500;h1=ms>200?360:720;if(slow)for(const s of segs.children)while(s.children.length>1)s.lastChild.remove();   // one picture then fills the whole piece of the strip
      if(!i){if(h>720&&ms*(h/720)**2<900)timed(n,h);snap(p,cv.width,cv.height);p.hidden=false;}}
     const mid=c.from+(c.to-c.from)*.5/e.children.length;if(!slow)timed(c.from,h1);timed(mid,h1);snap(e.firstChild,240,135);if(!slow)pace.learn(k,h1,timed(mid+1,h1));}
    e.classList.remove('now');}
   step('Measuring how fast this device draws');await breathe();
-  for(const[i,c]of CHAPTERS.entries()){const k=costKey(c.from),tiles=[...segs.children[i].children];if(dead[k])continue;
+  for(const[i,c]of chapters.entries()){const k=costKey(c.from),tiles=[...segs.children[i].children];if(dead[k])continue;
    for(const n of slow?[]:[...WARM[c.key]||[],c.to-1])timed(n,360);
    for(let j=1;j<tiles.length;j++){timed(c.from+(c.to-c.from)*(j+.5)/tiles.length,360);snap(tiles[j],240,135);}
    const n=(c.from+c.to)/2;for(let j=0;j<(slow?1:2);j++)pace.learn(k,360,timed(n+j,360));const kk=costKey(c.to-1);if(kk!==k&&!dead[kk])pace.learn(kk,360,timed(c.to-20,360));await breathe();if(gl.isContextLost())return;}
   // time to spare: the rider twice as large and averaged down. Every scene that seems light enough tries it twice, the second time counts
   pace.big=!slow&&gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)>=SIZES[0]*32/9;
-  for(const c of CHAPTERS){const h=pace.fit,k=costKey(c.from),n=(c.from+c.to)>>1;if(!pace.big||dead[k]||pace.guess(k,h)>.5*B)continue;timed(n,h,2);const ms=timed(n+1,h,2);if(pace.big)pace.learn(k,h,ms,2);await breathe();if(gl.isContextLost())return;}
-  if(st.phase==='fail')return;if(CHAPTERS.every(c=>dead[costKey(c.from)]))return fail('This computer cannot draw the scenes of this film. Please try another browser or device.');
-  st.phase='ready';strip.style.cursor='pointer';for(const l of Prog.ready.values())for(const p of l)gl.deleteProgram(p);Prog.ready.clear();const r=CHAPTERS.map(c=>pace.rate(costKey(c.from),360)),fps=r.reduce((a,b)=>a+b)/r.length;st.fps=fps;
+  for(const c of chapters){const h=pace.fit,k=costKey(c.from),n=(c.from+c.to)>>1;if(!pace.big||dead[k]||pace.guess(k,h)>.5*B)continue;timed(n,h,2);const ms=timed(n+1,h,2);if(pace.big)pace.learn(k,h,ms,2);await breathe();if(gl.isContextLost())return;}
+  if(st.phase==='fail')return;if(chapters.every(c=>dead[costKey(c.from)]))return fail('This computer cannot draw the scenes of this film. Please try another browser or device.');
+  st.phase='ready';strip.style.cursor='pointer';for(const l of Prog.ready.values())for(const p of l)gl.deleteProgram(p);Prog.ready.clear();const r=chapters.map(c=>pace.rate(costKey(c.from),360)),fps=r.reduce((a,b)=>a+b)/r.length;st.fps=fps;
   step(fps<20?`Ready. This device is slow for it: expect about ${max(1,Math.round(fps))} pictures per second. The sound stays in time.`:'Ready');tell(statusP.textContent);
   startB.removeAttribute('aria-busy');startB.lastElementChild.textContent='Start';if(st.wanted)return play();rehearse(slow);
  }
  // while the title is still up: draw pictures from all over the film once, so that nothing is built for the first time while it runs
- async function rehearse(slow){const end=performance.now()+12000;if(slow)return;for(let n=7;n<FRAMES&&st.phase==='ready'&&performance.now()<end;n+=16){if(!dead[costKey(n)])timed(n,360);await wait(25);}}
+ async function rehearse(slow){const end=performance.now()+12000;if(slow)return;for(let n=7;n<END&&st.phase==='ready'&&performance.now()<end;n+=16){if(!dead[costKey(n)])timed(n,360);await wait(25);}}
 
  // ---- page ------------------------------------------------------------------------------------------------------
- for(const c of CHAPTERS){const d=document.createElement('div');d.style.flex=`${c.to-c.from} 1 0`;for(let j=0;j<max(1,Math.round((c.to-c.from)/130));j++)d.append(document.createElement('canvas'));segs.append(d);const o=new Option(c.name,c.key);sceneS.add(o);}
+ for(const c of chapters){const d=document.createElement('div');d.style.flex=`${c.to-c.from} 1 0`;for(let j=0;j<max(1,Math.round((c.to-c.from)/130));j++)d.append(document.createElement('canvas'));segs.append(d);const o=new Option(c.name,c.key);sceneS.add(o);}
  $('time').lastElementChild.textContent='/ '+clockText(LEN);seekI.max=END-1;layout();face();faceSound();
  ready().catch(e=>{console.error(e);fail('Something went wrong while the film was being prepared: '+String(e&&e.message||e).slice(0,160));});
  return{st,pace,cad,clock,sound,dead,play,pause,seek,flight,time:()=>own,costKey};
 }
-const film=HEADLESS?null:startPlayer();
+// Keep the frame renderer independent of media loading and of the live clock.
+if(!HEADLESS)window.addEventListener('hashchange',()=>location.reload());
+const film=HEADLESS?null:location.hash==='#live'?startPlayer(true):
+ location.hash!=='#short'?screenFlight(FLIGHT_CUT):startPlayer();

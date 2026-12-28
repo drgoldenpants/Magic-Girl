@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Magic Girl</title>
+<title>Magic Delivery · Magic Girl</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0e1417">
-<meta name="description" content="A short film with music: a girl flies on a broom over clouds, meadows, the sea and a glowing forest. The page draws every picture while the film runs.">
+<meta name="theme-color" content="#0c1a1c">
+<meta name="description" content="A courier and her ginger cat fly from a sunlit farm to the harbor fireworks and home. A 3 minute, 5 second animated film drawn in code.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23223740'/%3E%3Ccircle cx='21.500' cy='10' r='5.500' fill='%23f3ecdc'/%3E%3Cpath d='M4 24.500 20 17l1 2L5 26z' fill='%23d9b98a'/%3E%3Cpath d='M19 14.500 29 12l1 7-9 2z' fill='%23c8392f'/%3E%3C/svg%3E">
 <style>
 /* one dark look in both colour schemes: the film is the light in the room */
-:root{color-scheme:dark;--bg:#0e1417;--well:#1a2429;--ink:#eff1ec;--dim:#a9b8b9;--red:#c8392f;--mark:#ee6054;--pad:clamp(10px,2.2vmin,24px);--strip:52px;--under:124px}
+:root{color-scheme:dark;--bg:#0c1a1c;--well:#1a2429;--ink:#eff1ec;--dim:#a9b8b9;--red:#a64b34;--mark:#f7c583;--pad:clamp(10px,2.2vmin,24px);--strip:52px;--under:124px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -32,7 +32,7 @@ h1{margin:0;font:400 clamp(27px,7vw,76px)/1.04 "Iowan Old Style","Palatino Linot
 #about{margin:.5em 0 0;max-width:34em;font-size:clamp(14px,1.750cqw,20px);color:#dfe5e1}
 #start{display:inline-flex;align-items:center;gap:.55em;margin:1em 0 0;min-height:52px;padding:0 1.500em 0 1.150em;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:600;font-size:clamp(17px,2cqw,23px);cursor:pointer}
 #start svg{width:1.450em;height:1.450em}
-#start:hover{background:#d6473c}
+#start:hover{background:#bf5b3d}
 #start[aria-busy=true]{background:#5b2b29}
 #status{margin:.8em 0 0;min-height:1.450em;font-size:clamp(14px,1.550cqw,17px);color:#dfe5e1}
 #film.fail #start{background:#3a4a51}
@@ -110,6 +110,43 @@ option{background:#1a2429;color:#eff1ec}
 #film.calm{cursor:none}
 @media(forced-colors:active){#strip{forced-color-adjust:none}select{-webkit-appearance:auto;appearance:auto}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#segs>.now::after{opacity:.5}}
+/* The film and the live renderer share a stage and title. Video controls
+   belong to the browser so touch, full screen and picture-in-picture work. */
+#about small{display:block;margin-top:.3em;color:#cedbd7;font-size:.82em}
+#film.screening{--under:clamp(82px,12vmin,126px);--gold:#ffdb9d}
+.screening #ui,.screening #stage canvas{display:none}
+.screening #stage video{display:block;position:absolute;inset:0;width:100%;height:100%;background:#020607}
+.screening #cover{background:linear-gradient(30deg,rgba(8,24,27,.93),rgba(8,24,27,.58) 28%,transparent 62%)}
+.screening h1{color:#fff5d8;letter-spacing:-.035em;text-shadow:0 2px 13px #10232180}
+.screening #status:empty{display:none}
+.screening #start{background:var(--gold);color:#163334}
+.screening #start:hover{background:#ffecbf}
+.screening #start[aria-busy=true]{cursor:progress}
+#guide{display:flex;gap:clamp(2px,.44vw,7px);padding:clamp(7px,1.4vmin,14px) 0 0}
+#guide button{flex:1 1 0;aspect-ratio:16/9;border:0;padding:0;border-radius:4px;cursor:pointer;background:var(--well) url("film/scenes.jpg") no-repeat;opacity:.65;transition:opacity .16s}
+#guide button:hover,#guide button:focus-visible,#guide button[aria-current]{opacity:1}
+#guide button[aria-current]{box-shadow:0 0 0 2px var(--gold)}
+#legend,.screen-links{display:flex;align-items:baseline;gap:1.25em}
+#legend{justify-content:space-between;line-height:1.3;padding:12px 0 3px;font-size:clamp(13px,1.3vw,16px)}
+#legend a,#draw-back{color:#b9ceca;text-underline-offset:.23em;text-decoration-color:#5e7776}
+#legend a:hover{color:var(--gold)}
+#scene-name{color:#ffdfad;white-space:pre;font-variant-numeric:tabular-nums}
+#draw-back{position:absolute;right:5%;bottom:6%;font-size:14px}
+@media(max-width:660px){
+ #guide{overflow-x:auto;padding:9px 2px 4px;scrollbar-width:thin}
+ #guide button{flex:0 0 17%;margin-right:3px}
+ #legend,.screen-links{gap:10px}
+ #legend{font-size:12px;flex-wrap:wrap}
+ .screening #cover{background:linear-gradient(40deg,rgba(4,14,17,.92),rgba(4,14,17,.62) 35%,transparent 85%)}
+ .screening #start{font-size:15px;margin-top:.55em;min-height:42px}
+ .screening #about{font-size:12px}
+}
+@media(max-height:480px){
+ #film.screening{--under:0px;--pad:0px}
+ #film.screening #stage{border-radius:0}
+ #film.screening:not(.idle) :is(#guide,#legend),#film.screening.idle #guide{display:none}
+ #film.screening.idle{--under:38px}
+}
 </style>
 </head>
 <body>
@@ -118,8 +155,8 @@ option{background:#1a2429;color:#eff1ec}
   <canvas id="c" width="1280" height="720" role="img" aria-label="Film picture"></canvas>
   <canvas id="poster" width="16" height="9" aria-hidden="true" hidden></canvas>
   <div id="cover">
-   <h1>Broom flight</h1>
-   <p id="about"><span>A film with music, one and a half minutes long. This page draws it live while it plays. </span>It is fast and has flashes of lightning.</p>
+   <h1>Magic Delivery</h1>
+   <p id="about"><span>3 min 5 sec · A flight from dawn to moonrise</span><small>Fast motion, lightning and fireworks</small></p>
    <button id="start" type="button" aria-describedby="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Start</span></button>
    <p id="status"></p>
   </div>
@@ -128,12 +165,12 @@ option{background:#1a2429;color:#eff1ec}
  <div id="ui">
   <div id="strip">
    <div id="segs" aria-hidden="true"></div><div id="veil"><i></i></div>
-   <input id="seek" type="range" min="0" max="2743" step="1" value="0" aria-label="Position in the film" disabled><div id="ring"></div><div id="head"></div>
+   <input id="seek" type="range" min="0" max="5561" step="1" value="0" aria-label="Position in the film" disabled><div id="ring"></div><div id="head"></div>
    <div id="tip" aria-hidden="true"></div>
   </div>
   <div id="row">
    <button id="play" type="button" aria-label="Play" title="Play (space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
-   <div id="time"><b style="font-weight:600">0:00</b> <span>/ 1:31</span></div>
+   <div id="time"><b style="font-weight:600">0:00</b> <span>/ 3:05</span></div>
    <select id="scene" aria-label="Scene"></select>
    <div class="gap"></div>
    <button id="mute" type="button" aria-label="Sound off" title="Sound off (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
@@ -143,7 +180,7 @@ option{background:#1a2429;color:#eff1ec}
   </div>
  </div>
 </main>
-<noscript><p style="position:fixed;inset:auto 0 0;padding:16px;text-align:center">The film is drawn by a script. Please allow scripts for this page.</p></noscript>
+<noscript><p style="position:fixed;inset:auto 0 0;padding:16px;text-align:center"><a href="film/Magic-Delivery.mp4" style="color:white">Watch Magic Delivery as a video</a></p></noscript>
 <script id="data">
 /*__ASSETS__*/
 </script>
