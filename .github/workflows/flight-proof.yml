@@ -8,13 +8,24 @@ permissions:
 jobs:
   frames:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        frames: ['145 146 147', '1350 1351 1352', '3100 3101 3102', '3850 3851 3852']
+        include:
+          - { driver: mesa, width: 960, frames: '145 146' }
+          - { driver: mesa, width: 960, frames: '3850 3851' }
+          - { driver: mesa, width: 960, frames: '1350 1351' }
+          - { driver: swiftshader, width: 960, frames: '145 146' }
+          - { driver: swiftshader, width: 960, frames: '3850 3851' }
+          - { driver: swiftshader, width: 960, frames: '1350 1351' }
+          - { driver: mesa, width: 960, frames: '5505 5550' }
+          - { driver: mesa, width: 960, frames: '605 1000' }
+          - { driver: mesa, width: 960, frames: '3100 3220' }
+          - { driver: mesa, width: 960, frames: '2150 2500' }
+          - { driver: mesa, width: 960, frames: '4462 5320' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -26,15 +37,19 @@ jobs:
       - name: Prepare the renderer
         run: |
           npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
-          npx playwright install --only-shell chromium
+          npx playwright install chromium
           node tools/build.mjs
           node tools/look/syntax.cjs index.html | grep '2 scripts ok'
-      - name: Test the environments and measure frame times
-        run: SCENERY=1 node tools/flight/stills.mjs stills 1920 ${{ matrix.frames }}
+      - name: Check the new painted cels in motion
+        env:
+          DRIVER: ${{ matrix.driver }}
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SKIP_PROBE: '1'
+        run: xvfb-run -a node tools/flight/stills.mjs stills ${{ matrix.width }} ${{ matrix.frames }}
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stills-${{ strategy.job-index }}
           path: stills/*.jpg
-          retention-days: 2
+          retention-days: 3
           compression-level: 0

@@ -10,23 +10,31 @@ const [dir, width, ...samples] = process.argv.slice(2);
 const w = Number(width), h = w * 9 / 16;
 assert(dir && Number.isInteger(h) && w >= 320 && samples.length);
 mkdirSync(dir, {recursive: true});
+const mesa = process.env.DRIVER === 'mesa';
 const browser = await chromium.launch({
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage']
+  headless: !mesa,
+  args: [
+    ...(mesa ? ['--use-gl=angle','--use-angle=gl', '--ozone-platform=x11']
+             : ['--use-angle=swiftshader','--enable-unsafe-swiftshader']),
+    '--ignore-gpu-blocklist','--disable-dev-shm-usage'
+  ]
 });
 try {
   const page = await browser.newPage();
   page.on('pageerror', err => console.error(err));
   page.on('console', msg => {
-    if (msg.type() === 'error') console.error(msg.text().slice(0, 900));
+    if (msg.type() !== 'debug') console.error(msg.text().slice(0, 900));
   });
   await page.goto(pathToFileURL(resolve(process.env.PAGE || 'index.html')).href + '?headless=1');
-  const info = await page.evaluate(async ({w,h,scenery}) => {
+  const info = await page.evaluate(async ({w,h,scenery, quick}) => {
     await loadAssets();
     const canvas = document.getElementById('c');
     canvas.width = w;
     canvas.height = h;
     boot(canvas, {q:1, fg:1, ss:1, fine:0, sm:2048});
     if (scenery) drawRider = () => {};
+    if (quick) CITY.part.houses.en = 1;
+    console.log('Driver', gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL));
     window.still = n => {
       const start = performance.now();
       drawFlight(n);
@@ -42,14 +50,14 @@ try {
       if (chapters.at(-1)?.id !== id) chapters.push({frame:i, id});
     }
     return {length:TEMPO.length(), fps:FPS, chapters};
-  }, {w,h,scenery:process.env.SCENERY === '1'});
+  }, {w,h,scenery:process.env.SCENERY === '1',quick:process.env.SKIP_PROBE === '1'});
   console.log(JSON.stringify(info));
   assert.equal(info.length, 5562);
   assert.equal(info.fps, 30);
   let previous = -1;
   for (const n of samples.map(Number)) {
     assert(Number.isInteger(n) && n >= 0 && n < info.length);
-    if (previous < 0 || Math.abs(n-previous)>1) await page.evaluate(n => still(n).ms, n);
+    if (previous < 0 || Math.abs(n-previous)>1) console.log('Warmup', n, await page.evaluate(n => still(n).ms, n), 'ms');
     const {jpg,ms} = await page.evaluate(n => still(n), n);
     const bytes = Buffer.from(jpg, 'base64');
     assert(bytes.length > 1000);
