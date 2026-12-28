@@ -1,0 +1,22 @@
+name: Stop the superseded color pass
+on:
+  push:
+    branches: [ghibli-style]
+    paths: ['.github/workflows/flight-stop.yml']
+permissions: {}
+jobs:
+  stop:
+    if: github.repository == 'drgoldenpants/Magic-Girl' && github.ref == 'refs/heads/ghibli-style' && github.event.before == 'aed12afc75c1972b694fd0793fcc1308892b9ccf' && startsWith(github.event.head_commit.message, '[switch reference]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Stop only the earlier 3D palette pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          target=repos/drgoldenpants/Magic-Girl/actions/runs/52405628082
+          gh api "$target" | jq -e '.head_branch=="ghibli-style" and .head_sha=="aed12afc75c1972b694fd0793fcc1308892b9ccf" and .workflow_id==471562396 and .run_attempt==1 and .status!="completed"'
+          gh api --method POST "$target/cancel"
