@@ -126,7 +126,7 @@ export function run(dir,out,A,B,o={}){const CAT=!o.nocat&&fs.existsSync(dir+'/ca
  tube=(F,T)=>{T[0]=.34;T[1]=1/.008;T[2]=72;T[3]=o.gap??.007;T[4]=.18;for(let i=0;i<72;i++)for(let c=0;c<4;c++)T[5+4*i+c]=F.tab[7*i+1+c];};
  const nc=roof.length,pl=[0,1].map(()=>new Float64Array(4*C.cover.length)),walls=(F,X,T,q)=>{
    // from behind and low the eye would look under a hem that stands high over the straw, at the inside of the sides: there it may rise only a little; from above, from the side and from the front more
-   const e=F.eye,dz=e[2]-.6,far=Math.hypot(e[0],dz)+1e-6,behind=sstep(.35,.8,dz/far),el=Math.atan2(e[1]-.1,far),hi0=mix(o.rise??.16,mix(o.low??.14,o.rise??.16,sstep(.45,1.0,el)),behind);for(let i=0;i<nc;i++){const k=roof[i],j=3*k,f=1-firm[k],b=1-sstep(.9,1.5,aa[k]),w=u[k]*u[k];
+   const e=F.eye,dz=e[2]-.6,far=Math.hypot(e[0],dz)+1e-6,behind=sstep(.35,.8,dz/far),el=Math.atan2(e[1]-.1,far),/* where her shins hang (69h_low_shins.js) the back lies low over them; where they lie back at the height of the stick it needs room to fall over the soles */ank=.5*['L','R'].reduce((q,g)=>q+M.pt(F.O.subarray(16*BONE['sh'+g],16*BONE['sh'+g]+16),J['an'+g])[1],0),lie=sstep(-.17,-.09,ank),R_=o.rise??mix(.08,.16,lie),L_=o.low??mix(.04,.14,lie),hi0=mix(R_,mix(L_,R_,sstep(.45,1.0,el)),behind);for(let i=0;i<nc;i++){const k=roof[i],j=3*k,f=1-firm[k],b=1-sstep(.9,1.5,aa[k]),w=u[k]*u[k];
    // roof: the free edge may rise by a hand over the straw, at her sides hardly
    const r=.008+f*w*hi0*(b+(1-b)*.5);T[4*i]=0;T[4*i+1]=1;T[4*i+2]=0;T[4*i+3]=X[j+1]+r;
    // outwards
@@ -143,7 +143,7 @@ export function run(dir,out,A,B,o={}){const CAT=!o.nocat&&fs.existsSync(dir+'/ca
   C.fresh();for(let k=0;k<n;k++){const f=Math.max(firm[k],st*(o.hold??.93)*sstep(1.05,1.55,aa[k])*sstep(.10,.3,u[k]));C.ac[k]=f>.995?2e-4:f<.02?1e12:Math.exp(mix(Math.log(1e-2),Math.log(SOFT*1e3),Math.pow(1-f,.55)));}
   net(F,qF.k*ea,C.neta);net(G,q.k*ea,C.netb);tube(F,C.tuba);tube(G,C.tubb);walls(F,X0,pl[0],qF);walls(G,X1,pl[1],q);
   const c1=caps(G),c0=caps(F).map((c,i)=>(c===AWAY)!==(c1[i]===AWAY)||F.cb&&G.cb&&F.cb.key!==G.cb.key&&i>12?c1[i]:c),g=V.sub(V.mul(mid.up,-9.81),V.mul(mid.acc,(o.inert??.2)*ea)),tb=[qF.e,q.e].map((e,i)=>ea*SH*e*(.6+.9*Math.min(1.6,(i?q:qF).turb/Math.max(2,.12*(i?q:qF).base+1)))),wv=air(q.e,o.rate??1.2);
-  C.R.damp=o.damp??5;Object.assign(C.R,{ct:.3},o.R||{});C.step({at:[X0,X1],frames:[[I16,I16],[hips(F),hips(G)]],g,caps:c0.map((c,k)=>[c[0],c[1],c1[k][0],c1[k][1],c[2],c[3],c[4]]),press:[qF.e,q.e].map(e=>(o.squeeze??-.6)*.6*e*e*ea)/* the air from in front presses the last third of the skirt together behind her, the more the faster */,flut:o.flut??.02,cover:[pl[0],pl[1],o.wall??.02],
+  C.R.damp=o.damp??5;Object.assign(C.R,{ct:.3},o.R||{});C.step({at:[X0,X1],frames:[[I16,I16],[hips(F),hips(G)]],g,caps:c0.map((c,k)=>[c[0],c[1],c1[k][0],c1[k][1],c[2],c[3],c[4]]),press:[qF.e,q.e].map(e=>(o.squeeze??-.8)*.6*e*e*ea)/* the air from in front presses the last third of the skirt together behind her, the more the faster */,flut:o.flut??.02,cover:[pl[0],pl[1],o.wall??.02],
    wind:{U0:[0,0,0],U1:[0,0,0],S0:V.mul(qF.up,(o.lift??.09)*qF.e*ea),S1:V.mul(q.up,(o.lift??.09)*q.e*ea),tu:[0,0],ts:tb,wave:wv}},o.sub||80);
   o.after?.({F:G,C,pl,roof,S,X1,q});if(!o.asis){overCat(C.x,n,a,u,G.cb,.004);overShoes(C.x,n,tri,G.O);}const s=C.stats();if(!(s.rms<40)){bad++;throw new Error('the cloth broke at '+G.v+' '+JSON.stringify(s));}F=G;qF=q;X0=X1;return s;};
  for(let k=0;k<PRE;k++)step(get(A-PRE+k)||F,sstep(0,PRE*.6,k));
