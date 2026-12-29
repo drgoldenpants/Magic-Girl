@@ -43,7 +43,7 @@ const SLALOM=(()=>{const A=COASTP.a-20,Z=7034,st=glide5,S={A,Z,eye0:COASTP.eye,o
   hem(D_,P,O,k,k2){const{l,v}=DRESSFOLD.at(D_),x=M.dir(O[0],[1,0,0]);for(let u=0;u<l.length;u++){const j=3*l[u],s=clamp(v[u],0,1),y=.032*s*s*mix(k,k2,s);for(let i=0;i<3;i++)P[j+i]+=x[i]*y;}}};
  {const own=riderUpdate;riderUpdate=function(it){const g=S.air(it.air);if((JOURNEY||JX||LAY.now)&&it.kind==='rider2'&&g&&S.on(g)&&!it.sl&&!it.land&&!it.takeoff&&!(JX&&JX.peek)){it.sl=1;const k=.20,h=swing(g,k),h2=swing(g-4,k),q=.24,a=ff=>ff-it.f>-.01?g:g-.5,c=it.clothx||{hem:1,dress(){},hair(){},bow:o=>o,settle(){}};
    it.clothx={...c,hair:(G,R)=>{if(c.hair)c.hair(G,R);CL.hair(G,h,h2);},bow:(o,B)=>CL.bow(c.bow?c.bow(o,B)||o:o,B,swing(g-2,q)),settle:(D_,P,O,ff)=>{if(c.settle)c.settle(D_,P,O,ff);CL.hem(D_,P,O,swing(a(ff)-1,k),swing(a(ff)-5,k));}};}return own(it);};}
- S.cat=n=>{const g=G(n);return S.on(g)&&g<COASTP.A0?st(A,A+22,g):0;};
+ S.CL=CL;S.cat=n=>{const g=G(n);return S.on(g)&&g<COASTP.A0?st(A,A+22,g):0;};
  // the cat leans against the curve and holds its head level
  CATACT.push((mv,g,it)=>{if(!it||!(it.air>=0))return mv;const f=S.air(it.air)+g-it.f;if(!S.on(f))return mv;const k=swing(f-3,.22);return{...mv,lx:mv.lx+.34*k,sw:(mv.sw||0)+.10*k,tx:mv.tx+.5*swing(f-7,.18)};});
  return S;})();

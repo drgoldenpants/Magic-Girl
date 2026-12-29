@@ -17,7 +17,7 @@ const catShot=it=>(it.look&&it.look.cat)||(it.q&&(RCAT.shots[it.q.k]||RCAT.shots
 const catShown=it=>RCAT.on&&!(it.look&&it.look.cat===false)&&!(it.q&&RCAT.shots[it.q.k]===false);
 // place of the cat's neck on the stick, and how far the stick has to reach for its paws
 // (CATSIDE: asked for the one or the other, 0 behind her, 1 in front; else from picture CATCLIMB.N1 on it is in front, 28c)
-let CATSIDE=null;const catFront=()=>typeof CATCLIMB!=='undefined'&&CATCLIMB.front(),catBack=()=>CATSIDE!=null?CATSIDE===0:RCAT.behind&&!catFront()&&!!(JOURNEY||JX||LAY.now)&&!(PRE&&JLIGHT.k==='A'),catZ=P=>catBack()?catSeat().z:min(P.gripL[2],P.gripR[2])-RCAT.gap-RCAT.back*RCAT.k,catTip=P=>-catZ(P)+.075;
+let CATSIDE=null;const catFront=()=>typeof CATCLIMB!=='undefined'&&CATCLIMB.front(),catBack=()=>CATSIDE!=null?CATSIDE===0:RCAT.behind&&!catFront()&&!!(JOURNEY||JX||LAY.now)&&!(PRE&&JLIGHT.k==='A'),catZ=P=>catBack()?catSeat().z:P.catZ!=null?P.catZ:min(P.gripL[2],P.gripR[2])-RCAT.gap-RCAT.back*RCAT.k,catTip=P=>-catZ(P)+.075;
 // the picture of the one flight the cat is drawn for, and how near a change of world it is: 1 at the change, 0 from 44 pictures away.
 // Towards a change it settles into one and the same riding pose, seat, size and tail on both sides, and out of it again, so nothing of it jumps
 // (a world may come twice in the story: then the stretch nearest the picture being drawn is meant)

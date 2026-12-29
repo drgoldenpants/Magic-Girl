@@ -122,10 +122,20 @@ const FLY_B=[[98,1.029,14.496,4.8,-3.925,-50.748,-22.248],[102,0.664,12.4,-0,-2.
 [194,4.05,0.85,-110.4,10.591,-0.549,-1.686],[198,5.17,0.85,-115.2,11.167,-0.463,-2.267],[202,6.452,0.85,-120,11.664,-0.36,-3.471],[206,7.904,0.85,-124.8,12.085,-0.273,-5.439],
 [210,9.537,0.85,-129.6,12.435,-0.238,-8.314],[214,11.361,0.85,-134.4,12.719,-0.292,-12.24]];
 // how fast she flies: [picture, units per picture]. She almost stands still at the edge, then she falls faster and faster, and the speed carries her out over the water
-const DIVE_V=[[409,.58],[455,.57],[488,.45],[511,.40],[533,.62],[560,1.08],[590,1.56],[620,1.88],[648,2.0],[670,1.94],[694,1.70],[720,1.48],[784,1.30]];
+const DIVE_V0=[[409,.58],[455,.57],[488,.45],[511,.40],[533,.62],[560,1.08],[590,1.56],[620,1.88],[648,2.0],[670,1.94],[694,1.70],[720,1.48],[784,1.30]];
+// The wish of the owner: she gets ready for it. She slows down before the edge, hangs there for a moment, and then she is at full speed within some twenty pictures.
+// The way is as long as before up to picture 670 (that is what m is for), so nothing changes further down.
+// the one flight: getting ready at the edge of the cliff, and the airliner that slides over her head; ?oldway shows both as they were
+const NEWWAY=typeof location==='undefined'||!/[?&]oldway/.test(location.search);
+const DIVE_V=!NEWWAY?DIVE_V0:(()=>{/* up to picture 426 to the last digit as before: the whole meadow before the edge (V 1400 on) is laid out backwards from the speed here, and it moved by 0.6 m */const A=[];for(let f=409;f<=426;f++)A.push([f,spline(DIVE_V0,f)[0]]);const T=m=>[...A,[434,.575],[448,.47],[465,.30],[482,.17],[500,.11],[534,.10],[542,.18],[548,.58],[555,1.35],[563,2.0*m],[580,2.2*m],[602,2.12*m],[625,2.02*m],[648,2.0],[670,1.94],[694,1.70],[720,1.48],[784,1.30]],sum=t=>{let s=0;for(let i=409;i<670;i++)s+=spline(t,i+.5)[0];return s;},S=sum(DIVE_V0);let a=.4,b=2;for(let i=0;i<30;i++){const m=(a+b)/2;if(sum(T(m))<S)a=m;else b=m;}return T((a+b)/2);})();
+// ... and her own place before the camera meanwhile: [picture, right, up, back, yaw, pitch, roll]. The nose of the broom tips down as she lies down, she holds still for some ten pictures and shoots away from the camera, which catches up with her on the way down.
+const DIVEACT={on:NEWWAY,IN:[444,470],OUT:[596,634],K:[[440,.16,-.15,-2.35,0,.38,.08],[456,.14,-.10,-2.50,.02,.46,.06],[470,.08,-.03,-2.38,.02,.62,.03],[488,.02,.04,-2.20,0,.76,0],[506,0,.08,-2.12,0,.84,0],[518,0,.11,-2.04,0,.90,0],[526,0,.13,-1.98,0,.80,0],[532,0,.14,-1.95,0,.71,0],[538,0,.145,-1.95,0,.69,0],[541,0,.145,-2.05,0,.60,0],[547,.02,.12,-3.0,0,.10,.01],[554,.04,-.04,-3.6,0,.10,.02],[564,.07,-.18,-4.0,0,.17,.03],[580,.10,-.28,-4.0,-.02,.23,.03],[602,.12,-.30,-3.6,-.05,.25,0],[634,.05,-.12,-2.9,-.05,.27,-.15],[644,.05,-.12,-2.9,-.05,.27,-.15]],
+ w(f){return!this.on||f<=this.IN[0]||f>=this.OUT[1]?0:glide5(...this.IN,f)*(1-glide5(...this.OUT,f));},
+ seat(f,g){const w=this.w(f);if(!(w>0))return g;const k=spline(this.K,f),d=DIVEREADY.push(f)/* the wind, 69o_dive_ready.js */;for(let i=0;i<6;i++)k[i]+=d[i];const n=poseM({p:k.slice(0,3),ypr:k.slice(3,6)});if(w>=1)return n;const a=quat(g),b=quat(n),s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1;return unquat(V4N(a.map((v,i)=>mix(v,b[i]*s,w))),[12,13,14].map(i=>mix(g[i],n[i],w)));}};
+const V4N=q=>{const l=Math.hypot(...q);return q.map(v=>v/l);};
 // place on the line in picture f
 const placeAt=(()=>{let L=null,A=null;const st=.25,p0=400;return f=>{if(!L){L=[0];let a=spline(FLY_D,p0);for(let p=p0+st;p<=FLY_D[FLY_D.length-1][0];p+=st){const b=spline(FLY_D,p);L.push(L[L.length-1]+Math.hypot(b[1]-a[1],b[2]-a[2],b[0]-a[0]));a=b;}
-   A=[L[(409-p0)/st]];for(let i=409;i<800;i++)A.push(A[A.length-1]+spline(DIVE_V,min(784,i+.5))[0]);}
+   A=[L[(409-p0)/st]];for(let i=409;i<800;i++)A.push(A[A.length-1]+spline(i<426?DIVE_V0:DIVE_V,min(784,i+.5))[0]);}
   const u=clamp(f-409,-2,389),i=clamp(floor(u),0,388),l=mix(A[i],A[i+1],u-i);let a=0,b=L.length-1;while(b-a>1){const m=(a+b)>>1;if(L[m]<=l)a=m;else b=m;}return p0+st*(a+(l-L[a])/(L[b]-L[a]));};})();
 // her pose belongs to the place as long as she falls, later to the picture
 const poseTime=f=>{if(f<648)return placeAt(f);const a=placeAt(648),m=(placeAt(649)-placeAt(647))*68,u=min(1,(f-648)/136),u2=u*u,u3=u2*u;return min(783.99,(1+2*u3-3*u2)*a+(u3-2*u2+u)*m+(3*u2-2*u3)*784+(u3-u2)*136);};
@@ -138,7 +148,25 @@ const flyCam=(T,p)=>{const k=spline(T,p),r=x=>x*Math.PI/180,t=T===FLY_D?-6*sstep
 // She drops away from the camera at the edge, and the camera catches up with her on the way down
 // out on the water she keeps her height against the horizon, although camera and lens have moved on: turned about the eye by the difference
 const flyLevel=(ft,f)=>{if(onCoast(ft))return null;const w=sstep(640,672,ft);if(w<=0)return null;const y0=-Math.tan(spline(FLY_D,f)[4]*Math.PI/180)*mix(1,1.428,sstep(636,748,f)),p=placeAt(ft),c=flyCam(FLY_D,p),y1=-Math.asin(clamp(-c.w[9],-1,1));return M.rx(w*(Math.atan(Math.tan(y1)*c.F/1.428)-Math.atan(y0/1.428)));};
-const flyGlide=ft=>{const z=LAY.now&&SLALOM.her(ft);if(z)return z;/* the slalom begins in the last pictures of the dive (69e_slalom.js) */const g=flySeat(ft),l=flyLevel(ft,poseTime(ft));return l?M.mul(l,g):g;};
+// The painted film (wish of the owner): the broom does not snap down at the edge. Its nose follows one long soft curve, measured against the horizon and not against the camera (which looks 50 degrees down there already),
+// so she and the broom tip over together while she gains speed; out over the water it comes up just as softly. ft: picture of the dive
+const DIVETIP={off:!NEWWAY,busy:0,
+ // down: from picture, to picture, nose at both ends (degrees; above the horizon is +), and how the old seat goes over into it and back
+ DOWN:[522,588,9.1,-56.9],IN:[511,518],BACK:[580,592],
+ // up: from picture, to picture, nose there, its change per picture there
+ UP:[624,688,-52.7,-8,.30,.05],
+ // her way over the edge is a round arc, and she draws away from the camera slowly at first: [picture, so much higher, so much nearer]. Before, her way broke from 25 to 38 degrees within three pictures,
+ // and she was gone from the camera within eight
+ ARC:[[532,0,0],[534,0,0],[536,0.001,0],[538,0,0.01],[540,-0.007,0.034],[542,-0.026,0.257],[544,-0.053,0.615],[546,-0.069,0.956],[548,-0.069,1.164],[550,-0.064,1.28],[552,-0.069,1.335],[554,-0.089,1.345],[556,-0.116,1.326],[558,-0.136,1.284],[560,-0.148,1.218],[562,-0.155,1.13],[564,-0.159,1.022],[566,-0.165,0.9],[568,-0.177,0.777],[570,-0.193,0.654],[572,-0.211,0.538],[574,-0.22,0.43],[576,-0.223,0.333],[578,-0.222,0.249],[580,-0.214,0.179],[582,-0.2,0.122],[584,-0.178,0.075],[586,-0.146,0.036],[588,-0.107,0],[590,-0.074,0],[592,-0.044,0],[594,-0.019,0],[596,-0.004,0],[598,0,0]],
+ eye(ft){if(!LAY.now)return flyCam(FLY_D,placeAt(ft)).w;const c=LAY.cam('D',ft);return c?c.r.w:flyCam(FLY_D,placeAt(ft)).w;},
+ // nose at picture ft, and how much of it holds
+ nose(ft){const[a,b,A,E]=this.DOWN,[c,d,U,V_,s,e]=this.UP;if(ft<c)return[mix(A,E,glide5(a,b,ft)),glide5(...this.IN,ft)*(1-glide5(...this.BACK,ft))];
+  const h=d-c,x=clamp((ft-c)/h,0,1),x3=x*x*x,x4=x3*x,x5=x4*x;return[U+(V_-U)*(10*x3-15*x4+6*x5)+s*h*(x-6*x3+8*x4-3*x5)+e*h*(-4*x3+7*x4-3*x5),ft<d?1:0];},
+ lift(ft){const A=this.ARC;return ft<=A[0][0]||ft>=A[A.length-1][0]?null:spline(A,ft);},
+ put(ft,m){if(this.off||this.busy||ft<=this.IN[0]||ft>=this.UP[1]||onCoast(ft))return m;const[t,w]=this.nose(ft),y=this.lift(ft);if(!(w>0)&&!y)return m;let C;this.busy=1;try{C=this.eye(ft);}finally{this.busy=0;}
+  const o=m.slice();if(y){o[13]+=y[0];o[14]+=y[1];}if(!(w>0))return o;const d=V.norm(M.dir(C,M.dir(o,[0,0,-1]))),k=(rad(t)-Math.asin(clamp(d[1],-1,1)))*w,I=M.invRigid([...C.slice(0,12),0,0,0,1]),x=M.dir(I,V.norm(V.cross(d,[0,1,0]))),p=M.pt(o,[0,.3,0]),R=RIG.axis(x,k),q=M.pt(R,p);
+  return M.mul(M.mul(M.tr(p[0]-q[0],p[1]-q[1],p[2]-q[2]),R),o);}};
+const flyGlide=ft=>{const z=LAY.now&&SLALOM.her(ft);if(z)return z;/* the slalom begins in the last pictures of the dive (69e_slalom.js) */const g=DIVEACT.seat(ft,flySeat(ft)),l=flyLevel(ft,poseTime(ft));return DIVETIP.put(ft,l?M.mul(l,g):g);/* here and not outside: what turns the eye (69m) asks for her place with the eye unturned */};
 // beyond the dive (6766 on) she has a place of her own (38n_boats.js)
 const flySeat=ft=>{if(onCoast(ft))return BOATS.her(ft);const f=poseTime(ft),far=(1+.75*sstep(524,556,ft)*sstep(640,580,ft)-.08*sstep(630,660,ft)*sstep(700,676,ft)),s=6*sstep(466,498,f)*sstep(562,526,f)+4.5*sstep(680,696,f)*sstep(722,706,f)+2.2*sstep(764,772,f)*sstep(784,780,f),o=[0,0,0,0,0,0];
  if(s<.1){const q=flyPose(f);return poseM({p:q.p.map(v=>v*far),ypr:q.ypr});}let n=0;for(let i=-12;i<=12;i++){const x=i/12*2.4,q=flyPose(clamp(f+x*s,409,783)),w=exp(-x*x/2);n+=w;for(let k=0;k<3;k++){o[k]+=w*q.p[k];o[k+3]+=w*q.ypr[k];}}return poseM({p:o.slice(0,3).map(v=>v/n*far),ypr:o.slice(3).map(v=>v/n)});};

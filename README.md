@@ -2,6 +2,16 @@
 
 A 91-second film of a girl with a red bow on a broom, drawn completely by code. It rebuilds the shots of two short video clips: a flight above the clouds, over an ocean and a flower meadow, down a cliff, past a race car at night, through a storm, past a steam train, over the sea at dusk, across green hills and through a glowing forest.
 
+## Three versions
+
+The long flight (3:05) exists in three looks. Story, camera and sound are shared; each look has a branch of its own, and `index.html` there is that version as one page.
+
+| Version | Branch | What it is |
+| --- | --- | --- |
+| 3D | [`3d`](https://github.com/drgoldenpants/Magic-Girl/tree/3d) | The film in 3D light. `main` holds the same. |
+| Painted 1 | [`painted-1`](https://github.com/drgoldenpants/Magic-Girl/tree/painted-1) | The first painted look: clear drawn shapes and lines. Finished, kept as it is. |
+| Painted 2 | [`painted-2`](https://github.com/drgoldenpants/Magic-Girl/tree/painted-2) | The soft, hand-painted look. In work. |
+
 - `index.html` is the whole film as one page. It needs a browser with WebGL2 and nothing else: no server, no downloads, no libraries.
 - `node tools/build_web.mjs <folder>` makes the same live player as a small web site: a short page, the code and the baked assets in ten files that load side by side. `tools/web_programs.cjs` lists the shader programs it prepares ahead. Phones do not have the memory for the live film, so there the page plays `film.mp4` with `poster.jpg` as its title picture; both lie in the folder beside `index.html`, and `#video` or `#live` at the end of the address chooses by hand.
 - The same code draws the film files (MP4) picture by picture at higher quality than a browser can manage live.
@@ -80,6 +90,8 @@ The city is invented and drawn by code like everything else: `src/39_city.js` ho
 The take-off is in `src/38d_takeoff.js` (her way, ground, trees, sky), `src/38f_farm.js` (cottage, fences, village), `src/38e_dust.js` (dust), `src/42c_takeoff_light.js` (light and floating seeds), `src/27d_takeoff_act.js` (how she moves) and `src/27e_takeoff_cat.js` (the cat). The coast is in `src/11b_coast_path.js` (her way), `src/34d_coast.js` (its shape), `src/34e_coast_look.js` (rock, arch, waterfall), `src/34f_birds.js` and `src/37_ships.js`; the world above the clouds in `src/38_above.js` and the airliner in `src/38b_a_plane_body.js` (its shape and skin), `src/38b_plane.js` (trails, vapour, lamps) and `src/68lb_plane_way.js` (its way, her way beside it, the cloud that pours off it, its wake). There she flies about three times as fast as in the short film (pictures 3215 to 4240): `src/38r_high_speed.js` has the way with its own clock, the clouds along it and the wisps she tears through, `src/68r_high_wind.js` what the speed does to her and to the air round her. `HSHORT` in the first of them shows this stretch in 290 pictures less: what happens goes by a clock of its own that runs faster between the moments, her way does not.
 
 The flower bed between wood and cliff is in `src/33a_flower_bed.js` (what blooms where), `src/33i_blossoms.js` (the open blossoms close to her) and `src/33h_petals.js` (petals in her wake, butterflies); `src/33g_short_hills.js` and `src/62f_hills_skip.js` leave out 290 pictures of the way over the green hills. `src/69c_short_coast.js` does the same with 89 pictures of the low way along the cliffs: she comes out of the drop with the liner already ahead; `src/34m_reach.js` draws the way along the wall until she reaches it, where the coast she comes from and the one she comes to lie side by side. `src/39dz_short_city.js` leaves out 280 pictures of the city in three places (the slow street before the balloons, the roofs, the harbour behind the gull): it keeps one row of pictures without gaps in which everything runs, and `src/39i_short_way.js` lays the way of the eye in that row.
+
+At the edge of the cliff she slows down, sits up and looks down before she lets go. `src/11_dive_path.js` holds this (`DIVE_V` her speed, `DIVEACT` her place before the camera, `DIVETIP` the slow tilt of the broom and the round arc over the edge), `src/69o_dive_ready.js` how she sits up and lies down, `src/27_rider_dive.js` the still pose of the fall (`DIVELOCK`). Above the clouds the airliner falls back, rises and slides over her head: `src/68lb_plane_way.js`. The page with `?oldway` shows both places as they were.
 
 The slalom low over the water towards the liner (left, right, left; pictures 1937 to 2206 of the film) is in `src/69e_slalom.js`: her lean, her swing across the picture, the calmer eye, the side the spray goes to, and how cat, hair, bow and hem answer.
 The way down from the evening clouds to the city (pictures 3405 to 3469 of the film) is in `src/63f_cloud_down.js`: one body of cloud that stands still over the town, billows beside her way, rose light from above, the glow of the town from below, and veils instead of a hole where it opens. `CDOWN.off=1` gives the old way.

@@ -23,7 +23,9 @@ def new(n): return float(np.interp(n,*zip(*CLOCK)))
 ROLL=[(3380,-3),(3390,3),(3396,11),(3402,25),(3408,42),(3414,65),(3420,90),(3426,120),(3432,149),(3438,181),(3444,212),(3450,241),(3456,268),(3462,292),(3468,311),(3474,326),(3480,336),(3492,343)]
 # The airliner (PWAY in src/68lb_plane_way.js): it comes up from deep over the sea at her right, a cloud sweeps over it, she flies on over its wing and along it, it opens up and draws away. u: pictures of the film since its picture 3030, which is 3629 here;
 # pictures are left out twice on the way. REL is the one there: units of 2 m to the right, up, ahead of her, its middle. The engines hang 4.75 to each side, 1.7 below and 3.5 before the middle
-REL=[(20,440,-54,135),(44,221,-43.6,106),(56,116,-37.7,91),(68,66,-31.9,73.5),(80,38.6,-26.6,58),(92,26,-21.3,45.4),(104,20.4,-16.6,37),(115,17.8,-13,32),(140,12.2,-7.2,21),(165,9,-3.9,12.6),(190,7.2,-2.4,5),(212,6.9,-2,-.5),(235,7,-1.9,-3.2),(255,7.4,-1.9,-1.5),(270,8,-2.15,3.2),(282,8.6,-1.5,7.4),(296,9.1,.1,13.5),(312,9.8,1.8,26),(340,12,5,64),(358,13.5,7.6,102),(374,15.5,9.6,158),(390,18,11,240),(410,22,12.5,380),(430,27,14,560)]
+REL=[(20,440,-54,135),(44,221,-43.6,106),(56,116,-37.7,91),(68,66,-31.9,73.5),(80,38.6,-26.6,58),(92,26,-21.3,45.4),(104,20.4,-16.6,37),(115,17.8,-13,32),(140,12.2,-7.2,21),(165,9,-3.9,12.6),(185,7.4,-2.6,6),
+ # it falls back, rises behind her and slides over her head: nose, belly, engines, wings, tail
+ (199,7,-2.1,.4),(210,7.1,-1.9,-5.6),(219,6.9,-.8,-12.2),(228,4.9,2,-16.9),(236,2.3,4.3,-17.4),(243,1,5.1,-14.4),(250,.6,5.2,-10),(258,.5,5.2,-5),(266,.5,5,0),(274,.6,5,5),(282,.7,4.9,10.2),(290,1,5,16),(299,1.6,5.3,24),(310,2.8,5.8,37.5),(322,4.9,6.7,58.5),(334,7.6,7.7,87),(348,10.7,8.8,131),(362,13.8,10,187),(380,17.5,11.2,273),(402,22,12.5,393),(430,27,14,560)]
 U0=3629; UP=[(3180,3180-U0),(3734,105),(3736,-33),(3991,222),(3993,174),(4330,511)]     # what is heard over the gaps goes over from the one side to the other there (mix.py)
 def soft(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 def smooth(x,seconds): k=int(seconds*SR); w=np.hanning(k+2)[1:-1]; w/=w.sum(); p=np.pad(x,(k//2,k-1-k//2),'edge'); from_=np.fft.irfft(np.fft.rfft(p,2*len(p))*np.fft.rfft(w,2*len(p)))[k-1:k-1+len(x)]; return from_
@@ -84,6 +86,8 @@ def make():
     roll_=.45+.55*(.6*wander(n,.55,580)+.4*wander(n,1.7,581)); add(unit(band(noise(n,582,.85),48,190))*roll_[:,None],(.35*du(2,40)+.65*du(36,96))*(1-.4*du(150,250)*(1-du(290,320)))*(1-.45*du(306,336))*(1-soft((u-330)/125))*db(-21)); add(unit(band(noise(n,583,.9),190,620))*(roll_**1.5)[:,None],du(290,318)*(1-.4*du(312,336))*(1-soft((u-326)/120))*db(-26))      # what comes back of it from the floor of cloud and the towers: far, wide, long to die away
     # its weight in the air: a slow deep swell while the great body goes by, and the pressure when wing and engine are nearest
     add(unit(band(noise(n,540,.6),40,105))*wander(n,.9,541,.6,1)[:,None],du(40,120)*(1-du(286,326))*db(-22.5)); add(unit(band(noise(n,545,.3),60,170))[:,:]*wander(n,1.4,555,.6,1)[:,None],du(150,205)*(1-du(268,296))*db(-24.5))
+    # ... and once more, deeper and from above, while its belly slides over her head
+    add(unit(band(noise(n,593,.5),34,120))*wander(n,1.1,594,.75,1)[:,None],du(238,264)*(1-du(276,306))*db(-20.5))
     # the cloud that pours off nose, wings and tail; then her own air along the skin of it, close and wide
     x=sweep(noise(n,542,.6),620+600*wander(n,.8,543)-260*du(110,190),1.8,8); add(band(unit(x),0,3600)*wander(n,5.,544,.45,1)[:,None],du(68,80)*(1-du(90,146))*db(-22)); x=np.stack([sweep(noise(n,546+7*k_,0.)[:,0],780+650*wander(n,.7,547+k_)+350*du(196,230)-300*du(250,276),1.7,8) for k_ in (0,1)],1); add(band(unit(x),0,4200)*wander(n,2.,557,.55,1)[:,None],du(150,196)*(1-du(262,290))*db(-25))
     # the wing goes away over her: air pressed together, a dull push; behind it the wake, broad and heavy, it carries her and rolls on without a beat; dress and straw flutter in it
