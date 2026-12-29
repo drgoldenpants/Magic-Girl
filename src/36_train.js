@@ -59,7 +59,7 @@ function iBay(){const v=[],ix=[],L=13.8;
  // bent at z = 0: battered outer legs, inner posts, struts and cross bracing
  const lv=[-2.12,-13,-26,-39,-60];
  for(const s of[-1,1]){for(let i=0;i<4;i++)bar([s*xl(lv[i]),lv[i],0],[s*xl(lv[i+1]),lv[i+1],0],.44,.40,i%2?1:0,[i?1:.8,1],[0,0,1],false);
-  bar([s*1.3,-7.2,0],[s*xl(-13),-13,0],.34,.30,0,[.6,1]);bar([s*1.7,-20,0],[s*xl(-26),-26,0],.30,.26,0,[.9,1]);
+  /* the inner posts begin at the strut above them: their upper ends stood free in the air (film 690-710) */bar([s*(1.3-(xl(-13)-1.3)/5.8*5.08),-2.12,0],[s*xl(-13),-13,0],.34,.30,0,[.5,1]);bar([s*(1.7-(xl(-26)-1.7)/6*7),-13,0],[s*xl(-26),-26,0],.30,.26,0,[.9,1]);
   // longitudinal struts and diagonals in the plane of the legs
   for(const y of[-13,-26])bar([s*xl(y),y,0],[s*xl(y),y,-L],.26,.30,1,[1,1],[0,1,0]);bar([s*xl(-2.3),-2.3,0],[s*xl(-13),-13,-L],.20,.20,1,[.8,1]);bar([s*xl(-13),-13,0],[s*xl(-2.3),-2.3,-L],.20,.20,1,[1,.8]);bar([s*xl(-13),-13,0],[s*xl(-26),-26,-L],.18,.18,1);bar([s*xl(-26),-26,0],[s*xl(-13),-13,-L],.18,.18,1);
   }

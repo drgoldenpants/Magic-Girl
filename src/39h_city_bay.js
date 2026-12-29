@@ -29,6 +29,7 @@ const BAY={
    else if(k<1.5){float seam=fract(vL.y*.42+vL.z*.05),l=smoothstep(.0,.06,seam)*smoothstep(1.,.94,seam);al=mix(D(240.,228.,206.),D(214.,96.,70.),step(.66,fract(vK.y*.61+.2)))*(.82+.18*l);em=al*vec3(1.,.60,.28)*(.55*exp(-max(vL.y-3.,0.)*.10)+.10);}   // lit from the lanterns on deck
    else if(k>2.5&&k<3.5){al=D(210.,196.,176.);float w=step(.3,fract(vL.z*.38))*step(1.95,vL.y)*step(vL.y,2.65)*step(.5,abs(n.x));em=vec3(1.,.62,.28)*1.5*w;}
    else if(k>3.5)al=D(70.,74.,84.);
+   if(vK.y>89.){/* the barges: striped tubes in wooden racks, in the light of the four lamps */al=k>3.5?mix(D(206.,62.,48.),D(232.,218.,196.),step(.5,fract(vL.x*.263+vL.y*.55))):D(168.,128.,90.);vec3 lampW=vec3(1.,.62,.30)*(.16+1.5*(exp(-length(vL-vec3(sign(vL.x)*18.4,3.4,sign(vL.z)*5.))*.20)));em=al*lampW;}
    vec3 c=al*(clight(n,.35,vP.y)+D(150.,166.,210.)*.55*max(0.,dot(n,normalize(vec3(.60,.35,-.70)))))+em;o=vec4(cair(c,vP),1.);vel=velo(vA,vB);}`,
    CITYVS+`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in float aK;layout(location=3)in vec4 iA;layout(location=4)in vec4 iB;out vec3 vP,vN,vL;out vec4 vA,vB;flat out vec2 vK;void main(){${place}float ro=iB.x>0.?.05*sin(uT*.9+iB.y*2.)+.07:0.;vec3 p=aP;p.xy=vec2(p.x*cos(ro)-p.y*sin(ro),p.x*sin(ro)+p.y*cos(ro));p*=iA.w;p.y+=iB.x>0.?.16*sin(uT*1.3+iB.y):0.;
     vP=vec3(O.x+c*p.x+s*p.z,p.y,O.y-s*p.x+c*p.z);vN=vec3(c*aN.x+s*aN.z,aN.y,-s*aN.x+c*aN.z);vL=aP;vK=vec2(aK,iB.y);vA=uVP*vec4(vP,1.);vB=uPVP*vec4(vP,1.);gl_Position=vA;}`);

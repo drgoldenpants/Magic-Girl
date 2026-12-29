@@ -202,12 +202,13 @@ const CROSS=(()=>{
   const a=new Float32Array(O),vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);
   [3,3,4].reduce((o,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,o*4);return o+n;},0);gl.bindVertexArray(null);
   // grass and young corn along the whole way, in tufts
-  const R=rng(5150),I=[],n=d.x.length;
+  // the farm's path runs on to the mill: no corn on it, and low grass beside it, or it seemed to end in a wall of grass (film 0-130)
+  const farmWay=(x,z)=>z<-10&&z>-75?abs(x-(.25*Math.sin(z*.19)+2.6*Math.sin(z*.047+1)-2.19+.0008*z*z)):99,R=rng(5150),I=[],n=d.x.length;
   for(let k=0;k<30000;k++){const i=floor(R()*(E-BL)),off=(R()<.5?-1:1)*(2.4+30*Math.pow(R(),1.7)),a=rad(psi(BL+i)),x=d.x[i]+cos(a)*off+(R()-.5)*3,z=d.z[i]-sin(a)*off+(R()-.5)*3;
    if(abs(z-zT)<6||(abs(x-lx)<2.5&&z>zT)||Math.hypot(...[M.pt(A(),[x,0,z])].map(q=>[q[0],q[2]])[0])<22)continue;const crop=noise3(x/23,2.5,z/23),h=(crop>.55?.75:.32)*(.6+.8*R()),tone=clamp((crop-.3)*2+(R()-.5)*.3);
-   for(let m=0;m<5;m++){const cx=x+(R()-.5)*.5,cz=z+(R()-.5)*.5;const w=M.pt(A(),[cx,0,cz]),q=[w[0],TAKEOFF.ground(w[0],w[2]),w[2],h*(.7+.6*R()),R()*6.283,R(),tone,R()];if(PATHMAP.fork(w[0],w[2])>.12)I.push(...q);}}
+   for(let m=0;m<5;m++){const cx=x+(R()-.5)*.5,cz=z+(R()-.5)*.5;const w=M.pt(A(),[cx,0,cz]),q=[w[0],TAKEOFF.ground(w[0],w[2]),w[2],h*(.7+.6*R()),R()*6.283,R(),tone,R()],l_=farmWay(w[0],w[2]);q[3]*=mix(.30,1,sstep(1.2,5.5,l_));if(PATHMAP.fork(w[0],w[2])>.12&&l_>.85)I.push(...q);}}
   for(let k=0;k<9000;k++){const s=R()<.5?-1:1,off=4.6+13*Math.pow(R(),1.4),x=lx+s*off,z=-10+(zT+22)*R(),band=floor(-z/38+(s>0?.5:0));if(band%3!==0||z<zT+14)continue;let hit=false;for(let i=0;i<d.x.length&&!hit;i+=3)hit=Math.hypot(d.x[i]-x,d.z[i]-z)<4.5;if(hit)continue;const h=.85+.45*R();
-   for(let m=0;m<6;m++){const w=M.pt(A(),[x+(R()-.5)*.6,0,z+(R()-.5)*.6]);I.push(w[0],TAKEOFF.ground(w[0],w[2]),w[2],h*(.8+.35*R()),R()*6.283,R(),band%2?.35:.95,.1+.9*R());}}
+   for(let m=0;m<6;m++){const w=M.pt(A(),[x+(R()-.5)*.6,0,z+(R()-.5)*.6]);const q=[w[0],TAKEOFF.ground(w[0],w[2]),w[2],h*(.8+.35*R()),R()*6.283,R(),band%2?.35:.95,.1+.9*R()],l_=farmWay(w[0],w[2]);q[3]*=mix(.30,1,sstep(1.2,5.5,l_));if(l_>.85)I.push(...q);}}
   for(let k=0;k<2600;k++){const z=-6+(zT+22)*R(),x=lx+(R()-.5)*.42,w=M.pt(A(),[x,0,z]),q=[w[0],laneY(x,z)-.02,w[2],.05+.09*R(),R()*6.283,R(),.2+.3*R(),.1+.9*R()];if(Math.hypot(w[0],w[2])>38)I.push(...q);}
   for(let k=0;k<8000;k++){const x=d.x[E-BL]-130+340*R(),s=R()<.5||(x>Ox(E)-52&&x<Ox(E)+66)?-1:1,u=R(),z=zT+s*(2.9+5*u),y=G(x,z)-.03;if(off(x,z)||x>-76&&x<48)continue;
    for(let m=0;m<5;m++){const w=M.pt(A(),[x+(R()-.5)*.5,0,z+(R()-.5)*.4]);I.push(w[0],y,w[2],.16+.22*R(),R()*6.283,R(),R()*.6,R());}}
