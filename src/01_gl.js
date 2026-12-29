@@ -7,6 +7,8 @@ const VS_FSQ=`#version 300 es
 out vec2 uv;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
 const FS_HEAD=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;precision highp sampler2DShadow;
+#define pow(a,b) pow(abs(a),b)
+// a negative number has no power in GLSL: some drivers give the square of its size, others 0/0, and one such soap bubble made a black patch over the whole street
 `;
 function shader(type,src,name){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const log=gl.getShaderInfoLog(s);const lines=src.split('\n');const m=/ERROR: \d+:(\d+)/.exec(log);const n=m?+m[1]:1;

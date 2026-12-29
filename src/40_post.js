@@ -154,12 +154,13 @@ void main(){
 // the textures behind it have wide brush marks.
 const FS_PIGMENTS=G_NOISE+`in vec2 uv;out vec4 o;
 uniform sampler2D uC,uWash,uCel;
-uniform vec2 uStep;
+uniform vec2 uStep,uFine;   // uFine: the fine brush, uStep: the broad one and the paper
+uniform float uCrisp;
 uniform vec4 uLight;
 uniform vec4 uPlace;
 uniform float uTooth,uDither;
 const vec3 Y=vec3(.23,.68,.09);
-vec3 atPaint(vec2 d){return clamp(texture(uC,uv+uStep*d).rgb,0.,1.);}
+vec3 atPaint(vec2 d){return clamp(texture(uC,uv+uFine*d).rgb,0.,1.);}
 vec4 dab(vec3 a,vec3 b,vec3 d){
  vec3 s=a+b+d;
  float scatter=max(0.,dot(a,a)+dot(b,b)+dot(d,d)-.25*dot(s,s));
@@ -207,7 +208,8 @@ void main(){
       n=atPaint(y)-c,s=atPaint(-y)-c;
  vec4 q=dab(n,e,atPaint(y+x)-c)+dab(e,s,atPaint(x-y)-c)
        +dab(s,w,atPaint(-x-y)-c)+dab(w,n,atPaint(y-x)-c);
- c+=mix(.76,.44,fg)*q.rgb/max(.24,q.a);
+ vec3 raw=c;
+ c+=mix(.76,.44,fg)*(1.-uCrisp)*q.rgb/max(.24,q.a);
  // A little variation in brush width, without frame-random offsets.
  vec2 uvw=p*vec2(.084,.126)+p.yx*vec2(-.055,.032);
  float broad=n2(uvw*.46)-.5,flake=n2(uvw*1.44)-.5;
@@ -219,7 +221,9 @@ void main(){
  // rail has a strong local gradient and needs a much narrower brush.
  float ridge=smoothstep(.046,.21,length(slope));
  float trust=1.-smoothstep(.070,.31,length(d));
- c+=d*(1.-fg)*trust*(.58+.22*flake-.32*ridge);
+ c+=d*(1.-fg)*trust*(.58+.22*flake-.32*ridge)*(1.-.45*uCrisp);
+ // what the brush took from the drawing underneath comes back as fine lines, without a halo
+ {vec3 m=raw-.25*(4.*raw+e+w+n+s);float k=dot(m,Y);c+=uCrisp*clamp(k*1.1,-.045,.045);}
  float line=smoothstep(.010,.105,.25*dot(e+w+n+s,Y))
            *smoothstep(.082,.31,length(slope))*(1.-smoothstep(.56,.87,dot(c,Y)));
  c=pigments(c,fg,dry);
@@ -232,6 +236,8 @@ void main(){
  o=vec4(clamp(c+grit*uDither,0.,1.),1.);
 }`;
 
+// How fine the drawing under the paint is. Before, every line was mixed with a ring 1.5 (in 720 lines: 1) pixels wide or more, so that a full HD picture showed no more than a small one.
+const PAINTK={fine:.55,crisp:.5};
 function paintPicture(target,draw,frame){
  const P=POST,plate=P.plate||=new RT(OW,OH);
  if(plate.w!==OW||plate.h!==OH)plate.alloc(OW,OH);
@@ -249,7 +255,7 @@ function paintPicture(target,draw,frame){
  const wood=during(710,795,1080,1169),day=(1-at(3110,3490))*(1-shower);
  gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);gl.viewport(0,0,OW,OH);
  fsq(P.paint||=new Prog('pigments',FS_PIGMENTS),{
-  uC:plate.tex[0],uWash:wash.tex[0],uCel:P.fg.tex[0],uStep:step,
+  uC:plate.tex[0],uWash:wash.tex[0],uCel:P.fg.tex[0],uStep:step,uFine:[step[0]*PAINTK.fine,step[1]*PAINTK.fine],uCrisp:PAINTK.crisp,
   uLight:[day,wood,shower,night],
   uPlace:[1-at(346,600),during(1100,1170,1540,1630),
           during(1560,1650,2240,2400),during(1920,2110,2200,2370)],
