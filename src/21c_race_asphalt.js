@@ -31,6 +31,10 @@ float rkLight(vec3 p,float zc){return .30+.70*min(.35+.65*rkMasts(p,vec3(0.,1.,0
 const G_LIGHTMAP=`vec3 lmap(sampler2D t,vec3 c){vec3 u=pow(clamp(c/20.,0.,1.),vec3(1./3.));return vec3(texture(t,vec2(u.r,.5)).r,texture(t,vec2(u.g,.5)).g,texture(t,vec2(u.b,.5)).b);}
 vec3 unD(vec3 x){x=max(x,0.);return 255.*pow(clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.),vec3(1./2.2));}
 `;
-const G_ADRUN=`// a board so near that three of its nine metres pass in one picture: the lettering runs together along the way, or it would be bright and dark ten times a second. k: 0 as it is, 1 only its mean, by rows
-vec3 adRun(vec3 c,float t,float y,float v,float k,vec2 g,vec2 h){if(k<=0.)return c;vec3 m=vec3(0.);for(int i=0;i<12;i++){float q=fract(t+(float(i)+.5)/12.);m+=mix(textureGrad(uAd,vec2(q,y),g,h).rgb*255.*.9,vec3(20.,24.,34.),step(.94,abs(q-.5)*2.));}return mix(c,m/12.,k);}
+// the flight: six boards of 9 m carry one sentence, each a few words of it (adTex(1), 35_track.js: a row for every part, six colours below each other).
+// u: along the track, m: side (sign), colour, and in its fraction where the stretch begins; x: place on the board, y: the row
+const G_ADSAY=`vec2 adSay(float u,float m){float r=u-fract(abs(m))*100.+.01,i=min(floor(mod(r,96.)/9.),5.),t=fract(mod(r,96.)/9.);if(m<0.){i=5.-i;t=1.-t;}return vec2(t,i+6.*mod(floor(r/96.)*5.+floor(abs(m)*.5),6.));}
+`;
+const G_ADRUN=G_ADSAY+`// a board so near that three of its nine metres pass in one picture: the lettering runs together along the way, or it would be bright and dark ten times a second. k: 0 as it is, 1 only its mean, by rows
+vec3 adRun(vec3 c,float t,float y,float v,float k,vec2 g,vec2 h){if(k<=0.)return c;vec3 m=vec3(0.);for(int i=0;i<12;i++){float q=fract(t+(float(i)+.5)/12.);m+=mix(textureGrad(uAd,vec2(q,y),vec2(.05,0.),h).rgb*255.*.9,vec3(20.,24.,34.),step(.94,abs(q-.5)*2.));}/* each of the twelve takes the mean of its own piece, or their letters stand beside each other as ghosts */return mix(c,m/12.,k);}
 `;

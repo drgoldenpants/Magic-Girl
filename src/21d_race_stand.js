@@ -23,10 +23,10 @@ const RSTAND={
    for(const q of[z+.06,b-.06]){G.bar([X(0)-.3,Y(0)+.98,q],[X(N-1)-.3,Y(N-1)+.98,q],.032,10);for(let i=0;i<N;i+=3)G.bar([X(i)-.3,Y(i),q],[X(i)-.3,Y(i)+.98,q],.028,10);}}
   // the front: a rail above the wall
   for(const e of[2.35,2.85])G.bar([-8.34,e,za],[-8.34,e,zb],.030,10);for(let z=za-1;z>zb;z-=4)G.bar([-8.34,1.85,z],[-8.34,2.85,z],.032,10);
-  // cloths over the backs of the seats: they lie on them, sag a little between the rows
+  // (there were big cloths over the backs of the seats once; from above they looked like patches in the stand. Their numbers are still drawn, so that what follows keeps its places)
   for(let z=za-3,k=0;z>zb+10;k++){const L=5+4*rd(),n=3+floor(rd()*3),i0=1+floor(rd()*(N-n-2)),q=((-z)%16+16)%16;if(q<1.6||q+L>15.6){z-=q<1.6?1.7-q:16.2-q+1.4;continue;}
    const m=k%6+(floor(rd()*4))*8,S=n*2,P=(j,u)=>{const r=i0+j/2,o=j%2?-.10:0;return[x-r*w-.52,Y(0)+r*h+.89+o+.04*sin(u*5+j),z-L*u];};
-   for(let j=0;j<S;j++)for(let a=0;a<4;a++){const u=a/4,v=(a+1)/4;G.quad([P(j,u),P(j,v),P(j+1,v),P(j+1,u)],[[u,j/S],[v,j/S],[v,(j+1)/S],[u,(j+1)/S]],23,m,UP);}
+   
    z-=L+12+16*rd();}
   // long banners down the back wall, towards the promenade
   const xb=X(N)-.08,yt=Y(N-1)+.95;for(let z=za-4,k=2;z>zb+4;z-=7.5,k++)for(let j=0;j<3;j++){const f=q=>yt-5.6*q,o=q=>-.10*sin(q*4+k)*q;G.quad([[xb+o((j+1)/3),f((j+1)/3),z-2.3],[xb+o((j+1)/3),f((j+1)/3),z],[xb+o(j/3),f(j/3),z],[xb+o(j/3),f(j/3),z-2.3]],[[0,(j+1)/3],[1,(j+1)/3],[1,j/3],[0,j/3]],23,k%6+(k%4)*8,[-1,0,0]);}

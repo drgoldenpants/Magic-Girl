@@ -135,7 +135,7 @@ const TAKECAT=(()=>{
  const line=pts=>{const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+V.len(V.sub(pts[i],pts[i-1])));const t=L[L.length-1]||1;return v=>{const x=v*t;let i=1;while(i<L.length-1&&L[i]<x)i++;return V.mix(pts[i-1],pts[i],clamp((x-L[i-1])/(L[i]-L[i-1]||1),0,1));};};
  const ik=(a,c,l1,l2,pole)=>{let d=V.sub(c,a),L=V.len(d);const n=V.mul(d,1/(L||1));L=clamp(L,abs(l1-l2)+.004,l1+l2-.002);const x=(l1*l1-l2*l2+L*L)/(2*L),h=sqrt(max(0,l1*l1-x*x)),p=V.norm(V.mad(pole,n,-V.dot(pole,n)));return V.mad(V.mad(a,n,x),p,h);};
  const cap=(v,a,b)=>sqrt(max(0,min(1,v/a)*(2-min(1,v/a))))*sqrt(max(0,min(1,(1-v)/b)*(2-min(1,(1-v)/b))));
- const PARTS=[{N:26,S:16},{N:8,S:12},{N:22,S:8},{N:22,S:8},{N:24,S:10},{N:24,S:10},{N:26,S:9}];   // torso, neck, fore legs, hind legs, tail
+ const PARTS=[{N:26,S:16},{N:8,S:12},{N:26,S:12},{N:26,S:12},{N:28,S:12},{N:28,S:12},{N:26,S:9}];   // torso, neck, fore legs, hind legs, tail
  // p.knee: a hind knee bends ahead along the spine; the more of this, the more to the side of the belly (where the leg lies in line with the spine: sitting, or flying out behind)
  const skin=(p,out,o)=>{const{H,S,u,f,r}=p,mid=V.mad(V.mix(H,S,.5),u,p.arch*1.5);
   const spine=[V.mad(V.mad(H,f,-.048),u,-.006),V.mad(V.mix(H,mid,.6),u,.012),V.mad(V.mix(S,mid,.6),u,.006),V.mad(V.mad(S,f,mix(.040,.022,p.slim||0)),u,.006)];
@@ -146,8 +146,9 @@ const TAKECAT=(()=>{
    const root=front?V.add(V.mad(V.mad(S,r,g*.030),f,-.006),V.mul(u,-.012)):V.add(V.mad(V.mad(H,r,g*.034),f,.006),V.mul(u,-.006));
    let chain;if(front){const e=ik(root,W,.092,.092,V.add(V.mul(f,-1),V.mul(r,g*.12))),w=V.len(V.sub(W,e))>.10?V.mad(e,V.norm(V.sub(W,e)),.092):W;chain=[V.mad(root,u,.022),root,V.mix(root,e,.6),e,V.mix(e,w,.5),w,V.add(paw,[0,.012,0]),toe];}
    else{const hk=p.hocks[i-2],e=ik(root,hk,.095,.092,V.add(V.mad(f,u,-(p.knee??.5+.5*(p.cl?p.cl.w:0))),V.mul(r,g*.25*(1-sl)))),h=V.len(V.sub(hk,e))>.10?V.mad(e,V.norm(V.sub(hk,e)),.092):hk;chain=[V.mad(root,u,.018),root,V.mix(root,e,.55),e,h,V.mix(h,paw,.5),V.add(paw,[0,.012,0]),toe];}
-   const L=line(chain),base=front?[.030,.037,.029,.0205,.0175,.0165,.0195,.0155]:[.034,.052,.042,.026,.017,.0155,.0195,.0155],ls=[0];for(let k=1;k<8;k++)ls.push(ls[k-1]+V.len(V.sub(chain[k],chain[k-1])));
-   const rad2=v=>{const x=v*ls[7];let k=1;while(k<7&&ls[k]<x)k++;return mix(base[k-1],base[k],clamp((x-ls[k-1])/(ls[k]-ls[k-1]||1),0,1))*cap(v,.07,.09);};
+   // the joints are rounded: on the bare broken line the legs looked cut from boards
+   const L0=line(chain),L=v=>{const w=min(.075,v,1-v),q=[0,0,0];for(const[k,g]of[[-1,.14],[-.5,.22],[0,.28],[.5,.22],[1,.14]]){const c=L0(v+k*w);for(let j=0;j<3;j++)q[j]+=g*c[j];}return q;},base=front?[.030,.037,.029,.0215,.0180,.0165,.0205,.0185]:[.034,.052,.042,.026,.018,.0160,.0205,.0185],ls=[0];for(let k=1;k<8;k++)ls.push(ls[k-1]+V.len(V.sub(chain[k],chain[k-1])));
+   const rad2=v=>{const x=v*ls[7];let k=1;while(k<7&&ls[k]<x)k++;return mix(base[k-1],base[k],sstep(0,1,(x-ls[k-1])/(ls[k]-ls[k-1]||1)))*cap(v,.07,.11);};
    o=tube(out,o,L,rad2,PARTS[2+i].N,PARTS[2+i].S,r,front?1:1.05);}
   o=tube(out,o,v=>bez(p.tail,v),v=>mix(.0185,.0125,sstep(.1,.9,v))*cap(v,.03,.07),PARTS[6].N,PARTS[6].S,r);return o;};
  // head, ears, eyes, whiskers and collar of the cat as it is

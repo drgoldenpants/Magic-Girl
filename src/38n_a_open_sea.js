@@ -64,6 +64,8 @@ void main(){vec3 E=uEye-vW;float ds=length(E),m=ds*2.;vec3 V=E/ds;vec2 x=vX;
  {float cap=smoothstep(uJa.x,uJa.y,1.+(a.w-1.)*uSeaA.x+.30*(b.w-1.)+.10*(1.-gu)),gs=uSt.x*mix(.25,1.25,gu);
   // the crest leaves its foam behind in fingers that run with the wind: first a thick white roll, then a torn skin
   float fi=n2(w*vec2(.050,.46)+2.5*s)*.62+n2(w*vec2(.13,1.15)+7.)*.38,act=cap*min(1.,gs*1.15)*mix(.75,1.1,fi),am=clamp(max(act,left.r*gs*mix(.30,1.12,smoothstep(.25,.72,fi))),0.,.97),old=clamp(left.g*gs*mix(.10,1.0,smoothstep(.22,.78,fi)),0.,.62);
+  // on the sunny sea a patch of foam right under the eye is drawn out by her speed into a white plank (film 1950-2220): near by there is little of it
+  {float nf=mix(mix(.05,1.,smoothstep(18.,120.,ds)),1.,smoothstep(.05,.35,uSt.z));am*=nf;old*=nf;}
   // threads of foam that the wind combs into long broken lines
   vec2 wl=w+vec2(0.,14.*(n2(w*vec2(.009,.012)+2.)-.5)+5.*(n2(w*vec2(.027,.05)+8.)-.5));float ln=texture(uFm,wl*vec2(.0016,.0062)+vec2(.0,.13)).a,l2=texture(uFm,R2*wl*vec2(.0047,.016)+.4).a,th=uSt.y*smoothstep(.50,.80,ln*.55+l2*.45)*smoothstep(.25,.85,gu);
   float wf=clamp(wa.z,0.,1.),amt=max(max(am,old),wf),pm=max(pn,px*.25),lit=mix(1.,.60,uSt.z);

@@ -11,11 +11,12 @@ const RSTR={Z0:-560,Z1:-1150,
    // kerb and a painted strip behind it
    G.quad([[x-s*1.9,.05,z0],[x-s*1.0,.07,z0],[x-s*1.0,.07,z1],[x-s*1.9,.05,z1]],[[-z0,0],[-z0,1],[-z1,1],[-z1,0]],30);G.quad([[x-s*1.0,.05,z0],[x,.05,z0],[x,.05,z1],[x-s*1.0,.05,z1]],[[-z0,0],[-z0,1],[-z1,1],[-z1,0]],31);}
   // boards along the foot of the rails, in groups with gaps between them
-  for(let i=0;i<6;i++)for(const[x,s,m]of[[XL,-1,2*(i%3)+1],[XR,1,-(2*((i+1)%3)+1)]])for(let u=0;u<54;u+=9){const a=z0-14-i*96-(s>0?36:0)-u,X=x-s*.12;if(a-9<z1)break;G.quad([[X,.06,a],[X,.06,a-9],[X,.9,a-9],[X,.9,a]],[[-a,0],[9-a,0],[9-a,1],[-a,1]],19,m);}
+  for(let i=0;i<6;i++)for(const[x,s,m]of[[XL,-1,2*(i%3)+1],[XR,1,-(2*((i+1)%3)+1)]])for(let u=0;u<54;u+=9){const a=z0-14-i*96-(s>0?36:0)-u,X=x-s*.12;if(a-9<z1)break;G.quad([[X,.06,a],[X,.06,a-9],[X,.9,a-9],[X,.9,a]],[[-a,0],[9-a,0],[9-a,1],[-a,1]],19,m-s*((-a-u)%96)/100);}
   // masts in the step of those of the grid
   this.lamps=[];for(const[x,s]of[[XL-1.7,-1],[XR+1.3,1]])for(let z=z0-12-(s>0?19:0);z>z1;z-=38){G.bar([x,0,z],[x,HM-.3,z],.14,11);G.box([x-.3,0,z-.3],[x+.3,1.1,z+.3],10);const r=V.norm([.62,0,s*.78]),u=V.norm([-s*.30,.82,.42]),p=(i,j)=>V.add([x,HM,z],V.add(V.mul(r,i*1.05),V.mul(u,j*.72)));let P=[p(-1,-1),p(1,-1),p(1,1),p(-1,1)];if(V.cross(V.sub(P[1],P[0]),V.sub(P[3],P[0]))[1]>0)P=[P[1],P[0],P[3],P[2]];G.quad(P,[[0,0],[1,0],[1,1],[0,1]],13);this.lamps.push([x,HM,z]);}
   // footbridges: two towers, a deck with boards towards her, a strip of light under it
-  [-716,-868,-1040].forEach((z,j)=>{const y=8.4,a=XL-2.6,b=XR+2.4;for(const x of[a,b])G.box([x-.9,0,z-1.3],[x+.9,y+2.9,z+1.3],10);G.box([a,y,z-1.2],[b,y+.4,z+1.2],10);G.box([a,y+2.7,z-1.3],[b,y+2.9,z+1.3],10);const n=3,s=(b-a-3)/n;for(let i=0;i<n;i++){const x=a+1.5+i*s,k=j*3+i+1;G.quad([[x+.2,y+.2,z+1.32],[x+s-.2,y+.2,z+1.32],[x+s-.2,y+1.9,z+1.32],[x+.2,y+1.9,z+1.32]],[[k*9+.2,0],[k*9+8.8,0],[k*9+8.8,1],[k*9+.2,1]],9);}
+  [-716,-868,-1040].forEach((z,j)=>{const y=8.4,a=XL-2.6,b=XR+2.4;for(const x of[a,b])G.box([x-.9,0,z-1.3],[x+.9,y+2.9,z+1.3],10);G.box([a,y,z-1.2],[b,y+.4,z+1.2],10);G.box([a,y+2.7,z-1.3],[b,y+2.9,z+1.3],10);G.quad([[a+1.3,y+.12,z+1.32],[b-1.3,y+.12,z+1.32],[b-1.3,y+1.98,z+1.32],[a+1.3,y+1.98,z+1.32]],[[0,0],[1,0],[1,1],[0,1]],27,(b-a-2.6)/1.86);
+   const n=3,s=(b-a-3)/n;for(let i=0;i<n;i++){const x=a+1.5+i*s,k=j*3+i+1;G.quad([[x+.2,y+.2,z+1.32],[x+s-.2,y+.2,z+1.32],[x+s-.2,y+1.9,z+1.32],[x+.2,y+1.9,z+1.32]],[[k*9+.2,0],[k*9+8.8,0],[k*9+8.8,1],[k*9+.2,1]],9,1);}
    G.quad([[a+1.5,y-.02,z-.2],[b-1.5,y-.02,z-.2],[b-1.5,y-.02,z+.2],[a+1.5,y-.02,z+.2]],[[0,0],[1,0],[1,1],[0,1]],6,2.0);});
   this.road=R.mesh();this.solid=G.mesh();this.wire=W.mesh();
   // the shader of the grid with a share and a distance; from above the asphalt is greyer and its patches are finer than one can see

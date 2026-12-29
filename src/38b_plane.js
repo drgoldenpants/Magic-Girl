@@ -9,6 +9,14 @@ const PLANE=(()=>{
  const{EX,EY,G_BEND}=PLANEBODY,GT=`uniform vec4 uPose;uniform vec2 uLR;`+G_BEND;
  const GLY=`// letters of strokes in a box .40 wide and .46 high: 0 S, 1 O, 2 L, 3 M, 4 A, 5 R, 6 F, 7 -, 8 4, 9 7
 float sgm(vec2 p,vec2 a,vec2 b){vec2 d=b-a,e=p-a;return length(e-d*clamp(dot(e,d)/dot(d,d),0.,1.));}
+// a piece of a ring: centre c, radius R, middle m and half width h of its angle
+float arc(vec2 p,vec2 c,float R,float m,float h){p-=c;float a=atan(p.y,p.x)-m;a=abs(mod(a+3.14159,6.28318)-3.14159);return a<h?abs(length(p)-R):min(length(p-R*vec2(cos(m+h),sin(m+h))),length(p-R*vec2(cos(m-h),sin(m-h))));}
+// the name of the line, "Air Opus": 2.84 wide, capitals .38 high, foot of the letters at 0
+float lineName(vec2 p){float d=9.;
+ if(p.x<1.1){d=min(min(sgm(p,vec2(0.),vec2(.17,.38)),sgm(p,vec2(.34,0.),vec2(.17,.38))),sgm(p,vec2(.06,.13),vec2(.28,.13)));d=min(d,min(sgm(p,vec2(.54,0.),vec2(.54,.26)),length(p-vec2(.54,.37))-.010));return min(d,min(sgm(p,vec2(.74,0.),vec2(.74,.26)),arc(p,vec2(.86,.14),.12,2.05,1.09)));}
+ d=min(abs(bx(p-vec2(1.44,.19),vec2(.18,.19),.17)),min(sgm(p,vec2(1.82,-.12),vec2(1.82,.26)),abs(length(p-vec2(1.95,.13))-.13)));
+ d=min(d,min(min(sgm(p,vec2(2.26,.12),vec2(2.26,.26)),sgm(p,vec2(2.50,0.),vec2(2.50,.26))),arc(p,vec2(2.38,.12),.12,-1.5708,1.5708)));
+ vec2 q=vec2((p.x-2.75)/1.3,p.y);return min(d,min(arc(q,vec2(0.,.196),.064,2.62,2.09),arc(q,vec2(0.,.066),.066,-.52,2.09)));}
 float glyph(int c,vec2 p){p-=vec2(.04,.04);const float W_=.36,H_=.38,M_=.19;
 #define S_(a,b,c_,d) sgm(p,vec2(a,b),vec2(c_,d))
  if(c==0)return min(min(S_(W_,H_,0.,H_),S_(0.,H_,0.,M_)),min(min(S_(0.,M_,W_,M_),S_(W_,M_,W_,0.)),S_(W_,0.,0.,0.)));

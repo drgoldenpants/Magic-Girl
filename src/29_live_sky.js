@@ -59,6 +59,8 @@ const LIVESKY=(()=>{const L_={};
    for(let j=0;j<m;j++)for(let g=0;g<2;g++)put(j?.24*D:.08*D,D*mix(.19,.27,R()),H*(j?mix(.55,.92,R()):1),mix(46,78,R())*(k>1?.6:1),0);
    for(let j=0;j<sd;j++)put(D*mix(.22,.46,(j+.5)/sd),k>2?D*mix(.24,.34,R()):D*mix(.085,.16,R()),k>2?mix(.16,.46,R()):H*mix(.16,.56,R()),mix(17,30,R()),k>2?2:1);
    P.push(c);}});
+  // the great cloud over the farm turned by 40 degrees: as it lay before, its near side stood in the sky like the straight edge of a sheet (film picture 120)
+  {const c=P[2],[a,b,d,e]=c.ax,s=sin(rad(40)),k=cos(rad(40));c.ax=[a*k-b*s,a*s+b*k,d*k-e*s,d*s+e*k];}
   return L_.pl=P;};L_.plan=plan;
  const h1=(a,b)=>{let h=(a*374761393+b*668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;};
  // ---- 1. the bodies at picture n: V.sd (km inside), V.wet (how dense: 0 a wisp that is just forming or almost gone, 1 thick cloud)

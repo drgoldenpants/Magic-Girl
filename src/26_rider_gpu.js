@@ -138,9 +138,11 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);float vd=dot(N,V);if(vd<0
   if(uJx.x>0.){float l=dot(k,vec3(.3,.6,.1)),y=smoothstep(.50,.70,k.g/max(k.r,1e-5))*smoothstep(.95,.55,k.b/max(k.g,1e-5));vec3 n=vec3(1.,.520,.365);k=mix(k,n*l/dot(n,vec3(.3,.6,.1)),.92*y);}
   vec3 cSkin=celLight(alb*uSkinT,S,vE*uFace,softSh(vP+S*.007+uSun*.003,.008),vF.xy,ao,1.,.068);
   k=celTurn(celFromLight(k,cSkin,.72),dot(S,V),.48);
+  // nor does the blue wood with its red and violet lights turn it pink as a sweet (film 940-1000)
+  if(uJx.x>0.){float l=dot(k,vec3(.3,.6,.1)),g=max(k.g,1e-5),y=smoothstep(.72,1.02,k.b/g)*smoothstep(1.35,1.9,k.r/g);vec3 n=vec3(1.,.55,.41);k=mix(k,n*l/dot(n,vec3(.3,.6,.1)),.88*y);}
   outp(k,0.);return;}
- // on the journey, seen from behind and below, the pale soles would pass for bare skin: dark leather
- if(uJx.x>0.&&sk<.4&&r.y<-.5)alb=mix(alb,vec3(.046,.019,.011)*(.8+.4*n3(r*vec3(160.,90.,160.))),smoothstep(.22,.36,alb.g/max(alb.r,.01)));
+ // on the journey, seen from behind and below, the pale soles would pass for bare skin: leather of the same red as the shoes, a little darker
+ if(uJx.x>0.&&sk<.4&&r.y<-.5)alb=mix(alb,vec3(.120,.014,.012)*(.8+.4*n3(r*vec3(160.,90.,160.))),smoothstep(.22,.36,alb.g/max(alb.r,.01)));
  // code in the last material channel: .25 smooth clean leather (shoes), .5 wood with the grain along the stick
  float cl=smoothstep(.1,.2,sk)*(1.-smoothstep(.3,.4,sk)),vary=n3(r*vec3(115.,130.,115.))*.6+n3(r*270.+5.)*.4;
  if(sk>.4){float q=n3(vec3(r.xy*330.,r.z*7.)),t=n3(vec3(r.xy*1300.,r.z*24.));alb*=mix(1.,(.80+.42*q)*(1.+.16*(t-.5)*fine),mid*.9+.1);N=bump(N,r*vec3(1.,1.,.03),800.,.10*fine);ro=clamp(ro*(.9+.25*q),.05,1.);}   // wood

@@ -49,7 +49,7 @@ void main(){int m=vM;/* the joints of the body are ribs a few millimetres wide: 
  if(m==0){
   float l=min(sgd(vR.zy,vec2(-.62,.788),vec2(-.33,.722)),sgd(vR.zy,vec2(-.33,.722),vec2(-.02,.655)));if(abs(vR.x)<.09)al=mix(al,uAl[24]*.8,smoothstep(.0035+fw*.5,.0035-fw*.3,l)*.8);}
  // paint: deep colour under a clear coat, fine flakes in it; the wings and the flanks carry a little rubber dust towards the back
- if(m<5){coat=m==2||m==4?.55:1.;ro=.42;f0=max(f0*.55,.03);al=al*al*.35+al*.72;flk=1.;float du=smoothstep(-1.6,.6,vR.z)*smoothstep(.55,.15,vR.y)*(.5+.5*n3(vR*vec3(9.,14.,3.)));al=mix(al,vec3(.035,.036,.040),.45*du);coat*=1.-.55*du;}
+ if(m<5){/* the end plates of the front wing are bare carbon with a thin edge of colour: painted all over, they stood on the road before the wheel like a loose piece */if(vR.z<-4.62&&abs(vR.x)>.76)al=mix(al,vec3(.010,.011,.014),smoothstep(.285,.27,vR.y));coat=m==2||m==4?.55:1.;ro=.42;f0=max(f0*.55,.03);al=al*al*.35+al*.72;flk=1.;float du=smoothstep(-1.6,.6,vR.z)*smoothstep(.55,.15,vR.y)*(.5+.5*n3(vR*vec3(9.,14.,3.)));al=mix(al,vec3(.035,.036,.040),.45*du);coat*=1.-.55*du;}
  // carbon: twill of two directions, each thread shines across itself
  if(m==6||m==7||m==5){vec2 q=(abs(n.y)>.6?vR.xz:abs(n.x)>.6?vR.zy:vR.xy)*105.;float fd=smoothstep(.80,.25,fwidth(q.x)+fwidth(q.y));vec2 i=floor(q);float t=mod(i.x+i.y,4.)<2.?1.:0.;vec2 f=fract(q)-.5;float a=t>.5?f.x:f.y;vec3 th=t>.5?vec3(1.,0.,0.):abs(n.y)>.6?vec3(0.,0.,1.):vec3(0.,1.,0.);n=normalize(n+th*a*.20*fd);al=mix(al,al*(t>.5?1.22:.82),fd);coat=m==5?.35:.80;ro=.36;f0=.04;}
  if(m==8||m==9)coat=max(coat,.5);
