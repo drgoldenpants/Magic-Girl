@@ -242,6 +242,7 @@ function paintPicture(target,draw,frame){
  const P=POST,plate=P.plate||=new RT(OW,OH);
  if(plate.w!==OW||plate.h!==OH)plate.alloc(OW,OH);
  draw(plate.fb);
+ if(frame!=null&&LENSDROPS.on)LENSDROPS.draw(P,plate,frame);   // water on the glass before the eye (69t_lens_drops.js)
  const floating=target==='float',scale=max(.55,OH/720),step=[scale/OW,scale/OH];
  if(floating)target=(P.out||=new RT(OW,OH,1,{fmt:gl.RGBA32F,nearest:true})).fb;
  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);

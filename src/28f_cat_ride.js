@@ -40,7 +40,7 @@ let CATR=(()=>{
   const sh=g=>V.add(V.mad(o,Y,-.100*k),V.add(V.mul(X,g*.020*k),V.mul(Z,-.024*k))),re=back&&n<180?hump(136,153,155,174,n):0;
   if(c.paw&&c.paw.s>.001)s.paw=c.paw;else if(c.reach&&c.reach[1]>.001)s.paw={g:c.reach[0]>0?1:-1,s:c.reach[1],to:V.mad(sh(c.reach[0]>0?1:-1),V.norm(c.reach[2]),.155*k)};
   else if(re>.001)s.paw={g:-1,s:re,to:V.add(sh(-1),lin(X,Y,Z,-.085-.02*sin(n*.5),.085+.012*sin(n*.7),-.10))};
-  s.bw=back?clamp(c.bw||0,0,1):0;return s;};
+  s.bw=back?clamp(c.bw||0,0,1):0;s.grip=1-s.bw;return s;};
  const lin=(a,b,c,x,y,z)=>[0,1,2].map(i=>a[i]*x+b[i]*y+c[i]*z);
  // the blast of the start: it is torn long over the straw, holds on with its fore paws, the hind legs fly behind it
  const blast=(s,n)=>{const p=CATL.whole(TAKECAT.joints(s)),w=s.bw;if(w<=0)return p;const{X,Y,Z}=s,S=V.add(p.S,lin(X,Y,Z,0,-.045,.01)),H=V.add(S,lin(X,Y,Z,0,.012,.165)),fl=i=>lin(X,Y,Z,(i%2?1:-1)*.045+.012*sin(n*.55+i*2),-.012+.018*sin((n*.55+i*2)*1.2+1),.150),q={...p,H,S,f:V.mul(Z,-1),u:Y,r:X,h:{...p.h,o:V.add(p.h.o,lin(X,Y,Z,0,-.040,.006)),C:V.add(p.h.C,lin(X,Y,Z,0,-.040,.006))},

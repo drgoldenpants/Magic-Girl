@@ -3,8 +3,8 @@
 const RSTAND={
  // the ways in: openings in the rows I0..I0+4, one in every other block, W metres wide; the seats there are left out, the steps cut away
  I0:4,W:2.6,PZ:32,in(x,z){const q=((-z)%32+32)%32;return x<-8.5-4*.78+.1&&x>-8.5-8*.78-.1&&Math.abs(q-9)<1.75;},
- // a light roof over the upper rows: cloth that sags between ribs, on columns that lean, held by masts and ropes. It ends before the big screen
- roof(G,za,zb,xb,yb){const B=8,XF=-15.4,YF=16.3,XR=xb+.35,YR=yb+3.7,e=[];for(let z=za-3;z-B>zb+40;z-=B)e.push(z);const p=(u,z,s)=>[mix(XR,XF,u),mix(YR,YF,u)+.55*sin(u*PI)-s*(.25+.75*u),z];
+ // a light roof over the upper rows: cloth that sags between ribs, on columns that lean, held by masts and ropes. It runs to the end of the stand
+ roof(G,za,zb,xb,yb){const B=8,XF=-15.4,YF=16.3,XR=xb+.35,YR=yb+3.7,e=[];for(let z=za-3;z-B>zb+.5;z-=B)e.push(z);const p=(u,z,s)=>[mix(XR,XF,u),mix(YR,YF,u)+.55*sin(u*PI)-s*(.25+.75*u),z];
   e.forEach((z,i)=>{const n=6,m=5;for(let a=0;a<n;a++)for(let b=0;b<m;b++){const g=k=>.62*sin(k/n*PI),P=(k,j)=>p(j/m,z-B*k/n,g(k)),q=[P(a,b),P(a+1,b),P(a+1,b+1),P(a,b+1)];G.quad(q,[[a/n,b/m],[(a+1)/n,b/m],[(a+1)/n,(b+1)/m],[a/n,(b+1)/m]],24,i);}
    G.bar([XF,YF-.05,z],[XF,YF-.05,z-B],.11,10);G.bar([XR,YR-.05,z],[XR,YR-.05,z-B],.09,10);});
   const zs=[...e,e[e.length-1]-B];zs.forEach((z,i)=>{for(let b=0;b<5;b++)G.bar(p(b/5,z,.12),p((b+1)/5,z,.12),.10,26);G.bar([xb+.2,yb-.4,z],[XR+.3,YR-.1,z],.13,10);G.bar([xb+.3,yb+.5,z],p(.55,z,.2),.08,10);
