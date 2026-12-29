@@ -155,15 +155,16 @@ const DIVETIP={off:!NEWWAY,busy:0,
  DOWN:[522,588,9.1,-56.9],IN:[511,518],BACK:[580,592],
  // up: from picture, to picture, nose there, its change per picture there
  UP:[624,688,-52.7,-8,.30,.05],
- // her way over the edge is a round arc: so much higher she is before the camera (before, her way broke from 25 to 38 degrees within three pictures)
- ARC:[[532,0],[534,0],[536,-0],[538,-0],[540,-0.003],[542,0.048],[544,0.12],[546,0.183],[548,0.224],[550,0.251],[552,0.261],[554,0.248],[556,0.223],[558,0.198],[560,0.174],[562,0.147],[564,0.118],[566,0.087],[568,0.057],[570,0.026],[572,-0.003],[574,-0.023],[576,-0.038],[578,-0.05],[580,-0.058],[582,-0.062],[584,-0.061],[586,-0.056],[588,-0.045],[590,-0.032],[592,-0.02],[594,-0.009],[596,-0.002],[598,0]],
+ // her way over the edge is a round arc, and she draws away from the camera slowly at first: [picture, so much higher, so much nearer]. Before, her way broke from 25 to 38 degrees within three pictures,
+ // and she was gone from the camera within eight
+ ARC:[[532,0,0],[534,0,0],[536,0.001,0],[538,0,0.01],[540,-0.007,0.034],[542,-0.026,0.257],[544,-0.053,0.615],[546,-0.069,0.956],[548,-0.069,1.164],[550,-0.064,1.28],[552,-0.069,1.335],[554,-0.089,1.345],[556,-0.116,1.326],[558,-0.136,1.284],[560,-0.148,1.218],[562,-0.155,1.13],[564,-0.159,1.022],[566,-0.165,0.9],[568,-0.177,0.777],[570,-0.193,0.654],[572,-0.211,0.538],[574,-0.22,0.43],[576,-0.223,0.333],[578,-0.222,0.249],[580,-0.214,0.179],[582,-0.2,0.122],[584,-0.178,0.075],[586,-0.146,0.036],[588,-0.107,0],[590,-0.074,0],[592,-0.044,0],[594,-0.019,0],[596,-0.004,0],[598,0,0]],
  eye(ft){if(!LAY.now)return flyCam(FLY_D,placeAt(ft)).w;const c=LAY.cam('D',ft);return c?c.r.w:flyCam(FLY_D,placeAt(ft)).w;},
  // nose at picture ft, and how much of it holds
  nose(ft){const[a,b,A,E]=this.DOWN,[c,d,U,V_,s,e]=this.UP;if(ft<c)return[mix(A,E,glide5(a,b,ft)),glide5(...this.IN,ft)*(1-glide5(...this.BACK,ft))];
   const h=d-c,x=clamp((ft-c)/h,0,1),x3=x*x*x,x4=x3*x,x5=x4*x;return[U+(V_-U)*(10*x3-15*x4+6*x5)+s*h*(x-6*x3+8*x4-3*x5)+e*h*(-4*x3+7*x4-3*x5),ft<d?1:0];},
- lift(ft){const A=this.ARC;return ft<=A[0][0]||ft>=A[A.length-1][0]?0:spline(A,ft)[0];},
+ lift(ft){const A=this.ARC;return ft<=A[0][0]||ft>=A[A.length-1][0]?null:spline(A,ft);},
  put(ft,m){if(this.off||this.busy||ft<=this.IN[0]||ft>=this.UP[1]||onCoast(ft))return m;const[t,w]=this.nose(ft),y=this.lift(ft);if(!(w>0)&&!y)return m;let C;this.busy=1;try{C=this.eye(ft);}finally{this.busy=0;}
-  const o=m.slice();o[13]+=y;if(!(w>0))return o;const d=V.norm(M.dir(C,M.dir(o,[0,0,-1]))),k=(rad(t)-Math.asin(clamp(d[1],-1,1)))*w,I=M.invRigid([...C.slice(0,12),0,0,0,1]),x=M.dir(I,V.norm(V.cross(d,[0,1,0]))),p=M.pt(o,[0,.3,0]),R=RIG.axis(x,k),q=M.pt(R,p);
+  const o=m.slice();if(y){o[13]+=y[0];o[14]+=y[1];}if(!(w>0))return o;const d=V.norm(M.dir(C,M.dir(o,[0,0,-1]))),k=(rad(t)-Math.asin(clamp(d[1],-1,1)))*w,I=M.invRigid([...C.slice(0,12),0,0,0,1]),x=M.dir(I,V.norm(V.cross(d,[0,1,0]))),p=M.pt(o,[0,.3,0]),R=RIG.axis(x,k),q=M.pt(R,p);
   return M.mul(M.mul(M.tr(p[0]-q[0],p[1]-q[1],p[2]-q[2]),R),o);}};
 const flyGlide=ft=>{const z=LAY.now&&SLALOM.her(ft);if(z)return z;/* the slalom begins in the last pictures of the dive (69e_slalom.js) */const g=DIVEACT.seat(ft,flySeat(ft)),l=flyLevel(ft,poseTime(ft));return DIVETIP.put(ft,l?M.mul(l,g):g);/* here and not outside: what turns the eye (69m) asks for her place with the eye unturned */};
 // beyond the dive (6766 on) she has a place of her own (38n_boats.js)
