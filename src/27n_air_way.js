@@ -65,7 +65,7 @@ const AIRWAY=(()=>{
   [5195,7300,(n,P)=>{for(const[q,s,d]of CARS)if(abs(n-q)<34){pass(P,n-q,s<0?-1:1,min(6,15/(d+.4)),4.2,.75);P.h+=min(2.2,6/d)*push(n-q+2,6);}for(const[q,d]of BRIDGES)if(abs(n-q)<24){P.h-=min(4,14/d)*(bell((n-q+1.5)/2.6)-.8*bell((n-q-3)/3.2));P.t+=1.6*push(n-q+2,5);}
    if(n>=5236&&n<5480||n>=7000&&!(n>7030&&n<7132)){const i=Math.round((n-(n<5400?5236:n<7000?5405:7000))/12.7);pass(P,n-((n<5400?5236:n<7000?5405:7000)+i*12.7),i&1?-.75:.75,1.1+.5*L.hs(i,84),2.4,.3);}}]];
  // the cloth takes up the water of slalom, storm and wave as the straw does, holds it longer and dries later
- const wetAt=n=>n<2350||n>3700?0:L.line([[2350,0],[2410,.08],[2466,.16],[2560,.12],[2690,.08],[2768,.20],[2836,.55],[2872,.80],[2935,1],[3123,1],[3240,.72],[3400,.42],[3560,.16],[3690,0]],n);
+ const wetAt=n=>n<2350||n>3300?0:L.line([[2350,0],[2410,.08],[2466,.16],[2560,.12],[2690,.08],[2768,.20],[2836,.55],[2872,.80],[2935,1],[2958,1],[3058,.42],[3200,.16],[3300,0]],n);
  // ---- the table: one row a film picture
  const C={vx:0,vy:1,vz:2,base:3,turb:4,puff:5,ux:6,uy:7,uz:8,wx:9,wy:10,wz:11,ax:12,ay:13,az:14,wet:15,gx:16,gy:17,gz:18,run:19,ed:20,px:21,py:22,pz:23,go:24},NC=25;
  let T_=null;const table=()=>{if(T_)return T_;const{M:N,at,row}=L.order(),w=L.way(),T=new Float32Array(N*NC),R=(m,c)=>w.T?w.T[row[m]*w.C+c]:c===4?1:0,E=[0,1,2,3,4,5,6,7,8].map(()=>new Float64Array(N));

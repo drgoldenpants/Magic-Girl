@@ -41,7 +41,7 @@ const DRESSSEAT={
  // how low the eye stands behind her (0 .. 1): from about ten degrees above the broom downwards it would look between the two sides of the skirt under the straw at her soles. There they fall together
  eyeLow(it){if(!it.cam)return 0;const e=M.pt(M.invRigid(it.m),it.cam.pos),h=Math.hypot(e[0],e[2])+1e-6;return(1-sstep(.08,.24,e[1]/h))*sstep(.30,.70,e[2]/h);},
  // how wet she is, by the pictures of the flight: spray, the great wave, rain (as in 27m_straw_life.js)
- wet(n){const W=[[2690,0],[2768,.14],[2836,.34],[2851,.78],[2930,1],[3123,1],[3240,.62],[3400,.26],[3560,0]];if(n<=2690||n>=3560)return 0;let i=1;while(n>W[i][0])i++;const a=W[i-1],b=W[i];return mix(a[1],b[1],sstep(a[0],b[0],n));},
+ wet(n){const W=[[2690,0],[2768,.14],[2836,.34],[2851,.78],[2930,1],[2958,1],[3058,.35],[3200,.12],[3300,0]];if(n<=2690||n>=3300)return 0;let i=1;while(n>W[i][0])i++;const a=W[i-1],b=W[i];return mix(a[1],b[1],sstep(a[0],b[0],n));},
  // folds that begin where she sits and run back to the hem, metres: round ridges of uneven width with the cloth lying on the straw between them. They wander a little in the wind
  pleat(a,u,t){const b=a-.26*u*this.g[0]+u*(.030*sin(1.3*t+2*a)+.016*sin(2.3*t-3*u+a)),x=b*25+2.6*sin(b*2.3+.6)+1.7*sin(b*5.1+2)+.9*sin(b*11.+4),y=b*13.3+1.8*sin(b*3.1+1),c=.5+.5*sin(x),d=.5+.5*sin(y),big=.55+.45*sin(b*6.7+1.9),k=sstep(.02+.22*(.5+.5*sin(b*9.+3)),.70,u)*(.65+.35*u);
   return k*(.0150*c*Math.sqrt(c)*big+.0110*d*d);},

@@ -66,7 +66,7 @@ const STRAWLIFE=(()=>{
   // the landing: she brakes, the tips sweep over the path; at the end the broom stands on its straw and only the evening wind moves it
   [5900,6400,(n,o,m)=>{ground(n,o,m);const a=o.act,w=NIGHTFALL.gale(a),M_=NIGHTFALL.her(a),l=M.dir(M.invRigid(M_),w),k=g5(9268,9330,a);o.x+=.012*l[0]*k;o.y+=.012*l[1]*k;o.S+=.05*env(9066,9084,9098,9126,a)+.12*g5(9262,9300,a);o.L-=.045*g5(9270,9302,a);}]];
  // how wet the straw is: spray of the slalom and of the great wave, the rain (RAINX.soak); it dries in the wind above the clouds
- const WET=[[2350,0],[2410,.10],[2466,.16],[2540,.08],[2640,0],[2690,0],[2768,.14],[2836,.32],[2872,.62],[2935,1],[3123,1],[3240,.62],[3400,.26],[3560,0]],wetAt=n=>n<2350||n>3560?0:line(WET,n);
+ const WET=[[2350,0],[2410,.10],[2466,.16],[2540,.08],[2640,0],[2690,0],[2768,.14],[2836,.32],[2872,.62],[2935,1],[2958,1],[3058,.35],[3200,.12],[3300,0]],wetAt=n=>n<2350||n>3300?0:line(WET,n);
  // where a paw or the whole cat presses: x, z of the straw at rest, w: how wide, v(n): how deep
  const SEAT=n=>n<74?0:n<206?.030*push(n-74,5)*(1-g5(92,110,n))+.022*g5(76,104,n)*(1-g5(203,208,n)):.022*g5(228,262,n)*(1-g5(1890,1906,n)),paw=(x,z,a,b,d=.020)=>({x,z,w:.040,v:n=>d*g5(a-2.5,a+1.5,n)*(1-g5(b,b+3,n))-.30*d*push(n-b-3,3)});
  const DENTS=[{x:0,z:.74,w:.085,v:SEAT},
