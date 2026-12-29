@@ -20,7 +20,7 @@ def probe(path, *args):
         ["ffprobe", "-v", "error", *args, "-of", "json", path]))
 
 
-def clock(path):
+def clock(path, size):
     meta = probe(path, "-show_streams", "-show_chapters", "-show_format")
     v, = [s for s in meta["streams"] if s["codec_type"] == "video"]
     a, = [s for s in meta["streams"] if s["codec_type"] == "audio"]
@@ -30,7 +30,7 @@ def clock(path):
         require(abs(float(s["duration"]) - END/FPS) < .025, "Duration mismatch")
         require(abs(float(s["start_time"])) < .001, "Misaligned stream start")
     require((v["width"], v["height"], v["pix_fmt"], v["codec_name"]) ==
-            (1920, 1080, "yuv420p", "h264"), "Unexpected picture format")
+            (*size, "yuv420p", "h264"), "Unexpected picture format")
     require(v.get("color_range") == "tv", "Unexpected color range")
     require(v["color_space"] == v["color_primaries"] == v["color_transfer"] == "bt709",
             "Unexpected color description")
@@ -144,7 +144,8 @@ if __name__ == "__main__":
     args.add_argument("movie", type=Path)
     args.add_argument("--pieces", type=Path)
     args.add_argument("--report", type=Path)
+    args.add_argument("--size", default="1920x1080")
     cfg = args.parse_args()
-    clock(cfg.movie)
+    clock(cfg.movie, tuple(map(int, cfg.size.split("x"))))
     sound(cfg.movie)
     inspect_frames(cfg.movie, cfg.pieces, cfg.report)

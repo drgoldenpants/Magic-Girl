@@ -80,10 +80,10 @@ def pictures(source, out):
 def web(source, out):
     out.mkdir(exist_ok=True, parents=True)
     target = out / "Magic-Delivery.mp4"
-    # Keep the web copy below 100 MB, with the full spatial and temporal resolution.
+    # Keep the web copy below 100 MB: 1080p (the master is 4K), every picture.
     # Give dense landscapes more of the available rate than the dark end card.
     with TemporaryDirectory() as tmp:
-        common = ["-i", source, "-map", "0:v:0", "-c:v", "libx264", "-preset", "slow",
+        common = ["-i", source, "-map", "0:v:0", "-vf", "scale=1920:1080:flags=lanczos", "-c:v", "libx264", "-preset", "slow",
                   "-profile:v", "high", "-level:v", "4.1", "-refs", "4",
                   "-force_key_frames", ",".join(f"{c['from']/FPS:.6f}" for c in CHAPTERS),
                   "-x264-params", "aq-mode=2:aq-strength=0.85:deblock=-1,-1",
