@@ -171,7 +171,8 @@ function startPlayer(full=false){
   for(const c of chapters){const h=pace.fit,k=costKey(c.from),n=(c.from+c.to)>>1;if(!pace.big||dead[k]||pace.guess(k,h)>.5*B)continue;timed(n,h,2);const ms=timed(n+1,h,2);if(pace.big)pace.learn(k,h,ms,2);await breathe();if(gl.isContextLost())return;}
   if(st.phase==='fail')return;if(chapters.every(c=>dead[costKey(c.from)]))return fail('This computer cannot draw the scenes of this film. Please try another browser or device.');
   st.phase='ready';strip.style.cursor='pointer';for(const l of Prog.ready.values())for(const p of l)gl.deleteProgram(p);Prog.ready.clear();const r=chapters.map(c=>pace.rate(costKey(c.from),360)),fps=r.reduce((a,b)=>a+b)/r.length;st.fps=fps;
-  step(fps<20?`Ready. This device is slow for it: expect about ${max(1,Math.round(fps))} pictures per second. The sound stays in time.`:'Ready');tell(statusP.textContent);
+  const speed=fps<1?'under 1':'about '+Math.round(fps);
+  step(fps<20?`Live drawing runs at ${speed} fps here. Choose Watch video for 30 fps.`:'Ready');tell(statusP.textContent);
   startB.removeAttribute('aria-busy');startB.lastElementChild.textContent='Start';if(st.wanted)return play();rehearse(slow);
  }
  // while the title is still up: draw pictures from all over the film once, so that nothing is built for the first time while it runs

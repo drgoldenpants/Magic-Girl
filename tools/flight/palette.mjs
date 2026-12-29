@@ -82,7 +82,7 @@ try{
      await Promise.all(data.map(async src=>{const im=new Image();im.src=src;root.append(im);await im.decode();}));
    },{scene,n,time,data});
    const scores=await page.evaluate(compare);
-   rows.push({n,scene,...scores});
+   rows.push({n,chapter:scene,...scores});
    await page.screenshot({path:join(out,key+'.jpg'),quality:96});
    console.log(n,scene,scores.rider.paint?.chroma,scores.scene.paint?.chroma);
  }

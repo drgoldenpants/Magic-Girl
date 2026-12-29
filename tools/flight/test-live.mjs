@@ -8,7 +8,7 @@ import {mkdirSync,readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const [file='index.html',review='review']=process.argv.slice(2);
 const cut=JSON.parse(readFileSync(new URL('../../src/flight.json',import.meta.url)));
-const href=pathToFileURL(resolve(file)).href;
+const href=file.startsWith('http://127.0.0.1:')?new URL(file).href:pathToFileURL(resolve(file)).href;
 const browser=await chromium.launch(launchOptions);
 const page=await browser.newPage({viewport:{width:800,height:600}});
 const errors=[];
@@ -19,9 +19,19 @@ page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text().slice(0,5
 page.setDefaultTimeout(180000);
 try{
   await page.goto(href+'#live',{waitUntil:'domcontentloaded'});
-  const status=await page.waitForFunction(()=>film.st.phase==='ready'||film.st.phase==='fail',
+  // On the static site, the application arrives after the small HTML loader.
+  const status=await page.waitForFunction(()=>typeof film!=='undefined' &&
+    (film?.st?.phase==='ready'||film?.st?.phase==='fail'||document.querySelector('#start')?.textContent.includes('Load again')),
                                           null,{timeout:3300000,polling:2000});
   await status.dispose();
+  // The optimized site keeps only the shader pairs in web_programs.json.
+  const prepared=await page.evaluate(()=>{
+    const pairs=programList();
+    return [[FS_GBODY,LEGDEEP.vs(RAIR.vs(VS_RMESH))],[FS_GFACE,RAIR.vs(VS_GFACE)],
+      [FS_GDRESS,RAIR.vs(VS_RMESH)],[FS_RBOW,RAIR.vs(VS_RBOW)],[FS_RCAT,RAIR.vs(VS_RCAT)],
+      [FS_PIGMENTS],[FS_GOUACHE_BASE]].every(([f,v])=>pairs.some(([a,b])=>f===a && v===b));
+  });
+  assert(prepared,'Missing rider or paint programs from the WebGL startup list');
   const ready=await page.evaluate(()=>({
     phase:film.st.phase, message:document.querySelector('#status').textContent,
     failed:Object.keys(film.dead), chapters:[...document.querySelector('#scene').options].map(o=>o.text),

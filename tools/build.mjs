@@ -9,6 +9,11 @@ const assets='const ASSETS={'+af.map(f=>JSON.stringify(f)+':"'+packText(readFile
 // shader programs named in the sources ('name',FS_X or 'name',FS_X,VS_Y): the player lets the graphics driver translate them side by side before the scenes ask for them.
 // One that is missing here is simply translated later, when its scene is made.
 const known=n=>new RegExp('(?:const|let|,)\\s*'+n+'\\s*=').test(js),progs=[...js.matchAll(/'\w+'\s*,\s*(FS_\w+)\s*(?:,\s*((?:VS|G)_\w+)\s*)?[)\]]/g)].map(m=>[m[1],m[2]]).filter(([a,b])=>known(a)&&(!b||known(b)));
+// The rider reads the light from a precomputed buffer. Cache the same transformed
+// vertex text that initRider and the cat actually pass to the graphics driver.
+for(const [,fs,vs] of js.matchAll(/'\w+'\s*,\s*(FS_\w+)\s*,\s*(RAIR\.vs\(VS_\w+\)|LEGDEEP\.vs\(RAIR\.vs\(VS_\w+\)\))/g)){
+  progs.push([fs,vs]);
+}
 // some shader texts live inside a scene and cannot be reached from here: those are left out when the page asks
 const list='function programList(){const L=[];for(const f of[/*programs*/'+[...new Set(progs.map(([a,b])=>'['+a+(b?','+b:'')+']'))].map(x=>'()=>'+x).join(',')+'/*end*/])try{L.push(f());}catch(e){}return L;}';
 const cut=JSON.parse(readFileSync(join(root,'src','flight.json'),'utf8'));
