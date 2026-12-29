@@ -1,4 +1,4 @@
-name: Build Magic Delivery in 4K
+name: Build Magic Delivery in 2K
 on:
   workflow_dispatch:
   push:
@@ -92,7 +92,7 @@ jobs:
           FAIL_FAST: '1'
           SPAN: ${{ matrix.span }}
         run: |
-          xvfb-run -a node tools/render_part.mjs work "V:$SPAN" --size 3840x2160
+          xvfb-run -a node tools/render_part.mjs work "V:$SPAN" --size 2560x1440
           first=${SPAN%-*}
           end=${SPAN#*-}
           for n in "$first" "$(((first+end)/2))" "$((end-1))"; do
@@ -148,7 +148,7 @@ jobs:
       - name: Combine, decode and check every picture
         run: |
           python3 tools/flight/finish.py master pieces effects.wav out
-          /usr/bin/python3 tools/flight/verify.py out/Magic-Delivery-master.mp4 --size 3840x2160 --pieces pieces --report review/master
+          /usr/bin/python3 tools/flight/verify.py out/Magic-Delivery-master.mp4 --size 2560x1440 --pieces pieces --report review/master
           sha256sum out/Magic-Delivery-master.mp4 | tee review/master.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -157,16 +157,16 @@ jobs:
           retention-days: 90
           compression-level: 0
           if-no-files-found: error
-      - name: Encode the 4K viewing copy
+      - name: Encode the 2K viewing copy
         run: |
           rm -r pieces
-          mkdir -p film4k
-          ffmpeg -v error -nostdin -i out/Magic-Delivery-master.mp4 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset medium -crf 20 -maxrate 40M -bufsize 80M -g 90 -c:a copy -movflags +faststart film4k/Magic-Delivery-4K.mp4
-          test "$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 film4k/Magic-Delivery-4K.mp4 | tr -d ,)" = 5562
+          mkdir -p film2k
+          ffmpeg -v error -nostdin -i out/Magic-Delivery-master.mp4 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset medium -crf 19 -maxrate 24M -bufsize 48M -g 90 -c:a copy -movflags +faststart film2k/Magic-Delivery-2K.mp4
+          test "$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 film2k/Magic-Delivery-2K.mp4 | tr -d ,)" = 5562
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Magic-Delivery-4K
-          path: film4k/Magic-Delivery-4K.mp4
+          name: Magic-Delivery-2K
+          path: film2k/Magic-Delivery-2K.mp4
           retention-days: 90
           compression-level: 0
           if-no-files-found: error
