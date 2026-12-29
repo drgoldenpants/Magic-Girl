@@ -165,7 +165,7 @@ jobs:
           node tools/flight/test-screening.mjs index.html review/player
           node tools/build_web.mjs web
           node tools/flight/test-screening.mjs web/index.html review/site --static
-          sha256sum index.html film/{Magic-Delivery.mp4,cover.jpg,scenes.jpg,storyboard.jpg} assets/flight.mp3 | tee manifest.sha256
+          sha256sum index.html film/{Magic-Delivery.mp4,cover.jpg,scenes.jpg,storyboard.jpg,painted-scenes.jpg} assets/flight.mp3 | tee manifest.sha256
           cp manifest.sha256 review/
       - name: Compare all 5,562 frames to the master and save stills
         run: |
@@ -174,7 +174,7 @@ jobs:
           test "$(wc -l < review/similarity.txt)" = 5562
           ffmpeg -v error -i film/Magic-Delivery.mp4 -vf "select='eq(n,145)+eq(n,605)+eq(n,1000)+eq(n,1154)+eq(n,1350)+eq(n,1760)+eq(n,2080)+eq(n,2420)+eq(n,3147)+eq(n,3850)+eq(n,4303)+eq(n,4852)+eq(n,5320)+eq(n,5505)',scale=1280:720:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full" -fps_mode vfr -q:v 2 review/shot-%02d.jpg
           test -s review/shot-14.jpg
-          cp film/storyboard.jpg review/
+          cp film/{storyboard,painted-scenes}.jpg review/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Magic-Delivery-player
@@ -184,6 +184,7 @@ jobs:
             film/cover.jpg
             film/scenes.jpg
             film/storyboard.jpg
+            film/painted-scenes.jpg
             assets/flight.mp3
             manifest.sha256
           retention-days: 14
