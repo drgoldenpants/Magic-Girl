@@ -44,7 +44,7 @@ const WAVE=(()=>{
    const back=mix(.72,1,g5(W1-40,W1-10,x)),side=(a,b,c)=>V.add(V.add(V.mul(sd,a),V.mul(up,b)),V.mul(v,c)),mw=V.norm(V.mix(dn([.62,.10,-.78]),side(-.80,-.28,.34),back)),mh=V.norm(V.mix(dn([.70,-.45,-.55]),side(-.62,-.62,.28),back));
    const e=slerpD(dn([.20,-.97,.10]),V.add(dn([.96,-.16+.05*sw,.06]),V.mul(sd,.06*sw)),ku),w=slerpD(slerpD(dn([.18,-.95,-.25]),mw,kf*kf),dir(out+.36*sw,.05),kf),hnd=slerpD(slerpD(dn([.12,-.97,-.20]),mh,min(1,kh*1.5)),dir(out*.5+.60*sl,.06-.05*abs(sl)),kh*kh*(3-2*kh)),
     palm0=dn([-.92,-.10,-.38]),palm=V.norm(V.mix(palm0,V.norm(V.add(v,V.mul(dn([0,0,-1]),.22))),g5(.15,.95,kh)));
-   const p=V.add(V.add(S,V.mul(e,l1)),V.mul(w,l2));P.handR={p:V.mix(H.p,p,own),a:V.norm(V.mix(H.a,hnd,own)),b:V.norm(V.mix(H.b,palm,own)),w:1,fist:own<.35?H.fist:0,soft:mix(.95,.12,kh*kh*(3-2*kh))};P.poleR=V.norm(V.mix(P0.poleR||[.70,-.15,.45],e,own));}
+   const p=V.add(V.add(S,V.mul(e,l1)),V.mul(w,l2));P.handR={p:V.mix(H.p,p,own),a:V.norm(V.mix(H.a,hnd,own)),b:V.norm(V.mix(H.b,palm,own)),w:1,fist:own<.35?H.fist:0,soft:mix(.95,-.90,kh*kh*(3-2*kh))};P.poleR=V.norm(V.mix(P0.poleR||[.70,-.15,.45],e,own));}
   for(const s of'LR'){const q=foot(s,f,c0),p=M.pt(mi,q.p);P['ank'+s]=M.dir(M.rz(P.proll),p);P['foot'+s]=M.mul(M.ry(ps+Y-q.yaw),M.rx(-q.t));}
   return{P,m};};
  const flowW=flow(f=>{const x=f-at;return -.022*g5(4,14,x)*(1-g5(24,34,x))+.022*g5(26,36,x)*(1-g5(44,54,x))+.016*g5(48,78,x);},2);
