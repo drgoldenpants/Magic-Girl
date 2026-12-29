@@ -115,11 +115,15 @@ class Bow{constructor(sim){const m=parseMesh('rider_bow.bm'),n=this.n=m.n,R=this
 // bristles. Outside: locks side by side; behind them a second ring that shows dark in the gaps; loose filling; a few single straws that stand off; 400 stubs in front of the band
 // per straw: angle at the band, radius 0..1, length, random | angle and radius of its lock, random, kind (0 straw, .3 single, 1 stub)
 function straws(n){const R=rng(77),o=new Float32Array(n*8),ring=(m,q,dq,l,dl)=>{const w=Array.from({length:m},()=>.5+R()),s=w.reduce((a,b)=>a+b),L=[];let a=R()*TAU;for(const x of w){const h=x/s*PI;a+=h;L.push({a,h,q:q+dq*R(),l:l+dl*R(),r:R(),c:R()});a+=h;}return L;},
- K=[ring(38,.95,.07,.85,.15),ring(26,.82,.07,.85,.12),ring(16,.58,.12,.85,.12)];
+ K=[ring(38,.95,.07,.925,.105),ring(26,.82,.07,.83,.104),ring(16,.58,.12,.75,.105)];
  for(let i=0,st=0;i<n;i++){const j=i%20;if(i%10===3&&st<400){st++;o.set([R()*TAU,0,R(),R(),0,R(),R(),1],i*8);continue;}
   const g=j<9?0:j<14?1:2,L=K[g],x=L[0].a-L[0].h+R()*TAU,one=i%180===7;let k=0;while(k<L.length-1&&x>L[k].a+L[k].h)k++;const c=L[k],u=(x-c.a)/c.h;
   const q=one?1:g<2?c.q-.035*u*u-.07*Math.pow(R(),1.7):c.q*Math.sqrt(R());
-  o.set([x,q,one?.45+.50*R():c.l*(1-.062*u*u+.046*(R()-.5))*(R()<.04?.9:1),one?R():.84*c.r+.16*R(),c.a,c.q,one?R():.85*c.c+.15*R(),one?.3:0],i*8);}return o;}
+  // The central stems lead. Each side ends earlier, so the lock narrows
+  // to a point over the last sixth of its length. Shorter inner rings
+  // leave air between the points, even when viewed nearly from behind.
+  const l=one?.45+.50*R():c.l*(1-.164*Math.abs(u)+.031*(R()-.5))*(R()<.04?.93:1);
+  o.set([x,q,l,one?R():.84*c.r+.16*R(),c.a,c.q,one?R():.85*c.c+.15*R(),one?.3:0],i*8);}return o;}
 function initRider(){if(RID)return RID;riderTiles();const D=x=>new Prog(...x),sim=new RiderSim(),hs=ASSET['rider_head_sim.bin']?new RiderSim(ASSET['rider_head_sim.bin']):sim,R=RID={sim,hs,skin:skinProg(),body:skinMesh('rider_body'),head:skinMesh('rider_head'),arm:{Lg:skinMesh('rider_armLg'),Lo:skinMesh('rider_armLo'),Rg:skinMesh('rider_armRg'),Ro:skinMesh('rider_armRo')},dress:new Dress(sim)};
  R.p={body:D(['rbody',FS_RBODY,RAIR.vs(VS_RMESH)]),head:D(['rhead',FS_RHEAD,RAIR.vs(VS_RHEAD)]),headF:D(['gface',FS_GFACE,RAIR.vs(VS_GFACE)]),dress:D(['rdress',FS_RDRESS,RAIR.vs(VS_RMESH)]),dressF:D(['gdress',FS_GDRESS,RAIR.vs(VS_RMESH)]),bodyF:D(['gbody',FS_GBODY,LEGDEEP.vs(RAIR.vs(VS_RMESH))]),bow:D(['rbow',FS_RBOW,RAIR.vs(VS_RBOW)]),dep:D(['rdep',FS_RDEP,VS_RDEP]),gl:D(['rgl',FS_RGL.replace('uniform sampler2DShadow','uniform sampler2DShadow')]),straw:D(['rstraw',FS_RSTRAW,VS_RSTRAW]),strawD:D(['rstrawd',FS_RDEP,VS_RSTRAWD])};
  R.bow=new Bow(hs);R.cat=ASSET['rider_cat.bm']?new Cat():null;

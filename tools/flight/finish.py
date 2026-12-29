@@ -51,22 +51,28 @@ def assemble(pieces, sound, out):
 
 def pictures(source, out):
     out.mkdir(exist_ok=True, parents=True)
-    # A single decode keeps all three previews in lockstep with the video.
+    # A single decode keeps the previews in lockstep with the video.
     n = len(CHAPTERS)
     select = "+".join("eq(n," + str(c["still"]) + ")" for c in CHAPTERS)
+    keys = CUT["artFrames"]
+    if len(keys) != 8 or keys != sorted(set(keys)) or keys[0] < 0 or keys[-1] >= END:
+        raise ValueError("Invalid art frame sequence")
+    views = "+".join("eq(n," + str(n) + ")" for n in keys)
     filt = (
-        f"[0:v:0]select='{select}',split=3[cover][strip][sheet];"
+        "[0:v:0]split=2[full][views];"
+        f"[views]select='{views}',scale=832:468:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full,tile=2x4[art];"
+        f"[full]select='{select}',split=3[cover][strip][sheet];"
         "[cover]trim=end_frame=1,scale=1920:1080:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full[poster];"
         f"[strip]scale=240:135:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full,tile={n}x1[stills];"
         f"[sheet]scale=512:288:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full,"
         f"tile=3x{(n+2)//3}:padding=4:color=0x0c1a1c[grid]"
     )
     options = []
-    for label, name in (("poster", "cover"), ("stills", "scenes"), ("grid", "storyboard")):
+    for label, name in (("poster", "cover"), ("stills", "scenes"), ("grid", "storyboard"), ("art", "painted-scenes")):
         options.extend(["-map", f"[{label}]", "-frames:v", "1", "-q:v", "2", "-update", "1",
                         out / (name + ".jpg")])
     ffmpeg("-i", source, "-filter_complex", filt, *options)
-    for name in ("cover", "scenes", "storyboard"):
+    for name in ("cover", "scenes", "storyboard", "painted-scenes"):
         if (out / (name+".jpg")).stat().st_size < 3000:
             raise ValueError("Empty picture " + name)
 

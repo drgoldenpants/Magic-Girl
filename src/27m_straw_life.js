@@ -132,9 +132,13 @@ int gI=-1,gJ;float gF,gO;
 float lc1(float t){return t<=1.?t*t*(3.-t)*.5:1.+1.5*(t-1.);}float lc2(float t){return t<=1.?4.*t*t*(t-.75):1.+3.*(t-1.);}
 // aS: angle, place, aU: lock. Neighbours of one lock hold together; wet straw keeps to one guide alone and hangs in strands
 vec3 live_(vec3 p,float t,float id){if(gI<0){float x=fract(mix(aS.x,aU.x,.6)/6.2831853)*20.-.5,i=floor(x),f=x-i,k=mix(.32,.06,uGl.z);f=smoothstep(.5-k-.18,.5+k+.18,f);gI=int(mod(i,20.));gJ=int(mod(i+1.,20.));gF=f;gO=smoothstep(.40,.95,aU.y);}
- float own=.80+.42*hs(id,31.),late=hs(id,32.)*mix(.95,.4,uGl.z);t=max(t,0.);own=mix(1.,own,smoothstep(.22,.60,t));/* near the binding they lie as one: there the hem of the dress rests on them */
+ // The last part of each lock takes most of its motion from one guide.
+ // Preserve the individual lag near the root and on stray or wet stems.
+ float gather=.85*smoothstep(.5,.92,t)*(1.-step(.1,aU.w))*(1.-uGl.z);
+ float own=.80+.42*mix(hs(id,31.),hs(aU.x,31.),gather);
+ float late=mix(hs(id,32.),hs(aU.x,32.),gather)*mix(.95,.4,uGl.z);t=max(t,0.);own=mix(1.,own,smoothstep(.22,.60,t));/* near the binding they lie as one: there the hem of the dress rests on them */
  vec4 a=mix(mix(uGa[gI+20],uGa[gJ+20],gF),mix(uGa[gI],uGa[gJ],gF),gO),b=mix(mix(uGb[gI+20],uGb[gJ+20],gF),mix(uGb[gI],uGb[gJ],gF),gO),g=mix(a,b,late)*own;
- p.xy*=mix(1.,uGl.x*(1.+.10*(hs(id,33.)-.5)),smoothstep(.10,.55,t));if(p.z>.46)p.z=.46+(p.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));
+ p.xy*=mix(1.,uGl.x*(1.+.10*(mix(hs(id,33.),hs(aU.x,33.),gather)-.5)),smoothstep(.10,.55,t));if(p.z>.46)p.z=.46+(p.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));
  // wet: the outer straws are drawn to the middle of their strand
  if(uGl.z>0.){float w=uGl.z*smoothstep(.22,.90,t)*.86*(1.-step(.1,aU.w)),m=(float(gI)+(gF>.5?1.5:.5))/20.*6.2831853,r=length(p.xy);p.xy=mix(p.xy,vec2(cos(m),sin(m))*r*mix(.78,1.04,hs(id,34.)),w*smoothstep(.2,.7,aU.y));}
  if(uGl.z>0.&&p.z>.46)p.z=.46+(p.z-.46)*(1.-uGl.z*smoothstep(.25,.9,t)*(.24*hs(float(gF>.5?gJ:gI),35.)+.05*hs(id,36.)));/* strands of different length */

@@ -1,4 +1,4 @@
-name: Check painted scenes against the color and drawing references
+name: Review the final brushwork and color matches
 on:
   push:
     branches: [ghibli-style]
@@ -107,6 +107,11 @@ jobs:
             i=$((i+1))
           done
           ffmpeg -v error -i 'panels/%d.jpg' -vf 'scale=672:378:flags=lanczos,tile=2x4' -frames:v 1 -q:v 2 -update 1 report/drawing-board.jpg
+      - name: Check the poster and both contact sheets on a full-length test pattern
+        run: |
+          ffmpeg -v error -f lavfi -i 'testsrc2=size=320x180:rate=30:duration=185.4' -an -preset ultrafast probe.mp4
+          PYTHONPATH=tools/flight python3 -c "from finish import pictures, Path; pictures(Path('probe.mp4'), Path('panels-probe'))"
+          ls -lh panels-probe/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

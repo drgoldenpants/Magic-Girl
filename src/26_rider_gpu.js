@@ -286,9 +286,14 @@ float Rb(float t){return .040+.135*pow(t,.85)+.02*sin(3.1416*t);}
 float gA=0.; // angle of the straw at this place: neighbours share the dark grooves
 float gn(float x){float i=floor(x),f=x-i;f=f*f*(3.-2.*f);return mix(hs(i,21.),hs(i+1.,21.),f);}
 vec3 path(float s,float id){float q=aS.y,a=aS.x;if(aU.w>.5){float z=.514-(.094+.040*aS.w)*s,u=(.514-z)/.12,r=(.0440+.0080*u*u)*(aS.z>.30?.92+.11*aU.y:.40+1.6*aS.z);a+=.20*(aU.z-.5)*s;return vec3(cos(a)*r,sin(a)*r,z);}
- float tw=6.28318/28.,tf=aU.w>.1?0.:min(1.,uBq.x*3.)*smoothstep(.45,.75,q),ti=floor((aU.x+.10*sin(aU.x*5.))/tw),tr=hs(ti,11.),L=aS.z*(1.+uBq.x*(.45*(aS.w-.5)+.38*(tr-.6)*tf))*mix(1.,.93+.07*q*q,max(uBs.y,0.)),t=s*L,t1=min(t,1.);float ck=smoothstep(.08,.62,t);float da=aU.x-a,sy=step(.1,aU.w);a+=da*ck*.26*uBs.z*smoothstep(.12,.45,q)+(.05*(hs(id,3.)-.5)*sin(t*5.+aS.w*20.)+.02*sin(t*4.+aU.x*9.)*smoothstep(.2,.7,q)+(hs(id,4.)-.5)*(.12+.10*tf)*t/(.3+q)+((ti+.5)*tw-aU.x+.5*tw*(hs(ti,12.)-.5))*tf*.55*smoothstep(.22,1.,t))*ck+sy*(aS.w-.5)*.7*t*t;gA=a;q=mix(q,aU.y,ck*.22*uBs.z*smoothstep(.12,.45,q));float r=q*Rb(t1)*(1.+.14*max(0.,t-1.))*mix(1.,uBr.y*(1.+uBq.w*t),smoothstep(.12,.40,t));r=min(r,q*(.0440+max(.05,(.1235*uBr.y*(1.+.42*uBq.w)-.0440)*3.4)*max(0.,t-.118))+.044*(1.-q)*step(t,.118));
+ float tw=6.28318/28.,tf=aU.w>.1?0.:min(1.,uBq.x*3.)*smoothstep(.45,.75,q),ti=floor((aU.x+.10*sin(aU.x*5.))/tw),tr=hs(ti,11.),L=aS.z*(1.+uBq.x*(.45*(aS.w-.5)+.38*(tr-.6)*tf))*mix(1.,.93+.07*q*q,max(uBs.y,0.)),t=s*L,t1=min(t,1.);float ck=smoothstep(.08,.62,t);float da=aU.x-a,sy=step(.1,aU.w);a+=da*ck*.26*uBs.z*smoothstep(.12,.45,q)+(.05*(hs(id,3.)-.5)*sin(t*5.+aS.w*20.)+.02*sin(t*4.+aU.x*9.)*smoothstep(.2,.7,q)+(hs(id,4.)-.5)*(.12+.10*tf)*t/(.3+q)+((ti+.5)*tw-aU.x+.5*tw*(hs(ti,12.)-.5))*tf*.55*smoothstep(.22,1.,t))*ck+sy*(aS.w-.5)*.7*t*t;
+ // Gather the ends along their moving tuft axis, with breathing room
+ // between tufts. A single loose stem keeps its own path.
+ float tuft=smoothstep(.55,1.,s)*(1.-sy);
+ a=mix(a,aU.x+.046*(aS.w-.5),.71*tuft);
+ gA=a;q=mix(q,aU.y,max(.76*tuft,ck*.22*uBs.z)*smoothstep(.12,.45,q));float r=q*Rb(t1)*(1.+.14*max(0.,t-1.))*mix(1.,uBr.y*(1.+uBq.w*t),smoothstep(.12,.40,t));r=min(r,q*(.0440+max(.05,(.1235*uBr.y*(1.+.42*uBq.w)-.0440)*3.4)*max(0.,t-.118))+.044*(1.-q)*step(t,.118));
  float lim=smoothstep(.135,.085,t);r=mix(r,min(r,mix(.0245,.0435,smoothstep(-.02,.112,t))*(.80+.2*q)),lim);vec3 p=vec3(cos(a)*r,sin(a)*r,.40+.02+.86*t*uBr.x);{float lq=(uBr.x-.1)/.9;p.z=.41+.86*(t*lq+.1*(1.-lq)*(1.-exp(-10.*t)));}
- p.xy*=1.+tf*smoothstep(.35,1.,t)*(.16*(hs(ti,13.)-.6)+.24*pow(hs(id,6.),7.));p.xy*=1.+sy*(.02+.13*aU.z*aU.z)*smoothstep(.14,.9,t);p.y*=mix(1.,uBs.x,smoothstep(.10,.45,t));float k=ck*t;p.y-=sy*.09*aS.w*t*t;p.x+=k*(.011*sin(uHT*31.+aU.x*3.+p.z*9.)+.006*sin(uHT*53.+id*.37+p.z*14.))*uBq.z;p.y+=k*(.012*sin(uHT*27.+aU.x*2.+1.+p.z*8.)+.006*sin(uHT*47.+id*.71+p.z*13.))*uBq.z;p.x+=(aS.w-.5)*.020*k*k;p.y+=(aU.z-.5)*.020*k*k-.018*k*k*(1.-q*.5)+uBq.y*k;
+ p.xy*=1.+tf*smoothstep(.35,1.,t)*(.16*(hs(ti,13.)-.6)+.24*(1.-.78*tuft)*pow(hs(id,6.),7.));p.xy*=1.+sy*(.02+.13*aU.z*aU.z)*smoothstep(.14,.9,t);p.y*=mix(1.,uBs.x,smoothstep(.10,.45,t));float k=ck*t;p.y-=sy*.09*aS.w*t*t;p.x+=k*(.011*sin(uHT*31.+aU.x*3.+p.z*9.)+.006*(1.-.81*tuft)*sin(uHT*53.+id*.37+p.z*14.))*uBq.z;p.y+=k*(.012*sin(uHT*27.+aU.x*2.+1.+p.z*8.)+.006*(1.-.81*tuft)*sin(uHT*47.+id*.71+p.z*13.))*uBq.z;p.x+=(aS.w-.5)*.020*k*k;p.y+=(aU.z-.5)*.020*k*k-.018*k*k*(1.-q*.5)+uBq.y*k;
  float zr=p.z-.46;if(zr>0.){float cy=cos(uBr.z),sy=sin(uBr.z),cp=cos(uBr.w),sp=sin(uBr.w);vec3 o=vec3(p.xy,zr);o=vec3(o.x*cy+o.z*sy,o.y,o.z*cy-o.x*sy);o=vec3(o.x,o.y*cp+o.z*sp,o.z*cp-o.y*sp);p=mix(p,vec3(o.xy,o.z+.46),smoothstep(0.,.12,zr));}return p;}
 void straw(out vec3 P,out vec3 T,out float s,out float sd,out float id){s=float(gl_VertexID>>1)/uSeg;sd=float(gl_VertexID&1)*2.-1.;id=float(gl_InstanceID);P=path(s,id);T=normalize(path(min(s+.03,1.03),id)-path(s-.03,id));}
 `;
@@ -296,7 +301,7 @@ const VS_RSTRAW=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2DShadow;
 `+G_STRAND+G_STRAWV+`uniform mat4 uM,uPM,uVPo,uPVPo,uSM;uniform sampler2DShadow uShadow;uniform float uShOn;uniform vec3 uSunR;out vec3 vP,vT,vO;out vec4 vS,vV,vQ,vK;out float vG;out vec2 vDr;
 float sv(vec3 p){vec4 q=uSM*vec4((uM*vec4(p,1.)).xyz,1.);vec3 s=q.xyz*.5+.5;return texture(uShadow,vec3(s.xy,s.z-.0008));}
-void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);path(s,id);vG=aU.w>.1?.8:.69*aU.z+.31*gn(gA*16.+40.);float d=length(uEyeR-p),w=max(aU.w>.5?mix(.0040,.0054,hs(id,5.)):mix(.0036,.0060,hs(id,5.))*(1.-.30*s*s)*uWide*(aS.y<.5?1.7:1.)*(aU.w>.1?.6:1.),uMinW*d*uPxS)*(aU.w>.5?.5:.5*min(1.,(1.-s)*9.+.12));vec3 q=p+side(p,t)*w*sd;vec4 W=uM*vec4(q,1.);vP=W.xyz;vT=mat3(uM)*t;float r=length(p.xy);float lu=aU.w>.1?0.:clamp((aS.x-aU.x)*11.,-1.,1.)*smoothstep(.08,.45,s)*smoothstep(.45,.75,aS.y);vec2 od=normalize(p.xy+1e-5);vO=mat3(uM)*vec3(od*cos(lu)+vec2(-od.y,od.x)*sin(lu),0.);float T=1.;if(uShOn>.5)T=.5*sv(p+uSunR*.007)+.3*sv(p+uSunR*.020)+.2*sv(p+uSunR*.045);
+void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);path(s,id);vG=aU.w>.1?.8:.13+.49*aU.z+.38*gn(gA*16.+40.)-.17*smoothstep(.024,.093,abs(aS.x-aU.x));float d=length(uEyeR-p),w=max(aU.w>.5?mix(.0040,.0054,hs(id,5.)):mix(.0036,.0060,hs(id,5.))*(1.-.30*s*s)*uWide*(aS.y<.5?1.7:1.)*(aU.w>.1?.6:1.),uMinW*d*uPxS)*(aU.w>.5?.5:.5*(1.-.96*smoothstep(.69,1.,s)));vec3 q=p+side(p,t)*w*sd;vec4 W=uM*vec4(q,1.);vP=W.xyz;vT=mat3(uM)*t;float r=length(p.xy);float lu=aU.w>.1?0.:clamp((aS.x-aU.x)*11.,-1.,1.)*smoothstep(.08,.45,s)*smoothstep(.45,.75,aS.y);vec2 od=normalize(p.xy+1e-5);vO=mat3(uM)*vec3(od*cos(lu)+vec2(-od.y,od.x)*sin(lu),0.);float T=1.;if(uShOn>.5)T=.5*sv(p+uSunR*.007)+.3*sv(p+uSunR*.020)+.2*sv(p+uSunR*.045);
  vQ=vec4(s,T,hs(id,7.),aU.w>.5?aS.z:mix(aS.y,aU.y,.22*s)-.12*lu*lu);vK=vec4(sd,aU.z,aU.w,s*aS.z);vS=uVPo*W;{vec4 e=uVPo*(W+vec4(vT*.02,0.));vDr=(e.xy/e.w-vS.xy/vS.w)*vec2(1.7778,1.);}vV=uPVPo*(uPM*vec4(q,1.));gl_Position=vS;}`;
 const FS_RSTRAW=G_NOISE+G_PANO+G_LIGHT+G_RIDER_CEL+`uniform vec2 uJx;uniform vec4 uBs;uniform vec3 uEyeO,uStrawA,uStrawB,uStrawD;uniform float uRace,uVelK,uMaxC,uSoft;uniform vec4 uPt[3];uniform vec3 uPtC[3];in vec3 vP,vT,vO;in vec4 vS,vV,vQ,vK;in float vG;in vec2 vDr;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec4 gQ=vQ,gK=vK;float gG=vG;
@@ -323,11 +328,14 @@ void main(){vec4 gQ=vQ,gK=vK;float gG=vG;
  c=celFromLight(c,paint*(.65+.35*damp),.40*(1.-gK.z));
  // All straws in a bundle share a broad stroke from collar to tip.
  // The physical mix still supplies the rain, cast shadow and wet shine.
- float strandTone=.38+.32*gG+.20*ao+.12*dot(O,uSun)-.13*(1.-gQ.y);
- float tips=smoothstep(.69,.98,s)*smoothstep(.31,.91,end);
- strandTone-=tips*(.33+.36*(1.-gG))+.16*(1.-smoothstep(.35,.57,gG));
- vec3 bundle=celSwatch(vec3(.137,.076,.039),vec3(.339,.166,.078),vec3(.652,.276,.119),strandTone,.072);
- bundle*=mix(.75,1.,smoothstep(.11,.56,gG))*(1.-.35*tips);
+ float strandTone=.37+.35*gG+.17*ao+.10*dot(O,uSun)-.095*(1.-gQ.y);
+ // Irregular strokes at the cut ends. Hide the darker underlayer behind
+ // the longer golden stalks instead of painting one dark band across them.
+ float tips=smoothstep(.65+.21*gG,.995,s)*smoothstep(.29,.90,end);
+ float beneath=1.-smoothstep(.68,.96,q);
+ strandTone-=tips*(.105+.12*beneath)+.085*(1.-smoothstep(.25,.48,gG));
+ vec3 bundle=celSwatch(vec3(.158,.089,.043),vec3(.366,.176,.082),vec3(.680,.295,.128),strandTone,.102);
+ bundle*=mix(.75,1.04,smoothstep(.09,.73,gG))*(1.-tips*(.12+.21*beneath));
  c=mix(c,bundle,.81*(1.-gK.z));
  oC=vec4(clamp(c,0.,uMaxC),1.);oV=vec4(vDr/max(length(vDr),1e-5),length(uEyeO-vP),uSoft*smoothstep(.25,.95,tt)); // direction of the straw in the picture (see FS_COMP)
  }`;

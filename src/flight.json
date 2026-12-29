@@ -2,6 +2,7 @@
   "title": "Magic Delivery",
   "frames": 5562,
   "fps": 30,
+  "artFrames": [0,440,860,1530,1750,1921,2160,2560],
   "chapters": [
     {"from":    0, "still":  145, "name": "The farm"},
     {"from":  502, "still":  605, "name": "Steam train"},

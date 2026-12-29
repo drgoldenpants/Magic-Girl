@@ -156,7 +156,7 @@ const FS_PIGMENTS=G_NOISE+`in vec2 uv;out vec4 o;
 uniform sampler2D uC,uWash,uCel;
 uniform vec2 uStep;
 uniform vec4 uLight;
-uniform vec3 uPlace;
+uniform vec4 uPlace;
 uniform float uTooth,uDither;
 const vec3 Y=vec3(.23,.68,.09);
 vec3 atPaint(vec2 d){return clamp(texture(uC,uv+uStep*d).rgb,0.,1.);}
@@ -168,7 +168,7 @@ vec4 dab(vec3 a,vec3 b,vec3 d){
 }
 vec3 pigments(vec3 src,float fg,float dry){
  float day=uLight.x,wood=uLight.y,shower=uLight.z,night=uLight.w;
- float farm=uPlace.x,grass=uPlace.y,coast=uPlace.z;
+ float farm=uPlace.x,grass=uPlace.y,coast=uPlace.z,openSea=uPlace.w;
  float l=dot(Y,src),lit=smoothstep(.16,.76,l);
  float low=1.-smoothstep(.13,.50,l),hi=smoothstep(.66,.97,l);
  float green=smoothstep(.018,.14,src.g-src.b)*smoothstep(-.10,.09,src.g-src.r);
@@ -176,7 +176,8 @@ vec3 pigments(vec3 src,float fg,float dry){
  float face=1.-fg;
  // Keep the same underlying dye, even on close-ups and over open water.
  // Small value steps break up broad gradients in sunlit paint.
- float sat=1.-face*(.105*day+.075*night+.11*wood+.105*green*day);
+ float sat=1.-face*(.105*day+.075*night+.11*wood+.105*green*day
+                   +.098*farm-.112*coast*blue);
  vec3 c=mix(vec3(l),src,sat);
  float mid=smoothstep(.075,.26,l)*(1.-smoothstep(.69,.94,l));
  c-=.0095*mid*face*sin(42.5*l+dry*.85);
@@ -185,10 +186,13 @@ vec3 pigments(vec3 src,float fg,float dry){
  // Yellow-green stipples are painted into the pasture. The more distant
  // and darker leaves share a blue-green wash, like the tree on the lane.
  c+=face*day*green*mix(vec3(-.026,.006,.087),vec3(.032,-.006,.000),lit);
- c+=face*day*vec3(.008,-.008,-.003)*farm;
+ c+=face*day*vec3(.035,.025,.031)*farm*farm*(1.-hi);
  c+=face*day*grass*vec3(.020,.008,.033)*green;
  c+=face*wood*blue*vec3(-.018,.002,-.063);
- c+=face*coast*vec3(.006,.033,.044)*(1.-hi);
+ c+=face*coast*vec3(.014,.033,.035)*(1.-hi);
+ // The low flight at the waterline faces the bright sky. Hold that skylight
+ // on the white hull, then let it fall away as the front crosses the sun.
+ c+=face*openSea*vec3(.065,.074,.081)*(.68+.32*mid-.26*hi);
  c+=face*shower*vec3(-.027,.022,.048)*(.70+low*.30);
  // Soften the brightest whites to the hue of warm paper. Night lights,
  // lightning and sparks retain enough range to light the surroundings.
@@ -203,25 +207,28 @@ void main(){
       n=atPaint(y)-c,s=atPaint(-y)-c;
  vec4 q=dab(n,e,atPaint(y+x)-c)+dab(e,s,atPaint(x-y)-c)
        +dab(s,w,atPaint(-x-y)-c)+dab(w,n,atPaint(y-x)-c);
- c+=mix(.88,.48,fg)*q.rgb/max(.24,q.a);
+ c+=mix(.76,.44,fg)*q.rgb/max(.24,q.a);
  // A little variation in brush width, without frame-random offsets.
  vec2 uvw=p*vec2(.084,.126)+p.yx*vec2(-.055,.032);
  float broad=n2(uvw*.46)-.5,flake=n2(uvw*1.44)-.5;
  float dry=n2(p*vec2(.105,.42)+p.yx*vec2(.053,-.170))-.5;
  vec3 wash=texture(uWash,uv+uStep*vec2(flake,broad)*1.18).rgb;
  vec3 d=wash-c;
- float trust=1.-smoothstep(.10,.40,length(d));
- c+=d*(1.-fg)*trust*(.72+.27*flake);
  vec2 slope=vec2(dot(e-w,Y),dot(n-s,Y));
- float line=smoothstep(.013,.118,.25*dot(e+w+n+s,Y))
-           *smoothstep(.11,.36,length(slope))*(1.-smoothstep(.56,.87,dot(c,Y)));
+ // Keep the broad wash between the lines. A window frame, roof tile or
+ // rail has a strong local gradient and needs a much narrower brush.
+ float ridge=smoothstep(.046,.21,length(slope));
+ float trust=1.-smoothstep(.070,.31,length(d));
+ c+=d*(1.-fg)*trust*(.58+.22*flake-.32*ridge);
+ float line=smoothstep(.010,.105,.25*dot(e+w+n+s,Y))
+           *smoothstep(.082,.31,length(slope))*(1.-smoothstep(.56,.87,dot(c,Y)));
  c=pigments(c,fg,dry);
- c*=1.-line*mix(.19,.26,fg);
+ c*=1.-line*mix(.225,.26,fg);
  // Paper tooth is stationary, while the painted grass, foam and cloud
  // strokes have their own world-space positions and follow the scene.
  float grit=h12(ivec2(gl_FragCoord.xy))-.5;
  float l=dot(c,Y),paper=smoothstep(.008,.15,l)*(1.-.55*smoothstep(.74,1.,l));
- c+=paper*uTooth*(.025*grit+(.039*dry+.043*flake+.028*broad)*(1.-.70*fg));
+ c+=paper*uTooth*(.020*grit+(.021*dry+.031*flake+.020*broad)*(1.-.70*fg));
  o=vec4(clamp(c+grit*uDither,0.,1.),1.);
 }`;
 
@@ -243,7 +250,9 @@ function paintPicture(target,draw,frame){
  gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);gl.viewport(0,0,OW,OH);
  fsq(P.paint||=new Prog('pigments',FS_PIGMENTS),{
   uC:plate.tex[0],uWash:wash.tex[0],uCel:P.fg.tex[0],uStep:step,
-  uLight:[day,wood,shower,night],uPlace:[1-at(360,540),during(1100,1170,1540,1630),during(1560,1650,2240,2400)],
+  uLight:[day,wood,shower,night],
+  uPlace:[1-at(346,600),during(1100,1170,1540,1630),
+          during(1560,1650,2240,2400),during(1920,2110,2200,2370)],
   uTooth:GRAINK,uDither:floating?0:1/255
  });
 }
