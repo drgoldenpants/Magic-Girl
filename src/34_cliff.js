@@ -43,7 +43,28 @@ if(uFc>0.&&uFc<1.5&&uJx<=0.){float w=uFc>1.2?0.:uKind==1?smoothstep(3.,9.,abs(aS
 // the one flight: the low rocks of the gully are broken up into ledges and teeth (moved by their place only, so the sheets stay closed)
 if(uMr>0.){float up=smoothstep(.3,5.,aP.y);vec3 d=vec3(mv(aP*.23),mv(aP*.23+17.),mv(aP*.23+31.))-.5,e=vec3(mv(aP*.71+5.),mv(aP*.71+23.),mv(aP*.71+41.))-.5;vP+=uMr*up*(d*vec3(3.4,4.6,3.4)+e*1.3);}
 vN=aN;vT=aT;vS=aS;vE=aE;gl_Position=uVP*vec4(vP,1.);}`;
-const FS_SHEET=G_NOISE+G_D+G_CAM+G_LVSUN+`uniform vec3 uSun0;
+// The dive and the long coast share these planes of warm limestone and
+// reflected blue. Project down the strata on walls and across the turf
+// above. Both sizes of chips disappear gradually below a few pixels.
+const G_CLIFF_DAB=`
+vec3 chalkPaint(vec3 c,vec3 p,vec3 N,float px){
+ vec3 n=normalize(N+vec3(0.,.0001,0.));
+ float turf=smoothstep(.025,.21,(c.g-max(c.r,c.b))/max(.02,c.g));
+ vec2 q=vec2(.82*p.x+.57*p.z+.26*p.y,p.y-.13*p.x+.08*p.z);
+ float mass=n2(q*vec2(.067,.095)+3.7);
+ float scale=n2((q+4.*mass)*vec2(.33,.18)-7.);
+ float chip=n2((q+vec2(.63,-.29)*scale)*vec2(1.1,.74));
+ float broken=mass*.42+scale*.58+(chip-.5)*.25*(1.-smoothstep(.08,.43,px));
+ float plane=smoothstep(.35,.415,broken)+smoothstep(.56,.625,broken)-1.;
+ float edge=smoothstep(.62,.73,chip+.16*mass)*(1.-smoothstep(.05,.38,px));
+ float angle=smoothstep(.025,.46,n.y+.33*n.x-.16*n.z+.23*plane);
+ vec3 wash=mix(vec3(.86,.95,1.09),vec3(1.13,1.06,.91),angle);
+ vec3 stone=wash*(1.+.20*plane+.095*edge);
+ vec3 grass=mix(vec3(.85,.92,1.05),vec3(1.28,1.15,.91),smoothstep(.38,.63,broken));
+ return c*mix(vec3(1.),mix(stone,grass,turf),1.-smoothstep(.36,1.8,px));
+}
+`;
+const FS_SHEET=G_NOISE+G_D+G_CAM+G_LVSUN+G_CLIFF_DAB+`uniform vec3 uSun0;
 `+G_CLIFFX.replace(/uSun/g,'uSun0')+`in vec3 vP,vN;in vec4 vT;in vec2 vS,vE;uniform sampler2D uTex,uDet;uniform int uKind;uniform vec3 uFogC,uFogL,uGain;uniform float uFogD,uJy,uMy,uMr,uFc;uniform vec3 uSunD;uniform vec4 uShd,uLk;uniform float uJr,uJg,uWet;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 `+G_FACE_FS+`void main(){float own=uJx>0.?(uKind==1?smoothstep(543.,557.,vS.x+6.*(n3(vP*.21)-.5)):0.):1.,my=uMy*own;vec3 p=vP;float ds=length(p-uEye);if(p.y<-1.5)discard;
  float px=max(max(fwidth(p.x),fwidth(p.z)),fwidth(p.y))+1e-4;vec2 jit=uJy*(vec2(n2(p.xz*2.3+p.y*1.7),n2(p.zx*2.3-p.y*1.9+7.))-.5+.5*(vec2(n2(p.xz*6.1),n2(p.zx*6.1+3.))-.5))*fwidth(vT.xy)*min(.9/px,60.);
@@ -174,6 +195,7 @@ const FS_SHEET=G_NOISE+G_D+G_CAM+G_LVSUN+`uniform vec3 uSun0;
   // grass: short tufts instead of an even felt
   float tf=n3(vec3(p.x*5.,p.y*2.,p.z*1.7))-.5;cc*=1.+gm*(1.-fa)*1.1*tf;
   col=mix(col,cc,w*(1.-still));}
+ col=chalkPaint(col,p,vN,px);
  col=mix(col,mix(uFogL,uFogC,smoothstep(-.60,-.12,(p.y-uEye.y)/ds)),1.-exp(-pow(max(0.,ds-40.)*uFogD,1.6)));oC=vec4(col,1.);oV=vec4(velOf(p,vec3(0.))*(1.-still),ds,1.);}`;
 // ---- sea: one period of a wind sea by inverse FFT (slopes, height, fold) used at three scales
 function seaTile(N,L,wind,seed){const R=rng(seed),re=[new Float64Array(N*N),new Float64Array(N*N)],im=[new Float64Array(N*N),new Float64Array(N*N)],gs=()=>{const u=max(1e-9,R()),v=R();const r=sqrt(-2*Math.log(u));return[r*cos(6.2831853*v),r*sin(6.2831853*v)];},Lw=wind*wind/9.81;
@@ -253,7 +275,7 @@ void main(){vec3 d=camRay(uv);vec3 col=pano(d,1.2*uLow);if(uLvK.z>0.&&d.y>-.0006
   col=mix(body,sk*mix(mix(vec3(.55,.97,.95),vec3(.28,.52,.59),uLow),mix(vec3(1.,1.,.95),vec3(.72,.90,1.),uLow)*(1.-.22*uLow),gz),F);
   // One coast unit is two metres. The cliff clock starts 200 seconds
   // after the open-water one. Match the brush marks through the overlap.
-  col=seaPaint(col,2.*p.xz,vec2(g.x,-g.y),uT+200.,4.*t/(uF*uRes.y*max(-d.y,.001)),sunk*(1.-shd));
+  col=seaPaint(col,2.*p.xz,vec2(g.x,-g.y),uT+200.,4.*t/(uF*uRes.y*max(-d.y,.001)),(.20+.80*sunk)*(1.-shd));
   // sun glitter
   {vec3 h=normalize(uSun+v);vec2 q=vec2(-h.x,h.z)/h.y-g;float P=exp(-dot(q,q)/var)/(3.1416*var),Fh=.02+.98*pow(max(1.-max(0.,dot(h,v)),0.),5.);col+=mix(.15,1.,sunk)*vec3(1.02,1.,.93)*min(3.,3.1416*Fh*P/(4.*max(.12,d.y*-1.)*pow(h.y,4.)))*uGlint*uSpk.w*mix(1.,.10+.90*smoothstep(34.,90.,t),min(uWq.w,1.)*smoothstep(16.,5.,uEye.y));/* low over the water it lies far ahead: under the eye it was one pale blot */
    // single wavelets that mirror the sun: a pebbled field of sparks

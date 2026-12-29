@@ -120,6 +120,7 @@
 "[FS_FINAL]",
 "[FS_SCALE]",
 "[FS_MIX]",
+"[FS_GOUACHE_BASE]",
 "[FS_PIGMENTS]",
 "[FS_OBJ,VS_OBJ]",
 "[FS_DEPTH,VS_OBJ]"]

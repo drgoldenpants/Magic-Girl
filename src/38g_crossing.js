@@ -284,12 +284,15 @@ void main(){vec3 n=normalize(vN),v=normalize(uEye-vP);if(dot(n,v)<0.)n=-n;vec3 c
  if(m==5){float t=fbm2(vP.xz*.045+vP.y*.11,4);col*=.55+.9*t;}
  if(m==3||m==4)col=vec3(2.6,.16,.08)*(.25+.75*smoothstep(-.35,.35,sin(uT*3.14+(m==3?0.:3.14))));
  oC=vec4(haze(col,vP),1.);oV=vec4(velOf(vP,vec3(0.)),ds,1.);}`,VS),
-  blade:new Prog('tcrop',FS_TBLADE,VS_TBLADE.replace('(.0065+.004*iQ.z)','(.018+.012*iQ.z)*smoothstep(2.5,11.,distance(iP.xyz,uEye))').replace('float bl=min(','{float wv2=sin(dot(iP.xz,vec2(.21,.14))-uT*3.1+sin(iP.z*.07)*2.);bend+=vec2(.83,.55)*(.22+.34*wv2)*t*t;}float bl=min(')),
+  blade:new Prog('tcrop',FS_TBLADE,VS_TBLADE.replace('(.0065+.004*iQ.z)','(.026+.016*iQ.z)*smoothstep(2.5,11.,distance(iP.xyz,uEye))').replace('float bl=min(','{float wv2=sin(dot(iP.xz,vec2(.21,.14))-uT*3.1+sin(iP.z*.07)*2.);bend+=vec2(.83,.55)*(.22+.34*wv2)*t*t;}float bl=min(')),
   shade:new Prog('tshade',`uniform vec3 uEye;in vec3 vP;in float vK;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;void main(){float k=.55*vK*(1.-smoothstep(120.,260.,length(vP-uEye)));oC=vec4(1.-k*vec3(1.,.95,.72),1.);oV=vec4(1.);}`,`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in float aK;uniform mat4 uVP;out vec3 vP;out float vK;void main(){vP=aP;vK=aK;gl_Position=uVP*vec4(aP,1.);}`),
   puff:new Prog('tpuff',G_NOISE+G_D+`uniform vec3 uEye,uSun;in vec2 vQ;in vec3 vP;in vec4 vI;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){float r=length(vQ),n=fbm2(vQ*1.9+vI.y*17.+vec2(0.,vI.z),4),a=smoothstep(1.,.25,r+(n-.5)*.9)*vI.x*smoothstep(3.,11.,length(vP-uEye));if(a<.004)discard;
- float up=clamp(vQ.y*.75+.5+(n-.5)*1.6,0.,1.),mu=max(dot(normalize(vP-uEye),uSun),0.);vec3 c=mix(mix(D(104.,122.,162.),D(166.,180.,212.),smoothstep(.05,.45,up)),D(250.,250.,252.)*1.15,smoothstep(.35,.95,up));a=min(1.,a*1.35);oC=vec4(c*a,a);oV=vec4(0.);}`,VS_PUFF)};
+ float up=clamp(vQ.y*.75+.5+(n-.5)*1.6,0.,1.),mu=max(dot(normalize(vP-uEye),uSun),0.);
+ float edge=smoothstep(.12,.45,vI.x);
+ up=mix(up,.10+.28*smoothstep(.18,.31,up)+.30*smoothstep(.47,.59,up)+.28*smoothstep(.74,.84,up),.82*edge);
+ vec3 c=mix(mix(D(104.,122.,162.),D(166.,180.,212.),smoothstep(.05,.45,up)),D(250.,250.,252.)*1.15,smoothstep(.35,.95,up));a=min(1.,a*(1.35+.28*edge));oC=vec4(c*a,a);oV=vec4(0.);}`,VS_PUFF)};
  // m: from the take-off's axes to those of the picture (none in world T); what leaves the chimney after the change thins out while the steam of world I takes over
  function steam(f,cam,m){const list=[];
   for(let e=floor(f/2)*2,k=0;k<130;k++,e-=2){const w=1-sstep(E,E+44,e),age=(f-e)/30,h=k=>hash1(e*.37+k);if(w<=0)continue;let p=M.pt(frameM(min(e,E)),CH);if(e>E)p=V.add(p,M.dir(frameM(E),[0,0,-(e-E)*16/30]));

@@ -7,7 +7,7 @@ const FACES=(()=>{const A_={},P={};let prog=null;
  LOOK={cos:[[236,120,182],[246,166,208],[214,60,140],[250,214,232],[252,248,250]],day:[252,251,246],but:[250,214,40],vio:[190,140,220],red:[226,56,34],blu:[92,120,230]};
  const VS=()=>FIELD.kit.VS.split('uniform vec4 uRc[56]')[0]+`uniform vec4 uHer;uniform vec4 uHzK;uniform float uT;out vec2 vT;flat out vec3 vC,vK;out vec3 vL;out vec4 vA,vB;out float vH;
 void main(){float d=distance(iP,uEye),k=(iC.z>.5?smoothstep(46.,30.,d+iB.a*9.):smoothstep(16.,8.,d+iB.a*5.))*smoothstep(.45,.9,d);if(uMw.z>0.){float m=meet(iP.xz),r=.02+.96*fract(iB.a*191.3+iP.x*7.7);if(MEETS)k=0.;}if(k<.02){gl_Position=vec4(9.,9.,9.,1.);return;}
- float R=iA.w*.1*k,yw=iA.z*6.2831853,g=fwind(iP.xz),ph=iB.a*40.+dot(iP.xz,vec2(1.7,2.3));vec2 tl=(iC.xy-.5)*(iC.z>.5?4.2:1.5)+uWi.zw*((g-.2)*.35+.05*sin(uT*6.7+ph));
+ float R=iA.w*.1*k*mix(1.28,1.,smoothstep(12.,36.,d)),yw=iA.z*6.2831853,g=fwind(iP.xz),ph=iB.a*40.+dot(iP.xz,vec2(1.7,2.3));vec2 tl=(iC.xy-.5)*(iC.z>.5?4.2:1.5)+uWi.zw*((g-.2)*.35+.05*sin(uT*6.7+ph));
  // nothing close to the lens stands up to the height of the eye
  float h=iA.x*2.,lo=uEye.y-iP.y;h=mix(h,min(h,max(lo-.30,.10)),smoothstep(12.,6.,d)*smoothstep(-.05,.4,lo));vec2 r=iP.xz-uHer.xy;float rl=length(r),w=uHer.w*exp(-rl*rl*.55);tl+=r*w*.7;
  vec3 n=normalize(vec3(tl.x,1.,tl.y)),x=normalize(cross(vec3(sin(yw),0.,cos(yw)),n)),z=cross(n,x);vec2 q=vec2(aP.x*2.,aP.y*2.-1.);vec3 p=iP+vec3((tl*(iC.z>.5?.12:.30)+r*w*.3)*h+uWi.zw*(g-.2)*.10,0.).xzy+vec3(0.,h,0.)+(x*q.x+z*q.y)*R;
@@ -15,7 +15,7 @@ void main(){float d=distance(iP,uEye),k=(iC.z>.5?smoothstep(46.,30.,d+iB.a*9.):s
  FS=LANDV+`in vec2 vT;flat in vec3 vC,vK;in vec3 vL;in vec4 vA,vB;in float vH;uniform vec3 uHz;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){float r=length(vT),a=atan(vT.y,vT.x),n=vK.x<.5?8.:vK.x<1.5?17.:5.,u=a*n/6.2831853+vK.y,f=abs(fract(u)-.5)*2.,id=floor(u),e,px=fwidth(r)*1.2+.02;vec3 c=vC;
  float w=fract(sin(mod(id,n)*41.3+vK.y*97.)*917.3);
- if(vK.x<.5){e=.93+.07*w-.26*pow(f,3.5)-.035*cos(f*9.);c*=mix(vec3(.80,.60,.74),vec3(1.06),smoothstep(.12,.75,r))*(1.-.30*smoothstep(.72,1.,f))*(.86+.18*w)*(1.-.07*cos(f*22.));}
+ if(vK.x<.5){e=.93+.07*w-.26*pow(f,3.5)-.035*cos(f*9.);c*=mix(vec3(.84,.49,.65),vec3(1.10,1.04,1.06),smoothstep(.29,.51,r+.10*w))*(1.-.30*smoothstep(.72,1.,f))*(.90+.18*w)*(1.-.06*cos(f*22.));}
  else if(vK.x<1.5){e=.90+.10*w-.42*pow(f,2.6);c*=(1.-.38*smoothstep(.5,1.,f))*(.90+.12*w);}
  else{e=.96-.20*pow(f,4.);c*=mix(.72,1.12,smoothstep(.1,.9,r))*(1.-.22*smoothstep(.8,1.,f));}
  float al=smoothstep(e+px,e-px,r),ct=vK.x<.5?.19:vK.x<1.5?.30:.22;c=mix(c,mix(vec3(.62,.27,.02),vec3(.93,.60,.05),smoothstep(ct,ct*.4,r)),smoothstep(ct+px,ct-px,r));if(al<.3)discard;oC=vec4(mix(c*vL,uHz,vH),al);oV=velo(vA,vB);}`;

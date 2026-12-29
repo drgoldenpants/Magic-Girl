@@ -72,7 +72,9 @@ const GLADE=(()=>{let S=null;
   // a leaf from p in direction a, length l, half width w, rising by up and drooping
   const leaf=(p,a,l,w,up,c)=>sheet((u,s)=>{const W=w*Math.pow(sin(PI*min(1,u*.93+.05)),.8)*s,r=l*u;return[p[0]+cos(a)*r-sin(a)*W,p[1]+up*l*sin(u*2.2)-.25*l*u*u+abs(s)*w*.35,p[2]+sin(a)*r+cos(a)*W];},4,2,u=>[c[0]*(.7+.5*u),c[1]*(.7+.5*u),c[2]*(.7+.4*u)],1);
   // the head's frame: tilted by t towards a, its middle at o
-  const frame=(o,t,a)=>{const n=[sin(t)*cos(a),cos(t),sin(t)*sin(a)],x=V.norm(V.cross(n,[sin(a),.01,-cos(a)])),y=V.cross(n,x);return(q,r,h)=>V.add(o,V.add(V.mul(n,h),V.add(V.mul(x,cos(q)*r),V.mul(y,sin(q)*r))));};
+  // Open the heads wider, keeping the centre of each flower on its stem.
+  // The larger petal shapes survive both the fast pass and the distant view.
+  const frame=(o,t,a)=>{const n=[sin(t)*cos(a),cos(t),sin(t)*sin(a)],x=V.norm(V.cross(n,[sin(a),.01,-cos(a)])),y=V.cross(n,x);return(q,r,h)=>V.add(o,V.add(V.mul(n,h),V.add(V.mul(x,cos(q)*r*1.62),V.mul(y,sin(q)*r*1.62))));};
   const dome=(F,r,h,c0,c1,k=2,h0=0)=>{const A=10,B=3;for(let j=0;j<B;j++)for(let i=0;i<A;i++){const P=(i,j)=>{const e=j/B*PI/2;return F(i/A*TAU,r*cos(e),h0+h*sin(e));},C=j=>[0,1,2].map(k=>mix(c0[k],c1[k],j/B));tri(P(i,j),P(i,j+1),P(i+1,j+1),C(j),C(j+1),C(j+1),k);tri(P(i,j),P(i+1,j+1),P(i+1,j),C(j),C(j+1),C(j),k);}};
   return{v,put,tri,sheet,stem,leaf,frame,dome};};
  const GS=[62,104,44],GL=[104,148,62];
@@ -120,6 +122,9 @@ precision highp float;precision highp sampler2DShadow;layout(location=0)in vec2 
  // the blade is an arc: it leans more and more towards its tip
  float th=bl*t*1.05,s=t*H;vec2 h=L/max(bl,1e-4)*(1.-cos(th))/max(bl*1.05,.05)*H;float y=sin(th)/max(bl*1.05,.05)*H;
  vec3 p=vec3(iP.x+h.x,iP.y+y,iP.z+h.y);float ds=length(uEye-p),w=max(iR.x*(.75+.5*iQ.z),ds*.00052)*(iQ.w>2.5?(t>.80?1.9*sin(3.1416*clamp((t-.78)/.23,0.,1.))+.25:.30):pow(max(1.-t,0.),.55)*(.62+.38*smoothstep(0.,.25,t)));
+ // Broad strokes at the base taper to a fine point. Vary the width by
+ // plant so the same silhouette moves through the gust with the blade.
+ w*=mix(1.54+.65*iQ.y,1.08,smoothstep(6.,25.,ds));
  p.xz+=side*aB.x*w;vec3 T_=normalize(vec3(L.x*sin(th),cos(th)*max(bl,.2),L.y*sin(th))),sd=vec3(side.x,0.,side.y);vN=normalize(cross(sd,T_)+sd*aB.x*.55);
  vP=p;vC=vec3(iQ.z,iQ.w,band(iP.xz));vK=vec2(t,iR.y);float hs=herShade(p.xz,uHer,uSun)*smoothstep(.9,.1,0.);vL=vec3(gsh(p,.05,.05)*(1.-.75*hs)*(1.-.45*wake(iP.xz)),hs,0.);gl_Position=uVP*vec4(p,1.);}`;
  const FS_G=()=>G_NOISE+G_D+G_CAM+G_TSKY+G_TLIT+G_MAG+`in vec3 vP,vN,vL,vC;in vec2 vK;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
@@ -131,6 +136,12 @@ void main(){vec3 v=normalize(vP-uEye),n=normalize(vN);if(dot(n,v)>0.)n=-n;float 
  vec3 c=a*(SUNL*(.34+.66*abs(nl))*.98*sh+SKYL*vec3(.62,.86,.92)*(.42+.40*n.y+.25*t)*ao);
  // sun through the blade, and its gloss
  c+=a*vec3(1.35,1.55,.35)*sh*pow(max(-dot(n,uSun)*.5+.5,0.),2.)*(.35+1.1*pow(mu,3.))*smoothstep(.15,.9,t);vec3 h=normalize(uSun-v);c+=vec3(.95,.98,.85)*pow(max(dot(n,h),0.),26.)*.20*sh*t;
+ // Gather the tips into uneven strokes of ochre. The seed stays with
+ // the plant and the change in light follows the sun, even in the wind.
+ float seed=fract(vC.x*21.77+vK.y*4.2),tuft=smoothstep(.56,.66,n2(vP.xz*vec2(1.2,2.1)+.37));
+ float tip=smoothstep(.58+.20*seed,.71+.20*seed,t)*smoothstep(.55,.82,seed+tuft*.32);
+ c*=mix(vec3(.73,.89,.98),vec3(1.12,1.04,.90),smoothstep(.32,.52,sh*.6+t*.4));
+ c=mix(c,D(223.,193.,87.)*(.15+.88*sh),tip*.70*(1.-smoothstep(10.,30.,length(vP-uEye))));
  c=mix(c,D(232.,238.,200.)*(.55+.45*sh),vC.z*t*.55);c+=magicOn(vP,.30*(.15+.85*t))+vec3(1.,.70,.30)*uMagic*vC.z*t*.22;
  oC=vec4(haze(c,vP),1.);oV=vec4(velOf(vP,vec3(0.)),length(vP-uEye),1.);}`;
  const VS_F=`#version 300 es
@@ -145,6 +156,11 @@ precision highp float;precision highp sampler2DShadow;layout(location=0)in vec3 
 void main(){vec3 v=normalize(vP-uEye),n=normalize(vN);if(dot(n,v)>0.)n=-n;vec3 q=vC.rgb*255.;vec3 a=D(q.r,q.g,q.b)*(.86+.28*vL.y);float nl=dot(n,uSun),mu=max(dot(v,uSun),0.),y=smoothstep(0.,.16,vP.y),ls=vL.x;if(uLvW.w>0.)ls*=clsun(vP);
  vec3 c;if(vC.a<.5)c=a*(SUNL*(max(nl,0.)*.86+max(-nl,0.)*.62+.10)*ls+SKYL*(.62+.30*n.y))+a*vec3(1.,.8,.5)*pow(mu,4.)*.6*ls;
  else{c=a*(SUNL*(max(nl,0.)*.8+max(-nl,0.)*.55)*ls*mix(.4,1.,y)+SKYL*(.55+.35*n.y)*mix(.35,1.,y));if(vC.a<1.5)c+=vec3(.9,.95,.8)*pow(max(dot(n,normalize(uSun-v)),0.),24.)*.16*ls;}
+ if(vC.a<.5){
+  float petal=smoothstep(.15,.36,abs(nl))*.62+.38*smoothstep(.64,.78,abs(nl));
+  c=mix(c,a*(SKYL*.56+SUNL*(.37+.65*petal)*ls),.55);
+  c=max(vec3(0.),mix(vec3(dot(c,vec3(.25,.60,.15))),c,1.08));
+ }
  c+=magicOn(vP,.22);oC=vec4(haze(c,vP),1.);oV=vec4(velOf(vP,vec3(0.)),length(vP-uEye),1.);}`;
  // leaves: every spray stands as it grew and turns only a little about its own twig towards the eye (or the sun, for the shade)
  const VS_L=`#version 300 es
@@ -169,6 +185,12 @@ void main(){vec4 s=texture(uTu,vQ,-.7);float al=clamp((s.a-.46)/max(fwidth(s.a),
  vec3 sky=SKYL*(.55+.60*n.y*(1.-.4*far))*mix(.17,1.18,ao*ao*.4+ao*.6)*vec3(.92,1.,.98),bn=vec3(.20,.30,.08)*(.62-.45*n.y)*mix(.45,1.,ao);
  vec3 c=a*(SUNL*1.16*df*sh*dp+sky*1.10+bn)+tr*SUNL*(th*(.62+1.10*pow(mu,3.))*mix(.13,1.,sh)*dp*.80+.050*ao+.022);
  float fr=pow(1.-max(dot(n,v),0.),5.);vec3 hv=normalize(v+uSun);c+=(SKYL*.9*(.045+.35*fr)*max(n.y*.5+.5,0.)*ao+vec3(1.9,1.8,1.55)*pow(max(dot(n,hv),0.),26.)*.10*sh*dp)*(1.-.6*far);
+ // Shadow masses hold entire sprays together, with a few opaque touches
+ // of sun along the crown. vQ is attached to the leaves as they turn.
+ float canopy=sh*(.55+.45*max(nc,0.))*.78+s.b*.22;
+ float glint=smoothstep(.63,.73,canopy+.14*(vK.z-.5));
+ c*=mix(vec3(.66,.86,1.11),vec3(1.18,1.06,.94),smoothstep(.29,.40,canopy));
+ c=mix(c,D(216.,212.,111.)*(.65+.35*q),glint*.66);
  if(tw>.5)c=D(92.,78.,58.)*(SUNL*max(nl,0.)*sh*.8+sky);if(bl>.5)c=D(238.,232.,220.)*(SUNL*(.35+.65*max(nl,0.))*sh+sky*1.1);
  c*=mix(1.,vK.w,.7);oC=vec4(haze(c,vP),al);oV=vec4(velOf(vP,vec3(0.)),length(vP-uEye),1.);}`;
  const VS_W=`#version 300 es

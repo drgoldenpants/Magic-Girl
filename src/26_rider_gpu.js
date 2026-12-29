@@ -64,6 +64,20 @@ vec3 celFromLight(vec3 lit,vec3 painted,float amount){
  float relief=clamp((level+.002)/(key+.002),.53,1.64);
  return base*mix(1.,relief,amount);
 }
+// Three swatches from the painted daylight sheet, in scene-linear space.
+// The same exposure and local colour follow the moving figure into the wood,
+// the storm and the night streets. Smooth only the boundary of each tone.
+vec3 celPaper(){
+ vec3 light=max(vec3(0.),.36*uSky+.44*uHor+.20*uGnd+.138*uSunC+.067*(uL2C+uL3C));
+ float lum=dot(light,vec3(.30,.56,.14));
+ float value=mix(lum,clamp(.86+.14*lum,.9,1.25),smoothstep(.25,.90,lum));
+ return value*mix(vec3(1.),clamp(light/max(lum,.0001),.25,2.5),.31);
+}
+vec3 celSwatch(vec3 low,vec3 middle,vec3 high,float tone,float width){
+ float w=clamp(width,.035,.145);
+ vec3 base=mix(low,middle,smoothstep(.32-w,.32+w,tone));
+ return mix(base,high,smoothstep(.60-w,.60+w,tone))*celPaper();
+}
 // Colour of the narrow line where a surface turns away. Leave the outer
 // silhouette to the compositor, which knows what is behind the rider.
 vec3 celTurn(vec3 c,float nv,float strength){
@@ -142,20 +156,26 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);float vd=dot(N,V);if(vd<0
  // journey: the band round the straws is a cord of hemp, three strands twisted, with short loose fibres
  if(uJx.x>0.&&abs(r.z-.509)<.013&&abs(we-.30)<.06&&abs(length(r.xy)-.0462)<.012){float an=atan(r.y,r.x),b=atan(r.z-.509,length(r.xy)-.0462),q=3.*b+38.*an,k=1.-smoothstep(.0012,.0042,px),h=.5+.5*cos(q),fb=n3(vec3(q*1.3,b*9.-an*60.,an*9.));alb=mix(vec3(.24,.135,.055),vec3(.38,.24,.108),mix(.55,.35+.65*h,k))*mix(1.,.72+.5*fb,k);ao*=mix(.80,.48+.52*smoothstep(0.,.45,h),k);N=normalize(N+k*.55*sin(q)*normalize(vec3(-sin(an),cos(an),.35)));ro=.82;}
  float sheen=we>.05?.35:.05;if(me<.5)N=normalize(N+V*max(0.,.16-dot(N,V)));if(uJx.x>0.&&sk<.2)ao*=mix(.62,1.,smoothstep(.10,.65,dot(vE,vec3(.3,.5,.2))/uJx.x));
- // The little sunrise badge lives on the flap, in the coordinates of the sewn bag.
- if(sk<.2&&me<.5&&r.z>.179&&r.y>.37){
-  vec2 pin=(r.xy-vec2(.048,.423))/.024;
-  float rad=length(pin),w=clamp(px/.024,.024,.55);
-  vec3 enamel=mix(vec3(.018,.037,.095),vec3(.84,.43,.075),smoothstep(.73-w,.78+w,rad));
-  float sun=1.-smoothstep(.38-w,.38+w,length(pin-vec2(0.,.03)));
-  float horizon=1.-smoothstep(.054,.074+w,abs(pin.y+.14));
-  enamel=mix(enamel,vec3(.96,.69,.24),max(sun*smoothstep(-.10,-.035,pin.y),horizon));
-  alb=mix(alb,enamel,1.-smoothstep(.92-w,.92+w,rad));
- }
  vec3 c=surf(alb,N,V,ro,mix(.04,.045,cl),sheen,0.,0.,me,ao,vE,vB);
- vec3 painted=celLight(alb,gNg,vE,shadowAt(vP,gNg),vF.xy,ao,0.,.072);
+ float sh=shadowAt(vP,gNg);
+ vec3 painted=celLight(alb,gNg,vE,sh,vF.xy,ao,0.,.072);
  c=celFromLight(c,painted,.70-.49*me);
- outp(celTurn(c,dot(gNg,V),.55),0.);}`;
+ // Flat tawny panels, brown piping and two small metal catches. The panel
+ // normals and seam shadows follow the actual lid and articulated straps.
+ if(sk<.2&&vm.x<.90&&r.y>.14&&r.y<.60){
+  float panel=smoothstep(.46,.58,we);
+  float facing=dot(gNg,uSun);
+  float tone=.34+.20*gNg.y+.37*sat(.16+.84*facing)*sh+.16*panel-.41*(1.-ao);
+  float pigment=dot(vc.rgb,vec3(.55,.35,.10));
+  tone+=.13*(pigment-.54);
+  vec3 pack=celSwatch(vec3(.111,.054,.032),vec3(.257,.111,.059),vec3(.540,.184,.087),tone,.074);
+  // Bring out the long seams and the dark surround of a buckle.
+  pack*=mix(.57,1.,smoothstep(.18,.44,pigment));
+  pack*=mix(.72,1.,smoothstep(.28,.78,vc.a));
+  pack*=mix(1.,.75,.7*me);
+  c=mix(pack,min(c,pack*1.48),.12+.21*me);
+ }
+ outp(celTurn(c,dot(gNg,V),.65),0.);}`;
 // head: painted skin (rider_face.webp, front view) lit with separate normals per colour (light spreads under the skin), eyeballs with cornea, single lashes, crimson band
 // vM.y: 0 skin, .25 eye, .5 hairs, .75 cloth; vM.z: thin red parts (ear), vM.w: scalp under the hair; vSn: smoothed normal, vTx: share of the painting
 const VS_RHEAD=VS_RMESH.replace('uniform mat4 uM,','layout(location=7)in vec4 aSn;uniform mat4 uHdM;out vec3 vSn;out float vTx;uniform mat4 uM,').replace('vR=aR;','vR=aR;vTx=aSn.w;{vec3 q=mat3(uHdM)*(aSn.xyz*2.-1.);vSn=mat3(uM)*normalize(mix(aN,q,smoothstep(.600,.640,aR.y)));}').replace('ambientAt(aP,aN,','ambientAt(aP,normalize(transpose(mat3(uM))*vSn+aN*.35),').replace('gOff=aR.y>.63&&aR.y<.80&&aR.z<-.06?.026:.010;','gOff=aR.y>.63&&aR.y<.80&&aR.z<-.06?.024:.012;');
@@ -227,33 +247,29 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);bool bf=!gl_FrontFacing;i
  // fine fibres stand off the cloth: a soft light rim, stronger towards the light
  float nv=clamp(dot(N,V),0.,1.),rm=pow(1.-nv,2.6);vec3 fb=mix(alb,vec3(dot(alb,vec3(.33))),.35)*1.1+.008;c+=rim*fb*rm*(E*1.15*ao+uSunC*.30*sat(dot(N,uSun)*.6+.4)*sunAt(vP,normalize(vN))+uL2C*vF.x*.22*sat(dot(N,uL2)*.6+.4)+uL3C*vF.y*.22*sat(dot(N,uL3)*.6+.4));
  outp(c,0.);}`;
-// Two painted feathers in a metal clasp. vC.xy follows each feather from root
-// to tip and across its width. The simulation still drives the moving stems.
-const VS_RBOW=VS_RMESH.replace('b=p-n*.010-uAc','b=p-n*(aC.z<1.5?.018:.012)-uAc');
+// A scarlet ribbon tied in two loops. The fold and the line at the knot
+// use the coordinates of the moving silk, so neither slides while it bends.
+const VS_RBOW=VS_RMESH.replace('b=p-n*.010-uAc','b=p-n*(aC.z<1.5?.066:.012)-uAc');
 const FS_RBOW=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`
 uniform vec3 uBowC;
 void main(){
  vec3 V=normalize(uEyeO-vP),N=vN/max(length(vN),1e-6);
  if(dot(N,V)<0.)N=-N;
  float u=sat(vC.x),v=clamp(vC.y,-1.,1.),part=vC.z;
- float fw=clamp(fwidth(u)+.15*fwidth(v),.012,.22),wa=length(fwidth(N))*.33;
- vec3 gold=vec3(.86,.45,.087),ivory=vec3(.94,.78,.46);
- vec3 paint=uBowC*.79; // red band
- if(part<1.5){
-  paint=part<.5?uBowC:uBowC*vec3(.84,1.18,1.25);
-  paint*=mix(.64,1.,smoothstep(-.09,.06,v));
-  // A fine cream spine, a darker vane at the base and a light tip.
-  float t=u-.11*abs(v),stripe=1.-smoothstep(.024,.024+fw,abs(t-.64));
-  paint=mix(paint,paint*vec3(.54,.43,.62),1.-smoothstep(.08,.42,t));
-  paint=mix(paint,ivory,max(stripe*.19,.22*smoothstep(.83-fw,.83+fw,t)));
-  float shaft=(1.-smoothstep(.025,.055+fw,abs(v)))*(1.-smoothstep(.5,.9,u));
-  paint=mix(paint,ivory,shaft*.42);
- }else if(part<3.5)paint=gold;
- float ao=.69+.31*sat(vC.a),direct=shadowAt(vP,N);
- vec3 c=celLight(paint,N,vE,direct,clamp(vF.xy,0.,1.),ao,0.,wa);
- if(part<1.5)c+=uBowC*uSunC*.24*sat(-dot(N,uSun))*mix(.4,1.,u);
- else if(part<3.5)c+=ivory*.18*smoothstep(.94,.99,dot(N,normalize(V+uSun)))*uSunC*direct;
- outp(celTurn(c,dot(N,V),.60),0.);
+ float w=clamp(fwidth(u)+.16*fwidth(v),.022,.17);
+ float direct=shadowAt(vP,N),face=dot(N,uSun),occlusion=sat(vC.w);
+ float side=part<.5?-1.:1.;
+ float crease=1.-smoothstep(.05,.13+w,abs(v+.26-.49*u+.06*side));
+ float pleat=crease*(1.-smoothstep(.10,.57,u));
+ float edge=smoothstep(.89-w,.98,abs(v));
+ float tone=.54+.19*N.y+.27*face*direct-.27*(1.-occlusion);
+ if(part<1.5)tone+=.12*u-.48*pleat-.13*edge;
+ else tone+=part>3.5?-.27:-.10;
+ vec3 c=celSwatch(vec3(.176,.023,.022),vec3(.415,.031,.022),vec3(.584,.044,.034),tone,w*.65);
+ // A sliver of reflected red on the upper edge follows each loop.
+ if(part<1.5)c*=1.+.11*edge*smoothstep(.10,.65,u)*sat(v);
+ c=mix(c,celLight(uBowC,N,vE,direct,clamp(vF.xy,0.,1.),occlusion,0.,w),.10);
+ outp(celTurn(c,dot(N,V),.72),0.);
 }`;
 // ribbons turned to the eye (hair strands, straw)
 const G_STRAND=`
@@ -280,7 +296,7 @@ const VS_RSTRAW=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2DShadow;
 `+G_STRAND+G_STRAWV+`uniform mat4 uM,uPM,uVPo,uPVPo,uSM;uniform sampler2DShadow uShadow;uniform float uShOn;uniform vec3 uSunR;out vec3 vP,vT,vO;out vec4 vS,vV,vQ,vK;out float vG;out vec2 vDr;
 float sv(vec3 p){vec4 q=uSM*vec4((uM*vec4(p,1.)).xyz,1.);vec3 s=q.xyz*.5+.5;return texture(uShadow,vec3(s.xy,s.z-.0008));}
-void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);path(s,id);vG=aU.w>.1?.8:.40*gn(gA*17.+40.)+.60*gn(gA*52.+90.);float d=length(uEyeR-p),w=max(aU.w>.5?mix(.0040,.0054,hs(id,5.)):mix(.0036,.0060,hs(id,5.))*(1.-.30*s*s)*uWide*(aS.y<.5?1.7:1.)*(aU.w>.1?.6:1.),uMinW*d*uPxS)*(aU.w>.5?.5:.5*min(1.,(1.-s)*9.+.12));vec3 q=p+side(p,t)*w*sd;vec4 W=uM*vec4(q,1.);vP=W.xyz;vT=mat3(uM)*t;float r=length(p.xy);float lu=aU.w>.1?0.:clamp((aS.x-aU.x)*11.,-1.,1.)*smoothstep(.08,.45,s)*smoothstep(.45,.75,aS.y);vec2 od=normalize(p.xy+1e-5);vO=mat3(uM)*vec3(od*cos(lu)+vec2(-od.y,od.x)*sin(lu),0.);float T=1.;if(uShOn>.5)T=.5*sv(p+uSunR*.007)+.3*sv(p+uSunR*.020)+.2*sv(p+uSunR*.045);
+void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);path(s,id);vG=aU.w>.1?.8:.69*aU.z+.31*gn(gA*16.+40.);float d=length(uEyeR-p),w=max(aU.w>.5?mix(.0040,.0054,hs(id,5.)):mix(.0036,.0060,hs(id,5.))*(1.-.30*s*s)*uWide*(aS.y<.5?1.7:1.)*(aU.w>.1?.6:1.),uMinW*d*uPxS)*(aU.w>.5?.5:.5*min(1.,(1.-s)*9.+.12));vec3 q=p+side(p,t)*w*sd;vec4 W=uM*vec4(q,1.);vP=W.xyz;vT=mat3(uM)*t;float r=length(p.xy);float lu=aU.w>.1?0.:clamp((aS.x-aU.x)*11.,-1.,1.)*smoothstep(.08,.45,s)*smoothstep(.45,.75,aS.y);vec2 od=normalize(p.xy+1e-5);vO=mat3(uM)*vec3(od*cos(lu)+vec2(-od.y,od.x)*sin(lu),0.);float T=1.;if(uShOn>.5)T=.5*sv(p+uSunR*.007)+.3*sv(p+uSunR*.020)+.2*sv(p+uSunR*.045);
  vQ=vec4(s,T,hs(id,7.),aU.w>.5?aS.z:mix(aS.y,aU.y,.22*s)-.12*lu*lu);vK=vec4(sd,aU.z,aU.w,s*aS.z);vS=uVPo*W;{vec4 e=uVPo*(W+vec4(vT*.02,0.));vDr=(e.xy/e.w-vS.xy/vS.w)*vec2(1.7778,1.);}vV=uPVPo*(uPM*vec4(q,1.));gl_Position=vS;}`;
 const FS_RSTRAW=G_NOISE+G_PANO+G_LIGHT+G_RIDER_CEL+`uniform vec2 uJx;uniform vec4 uBs;uniform vec3 uEyeO,uStrawA,uStrawB,uStrawD;uniform float uRace,uVelK,uMaxC,uSoft;uniform vec4 uPt[3];uniform vec3 uPtC[3];in vec3 vP,vT,vO;in vec4 vS,vV,vQ,vK;in float vG;in vec2 vDr;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec4 gQ=vQ,gK=vK;float gG=vG;
@@ -305,6 +321,14 @@ void main(){vec4 gQ=vQ,gK=vK;float gG=vG;
  float damp=clamp(dot(alb,vec3(.3,.6,.1))/max(dot(ochre,vec3(.3,.6,.1)),.01),.22,1.3);
  vec3 paint=celLight(ochre,Na,am,gQ.y,vec2(.8),ao,0.,.15);
  c=celFromLight(c,paint*(.65+.35*damp),.40*(1.-gK.z));
+ // All straws in a bundle share a broad stroke from collar to tip.
+ // The physical mix still supplies the rain, cast shadow and wet shine.
+ float strandTone=.38+.32*gG+.20*ao+.12*dot(O,uSun)-.13*(1.-gQ.y);
+ float tips=smoothstep(.69,.98,s)*smoothstep(.31,.91,end);
+ strandTone-=tips*(.33+.36*(1.-gG))+.16*(1.-smoothstep(.35,.57,gG));
+ vec3 bundle=celSwatch(vec3(.137,.076,.039),vec3(.339,.166,.078),vec3(.652,.276,.119),strandTone,.072);
+ bundle*=mix(.75,1.,smoothstep(.11,.56,gG))*(1.-.35*tips);
+ c=mix(c,bundle,.81*(1.-gK.z));
  oC=vec4(clamp(c,0.,uMaxC),1.);oV=vec4(vDr/max(length(vDr),1e-5),length(uEyeO-vP),uSoft*smoothstep(.25,.95,tt)); // direction of the straw in the picture (see FS_COMP)
  }`;
 const VS_RSTRAWD=`#version 300 es

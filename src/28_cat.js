@@ -1,4 +1,4 @@
-// ---------- the smoky tabby on the stick in front of her hands (tools/rider/parts_cat.py): pose, fur, drawing ----------
+// ---------- the blue-black cat on the stick in front of her hands (tools/rider/parts_cat.py): pose, fur, drawing ----------
 // RCAT.on switches it off everywhere, RCAT.shots[<shot>] = false in one shot. Otherwise per shot: rows [frame, looks (degrees to the side of straight ahead, + to its right), up (degrees), share of looking at the camera],
 // yaw: its sign says to which side the tail goes, tilt: leans out to that side (radians). k: size (1 = in proportion to the girl of the figure), back: rump behind the neck, gap: rump to the front hand, foot: neck down to the stick, rod: radius of the stick, neck: height of the head on the neck
 const RCAT={on:true,k:.76,back:.155,gap:.088,foot:.2645,rod:.0165,neck:0,shots:{
@@ -40,9 +40,6 @@ const catMove=(q,f)=>{if(q&&q.catAt)return q.catAt(f);const o={},k=q&&CATM.d[q.k
 const catAct=(mv,f,it)=>{for(const a of CATACT)mv=a(mv,f,it);return mv;};
 // The cat has one painted silhouette. A little motion at the edge keeps the
 // ear flicks and the ruffle in the breeze without drawing separate hairs.
-// All three rigs use vC.z for the markings. Positive runs down the tail,
-// negative runs down a sock. Head vertices use the inner ear mask instead.
-const tabbyMark=(limb,v)=>limb===6?.45*v:limb>=2?-sstep(.74,.94,v):0;
 const VS_RCAT=VS_RMESH.replace('uniform mat4 uM,','uniform float uHT,uPuff;uniform mat4 uM,')
  .replace('void main(){vec4 w=uM*vec4(aP,1.);',`void main(){
   float fur=aC.x<.25?aC.y*(1.-max(0.,aC.z)):0.;
@@ -52,37 +49,17 @@ const VS_RCAT=VS_RMESH.replace('uniform mat4 uM,','uniform float uHT,uPuff;unifo
 const FS_RCAT=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`
 uniform vec3 uGz;uniform float uBlink,uPup,uDimL,uPxS;
 uniform vec4 uCatFade; // exposure, coat fade, eyes fade, use the title's occlusion
-// Linear reflectances. The charcoal sits between the root and tip colours
-// of the 3D fur. A silver tip and narrow socks pick up the local light.
-const vec3 charcoal=vec3(.016,.015,.018),stripe=vec3(.005,.005,.007);
-const vec3 silver=vec3(.18,.19,.215),socks=vec3(.64,.62,.58);
-vec3 catHead(vec3 r,float inside,float px){
- vec3 paint=charcoal;
- float x=abs(r.x),y=r.y;
- // Small silver muzzle and a narrow blaze. Three stripes above the eyes.
- float muzzle=length(vec2((x-.021)*.84,y-.044));
- float blaze=x+.60*max(0.,y-.061);
- float white=1.-smoothstep(-px,px,min(muzzle-.022,blaze-.009));
- float arch=abs(x-.024-.37*(y-.112));
- float brow=min(x-.008+max(.107-y,0.),arch-.006+max(.119-y,0.));
- float front=1.-smoothstep(-.049,-.017,r.z);
- paint=mix(paint,stripe,front*(1.-smoothstep(-px,px,brow)));
- paint=mix(paint,silver,white*front);
- float cheek=abs(y-.051-.18*(x-.052)-.22*(r.z+.03));
- paint=mix(paint,stripe,(1.-smoothstep(.003,.006+px,cheek))*smoothstep(.041,.057,x));
- paint=mix(paint,stripe,smoothstep(.149,.161,y));
- vec3 pink=mix(vec3(.53,.23,.30),vec3(.30,.128,.165),uCatFade.w);
- pink*=1.-.85*min(uDimL,1.);
- return mix(paint,pink,smoothstep(.25,.85,inside)*smoothstep(.100,.140,y));
-}
+// One blue-black wash on the head, body, paws and tail, in all three rigs.
+// The flight and the title use the same two steps of reflected light.
+const vec3 coat=vec3(.017,.020,.0245);
 vec3 catEye(vec2 q,float side,float px,vec3 light){
  vec2 g=q-vec2(uGz.x*.30-side*.19,uGz.y*.27);
  float pupil=length(g*vec2(1.,.73));
  float radius=.49+clamp(uPup,-.08,.17);
- vec3 iris=mix(vec3(.96,.95,.92),vec3(.67,.70,.76),smoothstep(.10,.45,q.y));
+ vec3 iris=mix(vec3(.94,.86,.61),vec3(.59,.58,.53),smoothstep(.10,.45,q.y));
  iris=mix(iris,vec3(.002,.002,.003),1.-smoothstep(radius-px,radius+px,pupil));
  float lid=smoothstep(1.-uBlink*1.9-px,1.-uBlink*1.9+px,q.y+.12*q.x*q.x);
- float ink=max(lid,smoothstep(.90-px,.95+px,length(q)));
+ float ink=max(lid,smoothstep(.79-px,.87+px,length(q)));
  vec3 c=mix(iris,vec3(.010,.010,.013),ink)*light;
  float glint=1.-smoothstep(.13-px,.15+px,length(g-vec2(-.17,.24)));
  return c+glint*(1.-ink)*(.23+light)*vec3(1.,.96,.86);
@@ -92,59 +69,45 @@ void main(){
  vec3 V=normalize(uEyeO-vP),N=normalize(vN);
  if(dot(N,V)<0.)N=-N;
  float px=max(.00035,uPxS*length(uEyeO-vP)),w=clamp(length(fwidth(N))*.38,.056,.22);
- float tail=sat(vC.z/.45),tw=clamp(fwidth(tail)*.60,.012,.13);
- vec3 dye=charcoal;
- if(part==0.||part==9.){
-  float ring=abs(fract(tail*4.3-.47)-.5);
-  float stripes=(1.-smoothstep(.145-2.*tw,.145+2.*tw,ring))*smoothstep(.04,.16,tail);
-  dye=mix(dye,stripe,stripes);
-  dye=mix(dye,silver,smoothstep(.91-tw,.91+tw,tail));
-  dye=mix(dye,socks,smoothstep(.42,.84,-vC.z));
- }else if(part==1.||part==2.)dye=catHead(vR,vC.z,px*.8);
- else if(part==3.){
+ if(part==3.){
   vec3 light=celLamp(vE*.75+uSunC*.12+uHor*.26)+.056;
   vec3 c=catEye((vC.yz-.5)*2.2,sign(vR.x),clamp(px/.017,.035,.25),light);
   outp(c*uCatFade.z*(1.-min(uDimL,1.)*.45),0.);return;
- }else if(part==4.)dye=mix(vec3(.80,.76,.74),vec3(.012,.011,.013),uCatFade.w);
- else if(part==5.)dye=vec3(.42,.022,.020);
- else if(part==8.){
-  if(px>.0023)discard;
-  dye=vec3(.30)*(1.-smoothstep(.0012,.0023,px));
  }
+ if(part==8.&&px>.0023)discard;
  float sun=shadowAt(vP,N),nv=sat(dot(N,V));
  float ao=mix(.43,1.,sat(vC.w))*mix(1.,.29+.71*sat(vF.z),uCatFade.w);
- vec3 c=celLight(dye,N,vE,sun,clamp(vF.xy,0.,1.),ao,0.,w);
+ vec3 light=celLight(vec3(1.),N,vE,sun,clamp(vF.xy,0.,1.),ao,0.,w);
  for(int i=0;i<3;i++)if(uPt[i].w>0.){
   vec3 d=uPt[i].xyz-vP;float q=dot(d,d);
-  c+=celLamp(uPtC[i])/(q+uPt[i].w)*dye*.25*celLevel(dot(N,d*inversesqrt(max(q,.00001))),w);
+  light+=celLamp(uPtC[i])/(q+uPt[i].w)*.25*celLevel(dot(N,d*inversesqrt(max(q,.00001))),w);
  }
- // Only dark fur takes the cool sky sheen. Roll the light off at the
- // original coat's exposure so even lightning leaves the rings visible.
+ float level=dot(light,vec3(.30,.55,.15));
+ float wash=.68+.31*smoothstep(.09,.29,level)+.19*smoothstep(.68,.90,level);
+ vec3 c=coat*wash*mix(.77,1.,ao);
+ c*=mix(vec3(1.),clamp(light/max(.04,level),.58,1.45),.19);
+ // Keep the inside of each ear a quiet plum shadow. Only the eyes catch
+ // a bright pin of light when the cat turns around.
+ if(part==1.||part==2.){
+  float inner=smoothstep(.32,.88,vC.z)*smoothstep(.116,.154,vR.y);
+  c=mix(c,vec3(.040,.020,.031)*wash,inner*(1.-.6*min(uDimL,1.)));
+ }else if(part==4.)c*=.40;
+ else if(part==5.)c*=vec3(.63,.57,.73);
+ else if(part==8.)c*=.46;
  float edge=1.-nv;
  float rim=(1.-smoothstep(.12,.31,nv))*smoothstep(.09,.38,dot(N,uL2));
- if(part<=2.||part==9.){
-  float dark=1.-smoothstep(.023,.090,dye.r);
-  float tone=clamp(dye.r/charcoal.r,.44,1.);
-  vec3 fur=c+ao*max(vE,vec3(0.))*tone*
-       (vec3(.0085,.0088,.011)+vec3(.030,.031,.038)*pow(edge,2.6));
-  float limit=mix(.0135,.10,pow(edge,4.))*tone;
-  float peak=max(fur.r,max(fur.g,fur.b)),k=.5*limit;
-  if(peak>k)fur*=(k+k*(1.-exp(1.-peak/k)))/peak;
-  // On the title, moonlight separates the limbs against the dark sky.
-  vec3 moon=vec3(.15,.19,.30)*pow(edge,2.9)*smoothstep(-.35,.85,dot(N,uL2))*ao;
-  fur+=mix(.012*rim*uL2C,moon,uCatFade.w);
-  if(uDimL>1.5)fur+=vec3(.026,.034,.056)*(.06+1.9*pow(edge,2.2))*ao;
-  c=mix(c,fur,dark);
- }
- c=celTurn(c,nv,.65*(1.-rim));
- outp(c*uCatFade.x*(part==5.?uCatFade.z:uCatFade.y),0.);
+ vec3 moon=vec3(.11,.15,.23)*pow(edge,2.9)*smoothstep(-.35,.85,dot(N,uL2))*ao;
+ c+=mix(vec3(.006,.008,.012)*rim,moon,uCatFade.w);
+ if(uDimL>1.5)c+=vec3(.013,.017,.028)*pow(edge,2.2)*ao;
+ c=celTurn(c,nv,.58*(1.-rim));
+ outp(c*uCatFade.x*uCatFade.y,0.);
 }`;
 // a foreleg taken off the stick (only the journey asks for it: o.arm={L:0..1,R:0..1} of catMove): the baked one is drawn up under the chest, T1.foreleg (27b) draws the reaching one
 const catArm=(A,x,y,z)=>{const a=(x<0?A.L:A.R)||0,w=a*sstep(-.155,-.20,y)*sstep(.012,-.004,z)*sstep(.058,.046,abs(x));return w>0?[mix(x,(x<0?-1:1)*.020,w*.8),mix(y,-.160+(y+.16)*.12,w),mix(z,-.012,w*.8)]:[x,y,z];};
 // what it does with something that comes by. it.cat(f): values added to the baked movement at picture f, and paw: {to: place in her space, s: share 0..1, g: 1 right -1 left foreleg}.
 // The baked forelegs are one with the belly: the one that reaches out sinks into it, and a leg of its own (CatArm) takes its place
 const catAdd=(it,mv,f)=>{const a=it.cat&&it.cat(f);if(a)for(const k in a)mv[k]=k==='paw'?a.paw:(mv[k]||0)+a[k];return mv;};
-class CatArm{constructor(){const N=this.N=16,H=this.H=26,R=[],c=[],I=[];for(let j=0;j<=H;j++)for(let i=0;i<=N;i++){const v=j/H,a=i/N*TAU,r=this.rad(v);R.push(cos(a)*r,-.155*v,sin(a)*r);c.push(0,mix(.55,.35,v),tabbyMark(2,v),mix(.8,1,v));if(i<N&&j<H){const o=j*(N+1)+i,q=o+N+1;I.push(o,q,o+1,o+1,q,q+1);}}this.n=R.length/3;this.sh=new Sheet(this.n,new Uint32Array(I),new Float32Array(R),new Float32Array(c),.013);}
+class CatArm{constructor(){const N=this.N=16,H=this.H=26,R=[],c=[],I=[];for(let j=0;j<=H;j++)for(let i=0;i<=N;i++){const v=j/H,a=i/N*TAU,r=this.rad(v);R.push(cos(a)*r,-.155*v,sin(a)*r);c.push(0,mix(.55,.35,v),0,mix(.8,1,v));if(i<N&&j<H){const o=j*(N+1)+i,q=o+N+1;I.push(o,q,o+1,o+1,q,q+1);}}this.n=R.length/3;this.sh=new Sheet(this.n,new Uint32Array(I),new Float32Array(R),new Float32Array(c),.013);}
  rad(v){return v>.80?.0150*sqrt(max(0,1-((v-.875)/.127)**2))+.0004:mix(.021,.0118,sstep(0,.62,v))+.0008*sstep(.62,.8,v);}
  pose(s,out){const{N,H}=this,k=s.k,p=s.paw,g=p.g,at=(x,y,z)=>{const q=clamp((y*k-s.y0)/s.dy,0,s.C.length-1.001),l=q|0,w=q-l,a=s.C[l],b=s.C[l+1]||a;return[0,1,2].map(i=>mix(a[0][i],b[0][i],w)+a[3][i]*x*k+a[2][i]*z*k);};
   const S=at(g*.020,-.100,-.024),R0=at(g*.020,-.243,-.030),L=.155*k,u=p.s,l1=L*.47,l2=L*.53;let d=V.sub(p.to,S),l=V.len(d);d=V.mul(d,min(1,L*.985/l));const r0=V.sub(R0,S),e=V.add(V.mix(r0,d,u),V.mul(V.add(V.mul(s.X,g),V.mul(s.Z,-.6)),.020*k*sin(PI*u)));let le=V.len(e);const Lm=L*.985,Lr=clamp(le,L*.35,Lm),dn=V.mul(e,1/le),a=(l1*l1-l2*l2+Lr*Lr)/(2*Lr),h=sqrt(max(0,l1*l1-a*a)),pole=V.add(V.mul(s.Y,-.8),V.mul(s.Z,.7)),pn=V.norm(V.mad(pole,dn,-V.dot(pole,dn))),E=V.mad(V.mad(S,dn,a),pn,h),W=V.mad(S,dn,Lr);
@@ -153,18 +116,8 @@ class CatArm{constructor(){const N=this.N=16,H=this.H=26,R=[],c=[],I=[];for(let 
   for(let j=0,o=0;j<=H;j++){const v=j/H,c=P(v),t=V.norm(V.sub(P(min(1,v+.03)),P(max(0,v-.03)))),x=V.norm(V.mad(up,t,-V.dot(up,t))),y=V.cross(t,x),r=this.rad(v)*k;for(let i=0;i<=N;i++,o+=3){const a=i/N*TAU,ca=cos(a)*r,sa=sin(a)*r*(v>.8?.86:1);for(let m=0;m<3;m++)out[o+m]=c[m]+x[m]*ca+y[m]*sa;}}}
  update(s,s0){this.pose(s,this.sh.P);this.pose(s0.paw?s0:{...s0,paw:s.paw},this.sh.Q);this.sh.finish(1);}}
 class Cat{constructor(){const m=this.legs(parseMesh('rider_cat.bm')),n=this.n=m.n,R=this.R=m.attr.pos,c=this.c=m.attr.cd;this.part=Uint8Array.from({length:n},(_,i)=>Math.round(c[4*i]*10));
- // Short, rounded ears. Keep the hinge in its original place so each ear
- // can still turn independently in the wind.
- for(let i=0;i<n;i++){
-  const y=R[i*3+1],part=this.part[i];
-  if(part===2&&y>.138){
-   const h=sstep(.138,.213,y);
-   R[3*i]*=1-.17*h;
-   R[3*i+1]=.138+(y-.138)*(.74-.15*h);
-  }
-  if(part===0&&c[4*i+2]===0)c[4*i+2]=-sstep(.211,.242,-y);
-  if(part===9)c[4*i+2]=tabbyMark(2,y/.15);
- }
+ // Keep the pointed ear tips and the original hinges. Each rig animates
+ // these same head vertices, including the cat that jumps on the title.
  this.sh=new Sheet(n,m.idx,R,c,.013);this.p=new Prog('rcat',FS_RCAT,RAIR.vs(VS_RCAT));}
  // where it looks and how it sits at frame f; all in rider space
  state(it,O,f){const s=catShot(it),D=PI/180,P=it.P,T=O[BONE.broom],back=catBack(),cut=back||catFront()?catCut(it,f):0,st_=back?catSeat(cut):null,k=RCAT.k*(st_?st_.k:1),seat=back?catOnBrush(it.broom||BROOM0,st_.z):null,o=M.pt(T,seat?V.add(seat.p,[0,RCAT.rod-.005+RCAT.foot*k,0]):[0,RCAT.rod-.005+RCAT.foot*k,catZ(P)]),X=V.norm(M.dir(T,seat?seat.x:[1,0,0])),Y=V.norm(M.dir(T,seat?seat.y:[0,1,0])),Z=V.norm(M.dir(T,seat?seat.z:[0,0,1])),m=it.m,up=V.norm([m[1],m[5],m[9]]);if(JOURNEY&&T1.perch&&!back){const w=T1.perch();if(w>0){const q=V.add(M.pt(O[1],RIGDATA.shR),[.015,.030+RCAT.foot*k,.012]);for(let i=0;i<3;i++)o[i]=mix(o[i],q[i],w);o[1]+=.13*sin(PI*w);}}   // it jumps up on her shoulder to see the gull

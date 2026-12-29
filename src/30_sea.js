@@ -10,13 +10,14 @@ float seaDab(vec2 p,float px){
  vec2 id=floor(p),rnd=h22(ivec2(id));
  vec2 q=fract(p)-.5-(rnd-.5)*vec2(.17,.44);
  q.y+=q.x*((rnd.y-.5)*.25+q.x*(rnd.x-.47)*.72);
- float w=max(.014,px),k=1.-smoothstep(.064,.19,px);
+ float w=max(.012,px),k=1.-smoothstep(.064,.19,px);
  float r=abs(q.y)+.062*smoothstep(.11,.34,abs(q.x));
- float mainDab=1.-smoothstep(.018-w,.047+w,r);
+ float mainDab=1.-smoothstep(.020-w,.049+w,r);
  float tip=1.-smoothstep(.07,.22,abs(q.x+.09));
  float secondDab=tip*(1.-smoothstep(.003,.025+w,abs(q.y-.109)));
  float tail=1.-smoothstep(.24,.40,abs(q.x)+.11*(rnd.x-.5));
- return k*tail*(mainDab+.65*secondDab)*smoothstep(.24,.76,rnd.x)
+ return k*tail*(mainDab+.65*secondDab)*smoothstep(.20,.69,rnd.x)
+      *(1.-smoothstep(.39,.5,abs(fract(p.x)-.5)))
       *(1.-smoothstep(.32,.5,abs(fract(p.y)-.5)));
 }
 vec3 seaPaint(vec3 c,vec2 x,vec2 slope,float t,float px,float sun){
@@ -24,14 +25,26 @@ vec3 seaPaint(vec3 c,vec2 x,vec2 slope,float t,float px,float sun){
  float face=dot(slope,vec2(.848,-.53));
  // Keep the wave's own mix of body colour and sky. Only individual
  // brush tips catch highlights, which fade as the squall comes in.
- float fleck=clamp(.5+face*3.,0.,1.);
- c*=1.+sun*.074*(smoothstep(.345,.655,fleck)-.5);
- if(px<.94){
+ float fleck=clamp(.5+face*3.,0.,1.),lit=smoothstep(.28,.68,fleck);
+ c*=1.+sun*.20*(lit-.5);
+ if(px<1.52){
+  // Bend the long stroke across the swell, then comb out its dry edges.
+  // The smallest shapes fade first as the water turns towards the horizon.
   p-=vec2(t*.36,t*1.52);
-  float glint=seaDab(p/vec2(18.,5.),px*.20)
-       +.82*seaDab(p/vec2(6.,1.9)+vec2(8.7,.41*t),px*.526);
-  float lit=smoothstep(.22,.66,fleck);
-  c+=sun*glint*mix(c*.30,vec3(.48,.57,.64),lit);
+  float warp=n2(p*vec2(.069,.148));
+  p.y+=1.68*(warp-.5)+.32*clamp(face,-.16,.16);
+  float wash=n2(p*vec2(.13,.66)+3.);
+  float edge=n2(p*vec2(.81,1.22)-2.);
+  float chop=(wash-.5)*.51+(edge-.5)*.32*(1.-smoothstep(.12,.60,px));
+  c*=1.+(smoothstep(-.04,.04,chop+.11*(fleck-.5))-.5)
+        *.27*sun*(1.-smoothstep(.22,.94,px));
+  float broken=smoothstep(-.11,.085,chop);
+  float glaze=seaDab(p/vec2(29.,8.),px*.125);
+  float glint=seaDab(p/vec2(13.,3.7)+vec2(8.7,.057*t),px*.27)
+       +.82*seaDab(p/vec2(5.1,1.52)+vec2(.19*t,17.),px*.658);
+  float foam=(glaze*.70+glint)*(.16+.84*broken)*(.19+.81*lit);
+  c=mix(c,mix(vec3(.11,.27,.36),vec3(1.16,1.28,1.30),broken),
+        min(.78,sun*foam)*smoothstep(.08,.38,warp));
  }
  return c;
 }

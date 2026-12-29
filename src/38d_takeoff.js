@@ -91,7 +91,9 @@ precision highp float;layout(location=0)in vec2 aB;layout(location=1)in vec4 iP;
 const FS_TBLADE=G_NOISE+G_D+G_CAM+G_TSKY+G_TLIT+`uniform vec3 uHer;uniform float uMagic;in vec3 vP;in vec3 vC;in float vH;in float vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec3 v=normalize(vP-uEye);float mu=max(dot(v,uSun),0.);
  vec3 c=mix(vec3(58.,108.,40.),vec3(150.,172.,62.),vC.x);c=mix(c,vec3(198.,186.,110.),step(.88,vC.y));c*=.55+.65*vH;
- if(vC.y<.035&&vH>.82)c=vC.y<.018?vec3(240.,236.,222.):vec3(236.,170.,190.);
+ float straw=smoothstep(.38,.64,n2(vP.xz*vec2(.17,.53)+3.))*.50+vC.y*.75;
+ c=mix(c,vec3(222.,194.,96.),smoothstep(.65,.85,straw)*smoothstep(.43,.78,vH)*.82);
+ if(vC.y<.052&&vH>.74)c=vC.y<.026?vec3(240.,236.,222.):vec3(236.,170.,190.);
  float cs=clsun(vP);vec3 col=D(c.r,c.g,c.b)*(SUNL*.72*(.35+.75*vH)*(1.-.6*vS)*cs+SKYL*.85)+vec3(.16,.22,.04)*pow(mu,3.)*vH*vH*(1.-vS)*cs;col=mix(col*(1.+.6*vC.z*vH),D(236.,240.,206.),vC.z*vH*.72);
  {vec2 q=vP.xz-uHer.xz;col+=vec3(1.,.70,.30)*uMagic*exp(-dot(q,q)/1.3)*(.2+.8*vH)*.28+vec3(1.,.70,.30)*uMagic*vC.z*vH*.3;}
  oC=vec4(haze(col,vP),1.);oV=vec4(velOf(vP,vec3(0.)),length(vP-uEye),1.);}`;

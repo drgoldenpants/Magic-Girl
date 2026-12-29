@@ -102,27 +102,11 @@ class Bow{constructor(sim){const m=parseMesh('rider_bow.bm'),n=this.n=m.n,R=this
   const R=c.map(d=>{const a=V.norm(d),ax=V.cross(a,w),l=V.len(ax);return{ax:l>1e-4?V.mul(ax,1/l):[1,0,0],a,q:1+BOWSEAT.long*sstep(-.45,.55,V.dot(a,w)),an:mix(BOWSEAT.bend[0],BOWSEAT.bend[1],sstep(-.45,.55,V.dot(a,w)))*Math.atan2(l,V.dot(a,w))};});
   for(let i=0,j=0;i<this.n;i++,j+=3){if(p[i]>3.5)continue;let x=(o[j]-kx)*s,y=(o[j+1]-ky)*s,z=(o[j+2]-kz)*s;if(p[i]<1.5){const r=R[p[i]<.5?0:1],[ux,uy,uz]=r.ax,e=(r.q-1)*Math.max(0,x*r.a[0]+y*r.a[1]+z*r.a[2]);x+=e*r.a[0];y+=e*r.a[1];z+=e*r.a[2];const g=r.an*sstep(.004,.055,Math.hypot(x,y,z)),co=cos(g),si=sin(g),d=(ux*x+uy*y+uz*z)*(1-co),X=x*co+(uy*z-uz*y)*si+ux*d,Y=y*co+(uz*x-ux*z)*si+uy*d;z=z*co+(ux*y-uy*x)*si+uz*d;x=X;y=Y;}
    o[j]=kx+x;o[j+1]=ky+y-BOWSEAT.low;o[j+2]=kz+z;}return o;}
- // The feather pin has one long, swept vane and a shorter upright one. Work
- // in each loop's rest frame, then add its simulated motion around the clasp.
- // This keeps the same wind, drag and inertia in the colour and shadow passes.
- feathers(o){
-  const [cx,cy,cz]=BOWCAGE.knot,R=this.R;
-  for(let i=0,j=0;i<this.n;i++,j+=3){
-   if(this.pt[i]>1.5)continue;
-   const long=this.pt[i]<.5,x=R[j]-cx,y=R[j+1]-cy,z=R[j+2]-cz;
-   const l=long?.874*x+.486*y:-.711*x+.702*y;
-   const w=(long?-.486*x+.874*y:.702*x+.711*y)*(1-.62*sstep(.066,.146,l));
-   const lift=.014*sin(PI*clamp(l/.145,0,1)),lag=long?.70:.48;
-   o[j]=cx+(long?.86*l-.19*w:.20*l+.37*w)+lag*(o[j]-R[j]);
-   o[j+1]=cy+(long?.34*l+.46*w:.66*l-.12*w)+lift+lag*(o[j+1]-R[j+1]);
-   o[j+2]=cz+(long?.39*l+.45*z:.24*l+.38*z)+lag*(o[j+2]-R[j+2]);
-  }
-  return o;
- }
+ // The two closed loops share the simulated cage with the shadow pass.
  update(f,O,f0,O0,mv,still){
   const g=(f,H)=>{
    const posed=still?(this.out.set(this.R),this.out):this.lean(this.at(f),H);
-   return this.feathers(!still&&CLOTHX?CLOTHX.bow(posed,this):posed);
+   return !still&&CLOTHX?CLOTHX.bow(posed,this):posed;
   };
   mv(O0[3],g(f0,O0[3]),this.sh.Q);
   mv(O[3],g(f,O[3]),this.sh.P);
@@ -131,11 +115,11 @@ class Bow{constructor(sim){const m=parseMesh('rider_bow.bm'),n=this.n=m.n,R=this
 // bristles. Outside: locks side by side; behind them a second ring that shows dark in the gaps; loose filling; a few single straws that stand off; 400 stubs in front of the band
 // per straw: angle at the band, radius 0..1, length, random | angle and radius of its lock, random, kind (0 straw, .3 single, 1 stub)
 function straws(n){const R=rng(77),o=new Float32Array(n*8),ring=(m,q,dq,l,dl)=>{const w=Array.from({length:m},()=>.5+R()),s=w.reduce((a,b)=>a+b),L=[];let a=R()*TAU;for(const x of w){const h=x/s*PI;a+=h;L.push({a,h,q:q+dq*R(),l:l+dl*R(),r:R(),c:R()});a+=h;}return L;},
- K=[ring(74,.95,.07,.88,.09),ring(46,.82,.07,.87,.08),ring(24,.58,.12,.88,.09)];
+ K=[ring(38,.95,.07,.85,.15),ring(26,.82,.07,.85,.12),ring(16,.58,.12,.85,.12)];
  for(let i=0,st=0;i<n;i++){const j=i%20;if(i%10===3&&st<400){st++;o.set([R()*TAU,0,R(),R(),0,R(),R(),1],i*8);continue;}
   const g=j<9?0:j<14?1:2,L=K[g],x=L[0].a-L[0].h+R()*TAU,one=i%180===7;let k=0;while(k<L.length-1&&x>L[k].a+L[k].h)k++;const c=L[k],u=(x-c.a)/c.h;
   const q=one?1:g<2?c.q-.035*u*u-.07*Math.pow(R(),1.7):c.q*Math.sqrt(R());
-  o.set([x,q,one?.45+.50*R():c.l*(1+.10*(R()-.5))*(R()<.04?.9:1),one?R():.5*c.r+.5*R(),c.a,c.q,one?R():.5*c.c+.5*R(),one?.3:0],i*8);}return o;}
+  o.set([x,q,one?.45+.50*R():c.l*(1-.062*u*u+.046*(R()-.5))*(R()<.04?.9:1),one?R():.84*c.r+.16*R(),c.a,c.q,one?R():.85*c.c+.15*R(),one?.3:0],i*8);}return o;}
 function initRider(){if(RID)return RID;riderTiles();const D=x=>new Prog(...x),sim=new RiderSim(),hs=ASSET['rider_head_sim.bin']?new RiderSim(ASSET['rider_head_sim.bin']):sim,R=RID={sim,hs,skin:skinProg(),body:skinMesh('rider_body'),head:skinMesh('rider_head'),arm:{Lg:skinMesh('rider_armLg'),Lo:skinMesh('rider_armLo'),Rg:skinMesh('rider_armRg'),Ro:skinMesh('rider_armRo')},dress:new Dress(sim)};
  R.p={body:D(['rbody',FS_RBODY,RAIR.vs(VS_RMESH)]),head:D(['rhead',FS_RHEAD,RAIR.vs(VS_RHEAD)]),headF:D(['gface',FS_GFACE,RAIR.vs(VS_GFACE)]),dress:D(['rdress',FS_RDRESS,RAIR.vs(VS_RMESH)]),dressF:D(['gdress',FS_GDRESS,RAIR.vs(VS_RMESH)]),bodyF:D(['gbody',FS_GBODY,LEGDEEP.vs(RAIR.vs(VS_RMESH))]),bow:D(['rbow',FS_RBOW,RAIR.vs(VS_RBOW)]),dep:D(['rdep',FS_RDEP,VS_RDEP]),gl:D(['rgl',FS_RGL.replace('uniform sampler2DShadow','uniform sampler2DShadow')]),straw:D(['rstraw',FS_RSTRAW,VS_RSTRAW]),strawD:D(['rstrawd',FS_RDEP,VS_RSTRAWD])};
  R.bow=new Bow(hs);R.cat=ASSET['rider_cat.bm']?new Cat():null;

@@ -21,4 +21,4 @@ if(!PRE&&TEMPO.own){const d=LAP.K-1,at=TEMPO.at;for(const q of ENDRUN.PARTS)FILM
  TEMPO.at=m=>{const n=at(m);return n>6999?n:ENDRUN.at(n);};
  // how fast the clock runs in a picture: for the trail of the cat's tail and the threads of air. (TEMPO.rateAt stays 1: her lean, 27f_ride_feel.js, asks it by pictures of the flight.)
  const pace=m=>{const n=at(m);return n>6999||!ENDRUN.PARTS.some(q=>n>q.s0&&n<q.s1)?1:TEMPO.at(m+.5)-TEMPO.at(m-.5);};
- drawFlight=(m,opt={})=>{TEMPO.rate=pace(m);try{drawJourney(TEMPO.at(m),{seed:floor(m*7)%997,...opt});}finally{TEMPO.rate=1;}};}
+ drawFlight=(m,opt={})=>{TEMPO.rate=pace(m);try{drawJourney(TEMPO.at(m),{filmFrame:m,seed:floor(m*7)%997,...opt});}finally{TEMPO.rate=1;}};}

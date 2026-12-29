@@ -98,7 +98,7 @@ const ENDLET=(()=>{
  const sitZ=n=>{const b=base(),k=RCAT.k,t=n-N0,p=topAt(12,n),fw=V.norm(V.add(b.Z,V.mul(b.X,-.30))),X=V.cross(fw,[0,1,0]),o=V.add(p,[0,RCAT.foot*k-.004,0]),e=g5(SD[0]+4,SD[1]+3,n),flick=(c,u,d)=>g5(c,c+u,n)*(1-g5(c+u+1.5,c+u+1.5+d,n));
   const g=base().cam,to=V.sub(g.p,V.add(o,[0,.05,0])),r=V.dot(to,X),f=V.dot(to,fw),yw=Math.atan2(r,f),pt=Math.atan2(to[1],Math.hypot(r,f)),tl=x=>[.55+.16*sin(x*.055)+.06*sin(x*.13),.22+.10*sin(x*.047+1)];
   return CATR.figure(o,X,[0,1,0],V.mul(fw,-1),[0,1,0],fw,{hy:mix(.6,yw,e)+.02*sin(t*.06)-.30*hump(SD[1]+4,SD[1]+9,SD[1]+17,SD[1]+23,n),hp:pt*.7+.02*sin(t*.09+1)-.06*hump(SD[1]+4,SD[1]+9,SD[1]+17,SD[1]+23,n),hr:.11*g5(SD[1]+3,SD[1]+10,n)-.05*g5(SD[1]+24,SD[1]+34,n),cr:.05*(1-e),sq:.016*sin(t*.19),lx:0,lz:.010*sin(t*.09),ex:-.35*hump(SD[1]+3,SD[1]+6,SD[1]+17,SD[1]+20,n),ey:.1*pt,bl:bell(SD[1]+27,1.7,n),eR:.5*flick(SD[1]+20,2.5,6),eL:.45*flick(SD[1]+1,2.5,6)+.25*flick(SD[1]+34,3,7)},[0,1,2,3].map(i=>tl(t-3.5*i)),t/FPS);};
- // the last light: first the letters go, then the coat, its eyes and its bow last
+ // the last light: first the letters go, then the coat, then the eyes
  const LAST_=n=>[(1-soft3(END-28,END-4,n))**2.7,(1-soft3(END-24,END-3,n))**2.2,(1-soft3(END-12,END-1,n))**1.8];
  // from one posture into the other
  const blend=(a,b,t)=>{const P=(x,y)=>V.mix(x,y,t),Q=(x,y)=>V.norm(V.mix(x,y,t)),X=Q(a.h.X,b.h.X),Z0=Q(a.h.Z,b.h.Z),Z=V.norm(V.mad(Z0,X,-V.dot(X,Z0))),m=k=>mix(a[k]||0,b[k]||0,t),kn=p=>p.knee??.5;return{H:P(a.H,b.H),S:P(a.S,b.S),u:Q(a.u,b.u),f:Q(a.f,b.f),r:Q(a.r,b.r),arch:m('arch'),h:{o:P(a.h.o,b.h.o),X,Y:V.cross(Z,X),Z},paws:a.paws.map((v,i)=>P(v,b.paws[i])),hocks:a.hocks.map((v,i)=>P(v,b.hocks[i])),tail:a.tail.map((v,i)=>P(v,b.tail[i])),eR:m('eR'),eL:m('eL'),bk:m('bk'),gz:[0,1].map(i=>mix(a.gz[i],b.gz[i],t)),puff:mix(a.puff||1,b.puff||1,t),claw:0,slim:m('slim'),knee:mix(kn(a),kn(b),t)};};
@@ -172,7 +172,7 @@ void main(){float a0,a1;vec3 w1=way(uN,a1),w0=way(uN-.45,a0);vec4 p1=uVPo*vec4(w
  const A1=[0,0,0,0],A2=[0,0,0,0],into2=(a,b,k)=>{const[d,t]=SM(a[0],b[0],k);a[0]=d;for(let i=1;i<4;i++)a[i]=a[i]*(1-t)+b[i]*t;return a;};
  const skinAt=(B,x,y,z)=>{const g=near(B[0],x,y,z,G_);into2(g,near(B[1],x,y,z,A1),.030);near(B[2],x,y,z,A1);into2(A1,near(B[3],x,y,z,A2),.004);into2(g,A1,.013);near(B[4],x,y,z,A1);into2(A1,near(B[5],x,y,z,A2),.004);into2(g,A1,.016);into2(g,near(B[6],x,y,z,A1),.012);const l=Math.hypot(g[1],g[2],g[3])||1;g[1]/=l;g[2]/=l;g[3]/=l;return g;};
  let BD=null;const body=cat=>{if(BD)return BD;const D=TAKECAT.mesh(),h=D.hv.length,I=[],src=D.sh.idx;for(let t=0;t<src.length;t+=3)if(src[t]<h&&src[t+1]<h&&src[t+2]<h)I.push(src[t],src[t+1],src[t+2]);let n=h;const C=Array.from(D.C.subarray(0,4*h));
-  TB.forEach(([N,M_],m)=>{for(let j=0;j<N;j++){for(let i=0;i<M_;i++)C.push(0,m===6?.80:m<2?.70:.50,tabbyMark(m,j/(N-1)),1);if(j<N-1)for(let i=0;i<M_;i++){const a=n+j*M_+i,b=n+j*M_+(i+1)%M_;I.push(a,b,a+M_,b,b+M_,a+M_);}}n+=N*M_;});
+  TB.forEach(([N,M_],m)=>{for(let j=0;j<N;j++){for(let i=0;i<M_;i++)C.push(0,m===6?.80:m<2?.70:.50,0,1);if(j<N-1)for(let i=0;i<M_;i++){const a=n+j*M_+i,b=n+j*M_+(i+1)%M_;I.push(a,b,a+M_,b,b+M_,a+M_);}}n+=N*M_;});
   const R=new Float32Array(3*n);for(let i=0;i<h;i++){const v=D.hv[i];for(let m=0;m<3;m++)R[3*i+m]=cat.R[3*v+m];}
   const T_=new Float32Array(3*n);{let o=3*h;TB.forEach(([N,M_],m)=>{const L=[.20,.10,.23,.23,.25,.25,.22][m],r=[.062,.036,.022,.022,.030,.030,.015][m];for(let j=0;j<N;j++)for(let i=0;i<M_;i++,o+=3){const a=i/M_*TAU;T_[o]=.4*m+r*cos(a);T_[o+1]=j/(N-1)*L;T_[o+2]=r*sin(a);}});}const A=V.norm([.62,.41,.67]),B_=V.norm(V.cross(A,[.3,1,-.2])),E=V.cross(A,B_),z=1/RCAT.k;for(let i=3*h;i<3*n;i+=3){const v=[T_[i]*z,T_[i+1]*z,T_[i+2]*z];R[i]=V.dot(v,A);R[i+1]=V.dot(v,B_);R[i+2]=V.dot(v,E);}
   const sh=new Sheet(n,new Uint32Array(I),R,new Float32Array(C),.013);return BD={sh,h,n,G:new Float32Array(4*n)};};
@@ -194,7 +194,7 @@ void main(){float a0,a1;vec3 w1=way(uN,a1),w0=way(uN-.45,a0);vec4 p1=uVPo*vec4(w
   POST.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.CULL_FACE);const inv=M.invRigid(m),eyeR=M.pt(inv,c.pos),al=new Float32Array(96);R.dir.forEach((d,i)=>al.set(skyRad(L,V.norm(d)),i*3));
   const pt=[],pc_=[];for(const k of T.map((t,k)=>k).filter(k=>n>T[k]&&n<T[k]+16).slice(-3)){const w=topAt(k,n),x=n-T[k];pt.push(w[0]+base().Z[0]*.05,w[1]-.05,w[2]+base().Z[2]*.05,.004);const e=.030*g5(0,2.5,x)*exp(-x/4.5);pc_.push(1.*e,.70*e,.34*e);}while(pt.length<12){pt.push(0,0,0,0);pc_.push(0,0,0);}
   const U={...L,...R.amb,uAl:al,uF2:L.uL2,uF3:L.uL3,uVPo:c.vp,uPVPo:pc.vp,uM:m,uPM:pm,uEyeO:c.pos,uShadow:SHADOW.tex,uShOn:0,uShW:0,uVelK:1,uMaxC:1e3,uEyeR:eyeR,uPxS:2/(c.F*H*FGK),uSunR:L.uSun,uHT:n/FPS,uDimL:0,uPt:pt,uPtC:pc_,uPano:SCENES.Z.pano&&SCENES.Z.pano.tex,uPanoR:SCENES.Z.pano&&SCENES.Z.pano.range};
-  // Carry the same drawn coat, mask and eyes from the lane into the title.
+  // Carry the same blue-black coat and eyes from the lane into the title.
   // vF.z now holds the occlusion of the paws against each other.
   gl.vertexAttrib1f(6,0);
   cat.paint(U,[BS],[mix(.56,.80,g5(N0+34,T[1],n)),...LAST_(n).slice(1),1]);

@@ -10,7 +10,7 @@ void main(){vec2 v=texture(uV,uv).xy*uK;if(!(dot(v,v)<1e9))v=vec2(0.);float z=ma
  for(int i=0;i<4;i++){vec3 q3=texture(uV,uv+vec2(i<2?-1.:1.,(i&1)==0?-1.:1.)*6.*z/uRes).xyz;vec2 q=q3.xy*uK;if(dot(q,q)>dot(v,v)*1.6&&!(uFt>0.&&z0>0.&&(q3.z<=0.||q3.z>z0*1.3)))v=mix(v,q,.5);}
  // Even in a steep dive keep a brush-width of detail in the near ground.
  float l=length(v*uRes);if(l<.7){o=tc(uv);return;}
- float kSpeed=l/(uRes.y*.030),shutter=inversesqrt(1.+kSpeed*kSpeed);
+ float kSpeed=l/(uRes.y*.018),shutter=inversesqrt(1.+kSpeed*kSpeed);
  v*=shutter;l*=shutter;
  int n=int(clamp(l*(uFt>0.?1.1:.93),5.,float(uN)));vec4 s=vec4(0.);float w=0.;
  // fine blur: pass 1 takes evenly spaced samples without noise, pass 2 the mean over the gap between two of them: together one smooth streak
@@ -115,76 +115,135 @@ function finishFrame(src,g,seed,target){const P=POST;g={...GRADE0,...g};gl.disab
  P.bl.forEach((r,i)=>{r.bind();fsq(P.down,{uC:s,uPx:[1/w,1/h],uTh:i?0:g.th});s=r.tex[0];w=r.w;h=r.h;});
  let u=P.bl[5];const up=(r,b,k)=>{r.bind();fsq(P.up,{uC:u.tex[0],uB:b,uPx:[1/u.w,1/u.h],uMix:k});u=r;};for(let i=4;i>=0;i--)up(P.bu[i],P.bl[i].tex[0],.95);if(big)up(P.b1,P.black,1);
  const k=max(1,H/720),fl=target==='float',L={uSeed:seed,uGrain:.2*g.grain*GRAINK*max(1,OH/720)*g.fade,uDith:0},
-  F={uC:src.tex[0],uB:u.tex[0],uPx:[k/W,k/H],uExp:g.exp,uBloom:g.bloom,uSat:g.sat,uCon:g.con,uVig:g.vig,uCA:0,uSharp:.28*g.sharp*SHARPK,uLift:g.lift,uGamma:g.gamma,uGain:g.gain,uFade:g.fade,uShk:g.shk||[0,0,1],uT0:g.tone[0],uT1:g.tone[1],uT2:g.tone[2]};
+  F={uC:src.tex[0],uB:u.tex[0],uPx:[k/W,k/H],uExp:g.exp,uBloom:.76*g.bloom,uSat:g.sat,uCon:g.con,uVig:g.vig,uCA:0,uSharp:.18*g.sharp*SHARPK,uLift:g.lift,uGamma:g.gamma,uGain:g.gain,uFade:g.fade,uShk:g.shk||[0,0,1],uT0:g.tone[0],uT1:g.tone[1],uT2:g.tone[2]};
  if(fl){P.out=P.out||new RT(OW,OH,1,{fmt:gl.RGBA32F,nearest:true});target=P.out.fb;}const last=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);gl.viewport(0,0,OW,OH);};
  if(SS===1){last();fsq(P.fin,{...F,...L,uLin:0});return;}
  P.big=P.big||new RT(W,H);P.mid=P.mid||new RT(OW,H);P.big.bind();fsq(P.fin,{...F,...L,uLin:1});P.mid.bind();fsq(P.scale,{...L,uC:P.big.tex[0],uZ:W/OW,uY:0,uBC:[0,.5]});last();fsq(P.scale,{...L,uC:P.mid.tex[0],uZ:H/OH,uY:1,uBC:[0,.5]});}
 
-// The completed picture, in display colours. Four overlapping brush areas
-// share nine taps. Favour the quietest patch on this side of a boundary
-// (a softened Kuwahara filter). No hard choice of sector as the camera moves.
-const FS_PIGMENTS=G_NOISE+`in vec2 uv;out vec4 o;
+// Lay in broad areas of colour at half resolution, where a texture sample
+// already covers four pixels. Each sector has a short and a long brush tip.
+// The lowest variance sectors carry most of the colour. Blend their votes
+// continuously so a light change cannot flip the brush to the other side.
+const FS_GOUACHE_BASE=G_NOISE+`in vec2 uv;out vec4 o;
 uniform sampler2D uC;
 uniform vec2 uStep;
+vec3 spot(vec2 p){return clamp(texture(uC,uv+p*uStep).rgb,0.,1.);}
+vec4 sector(vec3 a,vec3 b,vec3 c,vec3 d,vec3 e){
+ vec3 sum=a+b+c+d+e;
+ float v=dot(a,a)+dot(b,b)+dot(c,c)+dot(d,d)+dot(e,e)-dot(sum,sum)/6.;
+ float w=1./(1.+9.*max(v,0.));
+ return vec4(sum/6.,1.)*w*w;
+}
+void main(){
+ vec2 p=uv/uStep;
+ vec3 c=spot(vec2(0.));
+ float turn=n2(.027*p)-.5,width=n2(.085*p+vec2(15.,6.));
+ vec2 a=vec2(2.75,.60+turn*3.7)*(.84+.40*width);
+ vec2 b=vec2(-a.y,a.x)*.72;
+ vec3 e=spot(a)-c,w=spot(-a)-c,n=spot(b)-c,s=spot(-b)-c;
+ vec3 E=spot(2.*a)-c,W=spot(-2.*a)-c,N=spot(2.*b)-c,S=spot(-2.*b)-c;
+ vec4 q=sector(e,n,spot(a+b)-c,E,N)+sector(n,w,spot(b-a)-c,N,W)
+       +sector(w,s,spot(-a-b)-c,W,S)+sector(s,e,spot(a-b)-c,S,E);
+ o=vec4(c+q.rgb/max(.026,q.a),1.);
+}`;
+
+// A fine, broken outline sits over the broad paint. The colour key follows
+// the lighting of the flight, with cool distance, green shadows, warm paper
+// in the sun and a deep blue wash when the storm closes over the sea.
+// The foreground stays on its own cel, with the same thin line even when
+// the textures behind it have wide brush marks.
+const FS_PIGMENTS=G_NOISE+`in vec2 uv;out vec4 o;
+uniform sampler2D uC,uWash,uCel;
+uniform vec2 uStep;
+uniform vec4 uLight;
+uniform vec3 uPlace;
 uniform float uTooth,uDither;
-const vec3 Y=vec3(.25,.62,.13);
+const vec3 Y=vec3(.23,.68,.09);
 vec3 atPaint(vec2 d){return clamp(texture(uC,uv+uStep*d).rgb,0.,1.);}
-// a, b and d are differences from the common fourth sample, the centre.
 vec4 dab(vec3 a,vec3 b,vec3 d){
  vec3 s=a+b+d;
  float scatter=max(0.,dot(a,a)+dot(b,b)+dot(d,d)-.25*dot(s,s));
- float k=1./(1.+24.*scatter);
+ float k=1./(1.+18.*scatter);
  return vec4(.25*s,1.)*(k*k);
 }
-// Use the original exposure, bloom, vignette and colour curves. The paint
-// groups neighbouring colours by value without changing the illuminant.
-// A gentle tonal step only inside the midtones keeps highlights continuous.
-vec3 pigments(vec3 c){
- float l=dot(Y,c);
- float mid=smoothstep(.08,.28,l)*(1.-smoothstep(.70,.92,l));
- float brush=sin(50.26548246*l);
- return c*(1.-.0045*mid*brush/max(.15,l));
+vec3 pigments(vec3 src,float fg,float dry){
+ float day=uLight.x,wood=uLight.y,shower=uLight.z,night=uLight.w;
+ float farm=uPlace.x,grass=uPlace.y,coast=uPlace.z;
+ float l=dot(Y,src),lit=smoothstep(.16,.76,l);
+ float low=1.-smoothstep(.13,.50,l),hi=smoothstep(.66,.97,l);
+ float green=smoothstep(.018,.14,src.g-src.b)*smoothstep(-.10,.09,src.g-src.r);
+ float blue=smoothstep(.03,.28,src.b-src.r);
+ float face=1.-fg;
+ // Keep the same underlying dye, even on close-ups and over open water.
+ // Small value steps break up broad gradients in sunlit paint.
+ float sat=1.-face*(.105*day+.075*night+.11*wood+.105*green*day);
+ vec3 c=mix(vec3(l),src,sat);
+ float mid=smoothstep(.075,.26,l)*(1.-smoothstep(.69,.94,l));
+ c-=.0095*mid*face*sin(42.5*l+dry*.85);
+ c+=low*vec3(.033,.042,.058)*(day+.66*night+.76*shower);
+ c+=face*(vec3(.012,.010,-.002)*day*lit-vec3(.014,.025,.052)*hi*day);
+ // Yellow-green stipples are painted into the pasture. The more distant
+ // and darker leaves share a blue-green wash, like the tree on the lane.
+ c+=face*day*green*mix(vec3(-.026,.006,.087),vec3(.032,-.006,.000),lit);
+ c+=face*day*vec3(.008,-.008,-.003)*farm;
+ c+=face*day*grass*vec3(.020,.008,.033)*green;
+ c+=face*wood*blue*vec3(-.018,.002,-.063);
+ c+=face*coast*vec3(.006,.033,.044)*(1.-hi);
+ c+=face*shower*vec3(-.027,.022,.048)*(.70+low*.30);
+ // Soften the brightest whites to the hue of warm paper. Night lights,
+ // lightning and sparks retain enough range to light the surroundings.
+ c=mix(c,vec3(.966,.944,.900),hi*day*face*.20);
+ return c;
 }
 void main(){
- // A broad, slightly tilted oval groups fine flecks into broken strokes.
- vec2 x=vec2(1.62,.40),y=vec2(-.28,1.15);
+ vec2 p=uv/uStep;
+ float fg=smoothstep(.025,.86,texture(uCel,uv).a);
+ vec2 x=vec2(1.69,.46),y=vec2(-.37,1.25);
  vec3 c=atPaint(vec2(0.)),e=atPaint(x)-c,w=atPaint(-x)-c,
       n=atPaint(y)-c,s=atPaint(-y)-c;
  vec4 q=dab(n,e,atPaint(y+x)-c)+dab(e,s,atPaint(x-y)-c)
        +dab(s,w,atPaint(-x-y)-c)+dab(w,n,atPaint(y-x)-c);
- c+=.84*q.rgb/max(.30,q.a);
- // A thin ink seam on the dark bank of a strong edge. Demand both
- // a gradient and positive curvature so that flat gradients and single
- // flecks of pollen stay clean. Bright spark centres keep their light.
+ c+=mix(.88,.48,fg)*q.rgb/max(.24,q.a);
+ // A little variation in brush width, without frame-random offsets.
+ vec2 uvw=p*vec2(.084,.126)+p.yx*vec2(-.055,.032);
+ float broad=n2(uvw*.46)-.5,flake=n2(uvw*1.44)-.5;
+ float dry=n2(p*vec2(.105,.42)+p.yx*vec2(.053,-.170))-.5;
+ vec3 wash=texture(uWash,uv+uStep*vec2(flake,broad)*1.18).rgb;
+ vec3 d=wash-c;
+ float trust=1.-smoothstep(.10,.40,length(d));
+ c+=d*(1.-fg)*trust*(.72+.27*flake);
  vec2 slope=vec2(dot(e-w,Y),dot(n-s,Y));
  float line=smoothstep(.013,.118,.25*dot(e+w+n+s,Y))
            *smoothstep(.11,.36,length(slope))*(1.-smoothstep(.56,.87,dot(c,Y)));
- c=pigments(c);
- c*=1.-line*.27;
- // The paper stays still. Fine tooth, longer fibres and broad variations
- // in the wash have different scales. Preserve black in the last title.
- vec2 p=uv/uStep;
+ c=pigments(c,fg,dry);
+ c*=1.-line*mix(.19,.26,fg);
+ // Paper tooth is stationary, while the painted grass, foam and cloud
+ // strokes have their own world-space positions and follow the scene.
  float grit=h12(ivec2(gl_FragCoord.xy))-.5;
- float fibre=n2(p*vec2(.12,.55)+p.yx*vec2(-.042,.08))-.5;
- float wash=n2(p*vec2(.024,.048)+p.yx*vec2(.009,-.008))-.5;
- float l=dot(c,Y),paper=smoothstep(.008,.14,l)*(1.-.45*smoothstep(.74,1.,l));
- c+=paper*uTooth*(.015*grit+.018*fibre+wash*.015);
+ float l=dot(c,Y),paper=smoothstep(.008,.15,l)*(1.-.55*smoothstep(.74,1.,l));
+ c+=paper*uTooth*(.025*grit+(.039*dry+.043*flake+.028*broad)*(1.-.70*fg));
  o=vec4(clamp(c+grit*uDither,0.,1.),1.);
 }`;
 
-// Wrap only a public picture. The light calibration ramp, views of a world
-// ahead, both sides of a seam and the cat's subpixel samples all finish first.
-// This surface follows the final output size even with SS or FGK above one.
-function paintPicture(target,draw){
+function paintPicture(target,draw,frame){
  const P=POST,plate=P.plate||=new RT(OW,OH);
  if(plate.w!==OW||plate.h!==OH)plate.alloc(OW,OH);
  draw(plate.fb);
- const floating=target==='float',scale=max(.60,OH/720);
+ const floating=target==='float',scale=max(.55,OH/720),step=[scale/OW,scale/OH];
  if(floating)target=(P.out||=new RT(OW,OH,1,{fmt:gl.RGBA32F,nearest:true})).fb;
- gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);
- gl.viewport(0,0,OW,OH);
  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+ const w=max(2,OW>>1),h=max(2,OH>>1),wash=P.paperWash||=new RT(w,h);
+ if(wash.w!==w||wash.h!==h)wash.alloc(w,h);
+ wash.bind();
+ fsq(P.washTip||=new Prog('pigmentBase',FS_GOUACHE_BASE),{uC:plate.tex[0],uStep:step});
+ // Use the presentation clock so colour follows the cut, including the lap.
+ const f=frame??0,at=(a,b)=>sstep(a,b,f),during=(a,b,c,d)=>at(a,b)*(1-at(c,d));
+ const night=at(3110,3490)*(1-at(5320,5385)),shower=during(2240,2420,2620,2740);
+ const wood=during(710,795,1080,1169),day=(1-at(3110,3490))*(1-shower);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);gl.viewport(0,0,OW,OH);
  fsq(P.paint||=new Prog('pigments',FS_PIGMENTS),{
-  uC:plate.tex[0],uStep:[scale/OW,scale/OH],uTooth:GRAINK,uDither:floating?0:1/255
+  uC:plate.tex[0],uWash:wash.tex[0],uCel:P.fg.tex[0],uStep:step,
+  uLight:[day,wood,shower,night],uPlace:[1-at(360,540),during(1100,1170,1540,1630),during(1560,1650,2240,2400)],
+  uTooth:GRAINK,uDither:floating?0:1/255
  });
 }

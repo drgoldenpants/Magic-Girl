@@ -149,6 +149,7 @@ const FS_GSTRAW=FS_RSTRAW.replace('uniform vec2 uJx;','uniform vec2 uJx;uniform 
  // wet straw: darker, a little redder, with a sharp wet shine
  .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.){/* between the wet strands one sees into the bundle: straw in the shade, no black cleft */float w=uGl.z*(1.-gK.z),a_=dot(alb,vec3(.3,.6,.1)),b_=dot(uStrawA,vec3(.3,.6,.1))*(.50+.25*rn);ao=mix(ao,max(ao,.52+.14*rn),w);alb*=mix(1.,max(1.,min(b_/max(a_,1e-4),5.)),w);alb*=mix(vec3(1.),vec3(.36,.30,.25),uGl.z);}\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.045*uGl.z)*sp*')
  // one colour from the binding to the tips: no dark roots; the grooves between the locks begin softly behind the cord
+ .replace('c=mix(c,bundle,.81*(1.-gK.z));','c=mix(c,bundle*mix(vec3(1.),vec3(.36,.30,.25),uGl.z),(.81-.36*uGl.z)*(1.-gK.z));')
  .replace('/dot(own,vec3(.3,.6,.1)),.50);','/dot(own,vec3(.3,.6,.1)),.70);')
  .replace('(1.-smoothstep(.02,.24,tt))*.40*','0.*').replace('ao*=.78+.22*smoothstep(.10,.24,tt);','ao*=.90+.10*smoothstep(.10,.24,tt);').replace('min(1.,uBs.w*(1.-gK.z)*1.15)','(.25+.75*smoothstep(.12,.55,tt))*min(1.,uBs.w*(1.-gK.z)*1.15)');
 if(!FS_GSTRAW.includes('(.3,.6,.1)),.70);')||!FS_GSTRAW.includes('.90+.10*smoothstep')||!FS_GSTRAW.includes('.25+.75*smoothstep(.12,.55,tt)')||!FS_GSTRAW.includes('uStrawD,0.*'))console.log('straw: the roots of the straw have changed, 27m does not fit');

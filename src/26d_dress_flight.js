@@ -26,25 +26,14 @@ void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot
  float in_=bf&&uStand>0.&&abs(vR.x)>.13&&vR.y>.24?uStand*smoothstep(1.,6.,min(vC.x,min(vC.y,vC.z))*60.):0.;/* the inside of a wide sleeve, looked into: folds seen along their edge shone there like slits to the bright ground behind */
  if(bf&&vd>-.30)bf=false;if(bf){Ng=-Ng;vd=-vd;}if(vd<.04)Ng=normalize(Ng+V*(.04-vd));
  vec3 N=Ng,r=vR,rx=dFdx(r),ry=dFdy(r);float fw=length(abs(rx)+abs(ry)),cv=vF.z,far=1.-smoothstep(.010,.026,fw);bool sv=abs(r.x)>.13&&r.y>.24;
- // Model the broad folds. Leave out the micro-weave so each lit plane
- // reads as a patch of paint. The silk edging follows the simulated hem.
+ // A plain indigo dress. One broad painted stroke follows each main fold.
  float h=folds(r,fw);
- N=relief(N,.54*(folds(r+rx,fw)-h),.54*(folds(r+ry,fw)-h));
- float aa=clamp(length(fwidth(N))*.34,.053,.21);
+ N=relief(N,.32*(folds(r+rx,fw)-h),.32*(folds(r+ry,fw)-h));
+ float aa=clamp(length(fwidth(N))*.25,.045,.145);
  vec3 ed=vC.xyz*60.;
  float edge=min(ed.x,min(ed.y,ed.z)),px=clamp(fwidth(edge)*.56,.42,12.);
- float braid=1.-smoothstep(4.-px,4.+px,abs(edge-7.5));
- float cord=(1.-smoothstep(1.2-px,1.2+px,abs(edge-17.)))*(1.-smoothstep(5.,10.,px));
- float cuff=1.-smoothstep(7.-px,7.+px,abs(min(ed.y,ed.z)-7.));
- float trim=max(max(braid,cuff),cord*.73);
- vec3 cloth=uBlue*(.965+.07*dirt(r*8.));
- vec3 alb=mix(cloth,cloth*1.78+vec3(.021,.018,.017),trim);
- // Small blue lozenges on the skirt, fading together at a distance.
- float weave=atan(r.x,-r.z)*4.4563384; // 28 around the cut
- float shape=abs(fract(weave)-.5)*.040+abs(ed.x-31.)*.0012;
- float wa=clamp(fw,.0007,.010);
- float inlay=(1.-smoothstep(.008-wa,.008+wa,shape))*(1.-smoothstep(.003,.010,fw));
- alb=mix(alb,cloth*2.05+vec3(.055,.047,.032),inlay*.85);
+ float hemLine=(1.-smoothstep(.95,.95+px,abs(edge-4.)))*(1.-smoothstep(2.,8.,px));
+ vec3 alb=uBlue;
  if(bf&&!sv&&r.y<.235)alb*=uLined;
  vec2 fl=clamp(vF.xy,0.,1.);
  if(uStand>0.)fl=mix(fl,fillAt(transpose(mat3(uM))*(vP-uM[3].xyz)+normalize(transpose(mat3(uM))*Ng)*.012-uAc),uStand);
@@ -54,28 +43,22 @@ void main(){`+G_SLIVER+`vec3 V=normalize(uEyeO-vP),Ng=normalize(vN);float vd=dot
  float ao=(1.-.40*deep)*(1.-.49*sat(vC.w))*mix(.68,1.,smoothstep(.1,.64,open));
  if(bf)ao*=.56;
  float direct=sunAt(vP,Ng),nv=sat(dot(N,V));
- vec3 c=celLight(alb,N,sky,direct,fl,ao,0.,aa);
- // Dusty blue at the bottom of the fold, a broken line of ink deep in the crease.
- c*=mix(vec3(1.),vec3(.68,.75,.85),deep*.51);
- c*=1.-.42*seam*far;
+ float tone=.43+.17*N.y+.27*direct*sat(dot(N,uSun)*1.2+.12)
+           +.10*smoothstep(.22,.80,open)-.36*(1.-ao)-.24*deep;
+ if(bf)tone-=.21;
+ vec3 c=celSwatch(vec3(.021,.031,.059),vec3(.041,.053,.103),vec3(.051,.065,.131),tone,aa);
+ vec3 reflected=celLight(alb,N,sky,direct,fl,ao,0.,aa);
+ // A wash of coloured light from the wall, water or a passing lamp.
+ c=mix(c,min(reflected,c*1.65),.16);
+ c*=1.-.25*seam*far;
+ c*=1.-.16*hemLine;
  float hem=1.-smoothstep(6.,48.,ed.x);
- vec3 through=alb*vec3(.85,1.,1.14)*(.082+.21*hem)*(bf?.34:1.);
+ vec3 through=alb*vec3(.85,1.,1.14)*(.022+.10*hem)*(bf?.34:1.);
  c+=through*(max(inside,vec3(0.))+.27*celLamp(uSunC)*sat(-dot(N,uSun))*shadowAt(vP+uSun*.034,Ng));
- // Warm rolled top edges in backlight. The cool outline darkens on the far side.
- float grazing=1.-smoothstep(.13,.27,nv);
- float rim=grazing*smoothstep(.06,.32,dot(N,uSun))*direct;
- c=celTurn(c,nv,.53*(1.-rim));
- c+=rim*vec3(.018,.025,.043)*uSunC*(1.-.72*uRace);
- // Match the dye under changing scene light. Unlit blue receives the same
- // pale sky reflection and sheen as the fabric in the 3D flight.
- vec3 fibre=mix(alb,vec3(dot(alb,vec3(.30,.45,.25))),.45)*1.25+.010;
- vec3 reflection=pano(reflect(-V,N),6.)*uEnvI;
- c+=reflection*(.007+.035*pow(1.-nv,5.))*sat(ao*ao)*sat(dot(sky,vec3(.6)));
- c+=fibre*sky*ao*pow(1.-nv,2.8)*mix(.45,.79,far);
- if(uLay>.5||(bf&&!sv&&uLined<1.&&r.y<.235)){
-  vec3 outside=max(vE,vB)+.318*(uSunC*.45+uL2C*.5+uL3C*.5);
-  c=max(c,alb*outside*(.50+.16*nv));
- }
+ float rim=(1.-smoothstep(.14,.28,nv))*smoothstep(.15,.45,dot(N,uSun))*direct;
+ c=celTurn(c,nv,.54*(1.-rim));
+ c+=rim*vec3(.006,.007,.011)*uSunC*(1.-.72*uRace);
+ if(uLay>.5||(bf&&!sv&&uLined<1.&&r.y<.235))c*=.79;
  for(int i=0;i<3;i++)if(uPt[i].w>0.){
   vec3 l=uPt[i].xyz-vP;float z=dot(l,l),nl=dot(N,l*inversesqrt(max(z,1e-6)));
   c+=.29*celLamp(uPtC[i])/(z+uPt[i].w)*(alb*celLevel(nl,aa)+through*sat(-nl))*mix(ao,1.,.3);

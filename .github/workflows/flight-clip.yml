@@ -1,0 +1,77 @@
+name: Paint a moving train preview
+on:
+  push:
+    branches: [ghibli-style]
+    paths: ['.github/workflows/flight-clip.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  animate:
+    if: startsWith(github.event.head_commit.message, '[clip]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        first: [396, 406, 416, 426, 436, 446, 456, 466, 476, 486, 496, 506]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /assets/
+            !/assets/song.mp3
+            !/assets/flight.mp3
+            /tools/
+      - name: Build the painted flight
+        run: |
+          npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
+          npx playwright install chromium
+          node tools/build.mjs
+      - name: Draw the moving cels
+        env:
+          DRIVER: mesa
+          CAP_PROBE: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          FIRST: ${{ matrix.first }}
+        run: xvfb-run -a node tools/flight/stills.mjs frames 960 $(seq "$FIRST" "$((FIRST+9))")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: train-${{ matrix.first }}
+          path: frames/
+          retention-days: 3
+          if-no-files-found: error
+  play:
+    needs: animate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: train-*
+          path: frames
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52224815527'
+          name: flight-sound
+          path: sound
+      - name: Sync the original stereo effects
+        run: |
+          test "$(find frames -name '*.jpg' | wc -l)" = 120
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install --no-install-recommends -y ffmpeg >/dev/null
+          fi
+          ffmpeg -v error -framerate 30 -start_number 396 -i 'frames/%05d.jpg' -ss 13.2 -i sound/effects.wav -t 4 -vf 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p' -color_primaries bt709 -colorspace bt709 -color_trc bt709 -c:v libx264 -crf 15 -af 'afade=in:d=0.06,afade=out:st=3.82:d=0.18' -c:a aac -b:a 192k -movflags +faststart Magic-Delivery-preview.mp4
+          test "$(ffprobe -v error -select_streams v -count_frames -show_entries stream=nb_read_frames -of csv=p=0 Magic-Delivery-preview.mp4)" = 120
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: train-preview
+          path: Magic-Delivery-preview.mp4
+          retention-days: 14
+          compression-level: 0

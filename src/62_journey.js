@@ -126,7 +126,7 @@ function drawJourney(n,opt={}){
   const a=journeyScene.n,frame={...opt,target};
   drawJourneyOnce(n,frame);
   if(journeyScene.n!==a)drawJourneyOnce(n,frame);
- });
+ },opt.filmFrame);
 }
 function drawJourneyOnce(n,opt={}){n=clamp(n,0,journeyLength()-.01);JNOW=n;if(LAY.takes(n))return LAY.draw(n,opt);if(ASCENT.takes(n))return ASCENT.draw(n,opt);const s=journeyAt(n),K=s.link,X=K?K.L.cross??min(K.L.hold/2,9):0;let t=opt.target||null;
  const side=(leg,target,bare)=>{const l=LEGS[leg],S=journeyScene(l.k),q=!bare&&K&&(leg===K.j||leg===K.j+1)?K:null,
