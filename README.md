@@ -2,6 +2,16 @@
 
 A 91-second film of a girl with a red bow on a broom, drawn completely by code. It rebuilds the shots of two short video clips: a flight above the clouds, over an ocean and a flower meadow, down a cliff, past a race car at night, through a storm, past a steam train, over the sea at dusk, across green hills and through a glowing forest.
 
+## Three versions
+
+The long flight (3:05) exists in three looks. Story, camera and sound are shared; each look has a branch of its own, and `index.html` there is that version as one page.
+
+| Version | Branch | What it is |
+| --- | --- | --- |
+| 3D | [`3d`](https://github.com/drgoldenpants/Magic-Girl/tree/3d) | The film in 3D light. `main` holds the same. |
+| Painted 1 | [`painted-1`](https://github.com/drgoldenpants/Magic-Girl/tree/painted-1) | The first painted look: clear drawn shapes and lines. Finished, kept as it is. |
+| Painted 2 | [`painted-2`](https://github.com/drgoldenpants/Magic-Girl/tree/painted-2) | The soft, hand-painted look. In work. |
+
 - `index.html` is the whole film as one page. It needs a browser with WebGL2 and nothing else: no server, no downloads, no libraries.
 - `node tools/build_web.mjs <folder>` makes the same live player as a small web site: a short page, the code and the baked assets in ten files that load side by side. `tools/web_programs.cjs` lists the shader programs it prepares ahead. Phones do not have the memory for the live film, so there the page plays `film.mp4` with `poster.jpg` as its title picture; both lie in the folder beside `index.html`, and `#video` or `#live` at the end of the address chooses by hand.
 - The same code draws the film files (MP4) picture by picture at higher quality than a browser can manage live.
