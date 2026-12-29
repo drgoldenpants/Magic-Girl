@@ -20,7 +20,10 @@ float seaDab(vec2 p,float px){
       *(1.-smoothstep(.39,.5,abs(fract(p.x)-.5)))
       *(1.-smoothstep(.32,.5,abs(fract(p.y)-.5)));
 }
-vec3 seaPaint(vec3 c,vec2 x,vec2 slope,float t,float px,float sun){
+vec3 seaPaint(vec3 c,vec2 x,vec2 slope,float t,float px,float sun,float m){
+ // m: metres to the eye. Close by a single bright dab would lie on the
+ // water like a white plank, so there the highlights are only a breath.
+ float close=smoothstep(60.,300.,m);
  vec2 p=vec2(dot(x,vec2(.53,.848)),dot(x,vec2(.848,-.53)));
  float face=dot(slope,vec2(.848,-.53));
  // Keep the wave's own mix of body colour and sky. Only individual
@@ -44,7 +47,7 @@ vec3 seaPaint(vec3 c,vec2 x,vec2 slope,float t,float px,float sun){
        +.82*seaDab(p/vec2(5.1,1.52)+vec2(.19*t,17.),px*.658);
   float foam=(glaze*.70+glint)*(.16+.84*broken)*(.19+.81*lit);
   c=mix(c,mix(vec3(.11,.27,.36),vec3(1.16,1.28,1.30),broken),
-        min(.78,sun*foam)*smoothstep(.08,.38,warp));
+        mix(.13,1.,close)*min(.78,sun*foam)*smoothstep(.08,.38,warp));
  }
  return c;
 }

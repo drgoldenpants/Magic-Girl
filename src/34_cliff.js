@@ -275,7 +275,7 @@ void main(){vec3 d=camRay(uv);vec3 col=pano(d,1.2*uLow);if(uLvK.z>0.&&d.y>-.0006
   col=mix(body,sk*mix(mix(vec3(.55,.97,.95),vec3(.28,.52,.59),uLow),mix(vec3(1.,1.,.95),vec3(.72,.90,1.),uLow)*(1.-.22*uLow),gz),F);
   // One coast unit is two metres. The cliff clock starts 200 seconds
   // after the open-water one. Match the brush marks through the overlap.
-  col=seaPaint(col,2.*p.xz,vec2(g.x,-g.y),uT+200.,4.*t/(uF*uRes.y*max(-d.y,.001)),(.20+.80*sunk)*(1.-shd));
+  col=seaPaint(col,2.*p.xz,vec2(g.x,-g.y),uT+200.,4.*t/(uF*uRes.y*max(-d.y,.001)),(.20+.80*sunk)*(1.-shd),2.*t);
   // sun glitter
   {vec3 h=normalize(uSun+v);vec2 q=vec2(-h.x,h.z)/h.y-g;float P=exp(-dot(q,q)/var)/(3.1416*var),Fh=.02+.98*pow(max(1.-max(0.,dot(h,v)),0.),5.);col+=mix(.15,1.,sunk)*vec3(1.02,1.,.93)*min(3.,3.1416*Fh*P/(4.*max(.12,d.y*-1.)*pow(h.y,4.)))*uGlint*uSpk.w*mix(1.,.10+.90*smoothstep(34.,90.,t),min(uWq.w,1.)*smoothstep(16.,5.,uEye.y));/* low over the water it lies far ahead: under the eye it was one pale blot */
    // single wavelets that mirror the sun: a pebbled field of sparks

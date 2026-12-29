@@ -53,7 +53,7 @@ void main(){vec3 E=uEye-vW;float ds=length(E),m=ds*2.;vec3 V=E/ds;vec2 x=vX;
  vec4 left=texture(uLeft,x/uSeaL.x);float up=smoothstep(-.4,1.5,H/max(uSeaA.x,.2)),toS=dot(normalize(uSun.xz),-ah),thin=up*(.45+.55*max(0.,toS))*clamp(.55+2.2*dot(s,-ah),0.,1.6)*smoothstep(900.,160.,m);
  float big=n2(x*.0017+5.);vec3 body=mix(D(1.,34.,62.),D(3.,62.,92.),clamp(.30+.55*(big-.5)+.25*(gu-.5)+.8*dot(s,-ah),0.,1.));body=mix(body,mix(D(10.,112.,118.),D(28.,146.,132.),smoothstep(.45,1.3,thin)),clamp(thin*.95,0.,.86));body*=mix(vec3(.50,.58,.68),vec3(1.10,1.08,1.04),sun);
  float bub=clamp(left.b*.55*uSt.x+wa.w,0.,1.);body=mix(body,D(46.,150.,164.)*mix(.55,1.,sun),bub*.62);
- vec3 col=seaPaint(body*(1.-F)+R,x,s,uT,px,(.20+.80*sun)*(1.-uSt.z));
+ vec3 col=seaPaint(body*(1.-F)+R,x,s,uT,px,(.20+.80*sun)*(1.-uSt.z),m);
  // her mirror image: upright below her, drawn out towards the eye and torn into pieces by the small waves
  if(uHer.w>0.){vec2 e=uEye.xz*2.,h=uHer.xz;float ey=uEye.y*2.,k=ey/(ey+uHer.y);vec2 q=x-mix(e,h,k),dv=normalize(h-e);float D_=length(h-e)*k,sp=.10+.13*min(1.,uHer.y/20.);vec2 t=vec2(dot(q,dv),dot(q,vec2(-dv.y,dv.x)))+vec2(5.,2.2)*s*min(1.,uHer.y*.12);
   t/=vec2(.8*k*length(vec2(D_,ey))/max(ey,1.)+D_*sp*.55,.55*k+uHer.y*.028);float g=exp(-dot(t,t)*1.3)*smoothstep(-.35,.25,dot(s,vec2(-dv.y,dv.x))+.6*(n2(x*2.1+uT)-.35));col=mix(col,D(22.,34.,66.),uHer.w*g*.62*mix(1.,.45,min(1.,uHer.y/34.)));}
