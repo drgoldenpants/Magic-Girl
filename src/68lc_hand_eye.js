@@ -1,6 +1,8 @@
 // ---------- how the eye looks at the sky while her hand runs through the clouds (SKIM.look, 39ed_cloud_hands.js) ----------
 // It is the last word over everything that turns the eye there before (38q, 68lb), so this file has to come after them.
 {const cam=HIGH.cam;HIGH.cam=function(c,n){const r=cam.call(this,c,n);if(!SKIM.on(n))return r;const w=SKIM.look(r.w,n);if(w===r.w)return r;const keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;const e=mkCam([...w.slice(0,12),0,0,0,1],[0,0,0],r.F,.02,400);[CAMX,CAMO,SWING]=keep;return Object.assign({},r,e);};SKIM.cam0=HIGH.cam;}
+// While the airliner slides over her head the eye is raised and turned to the middle, then it sinks to her hand again (PWAY.over, 68lb_plane_way.js)
+{const cam=HIGH.cam;HIGH.cam=function(c,n){const r=cam.call(this,c,n);if(!PWAY.on(n))return r;const t=PWAY.u(n),g=PWAY.over(t);if(g<=0)return r;const w=M.mul([...r.w.slice(0,12),0,0,0,1],M.mul(M.ry(rad(11*g)),M.rx(rad(g*(13+8*glide5(250,263,t))))));const keep=[CAMX,CAMO,SWING];CAMX=CAMO=SWING=null;const e=mkCam([...w.slice(0,12),0,0,0,1],[0,0,0],r.F,.02,400);[CAMX,CAMO,SWING]=keep;return Object.assign({},r,e);};SKIM.cam0=HIGH.cam;}
 // she is drawn with SKIM.eye (68ld_dive_head.js puts its own eye in there)
 {const own=drawObjects;drawObjects=function(items,cam,pcam,...r){const n=JNOW,h=items.length===1&&items[0].kind==='rider2'&&SKIM.on(n)&&!items[0].land&&!items[0].takeoff;return h?own(items,SKIM.eye(cam,n),SKIM.eye(pcam,n-.36),...r):own(items,cam,pcam,...r);};}
 // no streaks of the air over the closed cloud while her hand is in it (film pictures 3325-3400): in the still picture one of them, there for a single picture, is a scratch. The trails at her broom stay

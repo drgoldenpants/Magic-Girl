@@ -50,6 +50,8 @@ const STRAWLIFE=(()=>{
   [3840,3970,(n,o)=>{const f=n+1225,k=JET.in_(f);o.x-=k*(.045+.030*Math.sin(f*.33)+.016*gust(n,25,5));o.y+=k*(.022*Math.sin(f*.41+.5)+.026*gust(n,26,5));o.S+=k*.10*gust(n,27,8);o.q+=.006*k;}],
   // the airliner draws ahead (68lb_plane_way.js): a push of pressed air from below as its wing goes by under her, then its wake
   [3960,4262,(n,o)=>{const t=PWAY.u(n),x=t-PWAY.HIT;o.k=1-.62*g5(-24,-4,x)*(1-g5(60,90,x));/* she is thrown about hard there: the tips take less than half of it */const a=push(t-259,7),b=x<=0?0:g5(0,18,x)*Math.exp(-max(0,x-18)/22);if(a+b<.004)return;o.y+=.045*a+b*(.012*Math.sin(x*.29+.6)+.014*gust(n,53,7));o.x-=b*(.018*Math.sin(x*.27)+.012*gust(n,54,7));o.S+=.10*a+.10*b*gust(n,55,7);o.q+=.003*a+.004*b;/* most of it comes from her own shaking */}],
+  // the rough air beside the airliner
+  [3890,4135,(n,o)=>{const k=.65*PWAY.AIRY(PWAY.u(n));if(k<=0)return;o.x+=k*.030*gust(n,61,7);o.y+=k*.028*gust(n,62,6);o.S+=k*.09*gust(n,63,8);o.q+=.0035*k;}],
   // she skims the closed floor of cloud with her hand (39ed_cloud_hands.js) and the straw runs through its tops: the mist holds it, the tips bend back and up a little and flutter less
   [4096,4214,(n,o)=>{const t=SKIM.at(n),k=g5(608,638,t)*(1-g5(660,692,t));if(k<.004)return;o.k*=1-.25*k;o.y+=k*(.018+.010*gust(n,58,9));o.x+=k*.010*gust(n,59,9);o.S-=.05*k;o.q-=.0025*k;}],
   // between the houses: at every corner another gust

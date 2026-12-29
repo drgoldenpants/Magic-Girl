@@ -34,6 +34,7 @@ const AIRWAY=(()=>{
   // squalls: they come from ahead at the side, swell in a second, break off quicker
   [2850,3130,(n,o)=>{const k=env(2850,2890,3085,3130,n),q=max(0,L.noise(n/26,71)+.25);o.v[2]+=k*8*q*q;o.t+=k*2.4*(.5+q);}],
   [3960,4262,(n,o)=>{const t=PWAY.u(n),x=t-PWAY.HIT,a=push(t-259,7),b=x<=0?0:g5(0,14,x)*Math.exp(-max(0,x-14)/24);o.v[1]+=5*a;o.p+=2*a;o.t+=2*a+4.5*b;o.v[2]+=5*b*L.noise(n/9,73);}],
+  [3890,4135,(n,o)=>{const k=.65*PWAY.AIRY(PWAY.u(n));if(k<=0)return;o.t+=2.6*k;o.v[0]+=3.2*k*L.noise(n/8,81);o.v[1]+=2.4*k*L.noise(n/7,82);o.v[2]+=3*k*L.noise(n/11,83);}],
   [4096,4214,(n,o)=>{const t=SKIM.at(n),k=g5(608,638,t)*(1-g5(660,692,t));o.b*=1-.12*k;o.t*=1-.4*k;}],
   [5715,5850,(n,o)=>{const f=n-704,e=g5(5078,5121,f)*(1-g5(5826,5848,n));o.v[2]+=10*e;o.t+=2*e;}],
   [5830,5900,(n,o)=>{const t=n-5830;o.v[2]+=11*push(t,11);o.t+=3*push(t,14);}],
