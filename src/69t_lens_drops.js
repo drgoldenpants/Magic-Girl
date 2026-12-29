@@ -3,7 +3,7 @@
 // A drop hits the glass, swells for a moment, then sits there and shrinks as it dries; heavy ones slip down and are driven outwards by the wind of the flight, a thin wet trail behind them. In every drop the picture stands upside down, as in a real one.
 const LENSDROPS={on:true,
  // [picture, drops a picture, how large (0 fine spray, 1 heavy)]: low over the sea behind her broom, along the ships, first rain, under the breaking wave, the storm, wet mist in the cloud; over the clouds the glass dries
- FALL:[[1938,0,0],[1956,.95,.25],[2010,1.0,.3],[2060,.60,.3],[2120,.35,.2],[2170,.60,.4],[2215,.16,.1],[2270,.10,.1],[2310,.50,.4],[2362,.95,.6],[2376,3.0,1.1],[2425,2.8,1.2],[2470,1.8,.95],[2560,1.6,.85],[2625,1.3,.7],[2662,.7,.3],[2688,0,.2]],
+ FALL:[[1938,0,0],[1956,.95,.25],[2010,1.0,.3],[2060,.60,.3],[2120,.35,.2],[2170,.60,.4],[2215,.16,.1],[2270,.10,.1],[2310,.50,.4],[2362,.95,.6],[2376,2.3,1.05],[2425,2.0,1.1],[2470,1.45,.9],[2560,1.3,.8],[2625,1.1,.7],[2662,.7,.3],[2688,0,.2]],
  fall(v){const F=this.FALL;if(v<=F[0][0]||v>=F.at(-1)[0])return[0,0];let i=1;while(v>F[i][0])i++;const a=F[i-1],b=F[i],t=(v-a[0])/(b[0]-a[0]);return[mix(a[1],b[1],t),mix(a[2],b[2],t)];},
  h:(i,k)=>{const s=Math.sin(i*12.9898+k*78.233+7.7)*43758.5453;return s-Math.floor(s);},
  // every drop of the film once: when it lands, where, how large, how long it stays, how far it slips
@@ -45,7 +45,7 @@ void main(){vec2 uv=gl_FragCoord.xy/vec2(textureSize(uC,0));float k=vD.y,aa=2.*u
  float h=sqrt(max(1.-d*d,0.)),big=smoothstep(.012,.05,vD.x);
  // the whole view upside down in the drop, denser towards its rim
  vec2 ce=vC*.5+.5,e=p*(.55+.9*d*d*d);vec2 u=mix(uv-p*(1.-h)*vD.x*1.1/vec2(uAsp,1.),ce-e*vec2(.24,.32)*(.6+big),.55+.45*big);vec3 c=soft(u,mix(.004,.010,big));
- float rim=smoothstep(.55,1.,d);c*=mix(1.42,.60,smoothstep(-.85,.75,p.y+.12*sin(p.x*3.+s)));c*=1.-.42*rim*(.6+.4*p.y);c+=(.05+.12*dot(c,vec3(.3,.55,.15)))*smoothstep(-.35,-.8,p.y)*smoothstep(1.,.80,d);
+ float rim=smoothstep(.55,1.,d);c*=mix(1.38,.76,smoothstep(-.85,.75,p.y+.12*sin(p.x*3.+s)));c*=1.-.29*rim*(.6+.4*p.y);c+=(.05+.12*dot(c,vec3(.3,.55,.15)))*smoothstep(-.35,-.8,p.y)*smoothstep(1.,.80,d);
  vec2 g=p-vec2(-.30+.16*sin(s*1.7),.44+.08*sin(s*2.9));c+=vec3(.95,.98,1.)*(.38+.20*sin(s*5.1))*smoothstep(.24,.06,length(g*vec2(1.,1.9+.5*sin(s))))*(.35+.65*smoothstep(.05,.5,dot(c,vec3(.33))));
  float a=k*(1.-smoothstep(1.-aa,1.+aa,d));o=vec4(clamp(c,0.,1.)*a,a);}`;
 // wet through: cloth, hair and straw darker and fuller in colour; on the edges that look up lies a thin line of light, and small lights run down over the folds
