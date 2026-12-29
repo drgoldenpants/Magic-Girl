@@ -105,7 +105,7 @@ The end (pictures 5352 to 5561 of the film) is in `src/69k_end_letters.js`: the 
     node tools/render_part.mjs <work folder> V:0-5562
     tools/join_parts.sh <folder with all pieces> <film.wav> <film.mp4> 5562
 
-The sound: `tools/song.py <song> --plan flight --dry --wav song.wav` shortens the full song to one verse and one last chorus, with three joins on the beat, at its original speed; `tools/sound/mix.py song.wav film.wav` puts the sound effects under it, which are computed as well (`tools/sound/part_*.py`), and lets them go on alone after the last chord. The full song is not in this folder.
+The sound: `tools/song.py <song> --plan flight --dry --wav song.wav` shortens the full song to one verse and one last chorus, with three joins on the beat, at its original speed; `tools/sound/mix.py song.wav film.wav` puts the sound effects under it, which are computed as well (`tools/sound/part_*.py`), and lets them go on alone after the last chord. The full song is not in this folder. `tools/sound/with_song.py <song> <film or sounds> <out.wav>` lays a song under the finished film as its backing track: the song plays whole, and it steps back a little wherever a sound matters (`KEYS`: blast, whistle, thunder, wave, airliner, race, black hole, title).
 
 ## Check the film
 
