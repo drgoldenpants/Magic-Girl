@@ -31861,11 +31861,11 @@ const ASCENT=(()=>{const D=180/PI,A=2857,A1=2872,E1=3355,B=3365,N0=2866,N1=2940,
  // the rain is the storm's own (68h_rain.js), seen from here: it comes at her along her way, ends at the foot of the cloud and is wet mist within it
  const rain=(n,cw,rw,it,rt)=>{if(TWO?n>=SA:n>3130)return;const X=RAINX,q=STORMSEA,x=n-X.n(0),see=m=>stormEye(m===n?cw:cam(m)),keep={};X.me={n,rel:M.mul(M.invRigid(rw.w),it.m),F:cw.F};
   const own={axis:()=>{const a=see(n-3).pos,b=see(n+3).pos,v=b.map((q,i)=>(q-a[i])/6*.22);return V.norm([-.62-.13*sin(x*.047+1)-.07*sin(x*.113)+v[0]*.5,2.0+v[1],v[2]+.08*sin(x*.071)]);},
-   high:()=>see(n).pos[1]+q.SEA,soak:()=>1-sstep(2966,3008,n),wet:()=>0/* the cloud is mist itself */,col:()=>V.mix([.55,.60,.66],[.66,.69,.72],sstep(2960,3000,n)),light(z){return n<2950?keep.light.call(this,z):[0,.6*min(1,o.flash(n)),0];}};
+   high:()=>see(n).pos[1]+q.SEA,soak:()=>1-sstep(2952,2990,n),wet:()=>0/* the cloud is mist itself */,col:()=>V.mix([.55,.60,.66],[.66,.69,.72],sstep(2960,3000,n)),light(z){return n<2950?keep.light.call(this,z):[0,.6*min(1,o.flash(n)),0];}};
   for(const k in own){keep[k]=X[k];X[k]=own[k];}q.EYE=see;let r;try{r=X.front(x,{front:1},{n,seen:[]});}finally{q.EYE=null;Object.assign(X,keep);}if(!r)return;
   const c=mk('raincp',W,H,1);c.bind();gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);fsq(POST.copy,{uC:rt.tex[0]});rt.bind();fsq(POST.jveil||=new Prog('jveil',FS_VEIL),{uC:c.tex[0],uV:r.tex[0],uInv:o.inv,uVan:[.5,.5],uRad:0,uTop:0,uN:1});};
  // soaked by the storm (up to here 68h_rain.js darkens her) she dries as she climbs, before she is out in the sun: cloth, straw and hair darker, nothing else. Called by scene S too
- const wet=o.wet=n=>{const k=1-.50*sstep(2975,3008,n)*(1-sstep(3012,3058,n)),g=gl;if(k>.999)return;POST.fg.bind();g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.drawBuffers([g.COLOR_ATTACHMENT0,g.NONE]);g.enable(g.BLEND);g.blendFunc(g.ZERO,g.SRC_COLOR);fsq(o.p6||=new Prog('ascwet','out vec4 o;uniform float uK;void main(){o=vec4(vec3(uK),1.);}'),{uK:k});g.disable(g.BLEND);g.drawBuffers(POST.fg.at);};
+ const wet=o.wet=n=>{const k=1-.50*sstep(2952,2990,n)*(1-sstep(2996,3056,n)),g=gl;if(k>.999)return;POST.fg.bind();g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.drawBuffers([g.COLOR_ATTACHMENT0,g.NONE]);g.enable(g.BLEND);g.blendFunc(g.ZERO,g.SRC_COLOR);fsq(o.p6||=new Prog('ascwet','out vec4 o;uniform float uK;void main(){o=vec4(vec3(uK),1.);}'),{uK:k});g.disable(g.BLEND);g.drawBuffers(POST.fg.at);};
  const metres=c=>SCENES.S.near(c);
  const frame=(n,t)=>{const S=SCENES.S,L=level(),{cam:c,pc}=o.now,Po=POST;
   if(o.now.S)return S.frame(MASTER.F0,t,'S',{cam:c,pc});
