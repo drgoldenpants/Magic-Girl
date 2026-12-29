@@ -36,7 +36,7 @@ jobs:
           npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
           npx playwright install chromium
           node tools/build.mjs
-      - name: Test the full live player with real shaders
+      - name: Check all chapters with the painted foreground and scenery
         env:
           DRIVER: mesa
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -46,4 +46,4 @@ jobs:
         with:
           name: live-review
           path: review/
-          retention-days: 7
+          retention-days: 14
