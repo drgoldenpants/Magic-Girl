@@ -14,16 +14,16 @@ def neck(p):
     y=p[...,1];a=np.interp(y,NY,NX);f=np.interp(y,NY,NF);b=np.interp(y,NY,NB);c=(f+b)/2;r=(b-f)/2;q=np.sqrt((p[...,0]/a)**2+((p[...,2]-c)/r)**2);return np.maximum((q-1)*np.minimum(a,r),np.maximum(y-.70,.53-y))
 def ear(p):
     # a plain shell: a flat oval that stands a little off the head, a soft rim, a hollow
-    c=np.array([.0890,.7085,-.017]);q=p-c;ya,xa=np.radians(24),np.radians(-9);cs,sn=np.cos(ya),np.sin(ya);x=q[...,0]*cs-q[...,2]*sn;z=q[...,0]*sn+q[...,2]*cs;y=q[...,1];cz,sz=np.cos(xa),np.sin(xa);y,z=y*cz-z*sz,y*sz+z*cz
-    w=.0170*(1+.16*np.clip(y/.026,-1,1));e=np.sqrt((z/w)**2+(y/.0265)**2)
+    c=np.array([.0880,.7100,-.015]);q=p-c;ya,xa=np.radians(15),np.radians(-9);cs,sn=np.cos(ya),np.sin(ya);x=q[...,0]*cs-q[...,2]*sn;z=q[...,0]*sn+q[...,2]*cs;y=q[...,1];cz,sz=np.cos(xa),np.sin(xa);y,z=y*cz-z*sz,y*sz+z*cz
+    w=.0155*(1+.16*np.clip(y/.024,-1,1));e=np.sqrt((z/w)**2+(y/.0240)**2)
     pl=np.maximum((e-1)*.017,np.abs(x-.004*e*e)-.0042);d=smax((e-1)*.0165,np.abs(x-.0045*e*e)-.0046,.007)
     dent=ell(np.stack([x-.0062,y-.0015,z+.001],-1),(0,0,0),(.0046,.0175,.0105));return smax(d,-dent,.006)
 def head(p):
     p=p.copy();p[...,0]=np.abs(p[...,0]);x,y,z=p[...,0],p[...,1],p[...,2]
     d=ell(p,(0,.7735,-.0330),(.0835,.0855,.1050))
     d=smin(d,ell(p,(0,.7120,-.0560),(.0665,.0660,.0800)),.060)
-    d=smin(d,ell(p,(.0345,.7050,-.0800),(.0385,.0330,.0460)),.045)   # the full cheeks
-    d=smin(d,ell(p,(0,.6560,-.1030),(.0195,.0205,.0235)),.050)       # the small chin
+    d=smin(d,ell(p,(.0395,.6965,-.0790),(.0405,.0360,.0470)),.045)   # the full cheeks, low and round
+    d=smin(d,ell(p,(0,.6585,-.1020),(.0235,.0205,.0240)),.054)       # the small chin
     d=smin(d,ell(p,(0,.6870,-.1000),(.0330,.0250,.0385)),.035)
     d=smin(d,ell(p,(0,.7135,-.1385),(.0070,.0062,.0100)),.013)
     d=smin(d,ell(p,(0,.6845,-.1290),(.0170,.0055,.0100)),.009);d=smin(d,ell(p,(0,.6765,-.1275),(.0130,.0048,.0095)),.009)   # lips, a little proud       # the nose

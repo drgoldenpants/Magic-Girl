@@ -2,7 +2,7 @@
 // All places are in the coordinates of her head at rest, millimetres. The mouth is a real opening: the skin inside its outline is pushed back (faceMove), and what lies behind it (teeth, tongue, throat) is worked out along the line of sight.
 // it.face = {open 0..1 closed smile .. open laugh, smile 0..1, brow 0..1 raised, blush}; blinks and gaze come from it.look as everywhere else
 const GHAIRC=[.043,.0178,.0140];   // warm dark brown shared by scalp and locks
-const GFACE={eye:[41,735.5,14.8,15.4],mouth:681.5};
+const GFACE={eye:[41.5,732.5,15.0,18.0],mouth:681.5};
 const G_GFACE=`uniform vec4 uFc;   // open, smile, brows raised, share of blush
 float sm(float a,float b,float x){return smoothstep(a,b,x);}
 const float MY=${GFACE.mouth.toFixed(1)};
@@ -88,12 +88,12 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
    float un;if(hl>0.)un=e.y<0.?white:ELL(e,hv);else un=max(white,-ELL(e,hv));if(hl<0.&&e.y>0.)un=max(un,e.y+.5);
    float eye=max(white+7.*sm(.55,.97,uClose),un)/* the lower rim comes up to the lid: shut, there is only the line */,on=sm(px*.6,-px*.6,eye);
    // the ball
-   float gx=uGaze.x*sd,gy=uGaze.y;vec2 ic=e-vec2(-1.0+gx*15.,-1.0+gy*15.);float ir=ELL(ic,vec2(8.6,11.9));vec3 wh=vec3(.90,.885,.80);wh*=mix(1.,.80,sm(-3.,-13.,-abs(e.x)+4.))*mix(.70,1.,sm(.2,3.4,-un));
+   float gx=uGaze.x*sd,gy=uGaze.y;vec2 ic=e-vec2(-1.0+gx*13.,-.8+gy*13.);float ir=ELL(ic,vec2(10.6,15.0));vec3 wh=vec3(.90,.885,.80);wh*=mix(1.,.80,sm(-3.,-13.,-abs(e.x)+4.))*mix(.70,1.,sm(.2,3.4,-un));
    vec3 iris=mix(vec3(.018,.009,.007),vec3(.052,.026,.020),sm(-6.,10.,ic.y));
-   float amber=sm(.18,.85,-ic.y/11.9)*sm(-.35,-2.6,ir)*sm(-6.,-3.,ir);
-   iris=mix(iris,vec3(.095,.039,.022),amber*.66);
+   float amber=sm(.18,.85,-ic.y/15.0)*sm(-.35,-2.6,ir)*sm(-6.,-3.,ir);
+   iris=mix(iris,vec3(.135,.058,.030),amber*.75);
    vec3 bc=mix(wh,iris,sm(px*.6,-px*.6,ir));
-   vec2 hc=ic-vec2(4.0*sd,4.6);float hi=length(hc)-2.5;float sun=softSh(vP+S*.006+uSun*.004,.010);vec3 Se=normalize(S+normalize(V)*.35);
+   vec2 hc=ic-vec2(3.8*sd,6.4);float hi=min(ELL(hc,vec2(3.1,3.9)),length(ic-vec2(-4.2*sd,-6.6))-1.35);/* a large light above, a small one below */float sun=softSh(vP+S*.006+uSun*.004,.010);vec3 Se=normalize(S+normalize(V)*.35);
    vec3 Le=Ein*.95+uSunC*.318*(.30+.70*sun)*sat((dot(Se,uSun)+.5)/1.5)+uL2C*.318*gVis.x*sat(dot(Se,uL2)*.7+.3)+uL3C*.318*gVis.y*sat(dot(Se,uL3)*.7+.3);
    vec3 ec=bc*Le;ec=mix(ec,vec3(1.,.974,.91)*max(Le,vec3(dot(Le,vec3(.33))+.034)),sm(px*.6,-px*.6,hi));
    if(on>0.){ink=mix(ink,ec,on);cov=max(cov,on);}
@@ -106,7 +106,7 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;v
    // the fold of the closing lid is left plain
   }
   // brows: long thin arches, blunt inside, pointed outside
-  {vec2 b=vec2(abs(q.x)-${GFACE.eye[0].toFixed(1)},q.y-${GFACE.eye[1].toFixed(1)}-3.*(uFc.z-1.));vec2 t=bez(b,vec2(-17.5,36.5),vec2(6.,49.),vec2(26.,23.5));float w=2.05*sm(0.,.16,t.y+.06)*(1.-.90*sm(.55,1.,t.y)),k=sm(px*.6,-px*.6,t.x-w);alb=mix(alb,vec3(.020,.011,.010),k*.96);}
+  {vec2 b=vec2(abs(q.x)-${GFACE.eye[0].toFixed(1)},q.y-${GFACE.eye[1].toFixed(1)}-3.*(uFc.z-1.));vec2 t=bez(b,vec2(-15.5,38.5),vec2(5.,48.),vec2(24.,28.5));float w=1.75*sm(0.,.16,t.y+.06)*(1.-.90*sm(.55,1.,t.y)),k=sm(px*.6,-px*.6,t.x-w);alb=mix(alb,vec3(.020,.011,.010),k*.96);}
  }
  c=skin(alb*uSkinT,N,S,V,ao,Ein);
  // the edge of the ear lets light through
