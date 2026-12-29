@@ -100,7 +100,10 @@ void main(){if(uMirr>0.&&vP.y<0.)discard;int m=int(vMat+.5);vec3 V=normalize(uEy
   if(wm<1.){int N=max(fu,fv)>.07?4:1;for(int i=0;i<N;i++){vec2 j=N>1?vec2(float(i&1)*.5-.25+(i>1?.12:-.12),float(i>>1)*.5-.25+((i&1)==1?-.12:.12)):vec2(0.);col+=cab(q+qx*j.x+qy*j.y,S,D,sun,T,n,V,px,alb);}col/=float(N);}
   if(wm>0.){vec3 a=vec3(0.);const int K=10;float v1=min(fv*1.2,1.);for(int i=0;i<K;i++)a+=cab(vec2(CP*(float(i*7+3)+(float(i)+.5)/float(K)),q.y+(fract(float(i)*.618+.31)-.5)*v1*CH),S,D,sun,T,n,V,px,alb);col=mix(col,a/float(K),wm);}
   // close by she passes about one cabin from picture to picture: a camera's open shutter would draw them out along the way. The mean of cabins along the row (floors and rails stay) is mixed in, the more the nearer
-  float rush=uMirr>.5?0.:.88*(1.-wm)*smoothstep(.110,.030,fu);if(rush>.01){vec3 a=vec3(0.);for(int i=0;i<5;i++)a+=cab(vec2(CP*(float(i*7+3)+(float(i)+.5)/5.),q.y+(float(i)-2.)*.2*fv*CH),S,D,sun,T,n,V,px,alb);col=mix(col,a*.2,rush);}
+  float rush=uMirr>.5?0.:.50*(1.-wm)*smoothstep(.110,.030,fu);if(rush>.01){vec3 a=vec3(0.);for(int i=0;i<5;i++)a+=cab(vec2(CP*(float(i*7+3)+(float(i)+.5)/5.),q.y+(float(i)-2.)*.2*fv*CH),S,D,sun,T,n,V,px,alb);col=mix(col,a*.2,rush);}
+  // what is larger than a cabin stays to be seen when she rushes past: a wall from deck to deck every eight cabins, runs of awnings and of darker glass
+  {float c8=q.x/(CP*8.),i8=floor(c8),f8=abs(fract(c8)-.5)*8.*CP,lv=floor(q.y/CH),w8=fp*.8+.02;float wa=smoothstep(4.*CP-.34-w8,4.*CP-.34+w8,f8),hh=h12(ivec2(int(i8)+40,int(lv)+90)),py=q.y-lv*CH;vec3 li=ambL(n)+SUNL*max(dot(n,uSun),0.)*sun;
+   float gw=CP*(1.+floor(fract(hh*37.)*3.)),gi=smoothstep(gw+w8,gw-w8,f8),aw=gi*step(.76,hh)*smoothstep(1.02-w8,1.02+w8,py)*smoothstep(1.42+w8,1.42-w8,py);vec3 ac=hh<.84?vec3(.62,.20,.12):hh<.92?vec3(.06,.20,.40):vec3(.70,.50,.18);col=mix(col,ac*li*.62,aw*.85);col*=1.-.30*gi*step(hh,.30)*step(.15,py)*step(py,.66);col=mix(col,alb*li*.95,wa);}
   rough=1.;f0=0.;}
  else{
   vec3 T=normalize(cross(vec3(0.,1.,0.),abs(n.y)<.95?n:vec3(1.,0.,0.)));

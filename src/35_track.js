@@ -162,9 +162,10 @@ uniform float uJ,uAr;uniform sampler2D uAd;
   if(uAr>.5){// the flight: long painted boards on the wall under the seats, six of them say the sentence, then a place is left free
    float x=u/18.,id=floor(x),t=sd<0.?1.-fract(x):fract(x),y=(v-.20)/.60,q=mod(id,7.),row=(sd<0.?5.-q:q)+6.*mod(floor(id/7.)*5.+(sd<0.?2.:0.),6.),fy=fwidth(y);vec2 g=vec2(dFdx(x)*sd,-dFdx(y)/36.),h=vec2(dFdy(x)*sd,-dFdy(y)/36.);float in_=smoothstep(-fy,fy,y)*smoothstep(1.+fy,1.-fy,y)*step(q,5.5);
    vec3 b=textureGrad(uAd,vec2(t,(row+1.-clamp(y,.02,.98))/36.),g,h).rgb*255.*.8;b=adRun(b,t,(row+1.-clamp(y,.02,.98))/36.,y,smoothstep(36.,13.,vZ),g,h);c=mix(c,b,in_);c=mix(c,vec3(150.,170.,186.),.6*(ln(y+.03,.03)+ln(y-1.03,.03)));}}
- else if(k==3&&uJ>.5){// the flight: empty stands, rows of folding seats in big soft patterns of colour, aisles with lit steps
-  float N=9.,y=v*N,r=floor(y),fy=fract(y),x=u/.56,fx=fract(x),wx=fwidth(x),wy=fwidth(y),blk=floor(u/14.),ai=smoothstep(.45,.52,abs(fract(u/14.)-.5)+.0);float p=sin(u*.23+r*1.3)+sin(u*.071-r*.9+blk);int h=p>.9?1:p<-1.1?2:int(mod(blk,3.))*3;
-  vec3 s=h==0?vec3(56.,104.,170.):h==1?vec3(222.,214.,198.):h==2?vec3(226.,150.,52.):h==3?vec3(196.,66.,56.):vec3(46.,138.,132.);if(pm<0.)s=mix(s,s.brg,.0)*vec3(1.08,.96,.86);
+ else if(k==3&&(uJ>.5||uAr>.5)){// the flight: empty stands, rows of folding seats in big soft patterns of colour, aisles with lit steps
+  float N=9.,y=v*N,r=floor(y),fy=fract(y),x=u/.56,fx=fract(x),wx=fwidth(x),wy=fwidth(y),blk=floor(u/14.),ai=smoothstep(.45,.52,abs(fract(u/14.)-.5)+.0);float b3=mod(blk,3.);
+  // every block has one colour and two pale rows run through all of them: loose patches of colour looked like torn paper as she rushed past
+  vec3 s=b3<.5?vec3(50.,98.,166.):b3<1.5?vec3(40.,112.,150.):vec3(66.,92.,160.);if(abs(r-2.)<.5||abs(r-6.)<.5)s=vec3(150.,160.,178.);if(pm<0.)s=mix(s,s.brg,.0)*vec3(1.08,.96,.86);
   float bk=smoothstep(.06,.14,fx)*smoothstep(.94,.86,fx)*smoothstep(.34,.42,fy)*smoothstep(.96,.90,fy),pn=smoothstep(.08,.16,fx)*smoothstep(.92,.84,fx)*smoothstep(.10,.16,fy)*smoothstep(.36,.30,fy);float fa=smoothstep(.35,.9,wx),fb=smoothstep(.35,.9,wy);
   float on=mix(bk+pn*.62,mix(.56,.80,step(.34,fy)*step(fy,.96)),fa);on=mix(on,.52,fb);vec3 st=vec3(70.,80.,98.)*(.75+.3*fy);c=mix(st,s*(.80+.28*hs(vec2(floor(x),r))),on);
   c=mix(c,vec3(112.,122.,136.)*(.7+.5*step(.5,fract(y*2.))),ai);em=vec3(1.,.72,.40)*ai*smoothstep(.30,.10,abs(fy-.2))*.35*(1.-fb);c*=mix(.80,1.10,smoothstep(0.,.35,v))*mix(1.,.62,smoothstep(.72,1.,v))*(pm>0.?mix(1.,.62,pm):1.);}

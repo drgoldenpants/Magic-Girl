@@ -66,9 +66,12 @@ vec3 inside(vec3 p,float s,float sf,float fp,float f0,float a){float e=max(.055,
   return g+this.G+m;},
  uni(n){const w=this.way(),t=this.tab(),q=this.Q,M=this.M,u=[q[3]*M,q[4]*M,q[5]*M];return{tWy:t.t,uWy:[...t.u,0,0],uDn:[...u,-V.dot(u,w.O)],uFrom:[-.12,.86,.50],uGr:sstep(4176,4188,n)};},
  // ---- laid over the town. uM: the lilac air the town lies in, uG: its glow through the mist
- L:G_DEC+`in vec2 uv;uniform sampler2D uC,uV,uL,uW,uB;uniform vec4 uM;uniform float uEv,uSh,uHas,uGl;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+ L:G_DEC+`in vec2 uv;uniform sampler2D uC,uV,uL,uW,uB;uniform vec4 uM;uniform float uEv,uSh,uHas,uGl,uSo;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 vec3 dusk(vec3 b){float l=dot(b,vec3(.25,.6,.15));return mix(b,mix(b,vec3(l)*vec3(1.05,.92,1.25),.35)*vec3(.56,.40,.66),uEv);}
-void main(){vec4 c=texture(uL,uv),v=texture(uW,uv);vec2 p=1.1/vec2(textureSize(uL,0));vec4 m=.25*(texture(uL,uv+p)+texture(uL,uv-p)+texture(uL,uv+vec2(p.x,-p.y))+texture(uL,uv+vec2(-p.x,p.y)));c+=clamp((c-m)*uSh,-.10,.10);c=vec4(clamp(c.rgb,vec3(0.),vec3(max(c.a,0.))),clamp(c.a,0.,1.));if(uHas>1.5&&c.a<.002)discard;
+void main(){vec4 c=texture(uL,uv),v=texture(uW,uv);vec2 p=1.1/vec2(textureSize(uL,0));vec4 m=.25*(texture(uL,uv+p)+texture(uL,uv-p)+texture(uL,uv+vec2(p.x,-p.y))+texture(uL,uv+vec2(-p.x,p.y)));c+=clamp((c-m)*uSh,-.10,.10);c=vec4(clamp(c.rgb,vec3(0.),vec3(max(c.a,0.))),clamp(c.a,0.,1.));
+ /* the cloud she leaves is close and flies past: its edge against the town is mist, not a cut. The edge only: whole cloud and open sky stay as they are */
+ if(uSo>0.){vec4 b=vec4(0.);float ws=0.,ph=6.28318*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),as=float(textureSize(uL,0).x)/float(textureSize(uL,0).y);for(int i=0;i<40;i++){float r=sqrt((float(i)+.5)/40.),a=float(i)*2.39996+ph,w=1.-.75*r*r;vec4 q=texture(uL,uv+uSo*r*vec2(cos(a)/as,sin(a)));b+=vec4(clamp(q.rgb,vec3(0.),vec3(max(q.a,0.))),clamp(q.a,0.,1.))*w;ws+=w;}b/=ws;c=mix(c,b,smoothstep(.0,.30,4.*b.a*(1.-b.a)));}
+ if(uHas>1.5&&c.a<.002)discard;
  vec3 t=mix(texture(uC,uv).rgb,uM.rgb,uM.a)*min(uHas,1.),l=min(t,vec3(3.9)),b=dec(enc(l)*(1.-c.a)+c.rgb)+(t-l)*(1.-c.a);float T=1.-c.a,g=max(pow(T,.42)-.05,0.)/.95;
  b=mix(b,dusk(b),smoothstep(0.,.5,c.a))+texture(uB,uv).rgb*vec3(1.35,.86,.92)*max(g-T,0.)*1.9*min(uHas,1.)+(vec3(.24,.075,.13)+min(texture(uB,uv).rgb*vec3(7.,4.,4.6),vec3(.55,.30,.30)))*uGl*T*(.55+.45*T)+max(texture(uC,uv).rgb-.10,vec3(0.))*vec3(1.5,1.1,.9)*uGl*T;oC=vec4(b,1.);vec3 w=texture(uV,uv).xyz;oV=vec4(w.xy*(1.-c.a),mix(w.z,v.z*30.,c.a),1.);/* the cloud has its smear already */}`,
  rt(k,a,b,n,o={}){const r=this[k]||=new RT(a,b,n,o);if(r.w!==a||r.h!==b)r.alloc(a,b);return r;},
@@ -77,7 +80,7 @@ void main(){vec4 c=texture(uL,uv),v=texture(uW,uv);vec2 p=1.1/vec2(textureSize(u
   try{H.env=no;HSPD.near=()=>{};HSPD.smoke=()=>{};this.bare=1;H.draw(this.rt('sky',W,H_(),2,{depth:true}),cam,pc,n,n/24);}finally{this.bare=0;H.env=o.env;HSPD.near=o.near;HSPD.smoke=o.smoke;}return{c:H.rD,v:H.rC};},
  lay(n,x,q,town,mist){const g=gl;let a=null;g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.disable(g.BLEND);
   if(town){const p=TORN.p2||=new Prog('tornb',FS_TORNB),b=this.rt('g1',W>>3,H_()>>3,1);a=this.rt('g0',W>>3,H_()>>3,1);a.bind();fsq(p,{uC:town.tex[0],uD:[2/W,2/H_()],uK:0});b.bind();fsq(p,{uC:a.tex[0],uD:[1.4/a.w,0],uK:1});a.bind();fsq(p,{uC:b.tex[0],uD:[0,1.4/a.h],uK:1});}
-  POST.env.bind();fsq(this.pl||=new Prog('onelay',this.L),{uC:town?town.tex[0]:POST.black,uV:town?town.tex[1]:POST.black,uB:a?a.tex[0]:POST.black,uL:q.c.tex[0],uW:q.v.tex[1],uM:[...V.mix(GAP.SH,[.34,.13,.20],clamp((mist-.4)/.6)),mist],uEv:HIGH.evening(n),uSh:SKYK.sh*.45,uGl:town&&x<0?1-sstep(-41,-22,x):0/* first a glow, then the lights */,uHas:x>=0?2:town?1:0});},
+  POST.env.bind();fsq(this.pl||=new Prog('onelay',this.L),{uC:town?town.tex[0]:POST.black,uV:town?town.tex[1]:POST.black,uB:a?a.tex[0]:POST.black,uL:q.c.tex[0],uW:q.v.tex[1],uM:[...V.mix(GAP.SH,[.34,.13,.20],clamp((mist-.4)/.6)),mist],uEv:HIGH.evening(n),uSh:SKYK.sh*.45,uSo:.075*sstep(4236,4258,n),uGl:town&&x<0?1-sstep(-41,-22,x):0/* first a glow, then the lights */,uHas:x>=0?2:town?1:0});},
  // before the change of scenes: from CITY on the town lies under the cloud
  before(l){const x=l.x,n=x+this.NX,E=SCENES.E;if(x<this.CITY)return;const cam=TORN.cam(x),pc=TORN.cam(x-.36);E.targets();const f=CITY.E0+x-.5;E.mr.bind([0,0,0,1]);E.world(f,E.mirror(cam),E.mirror(pc),'mirror');E.rt.bind([0,0,0,1]);E.world(f,cam,pc,'main',E.mr.tex[0]);E.rt.resolve();
   this.lay(n,x,this.cloud(n,cam,pc),E.rt,GAP.mist(x)+(1-GAP.mist(x))*(1-sstep(this.CITY,this.CITY+7,x)));},

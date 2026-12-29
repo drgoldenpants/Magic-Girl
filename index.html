@@ -1822,9 +1822,9 @@ vec3 livery(int m,vec3 r,vec3 n,vec3 al,vec3 dx,vec3 dy){vec3 A=uTeam[0],B=uTeam
   float g=lvS(q,qx,qy);al=mix(al,dot(al,vec3(.3,.55,.15))>.22?vec3(.012,.012,.016):vec3(.58,.58,.56),g);}
  // the number: on the nose to be read from behind, on both flanks of the engine cover, on the end plates of the rear wing
  vec2 q=vec2(9.),qx=q,qy=q;if(m<2&&n.y>.30&&r.z<-3.){vec2 k=1./vec2(.36,.36);q=vec2(r.x,r.z+3.92)*k;qx=dx.xz*k;qy=dy.xz*k;}
- else if(m==0&&abs(n.x)>.35&&r.z>-1.4){vec2 k=vec2(-s,-1.)/vec2(.60,.45);q=vec2(r.z+.72,r.y-.73)*k;qx=dx.zy*k;qy=dy.zy*k;}
+ else if(m==0&&abs(n.x)>.35&&r.z>-1.4){vec2 k=vec2(-s,-1.)/vec2(.42,.315);q=vec2(r.z+.76,r.y-.785)*k;qx=dx.zy*k;qy=dy.zy*k;}
  else if(m==2&&abs(n.x)>.6&&uLv.x>=0.){vec2 k=vec2(-s,-1.)/vec2(.40,.30);q=vec2(r.z-.53,r.y-.76)*k;qx=dx.zy*k;qy=dy.zy*k;}
- {vec2 g=lvN(q,qx,qy)*(m==0&&r.z>-1.4?smoothstep(.55,.78,abs(n.x)):1.);float d=dot(uTeam[0],vec3(.3,.55,.15));vec3 a=d>.30?vec3(.012,.012,.016):vec3(.62,.62,.60),b=d>.30?vec3(.62,.62,.60):vec3(.012,.012,.016);al=mix(al,mix(b,a,g.x),g.y);}
+ {vec2 g=lvN(q,qx,qy)*(m==0&&r.z>-1.4?smoothstep(.38,.55,abs(n.x)):1.);float d=dot(uTeam[0],vec3(.3,.55,.15));vec3 a=d>.30?vec3(.012,.012,.016):vec3(.62,.62,.60),b=d>.30?vec3(.62,.62,.60):vec3(.012,.012,.016);al=mix(al,mix(b,a,g.x),g.y);}
  return al;}
 // the cap of the closed canopy: the rear half in the third colour with a ring of the second
 vec4 lvCap(vec3 r,float w){float k=lvE(r.z+2.49,max(w,.004)),g=lvE(.014-abs(r.z+2.49),max(w,.004));return vec4(mix(uTeam[2],uTeam[1],g)*.75,max(k,g));}
@@ -11139,9 +11139,10 @@ uniform float uJ,uAr;uniform sampler2D uAd;
   if(uAr>.5){// the flight: long painted boards on the wall under the seats, six of them say the sentence, then a place is left free
    float x=u/18.,id=floor(x),t=sd<0.?1.-fract(x):fract(x),y=(v-.20)/.60,q=mod(id,7.),row=(sd<0.?5.-q:q)+6.*mod(floor(id/7.)*5.+(sd<0.?2.:0.),6.),fy=fwidth(y);vec2 g=vec2(dFdx(x)*sd,-dFdx(y)/36.),h=vec2(dFdy(x)*sd,-dFdy(y)/36.);float in_=smoothstep(-fy,fy,y)*smoothstep(1.+fy,1.-fy,y)*step(q,5.5);
    vec3 b=textureGrad(uAd,vec2(t,(row+1.-clamp(y,.02,.98))/36.),g,h).rgb*255.*.8;b=adRun(b,t,(row+1.-clamp(y,.02,.98))/36.,y,smoothstep(36.,13.,vZ),g,h);c=mix(c,b,in_);c=mix(c,vec3(150.,170.,186.),.6*(ln(y+.03,.03)+ln(y-1.03,.03)));}}
- else if(k==3&&uJ>.5){// the flight: empty stands, rows of folding seats in big soft patterns of colour, aisles with lit steps
-  float N=9.,y=v*N,r=floor(y),fy=fract(y),x=u/.56,fx=fract(x),wx=fwidth(x),wy=fwidth(y),blk=floor(u/14.),ai=smoothstep(.45,.52,abs(fract(u/14.)-.5)+.0);float p=sin(u*.23+r*1.3)+sin(u*.071-r*.9+blk);int h=p>.9?1:p<-1.1?2:int(mod(blk,3.))*3;
-  vec3 s=h==0?vec3(56.,104.,170.):h==1?vec3(222.,214.,198.):h==2?vec3(226.,150.,52.):h==3?vec3(196.,66.,56.):vec3(46.,138.,132.);if(pm<0.)s=mix(s,s.brg,.0)*vec3(1.08,.96,.86);
+ else if(k==3&&(uJ>.5||uAr>.5)){// the flight: empty stands, rows of folding seats in big soft patterns of colour, aisles with lit steps
+  float N=9.,y=v*N,r=floor(y),fy=fract(y),x=u/.56,fx=fract(x),wx=fwidth(x),wy=fwidth(y),blk=floor(u/14.),ai=smoothstep(.45,.52,abs(fract(u/14.)-.5)+.0);float b3=mod(blk,3.);
+  // every block has one colour and two pale rows run through all of them: loose patches of colour looked like torn paper as she rushed past
+  vec3 s=b3<.5?vec3(50.,98.,166.):b3<1.5?vec3(40.,112.,150.):vec3(66.,92.,160.);if(abs(r-2.)<.5||abs(r-6.)<.5)s=vec3(150.,160.,178.);if(pm<0.)s=mix(s,s.brg,.0)*vec3(1.08,.96,.86);
   float bk=smoothstep(.06,.14,fx)*smoothstep(.94,.86,fx)*smoothstep(.34,.42,fy)*smoothstep(.96,.90,fy),pn=smoothstep(.08,.16,fx)*smoothstep(.92,.84,fx)*smoothstep(.10,.16,fy)*smoothstep(.36,.30,fy);float fa=smoothstep(.35,.9,wx),fb=smoothstep(.35,.9,wy);
   float on=mix(bk+pn*.62,mix(.56,.80,step(.34,fy)*step(fy,.96)),fa);on=mix(on,.52,fb);vec3 st=vec3(70.,80.,98.)*(.75+.3*fy);c=mix(st,s*(.80+.28*hs(vec2(floor(x),r))),on);
   c=mix(c,vec3(112.,122.,136.)*(.7+.5*step(.5,fract(y*2.))),ai);em=vec3(1.,.72,.40)*ai*smoothstep(.30,.10,abs(fy-.2))*.35*(1.-fb);c*=mix(.80,1.10,smoothstep(0.,.35,v))*mix(1.,.62,smoothstep(.72,1.,v))*(pm>0.?mix(1.,.62,pm):1.);}
@@ -17600,7 +17601,10 @@ void main(){if(uMirr>0.&&vP.y<0.)discard;int m=int(vMat+.5);vec3 V=normalize(uEy
   if(wm<1.){int N=max(fu,fv)>.07?4:1;for(int i=0;i<N;i++){vec2 j=N>1?vec2(float(i&1)*.5-.25+(i>1?.12:-.12),float(i>>1)*.5-.25+((i&1)==1?-.12:.12)):vec2(0.);col+=cab(q+qx*j.x+qy*j.y,S,D,sun,T,n,V,px,alb);}col/=float(N);}
   if(wm>0.){vec3 a=vec3(0.);const int K=10;float v1=min(fv*1.2,1.);for(int i=0;i<K;i++)a+=cab(vec2(CP*(float(i*7+3)+(float(i)+.5)/float(K)),q.y+(fract(float(i)*.618+.31)-.5)*v1*CH),S,D,sun,T,n,V,px,alb);col=mix(col,a/float(K),wm);}
   // close by she passes about one cabin from picture to picture: a camera's open shutter would draw them out along the way. The mean of cabins along the row (floors and rails stay) is mixed in, the more the nearer
-  float rush=uMirr>.5?0.:.88*(1.-wm)*smoothstep(.110,.030,fu);if(rush>.01){vec3 a=vec3(0.);for(int i=0;i<5;i++)a+=cab(vec2(CP*(float(i*7+3)+(float(i)+.5)/5.),q.y+(float(i)-2.)*.2*fv*CH),S,D,sun,T,n,V,px,alb);col=mix(col,a*.2,rush);}
+  float rush=uMirr>.5?0.:.50*(1.-wm)*smoothstep(.110,.030,fu);if(rush>.01){vec3 a=vec3(0.);for(int i=0;i<5;i++)a+=cab(vec2(CP*(float(i*7+3)+(float(i)+.5)/5.),q.y+(float(i)-2.)*.2*fv*CH),S,D,sun,T,n,V,px,alb);col=mix(col,a*.2,rush);}
+  // what is larger than a cabin stays to be seen when she rushes past: a wall from deck to deck every eight cabins, runs of awnings and of darker glass
+  {float c8=q.x/(CP*8.),i8=floor(c8),f8=abs(fract(c8)-.5)*8.*CP,lv=floor(q.y/CH),w8=fp*.8+.02;float wa=smoothstep(4.*CP-.34-w8,4.*CP-.34+w8,f8),hh=h12(ivec2(int(i8)+40,int(lv)+90)),py=q.y-lv*CH;vec3 li=ambL(n)+SUNL*max(dot(n,uSun),0.)*sun;
+   float gw=CP*(1.+floor(fract(hh*37.)*3.)),gi=smoothstep(gw+w8,gw-w8,f8),aw=gi*step(.76,hh)*smoothstep(1.02-w8,1.02+w8,py)*smoothstep(1.42+w8,1.42-w8,py);vec3 ac=hh<.84?vec3(.62,.20,.12):hh<.92?vec3(.06,.20,.40):vec3(.70,.50,.18);col=mix(col,ac*li*.62,aw*.85);col*=1.-.30*gi*step(hh,.30)*step(.15,py)*step(py,.66);col=mix(col,alb*li*.95,wa);}
   rough=1.;f0=0.;}
  else{
   vec3 T=normalize(cross(vec3(0.,1.,0.),abs(n.y)<.95?n:vec3(1.,0.,0.)));
@@ -28891,9 +28895,12 @@ vec3 inside(vec3 p,float s,float sf,float fp,float f0,float a){float e=max(.055,
   return g+this.G+m;},
  uni(n){const w=this.way(),t=this.tab(),q=this.Q,M=this.M,u=[q[3]*M,q[4]*M,q[5]*M];return{tWy:t.t,uWy:[...t.u,0,0],uDn:[...u,-V.dot(u,w.O)],uFrom:[-.12,.86,.50],uGr:sstep(4176,4188,n)};},
  // ---- laid over the town. uM: the lilac air the town lies in, uG: its glow through the mist
- L:G_DEC+`in vec2 uv;uniform sampler2D uC,uV,uL,uW,uB;uniform vec4 uM;uniform float uEv,uSh,uHas,uGl;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+ L:G_DEC+`in vec2 uv;uniform sampler2D uC,uV,uL,uW,uB;uniform vec4 uM;uniform float uEv,uSh,uHas,uGl,uSo;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 vec3 dusk(vec3 b){float l=dot(b,vec3(.25,.6,.15));return mix(b,mix(b,vec3(l)*vec3(1.05,.92,1.25),.35)*vec3(.56,.40,.66),uEv);}
-void main(){vec4 c=texture(uL,uv),v=texture(uW,uv);vec2 p=1.1/vec2(textureSize(uL,0));vec4 m=.25*(texture(uL,uv+p)+texture(uL,uv-p)+texture(uL,uv+vec2(p.x,-p.y))+texture(uL,uv+vec2(-p.x,p.y)));c+=clamp((c-m)*uSh,-.10,.10);c=vec4(clamp(c.rgb,vec3(0.),vec3(max(c.a,0.))),clamp(c.a,0.,1.));if(uHas>1.5&&c.a<.002)discard;
+void main(){vec4 c=texture(uL,uv),v=texture(uW,uv);vec2 p=1.1/vec2(textureSize(uL,0));vec4 m=.25*(texture(uL,uv+p)+texture(uL,uv-p)+texture(uL,uv+vec2(p.x,-p.y))+texture(uL,uv+vec2(-p.x,p.y)));c+=clamp((c-m)*uSh,-.10,.10);c=vec4(clamp(c.rgb,vec3(0.),vec3(max(c.a,0.))),clamp(c.a,0.,1.));
+ /* the cloud she leaves is close and flies past: its edge against the town is mist, not a cut. The edge only: whole cloud and open sky stay as they are */
+ if(uSo>0.){vec4 b=vec4(0.);float ws=0.,ph=6.28318*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),as=float(textureSize(uL,0).x)/float(textureSize(uL,0).y);for(int i=0;i<40;i++){float r=sqrt((float(i)+.5)/40.),a=float(i)*2.39996+ph,w=1.-.75*r*r;vec4 q=texture(uL,uv+uSo*r*vec2(cos(a)/as,sin(a)));b+=vec4(clamp(q.rgb,vec3(0.),vec3(max(q.a,0.))),clamp(q.a,0.,1.))*w;ws+=w;}b/=ws;c=mix(c,b,smoothstep(.0,.30,4.*b.a*(1.-b.a)));}
+ if(uHas>1.5&&c.a<.002)discard;
  vec3 t=mix(texture(uC,uv).rgb,uM.rgb,uM.a)*min(uHas,1.),l=min(t,vec3(3.9)),b=dec(enc(l)*(1.-c.a)+c.rgb)+(t-l)*(1.-c.a);float T=1.-c.a,g=max(pow(T,.42)-.05,0.)/.95;
  b=mix(b,dusk(b),smoothstep(0.,.5,c.a))+texture(uB,uv).rgb*vec3(1.35,.86,.92)*max(g-T,0.)*1.9*min(uHas,1.)+(vec3(.24,.075,.13)+min(texture(uB,uv).rgb*vec3(7.,4.,4.6),vec3(.55,.30,.30)))*uGl*T*(.55+.45*T)+max(texture(uC,uv).rgb-.10,vec3(0.))*vec3(1.5,1.1,.9)*uGl*T;oC=vec4(b,1.);vec3 w=texture(uV,uv).xyz;oV=vec4(w.xy*(1.-c.a),mix(w.z,v.z*30.,c.a),1.);/* the cloud has its smear already */}`,
  rt(k,a,b,n,o={}){const r=this[k]||=new RT(a,b,n,o);if(r.w!==a||r.h!==b)r.alloc(a,b);return r;},
@@ -28902,7 +28909,7 @@ void main(){vec4 c=texture(uL,uv),v=texture(uW,uv);vec2 p=1.1/vec2(textureSize(u
   try{H.env=no;HSPD.near=()=>{};HSPD.smoke=()=>{};this.bare=1;H.draw(this.rt('sky',W,H_(),2,{depth:true}),cam,pc,n,n/24);}finally{this.bare=0;H.env=o.env;HSPD.near=o.near;HSPD.smoke=o.smoke;}return{c:H.rD,v:H.rC};},
  lay(n,x,q,town,mist){const g=gl;let a=null;g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.disable(g.BLEND);
   if(town){const p=TORN.p2||=new Prog('tornb',FS_TORNB),b=this.rt('g1',W>>3,H_()>>3,1);a=this.rt('g0',W>>3,H_()>>3,1);a.bind();fsq(p,{uC:town.tex[0],uD:[2/W,2/H_()],uK:0});b.bind();fsq(p,{uC:a.tex[0],uD:[1.4/a.w,0],uK:1});a.bind();fsq(p,{uC:b.tex[0],uD:[0,1.4/a.h],uK:1});}
-  POST.env.bind();fsq(this.pl||=new Prog('onelay',this.L),{uC:town?town.tex[0]:POST.black,uV:town?town.tex[1]:POST.black,uB:a?a.tex[0]:POST.black,uL:q.c.tex[0],uW:q.v.tex[1],uM:[...V.mix(GAP.SH,[.34,.13,.20],clamp((mist-.4)/.6)),mist],uEv:HIGH.evening(n),uSh:SKYK.sh*.45,uGl:town&&x<0?1-sstep(-41,-22,x):0/* first a glow, then the lights */,uHas:x>=0?2:town?1:0});},
+  POST.env.bind();fsq(this.pl||=new Prog('onelay',this.L),{uC:town?town.tex[0]:POST.black,uV:town?town.tex[1]:POST.black,uB:a?a.tex[0]:POST.black,uL:q.c.tex[0],uW:q.v.tex[1],uM:[...V.mix(GAP.SH,[.34,.13,.20],clamp((mist-.4)/.6)),mist],uEv:HIGH.evening(n),uSh:SKYK.sh*.45,uSo:.075*sstep(4236,4258,n),uGl:town&&x<0?1-sstep(-41,-22,x):0/* first a glow, then the lights */,uHas:x>=0?2:town?1:0});},
  // before the change of scenes: from CITY on the town lies under the cloud
  before(l){const x=l.x,n=x+this.NX,E=SCENES.E;if(x<this.CITY)return;const cam=TORN.cam(x),pc=TORN.cam(x-.36);E.targets();const f=CITY.E0+x-.5;E.mr.bind([0,0,0,1]);E.world(f,E.mirror(cam),E.mirror(pc),'mirror');E.rt.bind([0,0,0,1]);E.world(f,cam,pc,'main',E.mr.tex[0]);E.rt.resolve();
   this.lay(n,x,this.cloud(n,cam,pc),E.rt,GAP.mist(x)+(1-GAP.mist(x))*(1-sstep(this.CITY,this.CITY+7,x)));},
@@ -31854,7 +31861,7 @@ FILMSKIP.push(ASCENT.SKIP);   // 3060-3179: she stands still there, see e(n)
 // ---------- the other end of the singularity over the farm: bent light, the dust that turns outwards, the wave of light when it closes. Clock, place, eye: HOLEX (39hb_hole_out.js); light paths: FS_HOLE (68e_spell_hole.js) ----------
 {const FSX=()=>{const a='c=iv(1.-exp(-c*2.6))*T;';if(!FS_HOLE.includes(a))throw Error('hole out');return FS_HOLE.replace(a,'c=max(c-vec3(.045,.018,.006),0.)*mix(.30,1.,exp(-r/uSh*2.2))*.62*T;').replace('R0=26.','R0=22.')
   // outside its bright disc it bends the light less and less: the moon beside it stays round, no ring like the edge of a bubble stands round it
-  .replace('v=normalize(v);}','v=normalize(mix(normalize(v),d,.95*smoothstep(3.4,8.,rm)));}')
+  .replace('v=normalize(v);}','v=normalize(mix(normalize(v),d,smoothstep(3.,5.2,rm)));}')
   // land that is drawn very small round the dark comes from smaller pictures, or its trees would be single grains
   .replace('c=texture(uC,mir(at_)).rgb;','c=texture(uC,mir(at_)).rgb;if(w1>0.)c=mix(c,mix(texture(uC1,mir(at_)).rgb,texture(uC2,mir(at_)).rgb,w2),w1);');};
  // grains on long arms that open outwards; every third flies after her. g: four random numbers of the grain
