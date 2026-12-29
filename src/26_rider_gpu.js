@@ -165,10 +165,12 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);float vd=dot(N,V);if(vd<0
  if(sk<.2&&vm.x<.90&&r.y>.14&&r.y<.60){
   float panel=smoothstep(.46,.58,we);
   float facing=dot(gNg,uSun);
-  float tone=.34+.20*gNg.y+.37*sat(.16+.84*facing)*sh+.16*panel-.41*(1.-ao);
+  // where the light only grazes the leather the shadow is mere noise: there it counts for nothing, or ragged dark patches jump over the flat sides
+  float graze=smoothstep(.02,.34,facing);
+  float tone=.34+.20*gNg.y+.37*(.16*mix(.72,sh,graze)+.84*sat(facing)*mix(.72,sh,graze))+.16*panel-.41*(1.-ao);
   float pigment=dot(vc.rgb,vec3(.55,.35,.10));
   tone+=.13*(pigment-.54);
-  vec3 pack=celSwatch(vec3(.111,.054,.032),vec3(.257,.111,.059),vec3(.540,.184,.087),tone,.074);
+  vec3 pack=celSwatch(vec3(.111,.054,.032),vec3(.257,.111,.059),vec3(.540,.184,.087),tone,.15);   // a soft step: a flat side turns from dark to light over many pictures, not in one
   // Bring out the long seams and the dark surround of a buckle.
   pack*=mix(.57,1.,smoothstep(.18,.44,pigment));
   pack*=mix(.72,1.,smoothstep(.28,.78,vc.a));

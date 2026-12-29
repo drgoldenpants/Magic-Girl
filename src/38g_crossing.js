@@ -52,6 +52,8 @@ const CROSS=(()=>{
  const off=(x,z)=>{const q=ALP.toLand(M.pt(A(),[x,0,z]));return ALP.lawn(q[0],q[2])<.8;};
  // ---- what grows and stands beside the lane (all in the course's own axes, like the lane)
  let SHAD=null,COWS=null,LEAFY=null;
+ // the cows in two tones like the rest of the painting: the under side lies in cool shade. y: how far the surface looks up
+ const shade=(q,y)=>{const k=sstep(-.10,-.34,y);return q.map((v,i)=>v*mix(1,[.66,.70,.84][i],k));};
  const sunL=()=>{const u=M.dir(Ai(),TAKEOFF.light(7900).uSun);return V.norm([u[0],0,u[2]]);};
  function fields(d,lx,R){const{zT}=d,sd=sunL(),SH=[];COWS=[];
   const clear=(x,z,m)=>{if(abs(x-lx)<m*.7+1||z<zT+8||off(x,z)||((x-lx-17)/11.5)**2+((z-mix(-8,zT+12,.66))/17)**2<1)return false;for(let i=0;i<d.x.length;i+=2)if(Math.hypot(d.x[i]-x,d.z[i]-z)<m)return false;return true;};
@@ -87,22 +89,27 @@ const CROSS=(()=>{
   // cows: bodies here, heads are drawn picture by picture (they look up as she comes)
   for(const[dx,u,yaw]of[[-12,.34,.5],[-17,.40,-.9],[-10,.56,1.9],[-22,.60,.2],[12,.30,3.6],[-14,.80,-2.2]]){const x=lx+dx,z=mix(z1,z0,u);if(!clear(x,z,6))continue;const g=G(x,z),f=[sin(yaw),0,cos(yaw)],r=[cos(yaw),0,-sin(yaw)],at=(a,b,c)=>[x+r[0]*a+f[0]*c,g+b,z+r[2]*a+f[2]*c];
    // one body from rump to chest: rings [along, middle height, half width, half height], smooth, with patches that run over it
-   const L=[[-1.06,1.14,.06,.07],[-1.02,1.13,.18,.20],[-.90,1.10,.29,.31],[-.70,1.06,.35,.37],[-.45,1.01,.36,.38],[-.15,.96,.41,.43],[.12,.95,.41,.44],[.40,.98,.36,.42],[.62,1.02,.31,.41],[.82,1.08,.25,.35],[.98,1.15,.19,.27],[1.08,1.20,.10,.15]];
+   // a level back, a deep belly and a broad chest; six animals, no two with the same coat
+   const id=COWS.length,ink=id%3===2?[142,80,46]:[56,46,46],cream=[240,232,214];
+   const L=[[-1.10,1.28,.06,.09],[-1.06,1.24,.17,.21],[-.94,1.18,.27,.29],[-.74,1.125,.335,.35],[-.45,1.075,.372,.395],[-.10,1.045,.402,.42],[.20,1.045,.397,.415],[.48,1.07,.350,.395],[.70,1.105,.295,.36],[.88,1.14,.245,.31],[1.00,1.17,.19,.24],[1.09,1.19,.10,.13]];
    const ring=c=>{let i=0;while(i<L.length-2&&L[i+1][0]<c)i++;const g=q=>L[clamp(q,0,L.length-1)],a=g(i-1),b=g(i),e=g(i+1),h=g(i+2),t=clamp((c-b[0])/(e[0]-b[0]),0,1);return[1,2,3].map(k=>{const m0=(e[k]-a[k])*.5,m1=(h[k]-b[k])*.5,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*b[k]+(t3-2*t2+t)*m0+(3*t2-2*t3)*e[k]+(t3-t2)*m1;});};
    const skin=(c,a)=>{const q=ring(c),s=sin(a),hip=.05*Math.exp(-(((c+.72)/.16)**2))*max(0,s)*abs(cos(a))*2,rib=.007*sin(c*30)*sstep(-.35,-.1,c)*sstep(.55,.3,c)*(1-abs(s));return[(q[1]+hip+rib)*cos(a),q[0]+(q[2]+hip)*(s>0?Math.pow(s,.8):s*(1+.06*sstep(.5,0,abs(c)))),c];};
-   const coat=(q,s=0)=>{const n=noise3(q[0]*1.5+x*3.1+s,q[1]*1.5+7.3,q[2]*1.7+z)+.22*(noise3(q[0]*6+x,q[1]*6,q[2]*6)-.5),k=sstep(.53,.57,n);const dirt=sstep(.75,.35,q[1])*.12,c=[mix(236,46,k),mix(229,38,k),mix(216,36,k)];return c.map(v=>v*(1-dirt)*(.96+.08*noise3(q[0]*9,q[1]*9+x,q[2]*9)));};
-   const put=(q,n,col)=>vx(at(...q),V.norm([r[0]*n[0]+f[0]*n[2],n[1],r[2]*n[0]+f[2]*n[2]]),col,8);
+   // the coat: a dark hood over head, neck and shoulder, a saddle and a patch on the rump, all round and with one soft edge
+   const spots=[[0,1.30,-.18,.40,.42,.34],[id%2?.30:-.30,1.02,-.34,.30,.34,.30],[id%2?-.32:.32,1.06,.02,.26,.32,.22],[0,1.34,-1.02,.34,.26,.20]].map(q=>q.map((v,i)=>v+(i<3?.10:.07)*(noise3(id*3.7+i*1.9,q[2]*5,i+.3)-.5)*2));
+   const patch=q=>{const w=.13*(noise3(q[0]*3.1+id*5,q[1]*3.1+7.3,q[2]*3.1)-.5);let d=.47+.05*sin(q[1]*5+id)-q[2]+w;for(const a of spots)d=min(d,(Math.hypot((q[0]-a[0])/a[3],(q[1]-a[1])/a[4],(q[2]-a[2])/a[5])-1)*.27+w);return sstep(.014,-.014,d);};
+   const coat=(q,s=0)=>{const k=s?0:patch(q),dirt=sstep(.50,.10,q[1])*.10;return[0,1,2].map(i=>mix(cream[i],ink[i],k)*(1-dirt)*(.985+.03*noise3(q[0]*7,q[1]*7+x,q[2]*7)));};
+   const put=(q,n,col)=>{const N=V.norm([r[0]*n[0]+f[0]*n[2],n[1],r[2]*n[0]+f[2]*n[2]]);vx(at(...q),N,shade(col,N[1]),8);};
    const sheet=(P,nu,nv,col)=>{const g=[];for(let i=0;i<=nu;i++){g[i]=[];for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv,q=P(u,v),du=V.sub(P(min(1,u+.01),v),P(max(0,u-.01),v)),dv=V.sub(P(u,v+.01),P(u,v-.01));let n=V.cross(du,dv);if(V.dot(n,n)<1e-12)n=[0,1,0];g[i][j]=[q,V.norm(n),col(q)];}}
     const m=P(.5,0),m2=P(.5,.5),mid=V.mul(V.add(m,m2),.5),t=g[nu>>1][0],sg=V.dot(t[1],V.sub(t[0],mid))<0?-1:1;for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)for(const[a,b]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const w=g[i+a][j+b];put(w[0],V.mul(w[1],sg),w[2]);}};
    const ell=(c,h,col,nu=8,nv=12)=>sheet((u,v)=>{const t=(u-.5)*PI*.998,a=v*TAU;return[c[0]+h[0]*cos(t)*cos(a),c[1]+h[1]*sin(t),c[2]+h[2]*cos(t)*sin(a)];},nu,nv,typeof col==='function'?col:()=>col);
    const leg=(pts,col)=>sheet((u,v)=>{const w=u*(pts.length-1),i=min(floor(w),pts.length-2),t=w-i,p=pts[i],q=pts[i+1],rr=mix(p[3],q[3],t),a=v*TAU;return[mix(p[0],q[0],t)+rr*cos(a),mix(p[1],q[1],t),mix(p[2],q[2],t)+rr*1.25*sin(a)];},(pts.length-1)*3,10,col);
-   sheet((u,v)=>skin(mix(-1.06,1.08,u),v*TAU),46,36,q=>coat(q));
+   sheet((u,v)=>skin(mix(-1.10,1.09,u),v*TAU),60,48,q=>coat(q));
    const pale=q=>coat(q,5),hoof=[52,44,40];
-   for(const s of[-1,1]){leg([[s*.20,.98,.66,.15],[s*.22,.72,.64,.115],[s*.21,.46,.64,.070],[s*.21,.40,.65,.074],[s*.20,.14,.63,.046],[s*.20,.09,.64,.060]],pale);ell([s*.20,.045,.66],[.065,.055,.085],hoof,5,9);
-    ell([s*.23,.88,-.70],[.145,.34,.26],pale,9,12);leg([[s*.24,.72,-.72,.13],[s*.23,.56,-.82,.080],[s*.22,.46,-.88,.066],[s*.22,.16,-.80,.046],[s*.22,.09,-.79,.058]],pale);ell([s*.22,.045,-.77],[.065,.055,.085],hoof,5,9);}
-   ell([0,.60,-.46],[.15,.12,.20],[228,176,164],7,10);for(const s of[-1,1])for(const c of[-.54,-.38])ell([s*.07,.47,c],[.018,.05,.018],[222,160,150],4,6);
-   leg([[0,1.30,-1.03,.040],[0,1.12,-1.13,.030],[0,.86,-1.15,.024],[0,.66,-1.14,.020]],pale);ell([0,.54,-1.14],[.045,.17,.045],[48,40,38],6,8);
-   COWS.push({at,f,r,x,z,ph:R()});shadow(x,z,.7,4.6);}
+   for(const s of[-1,1]){leg([[s*.19,1.06,.66,.17],[s*.22,.80,.64,.135],[s*.21,.52,.64,.082],[s*.21,.44,.65,.086],[s*.20,.16,.63,.056],[s*.20,.09,.64,.070]],q=>q[1]>.74?coat(q):pale(q));ell([s*.20,.045,.66],[.065,.055,.085],hoof,5,9);
+    ell([s*.21,.98,-.72],[.155,.36,.28],q=>coat(q),10,14);leg([[s*.23,.78,-.74,.15],[s*.23,.60,-.84,.094],[s*.22,.50,-.90,.078],[s*.22,.17,-.82,.056],[s*.22,.09,-.80,.068]],pale);ell([s*.22,.045,-.77],[.065,.055,.085],hoof,5,9);}
+   ell([0,.66,-.47],[.17,.13,.22],[236,184,170],8,12);for(const s of[-1,1])for(const c of[-.56,-.38])ell([s*.08,.52,c],[.018,.05,.018],[222,160,150],4,6);
+   leg([[0,1.42,-1.03,.044],[0,1.22,-1.15,.032],[0,.94,-1.17,.024],[0,.72,-1.16,.021]],pale);ell([0,.58,-1.16],[.055,.19,.055],ink,7,9);
+   COWS.push({at,f,r,x,z,ph:R(),ink,cream});shadow(x,z,.7,4.6);}
   // fence posts cast theirs across the verge
   for(const s of[-1,1])for(let z=-30;z>zT+12;z-=3.1){const x=lx+s*3.3;shadow(x,z,.07,3.0);}
   LEAFY=GLADE.trees(gw);for(const[x,,z,w,l]of RIM.shades()){const q=M.pt(Ai(),[x,0,z]);shadow(q[0],q[2],w,l);}/* boulders and thorn at the rim of the meadow: 38gb_rim.js */
@@ -112,18 +119,29 @@ const CROSS=(()=>{
  function cows(f,d){const keep=O;O=[];const R=rng(8);for(const c of COWS){
     // the picture at which her way comes nearest before it, less a little
     c.f0??=(()=>{for(let g=BL;g<E;g++){const i=g-BL;if(d.z[i]<c.z+52)return g;}return E;})();
-    const up=glide5(c.f0+30*c.ph,c.f0+52+30*c.ph,f),chew=sin(f*.21+c.ph*9)*.02,neck=c.at(0,1.2,1.0),head=c.at(sin(f*.03+c.ph*7)*.08*up,mix(.3,1.66,up)+chew,mix(1.55,1.45,up)),nose=V.add(head,[c.f[0]*.34,mix(-.16,-.06,up),c.f[2]*.34]);
+    const up=glide5(c.f0+30*c.ph,c.f0+52+30*c.ph,f),chew=sin(f*.21+c.ph*9)*.02,turn=sin(f*.03+c.ph*7)*.06*up,
+     // the neck in the picture from the side, from inside the shoulder to the poll: its upper line and its lower one [height, ahead], half its width; grazing and looking up. The upper line runs on straight from the back
+     NK=[[[1.42,.66,.84,.74,.26],[1.44,.66,.84,.74,.26]],[[1.36,.98,.74,1.02,.225],[1.47,.92,.78,1.02,.225]],[[1.17,1.20,.68,1.16,.165],[1.54,1.12,.90,1.24,.165]],[[.96,1.36,.60,1.26,.125],[1.64,1.29,1.12,1.37,.128]],[[.79,1.48,.54,1.36,.108],[1.75,1.43,1.40,1.46,.110]]].map(([a,b],i)=>[...a.map((v,k)=>mix(v,b[k],up)),turn*i*i/16]),
+     N4=NK[4],head=c.at(turn,(N4[0]+N4[2])/2-.02*(1-up)+chew,(N4[1]+N4[3])/2+.03),dn=mix(.69,.27,up),nose=V.add(head,[c.f[0]*.4*Math.sqrt(1-dn*dn),-.4*dn,c.f[2]*.4*Math.sqrt(1-dn*dn)]);
     // neck and head, smooth: a tube of rings between two places, and round pieces that lie along the way it looks
     const look=V.norm(V.sub(nose,head)),upv=V.norm(V.cross(look,c.r)),U=upv[1]<0?V.mul(upv,-1):upv;
     const tube=(pts,wy,col,nu=8,nv=12)=>{const n=pts.length-1,at=(u,a)=>{const w=u*n,i=min(floor(w),n-1),t=w-i,m=(k,q)=>mix(pts[i][k][q],pts[i+1][k][q],t),ax=V.norm(V.sub(pts[i+1][0],pts[i][0])),s=V.norm(V.cross(ax,c.r)),e=mix(pts[i][1],pts[i+1][1],t);return[V.add([m(0,0),m(0,1),m(0,2)],V.add(V.mul(c.r,cos(a)*e*.8),V.mul(s,sin(a)*e*wy))),V.norm(V.add(V.mul(c.r,cos(a)),V.mul(s,sin(a))))];};
-     for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)for(const[p,q]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const u=(i+p)/nu,w=at(u,(j+q)/nv*TAU);vx(w[0],w[1],col(u,(j+q)/nv),8);}};
-    const ell=(o,h,X,Y,Z,col,nu=8,nv=12)=>{const at=(i,j)=>{const t=(i/nu-.5)*PI,a=j/nv*TAU,d=[cos(t)*cos(a),sin(t),cos(t)*sin(a)];return[V.add(o,V.add(V.mul(X,d[0]*h[0]),V.add(V.mul(Y,d[1]*h[1]),V.mul(Z,d[2]*h[2])))),V.norm(V.add(V.mul(X,d[0]/h[0]),V.add(V.mul(Y,d[1]/h[1]),V.mul(Z,d[2]/h[2]))))];};for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)for(const[p,q]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const w=at(i+p,j+q);vx(w[0],w[1],col,8);}};
-    const white=[234,227,214],dark=[48,40,38],k0=c.ph>.5,side=(u,v)=>(v>.12&&v<.62)===k0&&u<.8?dark:white,back=c.at(0,1.17,.74),half=V.add(V.mul(V.add(neck,head),.5),[0,.05,0]);
-    tube([[back,.30],[neck,.25],[half,.185],[head,.135]],1.12,side,12,14);
-    ell(V.add(head,V.mul(look,.05)),[.115,.135,.20],c.r,U,look,k0?dark:white);ell(V.add(head,V.mul(look,.24)),[.085,.095,.17],c.r,U,look,white);ell(V.add(head,V.mul(look,.38)),[.088,.080,.075],c.r,U,look,[220,168,156]);
-    for(const s of[-1,1]){const S=V.mul(c.r,s),up2=V.mul(U,1);ell(V.add(head,V.add(V.mul(S,.098),V.add(V.mul(look,.10),V.mul(up2,.055)))),[.018,.024,.028],c.r,U,look,[18,14,14],5,8);ell(V.add(head,V.add(V.mul(S,.045),V.add(V.mul(look,.445),V.mul(up2,.02)))),[.016,.013,.012],c.r,U,look,[96,58,54],4,6);
-     const ed=V.norm(V.add(S,V.mul(up2,.12+.25*sin(f*.13+c.ph*20+s)*sin(f*.031+c.ph*5)))),eu=V.norm(V.cross(ed,look));ell(V.add(head,V.add(V.mul(ed,.20),V.add(V.mul(look,-.06),V.mul(up2,.07)))),[.105,.050,.022],ed,eu,look,dark,6,10);
-     tube([[V.add(head,V.add(V.mul(S,.055),V.mul(up2,.12))),.026],[V.add(head,V.add(V.mul(S,.125),V.mul(up2,.17))),.020],[V.add(head,V.add(V.mul(S,.135),V.mul(up2,.26))),.006]],1,()=>[214,198,158],4,7);}}
+     for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)for(const[p,q]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const u=(i+p)/nu,w=at(u,(j+q)/nv*TAU);vx(w[0],w[1],shade(col(u,(j+q)/nv),w[1][1]),8);}};
+    const ell=(o,h,X,Y,Z,col,nu=8,nv=12)=>{const at=(i,j)=>{const t=(i/nu-.5)*PI,a=j/nv*TAU,d=[cos(t)*cos(a),sin(t),cos(t)*sin(a)];return[V.add(o,V.add(V.mul(X,d[0]*h[0]),V.add(V.mul(Y,d[1]*h[1]),V.mul(Z,d[2]*h[2])))),V.norm(V.add(V.mul(X,d[0]/h[0]),V.add(V.mul(Y,d[1]/h[1]),V.mul(Z,d[2]/h[2]))))];};for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)for(const[p,q]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const w=at(i+p,j+q);vx(w[0],w[1],shade(col,w[1][1]),8);}};
+    // a short deep neck out of the shoulder, flat towards the throat where the skin hangs loose, a wedge of a head with a white blaze, a soft pink muzzle, dark quiet eyes, ears that stand out sideways
+    const white=c.cream,dark=c.ink,on=(a,b,g)=>V.add(head,V.add(V.mul(c.r,a),V.add(V.mul(U,b),V.mul(look,g))));
+    {const NU=20,NV=20,cr=(k,w)=>{const i=min(floor(w),3),t=w-i,q=n=>NK[clamp(n,0,4)][k],m0=(q(i+1)-q(i-1))/2,m1=(q(i+2)-q(i))/2,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*q(i)+(t3-2*t2+t)*m0+(3*t2-2*t3)*q(i+1)+(t3-t2)*m1;},
+      P=(i,j)=>{const w=i/NU*4,a=j/NV*TAU,h=sin(a),e=(1+h)/2;return c.at(cos(a)*cr(4,w)*(h<0?1-.42*h*h:1)+cr(5,w),mix(cr(2,w),cr(0,w),e),mix(cr(3,w),cr(1,w),e));},
+      n=(i,j)=>{const a=V.sub(P(min(NU,i+.2),j),P(max(0,i-.2),j)),b=V.sub(P(i,j+.2),P(i,j-.2)),q=V.norm(V.cross(a,b)),o=V.sub(P(i,j),V.mul(V.add(P(i,NV/4),P(i,3*NV/4)),.5));return V.dot(q,o)<0?V.mul(q,-1):q;};
+     for(let i=0;i<NU;i++)for(let j=0;j<NV;j++)for(const[p,q]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const N=n(i+p,j+q);vx(P(i+p,j+q),N,shade(dark,N[1]),8);}}
+    ell(on(0,.01,.05),[.145,.150,.205],c.r,U,look,dark,12,16);
+    // the face narrows evenly from the brow to the muzzle
+    tube([[on(0,.005,.08),.150],[on(0,-.005,.22),.124],[on(0,-.02,.34),.112],[on(0,-.028,.42),.112]],.84,(u,v)=>{const a=cos(v*TAU);return abs(a)<.42+.35*u*u?white:dark;},8,28);
+    ell(on(0,-.028,.425),[.112,.090,.085],c.r,U,look,[232,178,164],9,14);ell(on(0,-.090,.36),[.075,.040,.11],c.r,U,look,white,6,10);
+    for(const s of[-1,1]){ell(on(s*.118,.045,.13),[.024,.036,.040],c.r,U,look,[24,18,18],8,12);ell(on(s*.137,.060,.142),[.008,.011,.011],c.r,U,look,[250,246,236],5,6);ell(on(s*.050,-.010,.500),[.020,.015,.012],c.r,U,look,[120,72,66],5,8);
+     // now and then an ear flicks, softly
+     const S=V.mul(c.r,s),ed=V.norm(V.add(S,V.mul(U,-.10+.16*sin(f*.09+c.ph*20+s)*sin(f*.031+c.ph*5)))),eu=V.norm(V.cross(ed,look)),E0=on(s*.115,.085,-.035);ell(V.add(E0,V.mul(ed,.105)),[.125,.062,.026],ed,eu,look,dark,8,12);ell(V.add(E0,V.add(V.mul(ed,.112),V.mul(look,.014))),[.092,.040,.018],ed,eu,look,[214,158,144],6,10);
+     tube([[on(s*.075,.125,-.02),.030],[on(s*.135,.165,-.02),.024],[on(s*.165,.225,.0),.016],[on(s*.160,.265,.015),.005]],1,()=>[232,218,184],7,9);}}
    const a=new Float32Array(O);O=keep;if(!a.length)return;if(!cowBuf){const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);[3,3,4].reduce((o,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,o*4);return o+n;},0);gl.bindVertexArray(null);cowBuf={vao,b};}
    gl.bindBuffer(gl.ARRAY_BUFFER,cowBuf.b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.DYNAMIC_DRAW);gl.bindVertexArray(cowBuf.vao);gl.drawArrays(gl.TRIANGLES,0,a.length/10);gl.bindVertexArray(null);}
  // dawn mist lying in the hollows

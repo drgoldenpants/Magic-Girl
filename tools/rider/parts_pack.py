@@ -182,10 +182,12 @@ def cordline(pts,r=.0025,sd=0,n=34,ends=True):
     if ends:
         for e_,g in ((p[0],p[1]-p[0]),(p[-1],p[-2]-p[-1])): V,f=tube(np.stack([e_-nrm(g)*.0015,e_,e_+nrm(g)*.0035,e_+nrm(g)*.005]),[.0026,.0042,.0040,.0025],10);A.add(V,f,leather(V,maroon*.8,None,3),LEA)
     thin.append((k0,A.k))
-YT,YL=YB-HB/2-.004,.016
-for i,c in enumerate(([(.004,YT),(.005,.060),(.003,YL)],[(-.104,YT-.004),(-.094,.055),(-.082,YL+.002)],[(-.106,.028),(-.060,.041),(.003,.060),(.058,.077),(.110,.092)],[(-.050,YT-.004),(-.026,.054),(-.001,YL+.004)],[(.040,.040),(.074,.066),(.106,.086)],[(.052,YT-.002),(.082,.066),(.112,.038)])): cordline(c,sd=i,ends=i not in(4,))
-q,nn=front(allb(),[.040,.069,.098],[.0975,.0790,.0600]);q=resample(q+nn*.0062,22);t=np.linspace(-1,1,22);V,f=tube(q,.0033*np.sqrt(np.clip(1-np.abs(t)**6,.05,1))*(1-.18*np.exp(-(t/.12)**2))*(1+.10*t),10);A.add(V,f,np.clip(hx('d9c39b')*(1+.16*fbm(V*[60,60,60],3,4)[:,None]-.35*np.exp(-((V[:,0]-.069)/.0022)**2)[:,None]),0,1),(.5,0,0,.5))
-a=np.linspace(0,2*np.pi,16,endpoint=False);T0=nrm(q[12]-q[10]);U0=nrm(np.cross(T0,[0,0,1.]));W0=np.cross(T0,U0);[rod(q[11]+T0*s+U0*(np.cos(a)*.0040)[:,None]+W0*(np.sin(a)*.0040)[:,None],.0011,cord*1.5,True,6,CORD) for s in(-.0012,.0012)]
+CORDS=0   # wish of the owner: no dark cords over the lower part, they looked like black stitching (no_cords.py took them out of the finished mesh)
+if CORDS:
+    YT,YL=YB-HB/2-.004,.016
+    for i,c in enumerate(([(.004,YT),(.005,.060),(.003,YL)],[(-.104,YT-.004),(-.094,.055),(-.082,YL+.002)],[(-.106,.028),(-.060,.041),(.003,.060),(.058,.077),(.110,.092)],[(-.050,YT-.004),(-.026,.054),(-.001,YL+.004)],[(.040,.040),(.074,.066),(.106,.086)],[(.052,YT-.002),(.082,.066),(.112,.038)])): cordline(c,sd=i,ends=i not in(4,))
+    q,nn=front(allb(),[.040,.069,.098],[.0975,.0790,.0600]);q=resample(q+nn*.0062,22);t=np.linspace(-1,1,22);V,f=tube(q,.0033*np.sqrt(np.clip(1-np.abs(t)**6,.05,1))*(1-.18*np.exp(-(t/.12)**2))*(1+.10*t),10);A.add(V,f,np.clip(hx('d9c39b')*(1+.16*fbm(V*[60,60,60],3,4)[:,None]-.35*np.exp(-((V[:,0]-.069)/.0022)**2)[:,None]),0,1),(.5,0,0,.5))
+    a=np.linspace(0,2*np.pi,16,endpoint=False);T0=nrm(q[12]-q[10]);U0=nrm(np.cross(T0,[0,0,1.]));W0=np.cross(T0,U0);[rod(q[11]+T0*s+U0*(np.cos(a)*.0040)[:,None]+W0*(np.sin(a)*.0040)[:,None],.0011,cord*1.5,True,6,CORD) for s in(-.0012,.0012)]
 # ---- top: the gathered mouth of the bag, a cord drawn through it, a leather handle
 yt=H+.0125;m=150;a=np.linspace(0,1,m);x=-.080+.160*a;e=np.clip(np.minimum(a,1-a)/.12,0,1)**.5;k=20;ph=np.arange(k)*2*np.pi/k;fold=.5+.5*np.sin(a[:,None]*2*np.pi*17+2.*np.sin(a[:,None]*13)+.7*np.sin(ph)[None]);rr=(.0100+.0012*np.sin(a*21)[:,None])*(1-.05*fold)*(.30+.70*e[:,None]);P_=np.stack([x,yt+.0010+.0030*np.sin(np.pi*a)-.004*(1-e),.030+.002*np.sin(a*7)],1);T_,U,B_=frames(P_,[0,1.,0]);V,f=loft(P_,U,B_,np.stack([np.cos(ph)[None]*rr*.80,np.sin(ph)[None]*rr*1.55],-1));A.add(V,f,np.clip(maroon*(1.05-.35*np.r_[fold.ravel(),.5,.5][:,None]+.12*fbm(V*30,3,6)[:,None]),0,1),(.85,0,.8,0))
 b5=allb();a=np.linspace(0,1,60);x=-.112+.224*a;q=np.stack([x,0*x+.4,.112-.012*np.cos((a-.40)*5.)*0+.020*np.exp(-((x-TX)/.040)**2)-.006*np.cos(a*9)],1);p,nn=drop(b5,q,(0,-1,0),.0014);piping(p,.0019,dark,n=70,sm=4,mat=CORD)   # drawcord along the front edge of the top
