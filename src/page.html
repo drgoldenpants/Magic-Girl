@@ -82,6 +82,9 @@ option{background:#1a2429;color:#eff1ec}
 #note{position:absolute;left:50%;top:16px;max-width:min(90%,44em);padding:8px 16px;border-radius:9px;background:rgba(9,14,17,.82);font-size:15px;transform:translateX(-50%);transition:opacity .3s;pointer-events:none}
 #note:empty{opacity:0}
 
+#load{position:absolute;right:8px;top:6px;font:10px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#fff;opacity:.72;text-shadow:0 0 3px #000,0 0 1px #000;white-space:pre;pointer-events:none}
+#film.idle #load,.screening #load{display:none}
+
 #told{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* before the first start only the strip is there */
@@ -131,7 +134,7 @@ option{background:#1a2429;color:#eff1ec}
 #legend a,#draw-back{color:#b9ceca;text-underline-offset:.23em;text-decoration-color:#5e7776}
 #legend a:hover{color:var(--gold)}
 #scene-name{color:#ffdfad;white-space:pre;font-variant-numeric:tabular-nums}
-#draw-back{position:absolute;right:5%;bottom:6%;font-size:14px}
+#draw-back{position:absolute;right:5%;bottom:6%;font-size:14px;padding:7px 13px;border-radius:999px;background:rgba(9,14,17,.74);color:#eff1ec}
 #film.over.idle #draw-back{bottom:auto;top:6%}
 @media(max-width:660px){
  #guide{overflow-x:auto;padding:9px 2px 4px;scrollbar-width:thin}

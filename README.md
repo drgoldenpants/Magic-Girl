@@ -14,6 +14,7 @@ The long flight (3:05) exists in three looks. Story, camera and sound are shared
 
 - `index.html` is the whole film as one page. It needs a browser with WebGL2 and nothing else: no server, no downloads, no libraries.
 - `node tools/build_web.mjs <folder>` makes the same live player as a small web site: a short page, the code and the baked assets in ten files that load side by side. `tools/web_programs.cjs` lists the shader programs it prepares ahead. Phones do not have the memory for the live film, so there the page plays `film.mp4` with `poster.jpg` as its title picture; both lie in the folder beside `index.html`, and `#video` or `#live` at the end of the address chooses by hand.
+- `node tools/build_share.mjs <folder> <sound.mp3>` makes a page to share: a computer draws the flight live with that sound, a phone or tablet plays it as a video (`#live` and `#video` choose by hand). The video pieces, the picture for the start and the sound lie in the folder and are not in this repository. While the live film runs, small text at the top right tells how busy the graphics card is with it and how many pictures a second it draws.
 - The same code draws the film files (MP4) picture by picture at higher quality than a browser can manage live.
 
 ## What is code and what is not

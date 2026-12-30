@@ -82,6 +82,9 @@ option{background:#1a2429;color:#eff1ec}
 #note{position:absolute;left:50%;top:16px;max-width:min(90%,44em);padding:8px 16px;border-radius:9px;background:rgba(9,14,17,.82);font-size:15px;transform:translateX(-50%);transition:opacity .3s;pointer-events:none}
 #note:empty{opacity:0}
 
+#load{position:absolute;right:8px;top:6px;font:10px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#fff;opacity:.72;text-shadow:0 0 3px #000,0 0 1px #000;white-space:pre;pointer-events:none}
+#film.idle #load,.screening #load{display:none}
+
 #told{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* before the first start only the strip is there */
@@ -131,7 +134,7 @@ option{background:#1a2429;color:#eff1ec}
 #legend a,#draw-back{color:#b9ceca;text-underline-offset:.23em;text-decoration-color:#5e7776}
 #legend a:hover{color:var(--gold)}
 #scene-name{color:#ffdfad;white-space:pre;font-variant-numeric:tabular-nums}
-#draw-back{position:absolute;right:5%;bottom:6%;font-size:14px}
+#draw-back{position:absolute;right:5%;bottom:6%;font-size:14px;padding:7px 13px;border-radius:999px;background:rgba(9,14,17,.74);color:#eff1ec}
 #film.over.idle #draw-back{bottom:auto;top:6%}
 @media(max-width:660px){
  #guide{overflow-x:auto;padding:9px 2px 4px;scrollbar-width:thin}
@@ -33530,9 +33533,19 @@ function startPlayer(full=false){
   catch(e){if(!dead[k]){dead[k]=e;console.error('Scene '+k+' cannot be drawn: '+(e&&e.message||e));}gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.disable(gl.SCISSOR_TEST);gl.colorMask(true,true,true,true);gl.clearColor(.06,.08,.09,1);gl.clear(gl.COLOR_BUFFER_BIT);}
   st.shown={n,k,h,fg:FGK};return t0;}
  // hands a picture over and watches when it is done; that time is what the choice of size works with
- function show(n,h,fg){const t0=paint(n,h,fg),k=st.shown.k;flight.push({s:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),k,h,fg:FGK,t0});gl.flush();watch();}
+ function show(n,h,fg){const q=load.begin(),t0=paint(n,h,fg),k=st.shown.k;load.end(q);flight.push({s:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),k,h,fg:FGK,t0,q});gl.flush();watch();}
+ // the small line at the top right: how much of the time the graphics card is busy with this film, and how many pictures a second reach the screen. A page cannot read the meter of the
+ // computer itself; the card's own stopwatch is used where the browser offers it, otherwise the time from handing a picture over until it is done
+ const load=(()=>{const out=document.createElement('div'),SPAN=1500;let X,L=[];out.id='load';out.setAttribute('aria-hidden','true');out.title='Graphics card: share of the time it is busy with this film';$('stage').append(out);
+  const free=e=>{if(e.q)gl.deleteQuery(e.q);e.q=null;};
+  setInterval(()=>{if(!gl||gl.isContextLost())return;const now=performance.now(),off=X&&gl.getParameter(X.GPU_DISJOINT_EXT);
+   for(const e of L)if(e.q&&(off||gl.getQueryParameter(e.q,gl.QUERY_RESULT_AVAILABLE))){const ms=off?0:gl.getQueryParameter(e.q,gl.QUERY_RESULT)/1e6;if(ms>.05)e.ms=ms;free(e);}
+   while(L.length&&now-L[0].t>SPAN)free(L.shift());if(!st.playing||st.hold){out.textContent='';return;}
+   const span=clamp(now-st.begun,300,SPAN),M=L.filter(e=>now-e.t<=span);out.textContent='GPU '+(flight.length&&now-flight[0].t0>700?100:min(100,Math.round(100*M.reduce((a,e)=>a+e.ms,0)/span)))+'%  '+Math.round(M.length*1000/span)+' fps';},500);
+  return{begin(){if(X===undefined)X=gl.getExtension('EXT_disjoint_timer_query_webgl2');if(!X||!st.playing)return null;const q=gl.createQuery();gl.beginQuery(X.TIME_ELAPSED_EXT,q);return q;},
+   end(q){if(q)gl.endQuery(X.TIME_ELAPSED_EXT);},done(q,ms,t){L.push({q,ms,t});}};})();
  function watch(){if(poll||!flight.length)return;poll=setTimeout(()=>{poll=0;
-  while(flight.length){const g=flight[0];if(!gl.isContextLost()&&gl.clientWaitSync(g.s,0,0)===gl.TIMEOUT_EXPIRED)break;gl.deleteSync(g.s);flight.shift();const now=performance.now(),ms=now-max(g.t0,lastDone);lastDone=now;if(dead[g.k])continue;
+  while(flight.length){const g=flight[0];if(!gl.isContextLost()&&gl.clientWaitSync(g.s,0,0)===gl.TIMEOUT_EXPIRED)break;gl.deleteSync(g.s);flight.shift();const now=performance.now(),ms=now-max(g.t0,lastDone);lastDone=now;load.done(g.q,ms,now);if(dead[g.k])continue;
    if(st.playing&&!st.hold){st.drawn++;pace.note(g.k,g.h,ms,g.fg);if(g.k===pace.key&&(pace.now!==st.size||pace.fg!==st.fg)){st.size=pace.now;st.fg=pace.fg;sizeText();}}else pace.learn(g.k,g.h,ms,g.fg);}
   if(want!=null&&!flight.length){const n=want;want=null;still(n);}watch();},2);}
  // a picture while the film stands or the hand is on the strip: always the newest one; at rest it is drawn once more at full size
@@ -33589,7 +33602,7 @@ function startPlayer(full=false){
  // while the film runs the controls leave after a moment without movement
  let calm=0,over=false,choosing=0;function wakeUi(){box.classList.remove('calm');clearTimeout(calm);if(st.playing)calm=setTimeout(()=>{if(st.playing&&!over&&!drag&&performance.now()>choosing)box.classList.add('calm');else wakeUi();},$('ui').querySelector(':focus-visible')?6000:2600);}
  for(const s of[sceneS,sizeS])for(const e of['pointerdown','keydown'])s.addEventListener(e,()=>choosing=performance.now()+9000);
- function layout(){const full=!!(document.fullscreenElement||document.webkitFullscreenElement)||box.classList.contains('fill');box.classList.toggle('over',full||innerHeight<520);icon(fullB,full?'small':'full');name(fullB,full?'Leave full screen':'Full screen','F');
+ function layout(){if(!box.isConnected)return;const full=!!(document.fullscreenElement||document.webkitFullscreenElement)||box.classList.contains('fill');box.classList.toggle('over',full||innerHeight<520);icon(fullB,full?'small':'full');name(fullB,full?'Leave full screen':'Full screen','F');
   measureStrip();const r=$('stage').getBoundingClientRect(),tile=strip.clientHeight*1.5;for(const e of segs.children){const c=[...e.children],m=max(1,Math.round(e.clientWidth/tile));c.forEach((q,i)=>q.hidden=i>=m);}
   const was=pace.fit;pace.screen(r.height*(window.devicePixelRatio||1));if(st.phase==='run'){if(was!==pace.fit){if(st.playing)sceneNow='';else still(st.n);}meter(true);sizeText();}}
  let layT=0;addEventListener('resize',()=>{clearTimeout(layT);layT=setTimeout(layout,120);});new ResizeObserver(()=>{clearTimeout(layT);layT=setTimeout(layout,60);}).observe($('stage'));
