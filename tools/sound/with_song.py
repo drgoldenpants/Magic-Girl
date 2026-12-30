@@ -2,7 +2,7 @@
 """with_song.py <song> <effects.wav or film> <out.wav> [second at which the song begins, .3] - a song as the backing track of the finished film, with the sounds of the film coming through.
 
 The song is laid in whole, at its own speed. The sounds keep under it, and wherever one of them matters it comes forward and the song steps back a little, softly and more in the middle than in the bass, so that the beat goes on.
-What matters is found in two ways: every sound that stands out from what surrounds it, and the list KEYS (pictures of the flight, SKIPS taken out). The song itself is not in this folder."""
+What matters is found in two ways: every sound that stands out from what surrounds it, and the list KEYS (pictures of the flight, SKIPS taken out). The song of the film is music/Follow-Me-Drier-Bridge.mp3."""
 import sys
 from pathlib import Path
 import numpy as np

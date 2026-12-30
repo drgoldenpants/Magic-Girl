@@ -1,6 +1,6 @@
 // A web page to share: a computer draws the full flight live, a phone plays it as a video.
 // Usage: node tools/build_share.mjs <new site folder> <sound of the whole film .mp3> [length of a video piece, 6]
-// The folder needs v/hd-000.mp4 ... (pieces of the film, each with its own header), v/film-light.mp4 (one small file) and poster.jpg beside the page; they and the sound are not in this repository.
+// The folder needs v/hd-000.mp4 ... (pieces of the film, each with its own header), v/film-light.mp4 (one small file) and poster.jpg beside the page; they are not in this repository. The sound is made by tools/sound/with_song.py.
 import {readFileSync,writeFileSync,readdirSync,copyFileSync,rmSync,mkdtempSync,mkdirSync,statSync} from 'node:fs';import {dirname,join,resolve} from 'node:path';import {fileURLToPath} from 'node:url';import {execFileSync} from 'node:child_process';import {tmpdir} from 'node:os';
 const here=dirname(fileURLToPath(import.meta.url)),[,,to,mp3,piece='6']=process.argv;if(!to||!mp3)throw new Error('which folder, which sound?');
 const out=resolve(to),web=mkdtempSync(join(tmpdir(),'share-'));mkdirSync(join(out,'data'),{recursive:true});console.log(execFileSync('node',[join(here,'build_web.mjs'),web]).toString().trim());
