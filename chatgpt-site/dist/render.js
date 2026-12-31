@@ -12,7 +12,7 @@ function noCard(){
  return{width:768,height:432,getContext:()=>own,addEventListener(){}};
 }
 function flightRenderer(send){
- let cv,line=Promise.resolve();const fences=[];
+ let cv,line=Promise.resolve(),pivot=null,pivotFrame=-1;const fences=[];
  const emit=(m,t=[])=>send(m,t);
  // All shader programs of a part are handed to the card at once: it works on several at a time and nobody waits for it meanwhile.
  const translate=async list=>{
@@ -27,15 +27,29 @@ function flightRenderer(send){
   gl.flush();
   for(let k=0,t=performance.now();k<jobs.length&&performance.now()-t<60000;){if(gl.getProgramParameter(jobs[k],par.COMPLETION_STATUS_KHR))k++;else await new Promise(r=>setTimeout(r,12))}
  };
+ // Where she, the broom and the cat are in the picture that was just drawn: 960 x 540 bits in the order of rider.bin.
+ // Only for the start screen while it is turned, where the prepared outlines do not fit.
+ let sil=null;   // false: this card cannot do it
+ const silhouette=()=>{
+  if(!sil){
+   sil={p:new Prog('silhouette','uniform sampler2D uF;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 r;for(int c=0;c<4;c++){float b=0.;for(int j=0;j<8;j++)b+=step(.5,texture(uF,vec2((float(p.x*32+c*8+j)+.5)/960.,1.-(float(p.y)+.5)/540.)).a)*exp2(float(j));r[c]=b/255.;}o=r;}'),t:gl.createTexture(),f:gl.createFramebuffer()};
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sil.t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,30,540);gl.bindFramebuffer(gl.FRAMEBUFFER,sil.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sil.t,0);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sil.f);gl.viewport(0,0,30,540);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+  fsq(sil.p,{uF:POST.fg.tex[0]});
+  const out=new Uint8Array(30*540*4);gl.readPixels(0,0,30,540,gl.RGBA,gl.UNSIGNED_BYTE,out);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);return out;
+ };
  let helper=false;
- const work=async({kind,assets,files,programs,list,h,n,idle,seq,calc,dress,cat,air,v})=>{
+ const work=async({kind,assets,files,programs,list,h,n,idle,seq,calc,dress,cat,air,v,fine=false,coast,orbit})=>{
   try{
    if(kind==='setup'){
     if(assets)Object.assign(ASSETS,assets);
-    // a worker reads the files itself: the page would stand still while handing them over
-    else for(const f of files)for(let k=0;;k++)try{importScripts(f);break}catch(e){if(k>2)throw e;await new Promise(r=>setTimeout(r,500*(k+1)))}
+    // Re-fetch only packs that failed during the initial download.
+    for(const f of files||[])for(let k=0;;k++)try{importScripts(f);break}catch(e){if(k>2)throw e;await new Promise(r=>setTimeout(r,500*(k+1)))}
     delete ASSETS['flight.mp3'];
-    await loadAssets();
+    if(calc)for(const key of Object.keys(ASSETS))if(!/^(rider_|dress_wind|landing_sim|straw_way)/.test(key))delete ASSETS[key];
+    await loadAssets(calc?null:p=>emit({decoded:p}));if(assets)assets=null;
     if(calc){
      // A helper: the same program without a graphics card and without a world. It works out her dress from the poses that were written down (poses.js) and hands the points over.
      helper=true;importScripts('poses.js','poses-data.js');boot(noCard(),{q:.8,fg:1,sm:1024,keep:false});CITY.probeWidth=768;
@@ -48,6 +62,11 @@ function flightRenderer(send){
     cv.addEventListener('webglcontextlost',()=>emit({error:'Graphics context lost'}));
     const t0=performance.now();await translate(programs);emit({prep:'programs',time:performance.now()-t0});
     for(const sample of list){
+     if(coast&&(sample===1039||sample===2210)){
+      const data=await new Promise(resolve=>{coast.onmessage=e=>resolve(e.data);coast.onmessageerror=()=>resolve(null)});
+      coast.close();coast=null;
+      if(data){CLIFFB.prepared=data;emit({prep:'coast',time:data.mesh.ms})}
+     }
      const t=performance.now();
      drawFlight(sample);
      const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
@@ -71,14 +90,29 @@ function flightRenderer(send){
    const wait=performance.now()-w0;
    const t=performance.now();
    self.farmIdle=idle;
-   if(H!==h)resizeAll(h*16/9,h,1);
+   // Film-quality motion sampling. At 720p supersample the foreground at
+   // 1440p, with the same texture size limit as the normal 1440p pass.
+   FINE=fine?1:0;
+   const fg=fine&&h===720?2:1;
+   if(H!==h||FGK!==fg)resizeAll(h*16/9,h,fg);
    DRESSONCE.far=dress?{n,L:dress}:null;CATSKIN.far=cat?{n,L:cat}:null;
-   drawFlight(n);
+   if(orbit){
+    try{
+     if(pivotFrame!==n){
+      orbitProbe={};drawFlight(n);pivot=orbitProbe.pivot?orbitProbe:ORBITAHEAD(n);pivotFrame=n;orbitProbe=null;
+     }
+     if(pivot){
+      orbitTransform=orbitClear(n,pivot,pausedView(n,pivot,orbit.x,orbit.y),orbit.x,orbit.y);
+     }
+     drawFlight(n);
+    }finally{orbitProbe=orbitTransform=null}
+   }else drawFlight(n);
+   let outline=null;if(idle&&orbit&&sil!==false)try{outline=silhouette()}catch(e){sil=false;console.warn(e)}   // without it only the glow is missing
    fences.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0));
    const cpu=performance.now()-t;
    if(gl.isContextLost())throw Error('Graphics context lost');
    const image=cv.transferToImageBitmap?cv.transferToImageBitmap():await createImageBitmap(cv);
-   emit({image,n,h,idle,seq,v,cpu,wait},[image]);
+   emit({image,n,h,fine,idle,seq,v,cpu,wait,orbit,outline},outline?[image,outline.buffer]:[image]);
   }catch(e){emit({error:String(e.stack||e).slice(0,700)})}
  };
  // One after the other, also when two pictures have been asked for.
