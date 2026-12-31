@@ -2,7 +2,7 @@
 
 The goal: the film plays smoothly (30 pictures a second) on an ordinary computer, and looks exactly as it does now.
 
-`next/` is the faster version in work. Files it does not have (assets, `worker.js`, `controls.js` ...) come from `../../dist`. When it is good, its files go into `chatgpt-site/dist`, then `node chatgpt-site/check.mjs`. Nothing of this is on the Site yet.
+`next/` is the faster version in work. Files it does not have (assets, `worker.js`, `controls.js` ...) come from `../../dist`. When it is good, its files go into `chatgpt-site/dist`, then `node chatgpt-site/check.mjs`. The files of `next/` are in `dist` now (31 December 2026), ready to be published.
 
 What it has more than `dist`: her dress and the cat are worked out ahead of time on other cores (`poses.js`, helpers in `flight.js`), the shaders are prepared side by side (`programs.js`), pictures are drawn some way ahead, the size follows the speed, and the idle scene moves in the wind.
 
@@ -20,7 +20,19 @@ For a try-out copy a changed file into a new folder next to `next/` with all fil
 
 Compare versions only within one run (`ab`). The same version differed by a factor of two to four between runs on the same Mac.
 
-## Where it is slow
+## What was done on a real graphics card
+
+Measured on an Apple silicon Mac with 10 cores, old and new in one run, pictures of 960 x 540, ms for one picture: 3620 299 to 68, 3735 440 to 74, 3945 423 to 117, 4960 347 to 80. In the film test the version before showed 2,418 of the 5,562 pictures, this one 4,169 to 4,863.
+
+- City: the houses near by are drawn into the depth first (`chouz`), and their long shader `chou1` is cut into eight short ones, one for each group of materials. Asking the card for `SAMPLES` stopped the program in every picture; the answer is remembered now.
+- Farm: what stands still is built once and kept (`still` in `FARM`). With the wind from before the click the whole yard was built twice for every picture.
+- Helpers get eight pictures in a row, two at a time, and let go what the film has overtaken. Dealt out one by one, every dress was made twice.
+- The last part is prepared before the city or after it, not in it. Every change of the picture size is a trial and is taken back if it does not help.
+- `programs.mjs` writes `programs.js` anew. Run it after every change of the shaders or of `plans` in `flight.js`; it names the pictures that are missing there.
+
+Still there: single stops of up to a second and a half where the next part is not ready in time, and 15 to 23 pictures a second in the harbor and the city. Next would be to build the city quicker (14 s alone, three times that beside the film).
+
+## Where it was slow before that
 
 Measured on an Apple silicon Mac with 10 cores, pictures of 960 x 540. A picture may take 33 ms.
 

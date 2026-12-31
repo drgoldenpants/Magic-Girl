@@ -31,9 +31,11 @@ function rng(seed){let s=seed>>>0||1;return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math
 const hash1=n=>{const x=sin(n*127.1+311.7)*43758.5453;return x-floor(x);};
 function noise1(x){const i=floor(x),f=x-i,u=f*f*(3-2*f);return mix(hash1(i),hash1(i+1),u)*2-1;}
 function hash3(x,y,z){let n=Math.imul(x,1597334673)^Math.imul(y,-482952215)^Math.imul(z,-1496170881);n=Math.imul(n^(n>>>15),-2048144777);return((n^(n>>>13))>>>0)/4294967296;}
+function hashed(n){n=Math.imul(n^(n>>>15),-2048144777);return((n^(n>>>13))>>>0)/4294967296;}
 function noise3(x,y,z){const i=floor(x),j=floor(y),k=floor(z);let a=x-i,b=y-j,c=z-k;a=a*a*(3-2*a);b=b*b*(3-2*b);c=c*c*(3-2*c);
- const l=(X,Y,Z)=>hash3(i+X,j+Y,k+Z);
- return mix(mix(mix(l(0,0,0),l(1,0,0),a),mix(l(0,1,0),l(1,1,0),a),b),mix(mix(l(0,0,1),l(1,0,1),a),mix(l(0,1,1),l(1,1,1),a),b),c);}
+ // hash3 at the eight corners, with its products taken once (live speed: a good part of every world is made of this)
+ const X=Math.imul(i,1597334673),X1=Math.imul(i+1,1597334673),Y=Math.imul(j,-482952215),Y1=Math.imul(j+1,-482952215),Z=Math.imul(k,-1496170881),Z1=Math.imul(k+1,-1496170881),p=X^Y,q=X1^Y,r=X^Y1,s=X1^Y1;
+ return mix(mix(mix(hashed(p^Z),hashed(q^Z),a),mix(hashed(r^Z),hashed(s^Z),a),b),mix(mix(hashed(p^Z1),hashed(q^Z1),a),mix(hashed(r^Z1),hashed(s^Z1),a),b),c);}
 // Monotone-ish cubic (Catmull-Rom, non-uniform) sampling of [[t, a,b,c...],...]
 function spline(keys,t){
  const n=keys.length;if(t<=keys[0][0])return keys[0].slice(1);if(t>=keys[n-1][0])return keys[n-1].slice(1);
@@ -73,17 +75,20 @@ class Prog{static ready=new Map();   // programs the player has compiled ahead o
   case g.FLOAT_MAT4:g.uniformMatrix4fv(l,false,v);break;case g.INT:case g.BOOL:g.uniform1i(l,v);break;
   default:g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,v.tex||v);g.uniform1i(l,0);}}}
 // The state the scenes ask the card for again and again is remembered here: asking stops the program until the card has caught up. The same texture or program is not set twice.
-function remember(gl){const own={};for(const k of['viewport','bindFramebuffer','deleteFramebuffer','useProgram','activeTexture','bindTexture','deleteTexture','depthMask','getParameter'])own[k]=gl[k].bind(gl);
+function remember(gl){const own={};for(const k of['viewport','bindFramebuffer','deleteFramebuffer','useProgram','activeTexture','bindTexture','deleteTexture','depthMask','depthFunc','framebufferRenderbuffer','framebufferTexture2D','getParameter'])own[k]=gl[k].bind(gl);
  let vp=null,draw=null,read=null,prog=null,unit=0,mask=true;const at=[],fixed=new Map(),D=gl.DRAW_FRAMEBUFFER,R=gl.READ_FRAMEBUFFER,A=gl.TEXTURE0;
  gl.viewport=(x,y,w,h)=>{if(vp&&vp[0]===x&&vp[1]===y&&vp[2]===w&&vp[3]===h)return;own.viewport(x,y,w,h);vp=[x,y,w,h].every(Number.isInteger)?[x,y,w,h]:null;};
  gl.bindFramebuffer=(t,f)=>{f=f||null;if(t!==R)draw=f;if(t!==D)read=f;own.bindFramebuffer(t,f);};
- gl.deleteFramebuffer=f=>{if(f){if(draw===f)draw=null;if(read===f)read=null;}own.deleteFramebuffer(f);};
+ gl.deleteFramebuffer=f=>{if(f){if(draw===f)draw=null;if(read===f)read=null;}many.delete(f);own.deleteFramebuffer(f);};
  gl.useProgram=p=>{p=p||null;if(p===prog)return;prog=p;own.useProgram(p);};
  gl.activeTexture=u=>{if(u===unit+A)return;unit=u-A;own.activeTexture(u);};
  gl.bindTexture=(t,x)=>{x=x||null;const m=at[unit]||=new Map();if(m.get(t)===x)return;m.set(t,x);own.bindTexture(t,x);};
  gl.deleteTexture=x=>{if(x)for(const m of at)if(m)for(const[t,y]of m)if(y===x)m.set(t,null);own.deleteTexture(x);};
  gl.depthMask=m=>{mask=!!m;own.depthMask(m);};
- gl.getParameter=k=>{switch(k){case gl.VIEWPORT:return Int32Array.from(vp||=[...own.getParameter(k)]);case gl.FRAMEBUFFER_BINDING:return draw;case gl.READ_FRAMEBUFFER_BINDING:return read;case gl.CURRENT_PROGRAM:return prog;case gl.ACTIVE_TEXTURE:return unit+A;case gl.DEPTH_WRITEMASK:return mask;case gl.MAX_TEXTURE_SIZE:case gl.MAX_SAMPLES:case 34047:{if(!fixed.has(k))fixed.set(k,own.getParameter(k));return fixed.get(k);}}return own.getParameter(k);};}
+ let func=null;gl.depthFunc=f=>{func=f;own.depthFunc(f);};
+ // how many samples a point of the picture has follows from what is fastened to the frame: asked once for each. The plants of the city asked in every pass, and each time the program stood still for 10 ms and more
+ const many=new Map();for(const k of['framebufferRenderbuffer','framebufferTexture2D'])gl[k]=(t,...a)=>{many.delete(t===R?read:draw);own[k](t,...a);};
+ gl.getParameter=k=>{switch(k){case gl.VIEWPORT:return Int32Array.from(vp||=[...own.getParameter(k)]);case gl.FRAMEBUFFER_BINDING:return draw;case gl.READ_FRAMEBUFFER_BINDING:return read;case gl.CURRENT_PROGRAM:return prog;case gl.ACTIVE_TEXTURE:return unit+A;case gl.DEPTH_WRITEMASK:return mask;case gl.DEPTH_FUNC:return func??=own.getParameter(k);case gl.SAMPLES:{if(!many.has(draw))many.set(draw,own.getParameter(k));return many.get(draw);}case gl.MAX_TEXTURE_SIZE:case gl.MAX_SAMPLES:case 34047:{if(!fixed.has(k))fixed.set(k,own.getParameter(k));return fixed.get(k);}}return own.getParameter(k);};}
 function tex2D(w,h,ifmt=gl.RGBA16F,opt={}){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);const lv=opt.mips?floor(Math.log2(max(w,h)))+1:1;gl.texStorage2D(gl.TEXTURE_2D,lv,ifmt,w,h);
  const f=opt.nearest?gl.NEAREST:gl.LINEAR;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,opt.mips?gl.LINEAR_MIPMAP_LINEAR:f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);
  const wr=opt.repeat?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wr);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wr);return t;}
@@ -14826,6 +14831,10 @@ const FARM=(()=>{
  // ---- building: corners [place 3, normal 3, colour 3, kind 1]
  let O=[];
  const v=(p,n,c,m)=>{O.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0]/255,c[1]/255,c[2]/255,m||0);};
+ // What stands still is worked out once and kept at its place in the list. The wind from before the click goes on into the film, and with it the whole yard was built twice for every picture:
+ // more than half of the time of a picture (live speed). While it moves (stands false) it is made anew as before
+ const KEPT=new Map();let parts=null;
+ const still=(id,stands,make)=>{if(!parts||!stands){make();return;}parts.push(O);let e=KEPT.get(id);if(!e){O=[];make();KEPT.set(id,e=withPrev(O,O));}parts.push(e);O=[];};
  const tri=(a,b,c,col,m)=>{const n=norm(cross(sub(b,a),sub(c,a)));v(a,n,col,m);v(b,n,col,m);v(c,n,col,m);};
  const quad=(a,b,c,d,col,m)=>{tri(a,b,c,col,m);tri(a,c,d,col,m);};
  // a box from its middle, half sizes, turned by yaw
@@ -14866,7 +14875,7 @@ const FARM=(()=>{
  const straw=[232,200,104];
  // fences: posts and two rails; [side of the path, offset, from z, to z, gap for the gate]
  const FENCES=[[1.75,5.,-20.],[-1.9,1.2,-3.4],[-1.9,-4.9,-17.]];
- function fences(f,L=FENCES){const t=f/30;let id=0;for(const[off,z0,z1]of L){let prev=null;const n=Math.max(1,Math.round((z0-z1)/1.15));for(let j=0;j<=n;j++){id++;const z=mix(z0,z1,j/n),x=pathX(z)+off,g=ground(x,z),h=k=>hash1(id*3.7+k),sk=f>=BL?sin(t*31+z*2.7)*.035*(1-sstep(BL+12,BL+70,f))*sstep(BL,BL+4,f):0,o=away([x,0,z]),lean=[(h(1)-.5)*.10,0,(h(2)-.5)*.08],H=.84+.10*(h(3)-.5),
+ function fences(f,L=FENCES){const t=f/30;still('fences',L===FENCES&&(f<BL||f>=BL+70),()=>{let id=0;for(const[off,z0,z1]of L){let prev=null;const n=Math.max(1,Math.round((z0-z1)/1.15));for(let j=0;j<=n;j++){id++;const z=mix(z0,z1,j/n),x=pathX(z)+off,g=ground(x,z),h=k=>hash1(id*3.7+k),sk=f>=BL?sin(t*31+z*2.7)*.035*(1-sstep(BL+12,BL+70,f))*sstep(BL,BL+4,f):0,o=away([x,0,z]),lean=[(h(1)-.5)*.10,0,(h(2)-.5)*.08],H=.84+.10*(h(3)-.5),
       P=u=>[x+(lean[0]*u+o[0]*sk*u),g-.12+(H+.12)*u,z+(lean[2]+o[2]*sk)*u];
      if(off>0&&PATHMAP.fork(x,z)<.45){prev=null;continue;}   // the gap where the fork of the path goes through
      pole([0,.14,.28,.42,.55,.68,.8,.92,.985,1].map(P),.064,.050,id*.37,.15+.5*h(4),{cap:.010,n:Math.hypot(x-.5,z-2.3)<6?18:10,tip:.80});prev=prev&&{p:prev};const at=y=>P((y+.12)/(H+.12)),me={at,h},last=prev&&prev.p;
@@ -14876,7 +14885,7 @@ const FARM=(()=>{
      // two strands of rusty wire on the field side: slack, with barbs; a staple at every post. As thin as the picture can hold
      if(L===FENCES||z<14){const sd=off>0?1:-1,ew=d=>max(.0015,d*.00062),dd=Math.hypot(x-.5,z-2.3);for(const wy of[.76,.47]){const b=add(at(wy),[sd*.056,0,0]);if(dd<16)limb(add(b,[-sd*.012,.008,0]),add(b,[sd*.004,-.008,0]),ew(dd)*1.3,ew(dd)*1.3,[96,74,58],0,4);if(last&&dd<22){const a=add(last.at(wy),[sd*.056,0,0]),q=u=>add(lerp(a,b,u),[0,-(.020+.018*h(wy*9))*sin(u*PI),0]),N=dd<9?8:4;for(let i=0;i<N;i++)limb(q(i/N),q((i+1)/N),ew(dd),ew(dd),[112,86,66],0,4);
         if(dd<8)for(let i=1;i<9;i++){const c=q((i+.3*h(i+wy))/9.3),an=h(i*3+wy)*6;for(const e of[0,1]){const v_=[cos(an+e*1.7)*.4*.013,sin(an+e*1.7)*.013,cos(an*2+e)*.006];limb(sub(c,v_),add(c,v_),ew(dd)*.9,ew(dd)*.35,[126,98,76],0,3);}}}}}
-     prev=me;}}
+     prev=me;}}});
    if(L!==FENCES)return;   // others only: more of the fence (38z_night.js)
    // the old gate: it flies open at the blast and swings to rest
    const za=-3.4,zb=-4.9,a=[pathX(za)-1.9,0,za],b=[pathX(zb)-1.9,0,zb];a[1]=ground(a[0],za);const s=(f-BL-2)/30,ang=s>0?-1.9*(1-Math.exp(-s*5)*cos(s*7)):breeze(a,f)*-.06*(1+sin(t*5)),d=norm([b[0]-a[0],0,b[2]-a[2]]),c=cos(ang),sn=sin(ang),e=[c*d[0]+sn*d[2],0,-sn*d[0]+c*d[2]],nn=[-e[2],0,e[0]],
@@ -14927,7 +14936,7 @@ const FARM=(()=>{
     // the door: planks, a frame, iron, a worn step
     bx(q(-1.245,.66,0),[.012,.72,.36],[62,54,48],8);for(let i=0;i<5;i++)board(q(-1.268,.64,-.24+i*.12),Z,Y,X,[.057,.64,.014],.62+.05*(i%2));for(const e of[-1,1])board(q(-1.285,.67,e*.335),Z,Y,X,[.036,.70,.026],.26);board(q(-1.285,1.40,0),Z,Y,X,[.44,.055,.035],.26);for(const y of[.30,1.02])board(q(-1.288,y,-.06),Z,Y,X,[.22,.016,.006],.02);ball(q(-1.30,.66,.20),[.018,.018,.018],[176,150,92],4,null,8,5);bx(q(-1.46,-.01,0),[.20,.06,.44],[172,162,146],8);
     HOUSE=O;O=keep;}
-   for(let i=0;i<HOUSE.length;i++)O.push(HOUSE[i]);
+   still('house',true,()=>{for(let i=0;i<HOUSE.length;i++)O.push(HOUSE[i]);});
    // shutters: they stir with the rings and bang in the blast
    for(const d of[-1,1]){const z=d*.85;for(const e of[-1,1]){const W=breeze(q(-1.3,1.15,z),f),a=f>=BL+4?Math.abs(sin((f-BL)*.55+d*1.3+e*.8))*1.9*(1-sstep(BL+20,BL+90,f)):W*.35*(1+sin(t*4+e)*.4)+.10,z0=z+e*.335,dz=[-sin(a),0,e*cos(a)],D_=V.norm(add(mul(X,dz[0]),mul(Z,dz[2]))),N=cross(D_,Y);
       const c=add(q(-1.30,1.15,z0),mul(D_,.165));for(let i=0;i<3;i++)obox(add(c,mul(D_,(i-1)*.108)),D_,Y,N,[.051,.385,.011],[46+10*i,120+11*i,91+5*i],18);for(const y of[-.25,.25])obox(add(add(c,[0,y,0]),mul(N,.016*e)),D_,Y,N,[.15,.028,.008],[33,79,60],18);}}}
@@ -14935,7 +14944,7 @@ const FARM=(()=>{
  const MILL=[3.9,-41.];MILL.night=[21,-41];   // by night it stands out in the meadow, free of the trees, and turns slowly (38z_night.js)
  function windmill(f){const[x,z]=asleep?MILL.night:MILL,g=ground(x,z),H=7.,base=[x,g,z],n=norm([-.27,0,.96]),r0=norm(cross([0,1,0],n)),hub=add([x,g+H-.15,z],mul(n,1.35));
    // the tower: limewashed rubble, a little hollow in its outline (kind 16: round it 0..1, up it 0..1), a plinth of bare stone
-   const TR=h=>mix(1.72,1.06,Math.pow(clamp(h/H),.82)),A=30,ht=[-.4,.55,.56,1.6,2.8,4.,5.2,6.3,H];
+   still('mill'+asleep,true,()=>{const TR=h=>mix(1.72,1.06,Math.pow(clamp(h/H),.82)),A=30,ht=[-.4,.55,.56,1.6,2.8,4.,5.2,6.3,H];
    for(let j=0;j<ht.length-1;j++)for(let i=0;i<A;i++){const P=(i,k)=>{const q=i/A*TAU,h=ht[k],r=TR(h)+(j===0?.10:0);v([x+cos(q)*r,g+h,z+sin(q)*r],norm([cos(q),j===1?1.2:.10,sin(q)]),[i/A*255,clamp(h/H)*255,(j<2?1:0)*255],16);};for(const[a,b]of[[0,0],[1,1],[1,0],[0,0],[0,1],[1,1]])P(i+a,j+b);}
    const on=(e,h,o=0)=>{const r=TR(h),w=Math.sqrt(max(r*r-e*e,.01));return add(add([x,g+h,z],mul(r0,e)),mul(n,w+o));},wood=[96,70,48];
    // door in a stone frame, two steps
@@ -14946,7 +14955,7 @@ const FARM=(()=>{
    // the cap: rows of shingles, each lying over the next, a finial
    {const N=9,B=26,cap=j=>{const u=j/N;return[mix(1.36,.10,Math.pow(u,.92)),H-.06+1.62*u];};for(let j=0;j<N;j++){const[ra,ha]=cap(j),[rb,hb]=cap(j+1);for(let i=0;i<B;i++){const o=j%2*.5,a0=(i+o)/B*TAU,a1=(i+1+o)/B*TAU,t=hash1(i*7.3+j*31.7),P=(q,r,h)=>[x+cos(q)*r,g+h,z+sin(q)*r],c=[128+44*t,72+24*t,56+16*t];
      quad(P(a0,ra+.035,ha-.02*t),P(a1,ra+.035,ha-.02*t),P(a1,rb,hb+.03),P(a0,rb,hb+.03),c,9);quad(P(a0,ra-.02,ha-.015),P(a1,ra-.02,ha-.015),P(a1,ra+.035,ha-.02*t),P(a0,ra+.035,ha-.02*t),c.map(v=>v*.45),9);}}
-    limb([x,g+H+1.5,z],[x,g+H+1.95,z],.05,.02,[70,66,64]);ball([x,g+H+1.72,z],[.085,.085,.085],[120,104,72],0,null,8,6);limb([x,g+H-.12,z],[x,g+H-.02,z],1.12,1.30,[104,78,56],0,24);}
+    limb([x,g+H+1.5,z],[x,g+H+1.95,z],.05,.02,[70,66,64]);ball([x,g+H+1.72,z],[.085,.085,.085],[120,104,72],0,null,8,6);limb([x,g+H-.12,z],[x,g+H-.02,z],1.12,1.30,[104,78,56],0,24);}});
    const q=f-7645,spin=asleep?.5+(f-7500)*.075:.55+IDLE.mill(f)+(q>0?.45*(q/30)*(q/30)*(q<60?1:0)+(q>=60?1.8+1.8*(q-60)/30:0):0)+(f>BL?(f-BL)/30*5.5-1.8*(1-Math.exp(-(f-BL)/12)):0);
    limb(add([x,hub[1],z],mul(n,.8)),add(hub,mul(n,.10)),.15,.13,[82,66,54]);ball(add(hub,mul(n,.12)),[.17,.17,.17],[64,62,62],0,null,10,7);
    // the sails: a tapered stock, a ladder of laths with a rail outside, a narrow wind board on the other side, canvas that bellies between the laths
@@ -14994,7 +15003,7 @@ const FARM=(()=>{
    for(let i=0;i<10;i++){const h=k=>hash1(i*11.7+k),u=s-.06-i*.07,side=i%2?1:-1;if(u<=0||u>2.5)continue;const c=[side*(1.1+h(1)*.9+u*.7),.35+u*(1.1+h(2)*1.2)-u*u*.7,-3.+u*(5.+h(3)*4.)];
      for(let k=0;k<22;k++){const d=spin(k+i*31,u*.6),o=mul(spin(k*3+i,.3),.07);limb(add(c,o),add(add(c,o),mul(d,.13)),.0045,.003,k%4?straw:[206,160,80],0,3);}}}
  let asleep=0,blow=null;   // by night the hens are asleep (38z_night.js)
- function farm(f){fences(f);washing(f);cottage(f);windmill(f);things(f);if(!asleep)hens(f);flying(f);}
+ function farm(f){fences(f);washing(f);cottage(f);windmill(f);still('things',f<=BL+2,()=>things(f));if(!asleep)hens(f);flying(f);}
  function valley(){SMOKE.length=0;}   // the land round the farm is the train scene's (38h_alp.js)
  const SMOKE=[],ROAD=[],CAST=[];
  // the little car on the road
@@ -15097,9 +15106,14 @@ void main(){float r=length(vQ),n=n2(vQ*2.3+vK.y*31.+uT*.3),a=vK.x*smoothstep(1.,
  // a buffer filled anew for every picture
  const buffer=sizes=>{const va=gl.createVertexArray(),b=gl.createBuffer(),st=sizes.reduce((a,c)=>a+c,0);gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,b);let o=0;sizes.forEach((s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,st*4,o*4);o+=s;});gl.bindVertexArray(null);
    return{n:0,set(a){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.DYNAMIC_DRAW);this.n=a.length/st;return this;},draw(){if(!this.n)return;WOODS.bind();gl.bindVertexArray(va);gl.drawArrays(gl.TRIANGLES,0,this.n);gl.bindVertexArray(null);}};};
- const moving=f=>{O=[];farm(f);car(f);return O;};
+ const moving=f=>{O=[];const l=parts=[];try{farm(f);car(f);}finally{parts=null;}l.push(O);return l;};
  // corners with the place they had the picture before (for the motion blur)
  const withPrev=(a,b)=>{const n=a.length/10,o=new Float32Array(n*13),same=b.length===a.length;for(let i=0;i<n;i++){for(let k=0;k<10;k++)o[i*13+k]=a[i*10+k];for(let k=0;k<3;k++)o[i*13+10+k]=(same?b:a)[i*10+k];}return o;};
+ // the same for lists with pieces that are kept (Float32Array, 13 numbers a corner already)
+ const size=l=>l.reduce((n,q)=>n+(Array.isArray(q)?q.length/10:q.length/13),0);
+ const joined=(a,b)=>{const n=size(a),same=size(b)===n,o=new Float32Array(n*13);if(same&&!(a.length===b.length&&a.every((q,i)=>q===b[i]||Array.isArray(q)&&Array.isArray(b[i])&&q.length===b[i].length))){
+   const all=l=>{const o=[];for(const q of l){const w=Array.isArray(q)?10:13;for(let i=0;i<q.length;i+=w)for(let k=0;k<10;k++)o.push(q[i+k]);}return o;};return withPrev(all(a),all(b));}
+  let at=0;a.forEach((q,i)=>{const w=Array.isArray(q)?withPrev(q,same?b[i]:q):q;o.set(w,at);at+=w.length;});return o;};
  // soft shadows under what stands near her, drawn out away from the low sun: [x, z, radius, height]
  const CASTERS=[[1.62,-1.7,.2,.56],[1.95,-1.35,.2,.46],[-1.8,-1.15,.22,.3],[-3.5,-4.4,.36,.7],[-4.4,-5.1,.36,.7],[3.6,-5.2,.36,.7],[-3.2,-2.6,.36,.7],[2.35,-3.1,.14,.3],[2.9,-4.3,.14,.3],[-2.55,-4.2,.14,.3],[2.45,-.4,.14,.3],[2.4,-9.4,.07,1.85],[5,-7.6,.07,1.85],[-4.9,-9.6,1.5,3.],[3.9,-41,1.8,6.]];
  const throwShadows=(C,S,lift,o)=>{const l=Math.hypot(S[0],S[2]),d=[-S[0]/l,-S[2]/l],e=[-d[1],d[0]];
@@ -15111,7 +15125,7 @@ void main(){float r=length(vQ),n=n2(vQ*2.3+vK.y*31.+uT*.3),a=vK.x*smoothstep(1.,
   ivy(G){const{L,R,g}=G,n=[-cos(YAW),0,sin(YAW)],ng=[sin(YAW),0,cos(YAW)];for(let k=0;k<1500;k++){const gable=R()<.45,u=R(),y=.05+2.3*R()*R()+.25*R();let p,nn;if(gable){const x=-1.25+2.0*Math.pow(R(),1.4);if(y>2.6-1.05*(x+1.25)*.9+.5*noise3(x*3,y*2,1))continue;p=cot(x,y,1.62);nn=ng;}else{const z=1.6-1.0*Math.pow(R(),1.5),lim=2.25-1.5*(1.6-z)+.7*(noise3(z*4,y*3,7)-.3);if(y>lim||(z<1.22&&y>.62&&y<1.66))continue;p=cot(-1.27,y,z);nn=n;}
     const s=.10*mix(.7,1.3,R());L.push(...V.mad(p,nn,.015+.05*R()),s,...V.norm([nn[0]*.5+g()*.35,.75+g()*.4,nn[2]*.5+g()*.35]),6+floor(R()*1.999)+.55+.4*R(),...nn,clamp(.12+.4*R(),0,1),.95);}},
   // the things of this picture; shade(): what of them throws shade
-  build(f){const time=IDLE.drift&&!asleep?f+IDLE.drift*30:floor(f/(f>=7700&&f<7750?1:4));if(this.built===time)return;this.built=time;const b=moving(f);this.dyn.set(withPrev(b,IDLE.drift&&!asleep?moving(f-.5):b));},shade(){this.dyn.draw();},
+  build(f){const time=IDLE.drift&&!asleep?f+IDLE.drift*30:floor(f/(f>=7700&&f<7750?1:4));if(this.built===time)return;this.built=time;const b=moving(f);this.dyn.set(joined(b,IDLE.drift&&!asleep?moving(f-.5):b));},shade(){this.dyn.draw();},
   buildNight(f,b){asleep=1;blow=b||null;/* b(p): a gust that comes past there */try{this.build(f);}finally{asleep=0;blow=null;}},
   draw(f,U){const u={...U,uSway:0};
    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);
@@ -23640,14 +23654,15 @@ function along(E,u){u=((u%E.len)+E.len)%E.len;let e=E[0];for(const q of E){e=q;i
 // ---- a builder for one cell of the map: position, normal, uv (metres), colour + material, [seed, floor height, bay width, style, ground floor]
 // corners are kept as they go to the graphics card, 17 numbers each: a plain list of them would take more than twice the memory
 class Corners{constructor(k=17){this.k=k;this.a=new Float32Array(k*96);this.length=0;}
- add(...q){const n=this.length,k=this.k;if(n+k>this.a.length){const b=new Float32Array(Math.ceil(this.a.length*1.6/k)*k);b.set(this.a);this.a=b;}this.a.set(q,n);this.length=n+k;}
+ // written number by number: a list for every corner took a tenth of the time in which the city is built
+ add(){const n=this.length,k=this.k,m=arguments.length;if(n+k>this.a.length){const b=new Float32Array(Math.ceil(this.a.length*1.6/k)*k);b.set(this.a);this.a=b;}const a=this.a;for(let i=0;i<m;i++)a[n+i]=arguments[i];this.length=n+k;}
  get all(){return this.a.subarray(0,this.length);}}
 class Cell{constructor(){this.v=new Corners();this.g=new Corners();this.lo=[1e9,1e9,1e9];this.hi=[-1e9,-1e9,-1e9];}}
 let B=null,L=null,GL=0;   // GL=20: what is built now stands in the light of lamps   // cell and lot being built
 const S5=[0,3.2,3,0,0];
 function vert(x,y,z,nx,ny,nz,u,v,col,mat,S,out){const c=L.c,s=L.s,X=c*x+s*z+L.q.x,Y=y+L.q.y,Z=-s*x+c*z+L.q.z;(out||B.v).add(X,Y,Z,c*nx+s*nz,ny,-s*nx+c*nz,u,v,col[0],col[1],col[2],mat===6||mat===10?mat:mat+GL,S[0],S[1],S[2],S[3],mat===13?S[4]+L.q.y:S[4]);
- const p=[X,Y,Z];for(let i=0;i<3;i++){B.lo[i]=min(B.lo[i],p[i]);B.hi[i]=max(B.hi[i],p[i]);}}
-function quad(p,n,uv,col,mat,S=S5,out){for(const i of[0,1,2,0,2,3]){const m=n.length===3&&typeof n[0]==='number'?n:n[i];vert(...p[i],...m,...uv[i],col,mat,S,out);}}
+ const l=B.lo,h=B.hi;l[0]=min(l[0],X);l[1]=min(l[1],Y);l[2]=min(l[2],Z);h[0]=max(h[0],X);h[1]=max(h[1],Y);h[2]=max(h[2],Z);}
+function quad(p,n,uv,col,mat,S=S5,out){const one=n.length===3&&typeof n[0]==='number';for(let j=0;j<6;j++){const i=j<3?j:j===3?0:j-2,m=one?n:n[i],q=p[i],w=uv[i];vert(q[0],q[1],q[2],m[0],m[1],m[2],w[0],w[1],col,mat,S,out);}}
 // an upright or lying box in the lot's axes, turned by a about the vertical
 function box(cx,y0,cz,w,h,d,col,mat=1,a=0,faces=31,S=S5){if(mat===6&&S===S5)S=CITYCALM.thin(w,h,d);const c=cos(a),s=sin(a),P=(x,z,y)=>[cx+c*x+s*z,y,cz-s*x+c*z],hw=w/2,hd=d/2,y1=y0+h,N=(x,z)=>[c*x+s*z,0,-s*x+c*z];
  const f=(x0,z0,x1,z1,n,l)=>quad([P(x0,z0,y0),P(x1,z1,y0),P(x1,z1,y1),P(x0,z0,y1)],n,[[0,0],[l,0],[l,h],[0,h]],col,mat,S);
@@ -24226,9 +24241,15 @@ function signTex(){const c=document.createElement('canvas');c.width=1024;c.heigh
  // small shop signs live in the lowest eighth
  const t=tex2D(1024,512,gl.RGBA8,{mips:true});gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);return t;}
 // corners that several triangles share are kept once (bit for bit the same, looked for among the last eight): the houses of the city take a third less memory, the picture stays the same
-function mesh(c){const a=c.all,n=a.length/17,b=new Uint32Array(a.buffer,a.byteOffset,a.length),I=new Uint32Array(n);let u=0;
+// The shader of the walls close by knows some twenty kinds (glass, stone, roofs, lamps ...), and the card carried all of them for every point. Now each group of kinds has a program with only its own part of the
+// same text, and the triangles of these houses lie in the list a second time, in the order of the groups. From afar they are drawn in the first order: where two faces share a place, the order decides (live speed)
+const SETS=[[0],[4],[1],[16],[17],[18],[11,12,13,14,15],[2,3,5,6,7,8,9,10,19]],SETOF=k=>{k=floor(k+.5);k-=k>39?40:k>19?20:0;const i=SETS.findIndex(s=>s.includes(k));return i<0?SETS.length-1:i;},
+ only=(fs,set)=>fs.replace(/\bmat==(\d+)\./g,(t,k)=>set.includes(+k)?set.length>1?t:'true':'false').replace(/uFarB>\.5/g,'false').replace(/uFarB<\.5/g,'true');
+function mesh(c,sets){const a=c.all,n=a.length/17,b=new Uint32Array(a.buffer,a.byteOffset,a.length),I=new Uint32Array(n);let u=0;
  for(let i=0;i<n;i++){let f=-1;for(let j=u-1;j>=0&&j>=u-8;j--){let k=0;while(k<17&&b[j*17+k]===b[i*17+k])k++;if(k===17){f=j;break;}}if(f<0){if(u<i)b.copyWithin(u*17,i*17,i*17+17);f=u++;}I[i]=f;}
- const m=new Mesh(a.subarray(0,u*17),[3,3,2,4,4,1],I);m.count=n;c.a=null;return m;}
+ let J=I,parts=null;if(sets){const T=n/3,g=new Uint8Array(T),at=new Uint32Array(SETS.length+1);for(let t=0;t<T;t++)at[(g[t]=SETOF(a[I[t*3]*17+11]))+1]++;for(let i=1;i<at.length;i++)at[i]+=at[i-1];
+  parts=SETS.map((_,i)=>[n+at[i]*3,(at[i+1]-at[i])*3]);J=new Uint32Array(2*n);J.set(I);for(let t=0;t<T;t++){const o=n+at[g[t]]++*3;J[o]=I[t*3];J[o+1]=I[t*3+1];J[o+2]=I[t*3+2];}}
+ const m=new Mesh(a.subarray(0,u*17),[3,3,2,4,4,1],J);m.count=m.idx=n;m.parts=parts;c.a=null;return m;}
 CITY.part.houses={
  init(){const P=CITY.plan(),lots=P.lots,cells=new Map(),signs={hotel:0,cranes:0};this.sign=signTex();
   const cellOf=(q,k)=>{const key=k+':'+Math.floor(q.x/CELL)+':'+Math.floor(q.z/CELL);let c=cells.get(key);if(!c){c=new Cell();c.k=k;cells.set(key,c);}return c;};
@@ -24252,11 +24273,13 @@ CITY.part.houses={
   for(const q of lots)if(q.mark!=='glass'&&!(q.near>=MID&&q.h<26&&CITY.e(q.x,q.z)>400))boxes(q,rng(1000+((q.seed*1e6)|0)),low);
   for(const[k,key]of[['full','pal'],['mir','palm']]){const c=new Cell();c.k=k;c.pal=1;cells.set(key,c);B=c;palace();}
   B=new Cell();B.k='full';cells.set('strings',B);strings();{const m=new Cell();m.k='mir';cells.set('strings2',m);B=m;strings();}
-  this.cells=[...cells.values()].map(c=>({k:c.k,pal:c.pal,m:c.v.length?mesh(c.v):null,g:c.g.length?mesh(c.g):null,l:c.l?new Mesh(GREEN.CARD,[2],GREEN.CARDI,c.l.all,[4,4,4,4]):null,c:[0,1,2].map(i=>(c.lo[i]+c.hi[i])/2),r:Math.hypot(...[0,1,2].map(i=>(c.hi[i]-c.lo[i])/2))}));
+  this.cells=[...cells.values()].map(c=>({k:c.k,pal:c.pal,m:c.v.length?mesh(c.v,c.k==='full'||c.k==='glass'):null,g:c.g.length?mesh(c.g):null,l:c.l?new Mesh(GREEN.CARD,[2],GREEN.CARDI,c.l.all,[4,4,4,4]):null,c:[0,1,2].map(i=>(c.lo[i]+c.hi[i])/2),r:Math.hypot(...[0,1,2].map(i=>(c.hi[i]-c.lo[i])/2))}));
   {const v=[],I=[],F=[[0,0,1],[1,0,0],[0,0,-1],[-1,0,0],[0,1,0]];for(const n of F){const o=v.length/6,u=n[1]?[1,0,0]:[n[2],0,-n[0]],w=n[1]?[0,0,-1]:[0,1,0];for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]])v.push(...[0,1,2].map(k=>(n[k]+u[k]*a+w[k]*b)*.5+(k===1?.5:0)),...n);I.push(o,o+1,o+2,o,o+2,o+3);}
    this.far=new Mesh(v,[3,3],I,far,[4,4,4,4]);this.low=new Mesh(v,[3,3],I,low,[4,4,4,4]);}
   {const v=[-1,-1,1,-1,1,1,-1,1],I=[0,1,2,0,2,3];this.lamps=LAMPS.length?new Mesh(v,[2],I,LAMPS,[4,4]):null;this.steams=STEAMS.length?new Mesh(v,[2],I,STEAMS,[4,4]):null;this.nl=LAMPS.length/8;this.ns=STEAMS.length/8;LAMPS=[];STEAMS=[];}
-  this.win=HFRONT.windows();this.p=new Prog('chou1',HFRONT.solid(FS),VS);this.pl=new Prog('choul',FSL,VSL);this.ps=new Prog('chous',FSS,VSS);this.pf=new Prog('chouf',DISTANT_WALL,VSF);this.lite=new Prog('liveWall',DISTANT_WALL,VS);this.pg=new Prog('choug',HFRONT.solid(FSG),VS);this.pv=new Prog('chouv',HFRONT.solid(GREEN.FS(ENVGL)),GREEN.VS);this.leaves=GREEN.picture();
+  this.win=HFRONT.windows();{const fs=HFRONT.solid(FS);this.p=SETS.map((s,i)=>new Prog('chou1'+'abcdefgh'[i],only(fs,s),VS));}this.pl=new Prog('choul',FSL,VSL);this.ps=new Prog('chous',FSS,VSS);this.pf=new Prog('chouf',DISTANT_WALL,VSF);this.lite=new Prog('liveWall',DISTANT_WALL,VS);
+  // only the outline of the same houses, with the same rules for the points that are left out (depth first, see draw)
+  this.pz=new Prog('chouz',CITYFS+'in vec3 vP;in vec4 vA,vB;void main(){if(vP.y<uClip)discard;o=vec4(0.);vel=velo(vA,vB);}',VS);this.pg=new Prog('choug',HFRONT.solid(FSG),VS);this.pv=new Prog('chouv',HFRONT.solid(GREEN.FS(ENVGL)),GREEN.VS);this.leaves=GREEN.picture();
   this.stats={lots:lots.length,full:lots.filter(q=>q.near<FULL).length,mid:lots.filter(q=>q.near>=FULL&&(q.near<MID||q.mark)).length,tris:this.cells.reduce((s,c)=>s+(c.m?c.m.count/3:0),0),twigs:this.cells.reduce((s,c)=>s+(c.l?c.l.inst:0),0)};},
  // what the glass of the towers mirrors: the city itself with its sky, sea, mountains and street lamps, drawn once from over the promenade to all four sides and laid out as a panorama
  ENV:[-6,62,424,230],EL:rad(47),
@@ -24283,9 +24306,11 @@ CITY.part.houses={
   SCENES.E.world(X.f,flip(X.cam),flip(X.pcam),'glass',this.dim);if(J)T.resolve();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(vp[0],vp[1],vp[2],vp[3]);gl.bindVertexArray(null);},
  draw(X){if(!this.en&&JOURNEY&&!(JX&&JX.peek))this.env();const eo=this.en&&this.en!==1,ev=this.ev={uWin:this.win,uEnvOn:eo?this.envW/(2*PI):0,uEnvC:this.ENV,...(eo?{uEnv:this.en}:{})},cp=X.cam.pos,flight=JOURNEY&&X.f>4400&&X.f<4680,
    /* in the one flight the exact image is there from far off, so that the house opposite slides in with the angle and does not come up on the spot */on=X.pass==='main'&&cp[0]>CITY.GLASS_X&&cp[2]>100&&cp[2]<(flight?450:270)?flight?sstep(150,116,cp[0]):sstep(-36,-58,cp[0]):0;if(on)this.reflect(X);   // on: share of the exact mirror image in the glass wall she flies along; farther off the panorama
-  const u={...X.u,...ev,uSign:this.sign,uPane:flight?GLIDE.pane(X.w??CSHORT.w(X.f)):0,uGlOn:on,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:0,uGl:on?this.gl.tex[0]:this.win,uGlV:on?this.gl.tex[1]:this.win};this.p.use(u);   // without the mirror another texture must be bound, or WebGL drops the houses while their mirror image is being drawn (feedback)
+  const u={...X.u,...ev,uSign:this.sign,uPane:flight?GLIDE.pane(X.w??CSHORT.w(X.f)):0,uGlOn:on,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:0,uGl:on?this.gl.tex[0]:this.win,uGlV:on?this.gl.tex[1]:this.win};   // without the mirror another texture must be bound, or WebGL drops the houses while their mirror image is being drawn (feedback)
   const see=this.seen(X),near=c=>c.k==='glass'||(c.k==='full'&&X.pass==='main'&&Math.hypot(c.c[0]-cp[0],c.c[1]-cp[1],c.c[2]-cp[2])<50);
-  for(const c of see)if(c.m&&near(c))c.m.draw();this.lite.use(u);for(const c of see)if(c.m&&!near(c))c.m.draw();this.pf.use({...X.u,...ev,uSign:this.sign,uPane:0,uGlOn:0,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:1,uGl:this.win,uGlV:this.win});(X.pass==='mirror'?this.low:this.far).draw();
+  // The walls close by have by far the longest shader of the film, and a house has many layers behind each other: rails, plants, rooms, the far side. Each was worked out in full (live speed)
+  const by=see.filter(c=>c.m&&near(c)),go=()=>{for(const c of by)c.m.draw();},full=()=>this.p.forEach((p,i)=>{const l=by.filter(c=>c.m.parts[i][1]);if(l.length)p.use(u);for(const{m}of l){gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.parts[i][1],gl.UNSIGNED_INT,m.parts[i][0]*4);}});if(by.length)X.pass==='main'||X.pass==='glass'?DEPTHFIRST(()=>{this.pz.use(X.u);go();},full):full();
+  this.lite.use(u);for(const c of see)if(c.m&&!near(c))c.m.draw();this.pf.use({...X.u,...ev,uSign:this.sign,uPane:0,uGlOn:0,uRes:[W,H],uJ:JOURNEY?1:0,uFarB:1,uGl:this.win,uGlV:this.win});(X.pass==='mirror'?this.low:this.far).draw();
   // the plants: the edges of their leaves are shares of the samples of a pixel
   const ms=gl.getParameter(gl.SAMPLES)>1;if(ms)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(true,true,true,false);this.pv.use({...X.u,...ev,uLeaf:this.leaves,uMs:ms?1:0,uJ:JOURNEY?1:0});for(const c of see)if(c.l)c.l.draw();gl.colorMask(true,true,true,true);if(ms)gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);},
  glow(X){if(X.pass!=='main'&&X.pass!=='env'&&!GRID.baking)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);this.pg.use({...X.u,...this.ev});for(const c of this.seen(X))if(c.g)c.g.draw();if(this.steams){this.ps.use(X.u);this.steams.draw();}if(this.lamps){this.pl.use(X.u);this.lamps.draw();}gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.disable(gl.BLEND);}};
@@ -30684,7 +30709,7 @@ layout(location=0)in vec4 aP;layout(location=1)in float aA;uniform mat4 uVP;out 
  return{T,now,cut,on,her,pose,tip,sig,sigM,ang,lit,ring,init,extra,mk2:mk,col,GOLD,get P(){return init();}};})();
 
 // ---------- the dust of the fireworks: it stops falling, hangs glowing in the sky, is drawn inward in long bent streams, faster and faster round the dark middle, and is gone (scene E, a part of the city: the water shows it by itself; the middle: 39h_hole.js, 68e_spell_hole.js) ----------
-{const T=SPELLT,VS=()=>CITYVS+SHELLWAY+`uniform vec3 uA,uB,uTc,uRC,uRX,uRY,uRN,uDU,uDV,uDN;uniform float uNd,uWt,uEm,uRs,uAsp,uFk,uClip,uF,uB0,uPer;layout(location=0)in vec2 aP;out vec3 vC;out float vE;
+{const T=SPELLT,VS=()=>CITYVS+SHELLWAY+`uniform vec3 uA,uB,uTc,uRC,uRX,uRY,uRN,uDU,uDV,uDN;uniform float uNd,uWt,uEm,uRs,uAsp,uFk,uClip,uF,uB0,uPer;layout(location=0)in vec2 aP;layout(location=1)in vec2 aR;/* the pieces before and behind this one */out vec3 vC;out float vE;
 // seconds since the burst: they stand still when the spell takes hold of them
 float age(float f){float t=(f-uB0)/30.,h=(${T.hold}.-uB0)/30.;return t<h?t:h+(1.-exp(-3.6*(t-h)))/3.6;}
 float g1,g2,g3,k5,lag,en=0.,rad_=999.;const float KA=1.55;
@@ -30697,6 +30722,10 @@ vec3 pos(float f){float T_=age(f),l5=lag*T_*.92/(lag+T_*.92);/* never all at the
  ph=ph-dp*ga+KA*log(l0/l)*1.0+.9*x*x;
  float md=sin(3.14159*x),w=(1.-ga*.5)*(4.+7.*g2),br=f*.07+g3*17.+l*.05;l+=md*w*.5*sin(br)*smoothstep(0.,60.,l);
  vec3 A=uRC+uRX*cos(ph)*l+uRY*sin(ph)*l+uRN*(r.z*(1.-x*x)+md*10.*sin(ph*2.+l*.02+f*.02)),B=uRC+(uDU*cos(ph)+uDV*sin(ph))*l+uDN*(g1-.5)*l*.10;return mix(A,B,smoothstep(190.,50.,l)*smoothstep(.05,.45,x));}
+// Has this piece of the thread no light at all? The same reasons as in main: not yet lit, already swallowed, before the dark middle, at the eye, under water.
+// Most grains are dark most of the time, and those that are swallowed all lie on the same few pixels: the card spent nine tenths of the picture on adding nothing (live speed)
+bool dark(float s,float ln_,float lit){float f=uF-s*ln_,dn=uNd>0.?max(ln_*1.2*pow(max(s,1e-4),.1667)/uNd,.05):.3;if(lit<=0.||s>=1.)return true;vec3 a=pos(f);if(a.y<uClip||length(a-uEye)<=3.)return true;
+ pos(f+dn);if(en>=1.||rad_<=2.*max(uRs,.3))return true;vec3 zz=uRC-uEye;float D_=length(zz),al=dot(a-uEye,zz/D_),of=length(a-uEye-zz/D_*al);return of*D_/max(al,.1)/max(uRs,.01)<=2.7;}
 void main(){float id=float(gl_InstanceID),s=aP.x;k5=mod(id,uPer);float i=floor(id/uPer);star(i);g1=hh(id*1.31+2.7);g2=hh(id*.77+9.1);g3=hh(id*1.93+4.4);lag=k5<.5?0.:(k5-.5+g2*.9)/uPer*uMo.z*.9;k5*=5./uPer;
  float T=(uF-uB0)/30.,hold=smoothstep(${T.hold-5}.,${T.hold+12}.,uF-uEm*(4.+22.*fract(g3*7.+g1*3.)));pos(uF);float e0=en,st=smoothstep(.02,.30,e0);
  // near the eye they are long and faint: a single bright one would only flicker there
@@ -30707,7 +30736,8 @@ void main(){float id=float(gl_InstanceID),s=aP.x;k5=mod(id,uPer);float i=floor(i
  I*=1.+.5*exp(-rad_/60.)*st;
  vec3 c=mix(sIn||T/sL>.5&&hh(i+3.3)<.6?uB:uA,uTc,smoothstep(.2,2.5,k5)*.85);/* the spell turns all of them to gold, whatever stands behind them */c=mix(c,mix(vec3(1.,.40,.08),vec3(1.,.58,.20),g1),.92*smoothstep(5001.,5024.,uF));I*=mix(1.,.62,(1.-st)*smoothstep(5004.,5030.,uF))*mix(1.,.45,(1.-st)*smoothstep(190.,80.,rad_)*smoothstep(4998.,5012.,uF));c=mix(c,mix(vec3(1.,.36,.06),vec3(1.,.60,.22),g3),st*(.25+.60*step(.40,g1)));c=mix(c,vec3(1.,.78,.50),.6*st*exp(-rad_/22.));
  vec4 A=uVP*vec4(a,1.),B=uVP*vec4(b,1.);float l=length(a-uEye),w0=mix(.50,.40,st)*(1.-.75*s)*(s<.001?.4:1.),m=max(w0,uPx*l*mix(.80,1.0,hold));vec2 e=(B.xy/B.w-A.xy/A.w)*vec2(uAsp,1.);e=length(e)>1e-7?normalize(e):vec2(0.,1.);if(uNd>0.){vec4 C=uVP*vec4(a0,1.);if(C.w>1.&&B.w>1.){vec2 e0_=(A.xy/A.w-C.xy/C.w)*vec2(uAsp,1.);if(length(e0_)>1e-7){e0_=normalize(e0_);I*=smoothstep(.55,.92,dot(e,e0_));e=normalize(e+e0_+vec2(1e-5,0.));}}}
- float hz=exp(-l*.00030*exp(-a.y*.0016));{vec3 zz=uRC-uEye;float D_=length(zz),al=dot(a-uEye,zz/D_),of=length(a-uEye-zz/D_*al);I*=smoothstep(2.7,3.5,of*D_/max(al,.1)/max(uRs,.01))*uWt;}/* no grain before the dark middle */vC=c*I*3.*hz*min(1.,w0/m)*smoothstep(3.,16.,l)*mix(1.,.10+.90*smoothstep(30.,330.,l),st)*(a.y<uClip?0.:1.);vE=aP.y;A.xy+=vec2(-e.y/uAsp,e.x)*aP.y*m*2.*uFk/l*A.w-vec2(e.x/uAsp,e.y)*s*uPx*uFk*4.5*A.w;/* never shorter than it is wide */gl_Position=A.w<1.?vec4(2.,2.,2.,1.):A;}`;
+ float hz=exp(-l*.00030*exp(-a.y*.0016));{vec3 zz=uRC-uEye;float D_=length(zz),al=dot(a-uEye,zz/D_),of=length(a-uEye-zz/D_*al);I*=smoothstep(2.7,3.5,of*D_/max(al,.1)/max(uRs,.01))*uWt;}/* no grain before the dark middle */vC=c*I*3.*hz*min(1.,w0/m)*smoothstep(3.,16.,l)*mix(1.,.10+.90*smoothstep(30.,330.,l),st)*(a.y<uClip?0.:1.);vE=aP.y;
+ /* between dark neighbours it has no width: nothing is filled, and what shines keeps its shape */float wide=vC==vec3(0.)&&dark(aR.x,ln_,max(hold,st))&&dark(aR.y,ln_,max(hold,st))?0.:1.;A.xy+=vec2(-e.y/uAsp,e.x)*aP.y*m*2.*wide*uFk/l*A.w-vec2(e.x/uAsp,e.y)*s*uPx*uFk*4.5*A.w;/* never shorter than it is wide */gl_Position=A.w<1.?vec4(2.,2.,2.,1.):A;}`;
  // dust from behind the eye: it comes past her on all sides, each grain on a long bent way of its own round the line of her flight, and winds down into the middle
  const VS2=CITYVS+`uniform vec3 uRC,uRX,uRY,uRN,uDU,uDV,uDN;uniform float uRs,uAsp,uFk,uClip,uF;layout(location=0)in vec2 aP;out vec3 vC;out float vE;float h(float a){return fract(sin(a*12.9898+4.1)*43758.5453);}
 float i_,rad_;float far(float f){float t=f-${SPELLP.A}.,g=max(f-${SPELLP.GO}.,0.);return ${(-SPELLP.s(SPELLP.A)).toFixed(3)}-(2.25*t+.0046*g*g*g/3.);}
@@ -30724,7 +30754,7 @@ void main(){i_=float(gl_InstanceID);float D=40.+22.*h(i_+1.),f0=${T.go+6}.+${HOL
  const FSG=`in vec3 vC;in float vE;layout(location=0)out vec4 o;void main(){float e=1.-vE*vE;vec3 c=vC*e*e;o=vec4(c,clamp(max(c.r,max(c.g,c.b))*.55,0.,.6));}`;
  // and between them hangs a golden haze, from the mountain to the sea
  const FSZ=CITYFS.replace('layout(location=1)out vec4 vel;','')+`in vec2 vU;in vec3 vP;uniform float uK;void main(){if(vP.y<uClip)discard;float r=length(vU);if(r>1.)discard;float a=atan(vU.y,vU.x)+2.2*log(max(r,.02)),n=n2(vec2(cos(a),sin(a))*2.2+r*3.+uFr*.006)*.6+n2(vec2(cos(a),sin(a))*5.+r*7.-uFr*.010)*.4,m_=smoothstep(.02,-.30,vU.x*1.0),/* thick only on the side of the mountain, whose slanting edge it takes away; the moon stays free */g=(.22+.78*m_)*smoothstep(10.,150.,vP.y)*smoothstep(1.,.50,r)*smoothstep(.01,.16,r)*(.72+.45*smoothstep(.25,.75,n))*uK;o=vec4(mix(vec3(.40,.25,.13),vec3(.150,.105,.165),m_)*g,min(g*.80,.9));}`;
- CITY.part.spell={init(){const strip=N=>{const v=[],I=[];for(let i=0;i<=N;i++){const s=(i/N)**1.2;v.push(s,-1,s,1);if(i<N)I.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);}return new Mesh(new Float32Array(v),[2],I);};this.m=strip(16);this.fine=strip(48);this.q=new Mesh(new Float32Array([-1,-1,1,-1,-1,1,1,1]),[2],[0,1,2,1,3,2]);
+ CITY.part.spell={init(){const strip=N=>{const v=[],I=[],at=i=>(clamp(i,0,N)/N)**1.2;for(let i=0;i<=N;i++){for(const e of[-1,1])v.push(at(i),e,at(i-1),at(i+1));if(i<N)I.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);}return new Mesh(new Float32Array(v),[2,2],I);};this.m=strip(16);this.fine=strip(48);this.q=new Mesh(new Float32Array([-1,-1,1,-1,-1,1,1,1]),[2],[0,1,2,1,3,2]);
    this.p=new Prog('dust0',FSG,VS());this.p2=new Prog('dust2',FS_FIREW,VS2);this.hz=new Prog('dust3',FSZ,VSH);this.h=new Prog('dust1',FSH,VSH);},
   draw(){},
   glow(X){const f=X.f;if(!JOURNEY||X.pass==='pano'||f<T.hold-5||f>HOLE.CUT+1)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);const Z=SPELLP,W_={uRC:Z.C,uRX:Z.X,uRY:Z.Y,uRN:Z.N,uDU:HOLE.U,uDV:HOLE.V,uDN:HOLE.N,uRs:HOLE.rs(f),uF:f,uAsp:ASP,uFk:X.cam.F},inst=(m,n)=>{gl.bindVertexArray(m.vao);gl.drawElementsInstanced(gl.TRIANGLES,m.idx,gl.UNSIGNED_INT,0,n);gl.bindVertexArray(null);};
