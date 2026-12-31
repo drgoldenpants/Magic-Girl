@@ -8,7 +8,7 @@ The Site's managed Git repository is the authoritative deployment source. Its or
 
 - Edit the static files directly. There is no bundler. Run `node check.mjs` in this directory and preview with `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist`.
 - Keep the text-free full-viewport experience, animated idle loop, silhouette glow, click or tap to fly, and colored resolution icon. The player draws WebGL 2 frames in a worker, with a main-thread fallback. Keep video out of this build. See README.md for controls.
-- The effects mix is stored in the asset scripts under the key `flight.mp3`. The original song is excluded. Use only audio supplied or authorized by the owner.
+- The sound is stored in the asset scripts under the key `flight.mp3` (`dist/data/04.js`). It is the film's mix with the owner's song as backing track, which the owner asked for on the public Site; keep it when updating. Use only audio supplied or authorized by the owner.
 - Test in a GPU-enabled browser. Check that liveFlight.drawn advances, the main element gets class near over the girl and running after a click, and the SVG data-h value matches the canvas height. Check the full 185.4-second flight and return to idle. Look for errors and long frame times, especially in the city.
 
 ## Publishing an authorized update
