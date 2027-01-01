@@ -46,6 +46,7 @@ const RAMP=.018,LEAD=.045;   // seconds: length of the ramps, head start the sou
 // They have a clock of their own and never touch the clock of the film. They hang on the same volume, so M mutes them too.
 // want(name, fade) says which tune fits the moment: 'farm' on the start screen, 'pause' while the film is held, null in the film. The rest follows as soon as the browser lets sound out.
 const TUNES={farm:{src:'music/farm.mp3',from:.5,len:32*4*.6447,gain:1.25,rise:1.6},pause:{src:'music/pause.mp3',from:.5,len:16*4*.6447,gain:1.15,rise:.4}};
+const SLOWED=.7,PHRASE=32*.6447;   // slow motion: speed of the music, and how far it may run ahead (film seconds, whole bars)
 const BEAT=.6447,GRID=.203;   // seconds of a beat in the film's sound, and where the first one lies
 class Tunes{
  constructor(sound){this.sound=sound;this.name=null;this.now=null;this.bufs={};this.phrase=0;this.beat=0;}
@@ -93,17 +94,25 @@ class Sound{
  level(){return this.mute?0:this.vol*this.vol;}
  set(vol,mute){this.vol=clamp(vol);this.mute=!!mute;if(this.ctx)this.out.gain.setTargetAtTime(this.level(),this.ctx.currentTime,.012);}
  play(at){const over=this.tunes.now?.35:0;this.tunes.want(null,.4);this.stop();this.at=at;this.on=true;const c=this.ctx;if(!c||!this.buf)return;this.tunes.load('pause');
-  const s=c.createBufferSource(),a=c.createGain(),b=c.createGain(),low=c.createBiquadFilter(),t=c.currentTime+LEAD;s.buffer=this.buf;s.connect(a);a.connect(b);b.connect(low);low.connect(this.out);low.frequency.value=this.tone();s.playbackRate.value=this.rate;   // a: ramp at the start, b: ramp at the end
-  a.gain.setValueAtTime(0,0);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(1,t+(over||(at<.01?.002:RAMP)));s.start(t,max(0,at+this.skip));this.node={s,b,low};this.way=[{t,at,rate:this.rate}];this.lastT=-1;}
- // slow motion: the sound of the film runs as slowly as its pictures, two octaves down, and its hiss is taken off
- tone(){const top=this.ctx.sampleRate/2;return this.rate===1?top:1500*Math.pow(top/1500,clamp((this.rate-.25)/.75));}
- pace(rate){if(rate===this.rate)return;this.rate=rate;const n=this.node,c=this.ctx;if(!n)return;const first=this.way[0],t=c.currentTime;
+  const t=c.currentTime+LEAD;this.node=this.voice(t,at,over||(at<.01?.002:RAMP));this.way=[{t,at,rate:this.rate}];this.lastT=-1;}
+ // the music from film second `from` on, beginning at the sound card's time t. a: ramp at the start, b: ramp at the end
+ voice(t,from,rise){const c=this.ctx,s=c.createBufferSource(),a=c.createGain(),b=c.createGain(),tempo=this.tempo();s.buffer=this.buf;s.connect(a);a.connect(b);b.connect(this.out);s.playbackRate.value=tempo;
+  a.gain.setValueAtTime(0,0);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(1,t+rise);s.start(t,max(0,from+this.skip));return{s,b,t,from,tempo};}
+ // Slow motion: the same music goes on, only slower. At the quarter speed of the pictures nobody would know it again (two octaves down),
+ // so it is played at SLOWED and runs ahead of them; the pictures keep their own clock (way). Once it is PHRASE ahead it goes back by as much,
+ // on the beat, and at full speed it is taken up again at the place of the picture.
+ tempo(){return this.rate>=1?this.rate:SLOWED+(1-SLOWED)*clamp((this.rate-.25)/.75);}
+ heardAt(t){const n=this.node;return n.from+max(0,t-n.t)*n.tempo;}
+ go(from,t=this.ctx.currentTime+.03,fade=.3){const n=this.node;n.b.gain.setValueAtTime(1,t);n.b.gain.linearRampToValueAtTime(0,t+fade);n.s.stop(t+fade+.02);n.s.onended=()=>n.b.disconnect();this.node=this.voice(t,from,fade);}
+ pace(rate){const n=this.node,c=this.ctx;if(rate===this.rate){if(rate<1&&n)this.near();return;}this.rate=rate;if(!n)return;const first=this.way[0],t=c.currentTime;
   if(this.way.length===1&&t<=first.t)first.rate=rate;else{this.way.push({t,at:this.film(t),rate});if(this.way.length>90)this.way.shift();}
-  n.s.playbackRate.setValueAtTime(rate,t);n.low.frequency.setValueAtTime(this.tone(),t);}
+  if(rate===1){const q=t+.03;this.go(this.film(q),q);return;}
+  n.from=this.heardAt(t);n.t=max(n.t,t);n.tempo=this.tempo();n.s.playbackRate.setValueAtTime(n.tempo,t);}
+ near(){const t=this.ctx.currentTime+.03,h=this.heardAt(t);if(t<this.node.t+1)return;const d=h-this.film(t);if(d>=PHRASE||h>this.len-2&&d>1)this.go(max(0,h-PHRASE),t,.12);}
  // the film time the sound card is given at its time t
  film(t){const w=this.way;let i=w.length-1;while(i>0&&w[i].t>t)i--;return w[i].at+(t-w[i].t)*w[i].rate;}
  stop(){if(!this.on)return this.at;const h=this.heard();this.on=false;if(h!=null)this.at=max(this.at,h);const n=this.node,c=this.ctx,ramp=this.fade||RAMP;this.node=null;this.fade=0;
-  if(n){const t=c.currentTime+.005;n.b.gain.setValueAtTime(1,t);n.b.gain.linearRampToValueAtTime(0,t+ramp);try{n.s.stop(t+ramp+.01);}catch(e){}n.s.onended=()=>n.low.disconnect();}
+  if(n){const t=c.currentTime+.005;n.b.gain.setValueAtTime(1,t);n.b.gain.linearRampToValueAtTime(0,t+ramp);try{n.s.stop(t+ramp+.01);}catch(e){}n.s.onended=()=>n.b.disconnect();}
   this.doze();return this.at;}
  // nothing to be heard for eight seconds: the sound card may rest
  doze(){const c=this.ctx;if(!c)return;clearTimeout(this.nap);this.nap=setTimeout(()=>{if(!this.on&&!this.tunes.now&&c.state==='running')c.suspend().catch(()=>{});},8000);}
