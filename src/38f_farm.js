@@ -83,10 +83,19 @@ const FARM=(()=>{
      for(const e of[-1,1])for(let i=0;i<8;i++){const w=i%2?.17:.11;bx(q(d*1.25+(-d)*w*.62,.13+i*.262,e*1.6+(-e)*(.28-w)*.62),[w,.122,.28-w],[176+24*R(),162+22*R(),140+20*R()],8);}
      board(q(0,2.12,d*1.63),X,Y,Z,[1.36,.07,.05],.30);for(const e of[-1,1]){const a=q(e*1.46,2.02,d*1.74),b=q(0,3.20,d*1.74),u=norm(sub(b,a)),n=norm(cross(u,Z));board(lerp(a,b,.5),u,n,Z,[.94,.075,.022],.24);}board(q(0,2.62,d*1.63),X,Y,Z,[.05,.42,.035],.30);}
     // tiles: rows from the eaves up, each tile a little askew, its lower edge standing free
-    const sl=Math.hypot(1.52,1.17),nr=15,nc=20;for(const d of[-1,1]){const E=u=>[d*1.52*(1-u),2.02+1.17*u-.05*sin(u*PI),0],N0=norm([d*1.17,1.52,0]);quad(q(d*1.50,1.99,-1.74),q(d*1.50,1.99,1.74),q(0,3.13,1.74),q(0,3.13,-1.74),[86,62,48],0);
+    // The same two faces per tile, carrying the place on that tile so
+    // the painted seams follow its tilt and the irregular lower lip.
+    const tile=(a,b,c,d,u,tone)=>{
+      const P=[a,b,c,d],U=[u,u+.5,u+.5,u];
+      for(const j of [1,2]){
+       const n=norm(cross(sub(P[j],a),sub(P[j+1],a)));
+       for(const i of [0,j,j+1])v(P[i],n,[U[i]*255,i<2?0:255,tone*255],17);
+      }};
+    const nr=15,nc=20;for(const d of[-1,1]){const E=u=>[d*1.52*(1-u),2.02+1.17*u-.05*sin(u*PI),0],N0=norm([d*1.17,1.52,0]);quad(q(d*1.50,1.99,-1.74),q(d*1.50,1.99,1.74),q(0,3.13,1.74),q(0,3.13,-1.74),[86,62,48],0);
      for(let r=0;r<nr;r++)for(let c=0;c<=nc;c++){const w=3.56/nc,z0=-1.78+w*(c-(r%2?.5:0)),z1=z0+w*.965;if(z1<-1.80||z0>1.80)continue;const h=R(),h2=R(),u0=r/nr-.012+(R()-.5)*.010,u1=u0+1.42/nr,li=.020+.014*h2,A=E(u0),B=E(min(1,u1)),za=max(z0,-1.80)+(R()-.5)*.010,zb=min(z1,1.80),
-       up=(p,k,z)=>q(p[0]+N0[0]*k,p[1]+N0[1]*k,z),old=R()<.12,col=old?[118+30*h,92+20*h,74]:[172+44*h-26*h2,84+34*h-14*h2,58+20*h],m=8.6+.0*h;const zm=(za+zb)/2,cu=.011;
-       const a0=up(A,li,za),am=up(A,li+cu,zm),a1=up(A,li,zb),b0=up(B,.006,za),bm=up(B,.006+cu,zm),b1=up(B,.006,zb),lo0=up(A,li-.024,za),lo1=up(A,li-.024,zb);quad(a0,am,bm,b0,col,9);quad(am,a1,b1,bm,col,9);quad(lo0,lo1,a1,a0,col.map(x=>x*.62),9);}}
+       up=(p,k,z)=>q(p[0]+N0[0]*k,p[1]+N0[1]*k,z),old=R()<.12,tone=old?.24*h:.30+.70*(h*.80+.20*(1.-h2));const zm=(za+zb)/2,cu=.011;
+       const a0=up(A,li,za),am=up(A,li+cu,zm),a1=up(A,li,zb),b0=up(B,.006,za),bm=up(B,.006+cu,zm),b1=up(B,.006,zb),lo0=up(A,li-.024,za),lo1=up(A,li-.024,zb);
+       tile(a0,am,bm,b0,0,tone);tile(am,a1,b1,bm,.5,tone);quad(lo0,lo1,a1,a0,[94+30*tone,51+15*tone,33],9);}}
     for(let i=0;i<15;i++){const z=-1.80+i*.25,h=R();for(let k=0;k<5;k++){const a=k/5*PI,b=(k+1)/5*PI,P=(e,zz,r)=>q(cos(e)*r,3.15+sin(e)*r*.8,zz);quad(P(a,z,.115),P(b,z,.115),P(b,z+.27,.100),P(a,z+.27,.100),[166+34*h,82+26*h,58+16*h],9);}}
     // chimney of small stones with a cap and a pot
     {const c=[.45,3.05,.8];for(let i=0;i<7;i++)bx(q(c[0]+(R()-.5)*.012,2.62+i*.155,c[2]+(R()-.5)*.012),[.205-.004*i,.073,.205-.004*i],[168+30*R(),146+26*R(),122+24*R()],8);bx(q(c[0],3.70,c[2]),[.25,.035,.25],[150,140,124],8);limb(q(c[0],3.72,c[2]),q(c[0],3.92,c[2]),.085,.075,[170,92,66],9,12);}
@@ -100,7 +109,7 @@ const FARM=(()=>{
    for(let i=0;i<HOUSE.length;i++)O.push(HOUSE[i]);
    // shutters: they stir with the rings and bang in the blast
    for(const d of[-1,1]){const z=d*.85;for(const e of[-1,1]){const W=breeze(q(-1.3,1.15,z),f),a=f>=BL+4?Math.abs(sin((f-BL)*.55+d*1.3+e*.8))*1.9*(1-sstep(BL+20,BL+90,f)):W*.35*(1+sin(t*4+e)*.4)+.10,z0=z+e*.335,dz=[-sin(a),0,e*cos(a)],D_=V.norm(add(mul(X,dz[0]),mul(Z,dz[2]))),N=cross(D_,Y);
-      const c=add(q(-1.30,1.15,z0),mul(D_,.165));for(let i=0;i<3;i++)obox(add(c,mul(D_,(i-1)*.108)),D_,Y,N,[.051,.385,.011],[58+8*i,112+6*i,102],10);for(const y of[-.25,.25])obox(add(add(c,[0,y,0]),mul(N,.016*e)),D_,Y,N,[.15,.028,.008],[52,100,92],10);}}}
+      const c=add(q(-1.30,1.15,z0),mul(D_,.165));for(let i=0;i<3;i++)obox(add(c,mul(D_,(i-1)*.108)),D_,Y,N,[.051,.385,.011],[46+10*i,120+11*i,91+5*i],18);for(const y of[-.25,.25])obox(add(add(c,[0,y,0]),mul(N,.016*e)),D_,Y,N,[.15,.028,.008],[33,79,60],18);}}}
  // the windmill in the middle distance: it stands still till the magic reaches it, then turns, and races after the blast
  const MILL=[3.9,-41.];MILL.night=[21,-41];   // by night it stands out in the meadow, free of the trees, and turns slowly (38z_night.js)
  function windmill(f){const[x,z]=asleep?MILL.night:MILL,g=ground(x,z),H=7.,base=[x,g,z],n=norm([-.27,0,.96]),r0=norm(cross([0,1,0],n)),hub=add([x,g+H-.15,z],mul(n,1.35));
@@ -189,12 +198,24 @@ void main(){vec3 n=normalize(vN),V=normalize(uEye-vP);if(dot(n,V)<0.)n=-n;float 
  else if(m==5){float tone=vC.z,sd=floor(tone*61.);vec2 st=vec2(vC.x,vC.y*4.)+sd*vec2(.37,.219);vec4 A=texture(uWdA,st),B=texture(uWdB,st);float pt=step(.92,tone),fr=smoothstep(.62,.80,tone)*(1.-pt);
   c=A.rgb*255.*mix(.86,1.16,fract(sd*.618));c=mix(c,c*vec3(1.16,.98,.78),fr*.8);c=mix(c,vec3(226.,220.,206.)*(.84+.22*A.a),pt);if(tone<.05)c=vec3(58.,52.,50.)*(.7+.6*A.a);
   float up=smoothstep(.35,.95,n.y),ft=smoothstep(.40,.02,vP.y),no=max(-dot(n,normalize(vec3(uSun.x,0.,uSun.z))),0.),ms=smoothstep(.42,.70,B.w*.62+.42*up+.42*ft+.16*no)*(1.-pt)*step(.05,tone);
-  c=mix(c,mix(vec3(62.,80.,30.),vec3(126.,142.,56.),A.a*.6+.4*n2(vP.xz*61.+vP.y*47.)),ms*(1.-fr*.6));c=mix(c,c*vec3(.62,.60,.58),ft*.7*(1.-ms));ao=mix(1.,B.z,1.-.6*pt);n=bump(n,st,(B.xy-.5)/.40,vec2(mix(1.,.35,pt)*(1.-.5*ms)*smoothstep(30.,6.,ds)));h=0.;gloss=.04*(1.-ms);}
+  c=mix(c,mix(vec3(62.,80.,30.),vec3(126.,142.,56.),A.a*.6+.4*n2(vP.xz*61.+vP.y*47.)),ms*(1.-fr*.6));c=mix(c,c*vec3(.62,.60,.58),ft*.7*(1.-ms));ao=mix(1.,B.z,1.-.6*pt);n=bump(n,st,(B.xy-.5)/.40,vec2(mix(1.,.35,pt)*(1.-.5*ms)*smoothstep(30.,6.,ds)));h=0.;gloss=.04*(1.-ms);
+  // Split oak. A broad stripe of worn grain beside the dark split
+  // follows the length of each post, even as the gate swings open.
+  float split=vC.x*6.+sd+.33*(n2(vec2(sd,st.y*4.))-.5);
+  float size=fwidth(split),groove=abs(fract(split)-.5);
+  float line=1.-smoothstep(.023,.094+.35*size,groove);
+  float ridge=smoothstep(.11,.17,groove)*(1.-smoothstep(.21,.31,groove));
+  float wood=(1.-pt)*step(.05,tone)*(1.-.7*ms)*(1.-smoothstep(.17,.52,size));
+  c=mix(c,c*(1.-.58*line)+vec3(44.,35.,24.)*ridge,wood);
+  c=mix(c,vec3(198.,177.,139.),.42*smoothstep(.43,.88,n0.y)*(1.-pt)*(1.-ms));}
  else if(m==6){float tone=vC.z;vec2 u=vec2(vC.x*4.5,vC.y*6.);float sd=floor(tone*61.);u+=sd*vec2(1.7,3.1);float rg=sin(vC.x*30.+3.*n2(vec2(vC.y*7.,vC.x*3.)+sd)),ck=smoothstep(.07,.0,abs(fract(vC.y*5.+tone+.05*n2(vec2(vC.x*9.,sd)))-.5))*vC.x;c=mix(vec3(128.,110.,88.),vec3(164.,150.,130.),n2(u*2.+4.))*(.82+.16*rg)*(1.-.55*ck);c=mix(c,vec3(92.,110.,48.),smoothstep(.48,.70,n2(vP.xz*38.+7.)*.6+.4*vC.x)*step(.5,n.y)*.85);h=(.0008*rg-.003*ck)*fine;}
  // laid stone: uneven courses, deep joints, every stone its own tone
  else if(m==7){vec2 u=vC.xy*8.*vec2(3.1,5.6);u.y+=.22*(n2(u*vec2(.45,.2))-.5);float row=floor(u.y);u.x=u.x*(.8+.4*h12(ivec2(int(row),3)))+h12(ivec2(int(row),7))*3.;u.x+=.20*(n2(u*.8)-.5);vec2 id=vec2(floor(u.x),row),fr=fract(u);vec2 e=min(fr,1.-fr)/vec2(3.1,5.6);float r1=h12(ivec2(id)+11),r2=h12(ivec2(id)+37),j=smoothstep(.006,.024,min(e.x,e.y)-.006*n2(fc*46.));
   c=mix(mix(vec3(150.,136.,116.),vec3(206.,190.,162.),r1),vec3(166.,146.,136.),step(.72,r2)*.7)*(.78+.34*fbm2(fc*11.+id*3.7,3));c=mix(vec3(120.,112.,98.)*(.8+.3*n2(fc*38.)),c,j);h=(.014*j+.004*fbm2(fc*17.+id*1.3,3))*smoothstep(34.,8.,ds);
-  c=mix(c,vec3(96.,110.,62.),smoothstep(.52,.80,n2(fc*3.1)*.34+n2(fc*17.)*.16+.5*smoothstep(.9,.0,vP.y))*.65);c*=mix(.74,1.,smoothstep(2.15,1.7,vP.y));}
+  // Warm patches of limewash let the joints show on the exposed stone.
+  float coat=smoothstep(.29,.54,fbm2(fc*1.6,3)+.15*(r1-.5))*.72+.17;
+  c=mix(c,vec3(231.,217.,186.)*(.87+.13*j),coat);
+  c=mix(c,vec3(96.,110.,62.),smoothstep(.52,.80,n2(fc*3.1)*.34+n2(fc*17.)*.16+.5*smoothstep(.9,.0,vP.y))*.65);c*=mix(.78,1.,smoothstep(2.15,1.7,vP.y));}
  // limewash on rubble: brushed, stained by the rain, fallen off in places so that the stones show; green at the foot
  else if(m==16){vec2 u=vec2(vC.x*22.,vC.y*14.);float rw=floor(u.y*1.55+.16*(n2(u*1.3)-.5)),sx=u.x*.95+h12(ivec2(int(rw),7))*3.+.2*(n2(u*1.7)-.5);vec2 id=vec2(floor(sx),rw),fr=vec2(fract(sx),fract(u.y*1.55+.16*(n2(u*1.3)-.5)));vec2 e=min(fr,1.-fr)/vec2(.95,1.55);float jn=smoothstep(.02,.09,min(e.x,e.y)),r1=h12(ivec2(id)+11);
   vec3 st=mix(vec3(150.,138.,118.),mix(vec3(142.,130.,112.),vec3(196.,180.,152.),r1),jn);float wear=smoothstep(.57,.63,fbm2(u*.42+3.,4)+.10*(n2(u*3.)-.5)+.10*smoothstep(.25,.05,vC.y)),run=n2(vec2(u.x*3.2,u.y*.30));
@@ -203,6 +224,22 @@ void main(){vec3 n=normalize(vN),V=normalize(uEye-vP);if(dot(n,V)<0.)n=-n;float 
  else if(m==8){c*=.76+.42*fbm2(fc*13.,3);h=.004*fbm2(fc*19.,3)*fine;c=mix(c,vec3(104.,116.,70.),smoothstep(.60,.80,n2(fc*6.)*.7+n2(fc*31.)*.3)*.45);}
  // fired clay: smoke-dark patches, lichen, moss in the shade of the rows
  else if(m==9){c*=.78+.34*fbm2(rf*15.,3);c=mix(c,vec3(196.,186.,150.),smoothstep(.62,.72,n2(rf*8.)*.45+n2(rf*41.)*.55)*.55);c=mix(c,vec3(92.,112.,52.),smoothstep(.56,.80,n2(rf*2.3)*.6+n2(rf*14.)*.3)*.75);h=.002*n2(rf*52.)*fine;}
+ else if(m==17){
+  // Fired clay with a dark overlap and a bright worn side. Fade the
+  // marks with the footprint of a pixel on the individual tile.
+  vec2 px=fwidth(vC.xy);
+  float tone=vC.z,side=min(vC.x,1.-vC.x);
+  float joint=(1.-smoothstep(.035,.105+.36*px.x,side))*(1.-smoothstep(.18,.54,px.x));
+  float lip=(1.-smoothstep(.024,.106+.31*px.y,vC.y))*(1.-smoothstep(.20,.54,px.y));
+  float edge=smoothstep(.09,.21,vC.x)*(1.-smoothstep(.34,.48,vC.x))*(1.-smoothstep(.16,.52,px.x));
+  float clay=smoothstep(.22,.84,n2(rf*vec2(4.,5.))+tone*.19);
+  c=mix(vec3(154.,86.,58.),vec3(231.,139.,78.),tone);
+  c+=vec3(16.,22.,13.)*(clay-.25)+vec3(19.,25.,14.)*edge;
+  c=mix(min(c,vec3(240.,174.,116.)),vec3(86.,44.,31.),max(.94*lip,.78*joint));}
+ else if(m==18){
+  float plank=n2(vec2(dot(vP.xz,RD)*15.,vP.y*2.3));
+  c*=.84+.29*smoothstep(.33,.60,plank);
+  c=mix(c,vec3(168.,155.,112.),.4*smoothstep(.72,.88,plank));}
  else if(m==10){float g=n2(vec2(vP.x*60.+vP.z*47.,vP.y*2.));c*=.84+.22*g;c=mix(c,vec3(150.,132.,108.),smoothstep(.70,.80,n2(vec2(vP.x*22.+vP.z*17.,vP.y*5.)))*.55);h=.0006*g*fine;gloss=.10;}
  // straw, wound round: long fibres laid over each other, dark gaps between
  else if(m==11||m==12){vec2 u=m==11?vec2(vC.x*.68,vC.y*2.5):vec2(0.);float sp=0.;vec2 q=(vC.xy*2.-1.)*.40;if(m==12){float r=length(q),a=atan(q.y,q.x)/6.2832;sp=r/.045-a;u=vec2(r+.010*n2(q*30.),a*r*6.2832+floor(sp)*3.);}
@@ -215,6 +252,9 @@ void main(){vec3 n=normalize(vN),V=normalize(uEye-vP);if(dot(n,V)<0.)n=-n;float 
  float nl=dot(n,uSun),sh=gsh(vP+n0*.034,.035,.045),low=smoothstep(0.,.30,vP.y+.02),rim=pow(1.-max(dot(n0,V),0.),3.);
  vec3 a=D(c.r,c.g,c.b),sky=SKYL*(.60+.40*n.y)*mix(.55,1.,low)*mix(.45,1.,ao),bounce=vec3(.22,.25,.11)*(.62-.5*n.y)*mix(.4,1.,ao);
  vec3 col=a*(SUNL*1.12*max(nl,0.)*sh+sky+bounce)+a*vec3(1.2,1.1,.8)*thin*max(-nl,0.)*sh*.75;
+ // Warm light from the lane still reaches the front under the eaves.
+ if(m==7||m==18)col+=a*vec3(.46,.36,.21)*low;
+ if(m==17)col+=a*vec3(.26,.22,.14);
  vec3 hv=normalize(uSun+V);col+=gloss*vec3(1.5,1.4,1.2)*pow(max(dot(n,hv),0.),30.)*sh+SKYL*rim*(m==2?.10:.05);
  // tin, brushed and dull: sky above, meadow below, a soft streak of sun
  if(m==4){float w=n2(vP.xz*9.+vP.y*4.),sp=n2(vP.xz*46.+vP.y*31.);n=normalize(n+.055*(vec3(n2(vP.yz*13.+3.),n2(vP.xz*13.),n2(vP.xy*13.+9.))-.5));/* tinned sheet: nearly smooth, a few flat dents */nl=dot(n,uSun);vec3 r=reflect(-V,n);vec3 env=mix(D(104.,112.,78.)*.62,mix(D(204.,212.,214.),D(150.,176.,198.),smoothstep(.05,.8,r.y)),smoothstep(-.22,.30,r.y));

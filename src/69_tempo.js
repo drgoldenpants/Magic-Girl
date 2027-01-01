@@ -25,4 +25,4 @@ const TEMPO={own:1,N:2700,rate:1,   // own 1: the flight at its own full length,
 // seconds at the natural pace for picture f of a scene, in the one flight; elsewhere it is f/FPS. It begins every world with that world's own time
 const lifeT=(()=>{let c={};return(f,k)=>{const l=k?LEGS[legI(k,f)]:LEGS.find(l=>f>=l.a&&f<=l.b);if(!l)return f/FPS;const i=LEGS.indexOf(l),a=JT().leg[i].from,m0=c[l.id]??=TEMPO.film(a);const v=f;return l.a/FPS+(TEMPO.film(a+v-l.a)-m0)/FPS;};})();
 // draws film picture m of the one flight
-function drawFlight(m,opt={}){TEMPO.rate=TEMPO.rateAt(m);try{drawJourney(TEMPO.at(m),{seed:floor(m*7)%997,...opt});}finally{TEMPO.rate=1;}}
+function drawFlight(m,opt={}){TEMPO.rate=TEMPO.rateAt(m);try{drawJourney(TEMPO.at(m),{filmFrame:m,seed:floor(m*7)%997,...opt});}finally{TEMPO.rate=1;}}

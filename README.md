@@ -2,18 +2,18 @@
 
 A 91-second film of a girl with a red bow on a broom, drawn completely by code. It rebuilds the shots of two short video clips: a flight above the clouds, over an ocean and a flower meadow, down a cliff, past a race car at night, through a storm, past a steam train, over the sea at dusk, across green hills and through a glowing forest.
 
-## Three versions
+## Branches and sites
 
-The long flight (3:05) exists in three looks. Story, camera and sound are shared; each look has a branch of its own, and `index.html` there is that version as one page.
-
-| Version | Branch | What it is |
+| Branch | What it holds | Site |
 | --- | --- | --- |
-| 3D | [`3d`](https://github.com/drgoldenpants/Magic-Girl/tree/3d) | The film in 3D light. `main` holds the same. |
-| Painted 1 | [`painted-1`](https://github.com/drgoldenpants/Magic-Girl/tree/painted-1) | The first painted look: clear drawn shapes and lines. Finished, kept as it is. |
-| Painted 2 | [`painted-2`](https://github.com/drgoldenpants/Magic-Girl/tree/painted-2) | The soft, hand-painted look. In work. |
+| `main` | The game as visitors play it: the live site's files are `chatgpt-site/` | [Magic Delivery](https://magic-delivery.drgoldenpants.chatgpt.site/) |
+| `devel` | The next version, for building and testing | Magic Delivery DEVEL, a site of its own (address in `chatgpt-site/sites.json` once it exists) |
+
+New work goes to `devel`. When it is approved, `devel` is merged into `main` and the official site is published from there. The steps are in `chatgpt-site/AGENTS.md`. There are no other branches.
 
 - `index.html` is the whole film as one page. It needs a browser with WebGL2 and nothing else: no server, no downloads, no libraries.
 - `node tools/build_web.mjs <folder>` makes the same live player as a small web site: a short page, the code and the baked assets in ten files that load side by side. `tools/web_programs.cjs` lists the shader programs it prepares ahead. Phones do not have the memory for the live film, so there the page plays `film.mp4` with `poster.jpg` as its title picture; both lie in the folder beside `index.html`, and `#video` or `#live` at the end of the address chooses by hand.
+- `node tools/build_share.mjs <folder> <sound.mp3>` makes a page to share: a computer draws the flight live with that sound, a phone or tablet plays it as a video (`#live` and `#video` choose by hand). The video pieces and the picture for the start lie in the folder and are not in this repository; the sound is the output of `tools/sound/with_song.py` as an MP3. While the live film runs, small text at the top right tells how busy the graphics card is with it and how many pictures a second it draws.
 - The same code draws the film files (MP4) picture by picture at higher quality than a browser can manage live.
 
 ## What is code and what is not
@@ -96,6 +96,8 @@ At the edge of the cliff she slows down, sits up and looks down before she lets 
 The slalom low over the water towards the liner (left, right, left; pictures 1937 to 2206 of the film) is in `src/69e_slalom.js`: her lean, her swing across the picture, the calmer eye, the side the spray goes to, and how cat, hair, bow and hem answer.
 The way down from the evening clouds to the city (pictures 3405 to 3469 of the film) is in `src/63f_cloud_down.js`: one body of cloud that stands still over the town, billows beside her way, rose light from above, the glow of the town from below, and veils instead of a hole where it opens. `CDOWN.off=1` gives the old way.
 
+Her hair and her bow swing in the wind of her way: `src/69r_hair_wind.js` keeps seven sprung weights round her head for the whole film (`HAIRWIND.on=false` gives the calm hair). `src/69s_race_dress.js` makes the cloth behind her flutter faster over the race track. `src/69t_lens_drops.js` wets the storm (pictures 2334 to 2622): drops burst on the lens, draw together, show the picture upside down and are blown outwards, and her dress, bag and hair turn dark and drip; when she climbs, glass and cloth dry within a second and a half; `LENSDROPS.on=false` leaves all of it out.
+
 The end (pictures 5352 to 5561 of the film) is in `src/69k_end_letters.js`: the world sinks into black, only the cat stays lit, and it writes the title by jumping from letter to letter. `ENDLET.T` holds the pictures of the landings (`tools/sound/part_end.py` rings to them), `ENDLET.LETS` the letters, drawn as strokes.
 
 `src/62_journey.js` puts the worlds in a row, `src/63_*.js` to `src/68_*.js` draw what she flies through in between. `tools/JOURNEY.md` explains how such a passage is built. `src/69_tempo.js` says how fast it all runs: `own:1` is the flight at its own length (picture 5401 to 5700 of the film are the long race, `filmOrder()` in `src/62_journey.js`), `own:0` a short film that flies the same way in 2700 pictures, 1 minute 30 seconds.
@@ -103,7 +105,7 @@ The end (pictures 5352 to 5561 of the film) is in `src/69k_end_letters.js`: the 
     node tools/render_part.mjs <work folder> V:0-5562
     tools/join_parts.sh <folder with all pieces> <film.wav> <film.mp4> 5562
 
-The sound: `tools/song.py <song> --plan flight --dry --wav song.wav` shortens the full song to one verse and one last chorus, with three joins on the beat, at its original speed; `tools/sound/mix.py song.wav film.wav` puts the sound effects under it, which are computed as well (`tools/sound/part_*.py`), and lets them go on alone after the last chord. The full song is not in this folder.
+The sound: `tools/song.py <song> --plan flight --dry --wav song.wav` shortens the full song to one verse and one last chorus, with three joins on the beat, at its original speed; `tools/sound/mix.py song.wav film.wav` puts the sound effects under it, which are computed as well (`tools/sound/part_*.py`), and lets them go on alone after the last chord. The full song is not in this folder. The backing track is "Follow Me (Drier Bridge)", `music/Follow-Me-Drier-Bridge.mp3`, by the owner of this film. `tools/sound/with_song.py music/Follow-Me-Drier-Bridge.mp3 <film or sounds> <out.wav>` lays it under the finished film as its backing track: the song plays whole, and it steps back a little wherever a sound matters (`KEYS`: blast, whistle, thunder, wave, airliner, race, black hole, title).
 
 ## Check the film
 

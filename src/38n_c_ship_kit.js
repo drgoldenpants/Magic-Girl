@@ -100,7 +100,10 @@ void main(){if(uMirr>0.&&vP.y<0.)discard;int m=int(vMat+.5);vec3 V=normalize(uEy
   if(wm<1.){int N=max(fu,fv)>.07?4:1;for(int i=0;i<N;i++){vec2 j=N>1?vec2(float(i&1)*.5-.25+(i>1?.12:-.12),float(i>>1)*.5-.25+((i&1)==1?-.12:.12)):vec2(0.);col+=cab(q+qx*j.x+qy*j.y,S,D,sun,T,n,V,px,alb);}col/=float(N);}
   if(wm>0.){vec3 a=vec3(0.);const int K=10;float v1=min(fv*1.2,1.);for(int i=0;i<K;i++)a+=cab(vec2(CP*(float(i*7+3)+(float(i)+.5)/float(K)),q.y+(fract(float(i)*.618+.31)-.5)*v1*CH),S,D,sun,T,n,V,px,alb);col=mix(col,a/float(K),wm);}
   // close by she passes about one cabin from picture to picture: a camera's open shutter would draw them out along the way. The mean of cabins along the row (floors and rails stay) is mixed in, the more the nearer
-  float rush=uMirr>.5?0.:.88*(1.-wm)*smoothstep(.110,.030,fu);if(rush>.01){vec3 a=vec3(0.);for(int i=0;i<5;i++)a+=cab(vec2(CP*(float(i*7+3)+(float(i)+.5)/5.),q.y+(float(i)-2.)*.2*fv*CH),S,D,sun,T,n,V,px,alb);col=mix(col,a*.2,rush);}
+  float rush=uMirr>.5?0.:.50*(1.-wm)*smoothstep(.110,.030,fu);if(rush>.01){vec3 a=vec3(0.);for(int i=0;i<5;i++)a+=cab(vec2(CP*(float(i*7+3)+(float(i)+.5)/5.),q.y+(float(i)-2.)*.2*fv*CH),S,D,sun,T,n,V,px,alb);col=mix(col,a*.2,rush);}
+  // what is larger than a cabin stays to be seen when she rushes past: a wall from deck to deck every eight cabins, runs of awnings and of darker glass
+  {float c8=q.x/(CP*8.),i8=floor(c8),f8=abs(fract(c8)-.5)*8.*CP,lv=floor(q.y/CH),w8=fp*.8+.02;float wa=smoothstep(4.*CP-.34-w8,4.*CP-.34+w8,f8),hh=h12(ivec2(int(i8)+40,int(lv)+90)),py=q.y-lv*CH;vec3 li=ambL(n)+SUNL*max(dot(n,uSun),0.)*sun;
+   float gw=CP*(1.+floor(fract(hh*37.)*3.)),gi=smoothstep(gw+w8,gw-w8,f8),aw=gi*step(.76,hh)*smoothstep(1.02-w8,1.02+w8,py)*smoothstep(1.42+w8,1.42-w8,py);vec3 ac=hh<.84?vec3(.62,.20,.12):hh<.92?vec3(.06,.20,.40):vec3(.70,.50,.18);col=mix(col,ac*li*.62,aw*.85);col*=1.-.30*gi*step(hh,.30)*step(.15,py)*step(py,.66);col=mix(col,alb*li*.95,wa);}
   rough=1.;f0=0.;}
  else{
   vec3 T=normalize(cross(vec3(0.,1.,0.),abs(n.y)<.95?n:vec3(1.,0.,0.)));
@@ -185,7 +188,7 @@ void main(){if(uMirr>0.&&vP.y<0.)discard;int m=int(vMat+.5);vec3 V=normalize(uEy
  }
  // her shadow glides over the ship
  if(uGirl.y>-50.){vec3 e=uGirl-vP;float k=dot(e,uSun);if(k>0.&&k<70.){vec3 q=e-uSun*k;float w=.05+.010*k;col*=1.-.55*smoothstep(.42+w,.42-w,length(q*vec3(1.,.8,1.)))*step(.2,dot(n,uSun))*sun;}}
- col=air(col,vP,ds);if(m==0&&uKd>2.5&&abs(vU.w-77.)<.01)col=mix(dot(col,vec3(.3,.5,.2))*vec3(1.22,.98,.82),col,.25);/* the links of the anchor chain: rusty steel, not the blue of the sky */if(!(col.x+col.y+col.z<1e5))col=vec3(.2);oC=vec4(min(col,vec3(9.))*cov,cov);oV=vec4(velOf(vP,uShift)*mix(.4,1.,smoothstep(15.,90.,ds)),ds,1.)*cov;}`;
+ {float rd=smoothstep(1.35,2.2,col.r/max(col.b,1e-4)),up_=smoothstep(.45,.8,n.y);vec3 c0=col*mix(mix(vec3(.58,.56,.54),vec3(1.55,1.12,1.0),rd),vec3(1.65,1.42,1.30),up_*(1.-.4*rd));col=air(col,vP,ds);if(uKd>2.5)col=mix(col,c0,.74*smoothstep(620.,160.,ds));/* the tanker stands solid before the storm: with the whole haze on her she looked like a pane of glass */}if(m==0&&uKd>2.5&&abs(vU.w-77.)<.01)col=mix(dot(col,vec3(.3,.5,.2))*vec3(1.22,.98,.82),col,.25);/* the links of the anchor chain: rusty steel, not the blue of the sky */if(!(col.x+col.y+col.z<1e5))col=vec3(.2);oC=vec4(min(col,vec3(9.))*cov,cov);oV=vec4(velOf(vP,uShift)*mix(.4,1.,smoothstep(15.,90.,ds)),ds,1.)*cov;}`;
 // lines: ropes, wires, rails. Never thinner than a pixel: a thinner one grows pale instead, so that nothing flickers
 const VS_FLINE=`#version 300 es
 precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aT;layout(location=2)in vec2 aS;layout(location=3)in vec3 aC;uniform mat4 uVP,uM;uniform vec3 uEye;uniform float uF;uniform vec2 uRes;uniform vec4 uChn;out vec3 vP,vS,vB;out float vX,vA;flat out vec3 vC;
@@ -238,12 +241,12 @@ const SHIPKIT={
  // tp: over this length its after end runs out into a point
  edge(G,f,P,g,h,h1,d,c,tp=0){const e=.4,z=j=>tp?clamp((P[j][0]-P[0][0])/tp,0,1):1,K=[[-h,0],[-h1,d],[h1,d],[h,0]],N=P.map(([x,y])=>V.norm([-(this.side(f,x+e,y)-this.side(f,x-e,y))/(2*e),-(this.side(f,x,y+e)-this.side(f,x,y-e))/(2*e),1]));for(let i=1;i<P.length;i++)for(let k=0;k<3;k++){const q=(j,m)=>[P[j][0],P[j][1]+K[m][0]*z(j),g*(P[j][2]+K[m][1]*z(j))],n=N[i];G.quad(q(i-1,k),q(i,k),q(i,k+1),q(i-1,k+1),0,c,[[n[0],0],[n[0],0],[n[0],1],[n[0],1]],[n[1],91]);}},
  kAt(f,s,y){const a=f.y(s,0),b=f.y(s,1);return clamp((y-a)/(b-a));},
- // names (all invented) and figures. Row r of the picture; the upper quarter holds the figures 0 to 9
- NAMES:['SOLMERIDA','TESSELMAR','CALVERAINE','ORVANTE','BRINDELLA','HALCYON ISLE'],
+ // names (row 0 the liner, 1 the container ship, 5 the tanker) and figures. Row r of the picture; the upper quarter holds the figures 0 to 9
+ NAMES:['Astra','Singularity','Astra','Astra','Astra','Astra'],
  rowV(r){return[r*.125,(r+1)*.125];},
  text(){if(this.tx)return this.tx;const c=document.createElement('canvas');c.width=1024;c.height=1024;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,1024,1024);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
-  this.NAMES.forEach((s,i)=>{g.font=(i===1?'900 104px Arial,sans-serif':i===3?'bold 104px "Trebuchet MS",Arial,sans-serif':'bold 100px Georgia,serif');g.fillText(s,512,1024-(i+.5)*128,1000);});
-  g.font='bold 200px Arial,sans-serif';for(let i=0;i<10;i++){g.save();g.translate(1024*(.02+.045*i+.0195),1024*(1-.855));g.scale(.36,1);g.fillText(String(i),0,10);g.restore();}
+  this.NAMES.forEach((s,i)=>{g.font=(i===1?'900 106px Arial,sans-serif':i===3?'bold 124px "Trebuchet MS",Arial,sans-serif':'bold 124px Georgia,serif');g.letterSpacing=i===1?'2px':'20px';g.fillText(s,512,1024-(i+.5)*128,1000);});
+  g.letterSpacing='0px';g.font='bold 200px Arial,sans-serif';for(let i=0;i<10;i++){g.save();g.translate(1024*(.02+.045*i+.0195),1024*(1-.855));g.scale(.36,1);g.fillText(String(i),0,10);g.restore();}
   const t=this.tx=tex2D(1024,1024,gl.RGBA8,{mips:true});gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);Object.getPrototypeOf(gl).generateMipmap.call(gl,gl.TEXTURE_2D);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,4);return t;},
  // the finished ship: b: its body (casts shadows), f: fine things that are left out far away, m: things that move, w: lines
  finish(o){const A=[3,3,4,4],mesh=g=>g&&g.I.length?new Mesh(new Float32Array(g.T),A,g.I):null,K={...o,b:mesh(o.G),f:mesh(o.F),mv:mesh(o.M),l:mesh(o.X),w:null};const Q=[],J=[];let k=0;for(const g of[o.G,o.F,o.M])if(g){for(const i of g.J)J.push(i+k);k+=g.Q.length/11;for(const v of g.Q)Q.push(v);}if(J.length)K.w=new Mesh(new Float32Array(Q),[3,3,2,3],J);

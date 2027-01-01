@@ -48,7 +48,14 @@ float castAt(vec3 p){vec2 q=p.xz-uSun.xz/uSun.y*(p.y-uCastR.w);vec4 c=textureLod
 // colour of a place in the cloud. od: how much cloud lies before the sun, fold: 0 deep between heads .. 1 on a crown, up: how open to the sky, v: how much sun gets here past other clouds, mu: towards the sun
 vec3 glow(float od,float fold,float up,float v,float mu,float a){float f=pow(max(mu,0.),6.),g=pow(max(mu,0.),28.);
  float li=.60*exp(-od*1.15)+.30*exp(-od*.34)+.09*exp(-od*.09),pw=mix(.34,1.12,fold);
- vec3 c=mix(uLowL,uSkyL,up)*mix(.42,1.18,fold)*(.55+.45*up);
+ // Group the light on the thicker billows into ledges. Keep the original
+ // light sources, including the rose wash and the last light on the rims.
+ float dab=.063+.217*smoothstep(.12,.21,li)+.264*smoothstep(.356,.46,li)
+            +.306*smoothstep(.613,.74,li);
+ float crest=smoothstep(.47,.65,fold),solid=smoothstep(.05,.64,a);
+ li+=clamp(dab-li,-.125,min(.125,li*.48))*.78*solid;
+ float face=fold+clamp(.32+.49*crest-fold,-.17,.17)*.60*solid;
+ vec3 c=mix(uLowL,uSkyL,up)*mix(.42,1.18,face)*(.55+.45*up);
  c+=uSunL*v*pw*li*(.62+.75*f*(1.-.5*a));
  // the sun behind it: thin rims shine like silver, thicker parts glow softly
  c+=uSunL*v*(exp(-od*2.2)*(.55*f+2.2*g)*(1.-.55*a)+exp(-od*.45)*f*.22);

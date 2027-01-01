@@ -43,7 +43,28 @@ if(uFc>0.&&uFc<1.5&&uJx<=0.){float w=uFc>1.2?0.:uKind==1?smoothstep(3.,9.,abs(aS
 // the one flight: the low rocks of the gully are broken up into ledges and teeth (moved by their place only, so the sheets stay closed)
 if(uMr>0.){float up=smoothstep(.3,5.,aP.y);vec3 d=vec3(mv(aP*.23),mv(aP*.23+17.),mv(aP*.23+31.))-.5,e=vec3(mv(aP*.71+5.),mv(aP*.71+23.),mv(aP*.71+41.))-.5;vP+=uMr*up*(d*vec3(3.4,4.6,3.4)+e*1.3);}
 vN=aN;vT=aT;vS=aS;vE=aE;gl_Position=uVP*vec4(vP,1.);}`;
-const FS_SHEET=G_NOISE+G_D+G_CAM+G_LVSUN+`uniform vec3 uSun0;
+// The dive and the long coast share these planes of warm limestone and
+// reflected blue. Project down the strata on walls and across the turf
+// above. Both sizes of chips disappear gradually below a few pixels.
+const G_CLIFF_DAB=`
+vec3 chalkPaint(vec3 c,vec3 p,vec3 N,float px){
+ vec3 n=normalize(N+vec3(0.,.0001,0.));
+ float turf=smoothstep(.025,.21,(c.g-max(c.r,c.b))/max(.02,c.g));
+ vec2 q=vec2(.82*p.x+.57*p.z+.26*p.y,p.y-.13*p.x+.08*p.z);
+ float mass=n2(q*vec2(.067,.095)+3.7);
+ float scale=n2((q+4.*mass)*vec2(.33,.18)-7.);
+ float chip=n2((q+vec2(.63,-.29)*scale)*vec2(1.1,.74));
+ float broken=mass*.42+scale*.58+(chip-.5)*.25*(1.-smoothstep(.08,.43,px));
+ float plane=smoothstep(.35,.415,broken)+smoothstep(.56,.625,broken)-1.;
+ float edge=smoothstep(.62,.73,chip+.16*mass)*(1.-smoothstep(.05,.38,px));
+ float angle=smoothstep(.025,.46,n.y+.33*n.x-.16*n.z+.23*plane);
+ vec3 wash=mix(vec3(.86,.95,1.09),vec3(1.13,1.06,.91),angle);
+ vec3 stone=wash*(1.+.20*plane+.095*edge);
+ vec3 grass=mix(vec3(.85,.92,1.05),vec3(1.28,1.15,.91),smoothstep(.38,.63,broken));
+ return c*mix(vec3(1.),mix(stone,grass,turf),1.-smoothstep(.36,1.8,px));
+}
+`;
+const FS_SHEET=G_NOISE+G_D+G_CAM+G_LVSUN+G_CLIFF_DAB+`uniform vec3 uSun0;
 `+G_CLIFFX.replace(/uSun/g,'uSun0')+`in vec3 vP,vN;in vec4 vT;in vec2 vS,vE;uniform sampler2D uTex,uDet;uniform int uKind;uniform vec3 uFogC,uFogL,uGain;uniform float uFogD,uJy,uMy,uMr,uFc;uniform vec3 uSunD;uniform vec4 uShd,uLk;uniform float uJr,uJg,uWet;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 `+G_FACE_FS+`void main(){float own=uJx>0.?(uKind==1?smoothstep(543.,557.,vS.x+6.*(n3(vP*.21)-.5)):0.):1.,my=uMy*own;vec3 p=vP;float ds=length(p-uEye);if(p.y<-1.5)discard;
  float px=max(max(fwidth(p.x),fwidth(p.z)),fwidth(p.y))+1e-4;vec2 jit=uJy*(vec2(n2(p.xz*2.3+p.y*1.7),n2(p.zx*2.3-p.y*1.9+7.))-.5+.5*(vec2(n2(p.xz*6.1),n2(p.zx*6.1+3.))-.5))*fwidth(vT.xy)*min(.9/px,60.);
@@ -174,6 +195,7 @@ const FS_SHEET=G_NOISE+G_D+G_CAM+G_LVSUN+`uniform vec3 uSun0;
   // grass: short tufts instead of an even felt
   float tf=n3(vec3(p.x*5.,p.y*2.,p.z*1.7))-.5;cc*=1.+gm*(1.-fa)*1.1*tf;
   col=mix(col,cc,w*(1.-still));}
+ col=chalkPaint(col,p,vN,px);
  col=mix(col,mix(uFogL,uFogC,smoothstep(-.60,-.12,(p.y-uEye.y)/ds)),1.-exp(-pow(max(0.,ds-40.)*uFogD,1.6)));oC=vec4(col,1.);oV=vec4(velOf(p,vec3(0.))*(1.-still),ds,1.);}`;
 // ---- sea: one period of a wind sea by inverse FFT (slopes, height, fold) used at three scales
 function seaTile(N,L,wind,seed){const R=rng(seed),re=[new Float64Array(N*N),new Float64Array(N*N)],im=[new Float64Array(N*N),new Float64Array(N*N)],gs=()=>{const u=max(1e-9,R()),v=R();const r=sqrt(-2*Math.log(u));return[r*cos(6.2831853*v),r*sin(6.2831853*v)];},Lw=wind*wind/9.81;
@@ -234,7 +256,7 @@ void main(){vec2 q=textureLod(uTm,(uv*(uGrid-1.)+.5)/uGrid,0.).xy;vec3 t=texture
   float ms=max(mo,.75*smoothstep(.55,.66,fbm2(vec2(q.x*.034,q.y*.075)+50.,4))*smoothstep(14.,40.,q.y))*(1.-g0*.6);float mv=fbm2(q*vec2(.6,.8),4);float mp=smoothstep(.92,1.,mo);c=mix(c,mix(mix(vec3(20.,32.,14.),vec3(62.,68.,26.),mp),mix(vec3(88.,108.,32.),mix(vec3(142.,126.,40.),vec3(134.,124.,54.),mp),smoothstep(.45,.6,fbm2(q*.11+70.,3)))*(1.+.2*mp),smoothstep(.22,.66,mv)),ms*.8);t=c;}
  t=mix(t,vec3(7.,9.,12.),clamp(dk,0.,1.)*.96);o=vec4(clamp(t,0.,255.)/255.,1.);}`;
 const FOAM0=new Float32Array(96).map((v,i)=>i%4<2?1e6:1),NOTRAIL=new Float32Array(96);
-const FS_DSEA=G_NOISE+G_D+G_CAM+G_PANO+G_LIVE+G_LVSUN+G_LVMIR+G_JTR+`in vec2 uv;uniform sampler2D uFar,uNear,uWv,uDet;uniform vec4 uMF,uMN,uRF,uRN;uniform vec3 uSun,uFogC,uFogL;uniform float uFogD,uGlint,uDeep,uLow;uniform vec4 uFP[24],uSpk,uWk[18];uniform vec4 uWq;uniform float uNewC,uJy;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+const FS_DSEA=G_NOISE+G_SEA_PAINT+G_D+G_CAM+G_PANO+G_LIVE+G_LVSUN+G_LVMIR+G_JTR+`in vec2 uv;uniform sampler2D uFar,uNear,uWv,uDet;uniform vec4 uMF,uMN,uRF,uRN;uniform vec3 uSun,uFogC,uFogL;uniform float uFogD,uGlint,uDeep,uLow;uniform vec4 uFP[24],uSpk,uWk[18];uniform vec4 uWq;uniform float uNewC,uJy;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 float land(vec2 xn,vec2 dr,float tn,float k){float r=0.;for(int i=1;i<=12;i++){float q=k*pow(1.42,float(i));vec2 s=(xn+dr*q-uMF.xy)/uMF.zw;if(min(s.x,s.y)<0.||max(s.x,s.y)>1.)break;float h=textureLod(uFar,s,clamp(log2(q*.11),0.,4.)).y*uRF.z;r=max(r,smoothstep(-.20,.26,h/q-tn)*smoothstep(.5,6.,h));}return r;}
 void main(){vec3 d=camRay(uv);vec3 col=pano(d,1.2*uLow);if(uLvK.z>0.&&d.y>-.0006)col=lvAll(d);vec2 vel=velDir(d);float dep=.99999,lf=smoothstep(-.22,-.50,d.x/length(d.xz))*(1.-uLow)*(1.-uNewC); // lf: the far water to the left lies in the shade of the clouds
  if(d.y>-.001&&lf>0.){float az=atan(d.x,-d.z);col=mix(col,D(206.,220.,232.),lf*.75*smoothstep(.20,.01,d.y)*smoothstep(.30,.62,fbm2(vec2(az*5.,d.y*30.)+4.,4)+.10));}
@@ -251,6 +273,9 @@ void main(){vec3 d=camRay(uv);vec3 col=pano(d,1.2*uLow);if(uLvK.z>0.&&d.y>-.0006
   float big=fbm2(xn*vec2(.011,.008)+3.,4),mid=fbm2(R2*xn*vec2(.05,.02)+7.,3);vec3 body=mix(D(0.,37.,51.),D(0.,76.,93.),sat(.25+.75*(big-.25)+.30*(mid-.45)));body=mix(body,D(0.,66.,104.),uLow*.5);body*=mix(.72,1.,smoothstep(0.,7.,sd+4.*(mid-.5)))*mix(vec3(1.),vec3(.26,.30,.38),shd)*mix(1.,.74,uDeep*(1.-uLow))*(1.+1.6*dot(g,normalize(vec2(d.x,-d.z)+1e-4))*(1.-far));
   float sunk=uLvW.w>0.?lvSun(p.xz):1.;if(uLvW.w>0.){body*=mix(vec3(.62,.70,.80),vec3(1.22,1.16,1.08),sunk);sk*=mix(.90,1.05,sunk);}   // the clouds of the living sky throw their shadows on the water
   col=mix(body,sk*mix(mix(vec3(.55,.97,.95),vec3(.28,.52,.59),uLow),mix(vec3(1.,1.,.95),vec3(.72,.90,1.),uLow)*(1.-.22*uLow),gz),F);
+  // One coast unit is two metres. The cliff clock starts 200 seconds
+  // after the open-water one. Match the brush marks through the overlap.
+  col=seaPaint(col,2.*p.xz,vec2(g.x,-g.y),uT+200.,4.*t/(uF*uRes.y*max(-d.y,.001)),(.20+.80*sunk)*(1.-shd),2.*t);
   // sun glitter
   {vec3 h=normalize(uSun+v);vec2 q=vec2(-h.x,h.z)/h.y-g;float P=exp(-dot(q,q)/var)/(3.1416*var),Fh=.02+.98*pow(max(1.-max(0.,dot(h,v)),0.),5.);col+=mix(.15,1.,sunk)*vec3(1.02,1.,.93)*min(3.,3.1416*Fh*P/(4.*max(.12,d.y*-1.)*pow(h.y,4.)))*uGlint*uSpk.w*mix(1.,.10+.90*smoothstep(34.,90.,t),min(uWq.w,1.)*smoothstep(16.,5.,uEye.y));/* low over the water it lies far ahead: under the eye it was one pale blot */
    // single wavelets that mirror the sun: a pebbled field of sparks
@@ -302,7 +327,7 @@ void main(){float L=44.;float al=mod(aI.x*L-uFr*(.62+.5*aK.x),L)+1.2;vec3 p=uO+u
  float r1=fract(aI.w*7.31+aK.y*3.17),r2=fract(aK.w*5.77+aI.x*9.13),t0=549.+30.*r1,up=smoothstep(t0,t0+16.,uPl),gone=smoothstep(614.+34.*r2,634.+34.*r2,uPl);
  if(uOne>0.){vec3 d=-uN*((1.-up)*(4.+al*.55)+gone*(6.+al*.8));p+=d;p0+=d;}if(uJy>0.){p=aI.xyz;p0=p;}vec4 c=uVP*vec4(p,1.),b=uPVP*vec4(p0,1.);vec2 A=vec2(uAsp,1.);vec2 m=(c.xy/c.w-b.xy/max(b.w,.05))*A;float ml=length(m);vec2 dr=ml>1e-4?m/ml:vec2(1,0);float an=aK.y*6.28+uFr*.2*(aK.z-.5);dr=normalize(mix(vec2(cos(an),sin(an)),dr,smoothstep(.01,.09,ml)));
  if(uOne>0.){float g=(r2-.5)*1.5+.55*sin(uFr*(.11+.17*r1)+aI.w*40.);dr=mat2(cos(g),sin(g),-sin(g),cos(g))*dr;}
- float sz=(.055+.30*aK.z*aK.z*aK.z)/max(c.w,2.2);if(uJy>0.)sz=(.012+.014*aK.z)/max(c.w,2.2);vec2 e=aQ.x*dr*(sz*1.9+min(ml*.45,.16))+aQ.y*vec2(-dr.y,dr.x)*sz*(.80+.5*aK.w);if(uOne>0.){tb=cos(uFr*(.23+.3*aK.x)+aK.y*30.);sz=(.045+.10*r2+.08*r1*r1*r1)/max(c.w,2.6);e=aQ.x*dr*(sz*(1.5+.9*aK.w)+min(ml*.35,.10))+aQ.y*vec2(-dr.y,dr.x)*sz*(.72+.85*aK.x)*(.30+.70*abs(tb));}else tb=0.;
+ float sz=(.055+.30*aK.z*aK.z*aK.z)/max(c.w,2.2);if(uJy>0.)sz=(.012+.014*aK.z)/max(c.w,2.2);vec2 e=aQ.x*dr*(sz*1.9+min(ml*.45,.16))+aQ.y*vec2(-dr.y,dr.x)*sz*(.80+.5*aK.w);if(uOne>0.){tb=cos(uFr*(.23+.3*aK.x)+aK.y*30.);/* no leaf looks larger than a hand held out: those near the eye stay small and hardly draw out */sz=(.030+.055*r2+.03*r1*r1*r1)/max(c.w,4.2);e=aQ.x*dr*(sz*(1.5+.9*aK.w)+min(ml*.22,.035))+aQ.y*vec2(-dr.y,dr.x)*sz*(.72+.85*aK.x)*(.30+.70*abs(tb));}else tb=0.;
  vk=vec3(r1,r2,aK.x);q=aQ;sh=aK.w;a=c.w>.6&&(uJy>0.?.55:aI.w)<uAmt?min(1.,sz/(sz+ml*.20))*smoothstep(.6,1.6,c.w):0.;gl_Position=vec4(c.xy+e/A*c.w,c.zw);if(uJy>0.)a*=.85*smoothstep(46.,22.,c.w);if(uOne>0.)a=c.w>.6&&aI.w<.66&&up>0.&&gone<1.?min(1.,sz/(sz+ml*.16))*smoothstep(.6,1.6,c.w):0.;if(a<=0.)gl_Position=vec4(9.);}`;
 const FS_LEAF=G_D+`in vec2 q;in float a,sh,tb;flat in vec3 vk;uniform float uJy,uOne;layout(location=0)out vec4 o;layout(location=1)out vec4 v;void main(){float w=pow(max(0.,1.-q.x*q.x),.8);float m=smoothstep(w,w*.10,abs(q.y))*smoothstep(1.,.45,abs(q.x));vec3 c=mix(D(52.,104.,18.),D(150.,200.,70.),sh);if(uJy>0.)c=sh<.55?mix(D(150.,132.,84.),D(196.,180.,128.),sh*1.8):D(206.,224.,230.);if(uOne>0.){float x=q.x,y=q.y-(vk.z-.5)*.7*(1.-x*x)+.2*(vk.z-.5),w0=pow(max(0.,1.-x*x),.85)*(.78+.34*(vk.x-.5)*x*2.+.22*(1.-vk.y))*(1.-.10*step(.5,vk.y)*abs(sin(x*11.)));
   m=smoothstep(w0,w0*.55,abs(y))*smoothstep(1.,.7,abs(x));

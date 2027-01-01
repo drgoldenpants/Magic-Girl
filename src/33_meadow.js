@@ -28,14 +28,16 @@ void main(){float az=uv.x*360.-180.,el=uv.y*26.4-24.,px=uPx,r=radians(az),cov=0.
   float m=D*.01745,hf=smoothstep(4.,2.,f);vec2 p=vec2(az*m,b*m*2.6)+s*vec2(7.,3.);b=max(b,0.);   // p: kilometres on the land; hf: how much single things still show at this distance
   float h0=frH(p),e=.11,sl=(frH(p+vec2(e,.25*e))-h0)/e,ao=mix(.76,1.06,smoothstep(.10,.75,h0)),li=1.+.86*sl/(1.+1.1*abs(sl));
   vec2 g=vec2(az,b*1.7);float gr=n2(g*3.1+s)*.6+n2(g*6.3+s)*.4,low=smoothstep(.2,1.3,b*m*2.6+.7*n2(p*.9+61.));
-  float w0=frT(p,low,h0),wd=smoothstep(.485,.515,w0),rim=wd*(1.-smoothstep(.47,.53,frT(p+vec2(0.,.07),low,h0)));
+  // the woods are made of crowns, and their edge runs round them: with a smooth edge and flat inside they looked like spots of paint
+  ivec2 iw;vec2 wp=vec2(p.x,p.y*.62);vec4 W=frC(wp*21.+1.3*vec2(n2(wp*13.+3.),n2(wp*13.+63.))+s,iw);float cw=smoothstep(.75,.10,length(W.zw));
+  float w0=frT(p,low,h0)-.014+hf*(.050*(cw-.45)+.040*(h12(iw+ivec2(4,19))-.5)+.05*(n2(p*7.+3.)-.5)),wd=smoothstep(mix(.485,.494,hf),mix(.515,.506,hf),w0),rim=wd*(1.-smoothstep(.47,.53,frT(p+vec2(0.,.07),low,h0)));
   // meadows and fields: each of its own green, a few with hay or ripe corn; hedges between them, here and there a gap
   ivec2 id,it;vec2 fp=p+.16*vec2(n2(p*3.+5.),n2(p*3.+45.))+.05*vec2(n2(p*11.+15.),n2(p*11.+55.));vec4 F=frC(fp*vec2(1.9,1.5)+s,id);float t=h12(id+ivec2(5,91)),u=h12(id+ivec2(33,7)),dr=n2(p*.8+s);
   vec3 mead=mix(vec3(104.,152.,58.),vec3(158.,186.,84.),t);mead=mix(mead,vec3(204.,196.,122.),step(.86,u)*(1.-.5*dr));mead=mix(mead,vec3(134.,170.,74.),.30)*(.86+.28*gr)*(.90+.18*n2(p*vec2(16.,5.)));
   float hw=max(.035,.9*px*m*1.9),he=(1.-smoothstep(hw,hw*1.9,(F.y-F.x)*.5+.02*n2(p*26.)))*smoothstep(.30,.42,n2(p*2.7+81.))*mix(.35,1.,hf);
   // crowns of the woods: a light and a dark side each; single trees and small groups with their shadow
-  vec2 wp=vec2(p.x,p.y*.62);float lf=n2(vec2(az*7.,el*8.)+s)*.6+n2(vec2(az*4.+el*2.,el*4.3-az)+s)*.4;vec4 W=frC(wp*31.+1.6*vec2(n2(wp*13.+3.),n2(wp*13.+63.))+s,it);float cl=n2(wp*vec2(9.,12.)+s),cr=mix(.92+.3*(gr-.5),mix(.80,1.10,smoothstep(1.1,.0,length(W.zw-vec2(-.20,.26))+.7*(lf-.5)))*(.86+.28*h12(it))*(.62+.76*lf),hf)*mix(.72,1.22,cl);
-  vec3 wood=mix(vec3(70.,111.,52.),vec3(99.,135.,60.),n2(p*4.+9.))*cr*(1.-.26*rim*hf);
+  float lf=n2(vec2(az*7.,el*8.)+s)*.6+n2(vec2(az*4.+el*2.,el*4.3-az)+s)*.4;float cl=n2(wp*vec2(9.,12.)+s),cr=mix(.92+.3*(gr-.5),mix(.56,1.26,smoothstep(.95,.05,length(W.zw-vec2(-.18,.22))+.5*(lf-.5)))*(.80+.40*h12(iw))*(.74+.52*lf),hf)*mix(.72,1.22,cl);
+  vec3 wood=mix(vec3(74.,116.,50.),vec3(112.,146.,62.),n2(p*4.+9.))*cr*(1.-.26*rim*hf);
   vec4 T=frC(wp*7.5+.9*vec2(n2(wp*4.+7.),n2(wp*4.+87.))+s+17.,it);float th=h12(it+ivec2(3,8)),tr=(.09+.11*fract(th*17.))*(.72+.56*lf),tk=step(.46,th+.75*(n2(p*1.7+23.)-.5))*hf,ts=tk*(1.-smoothstep(tr*.75,tr*1.15,length((T.zw-vec2(-.13,.09))*vec2(1.,1.7)))),tc=tk*(1.-smoothstep(tr*.82,tr,length(T.zw)));
   vec3 q=mix(mead,vec3(72.,112.,50.)*(.85+.3*gr),he*.80);q*=1.-.32*ts;q=mix(q,vec3(84.,124.,56.)*mix(.66,1.12,smoothstep(tr*1.5,0.,length(T.zw-vec2(-.35,.45)*tr)))*(.60+.80*lf),tc);q=mix(q,wood,wd);
   // the second range: a river winds through its valley, and a village lies by it
@@ -75,7 +77,7 @@ float cdr(vec2 g,sampler2D nz){vec2 q=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y)*vec2(.5
 vec3 cgc(vec3 c,float k){return mix(c,dot(c,vec3(.3,.55,.15))*vec3(.62,1.40,.32),.86*k);}
 `;
 const VS_CGND=VS_LGND.replace('out vec3 vW',G_CFAR+'layout(location=5)in vec2 aU;out vec2 vP;out vec3 vW').replace('void main(){','void main(){vP=aU;vec3 aq=vec3(aP.x,aP.y-cdp(aP.xz),aP.z);').replace('uVP*vec4(aP,1.);vB=uPVP*vec4(aP,1.)','uVP*vec4(aq,1.);vB=uPVP*vec4(aq,1.)');
-const FS_CGND=G_NOISE+G_D+LANDGL+LANDV+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uNz;uniform float uFar,uT;uniform vec3 uHz;uniform vec4 uHzK;`+G_CJY+G_CFAR+`layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+const FS_CGND=G_MEADOW_PAINT+G_NOISE+G_D+LANDGL+LANDV+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uNz;uniform float uFar,uT;uniform vec3 uHz;uniform vec4 uHzK;`+G_CJY+G_CFAR+`layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);if(d>uFar)discard;vec2 g=vW.xz,h=vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y);vec4 A=texture(uNz,g/41.),B=texture(uNz,h/13.7+.31),C=texture(uNz,h/97.+.11);
  float big=C.r*.5+A.g*.5,md=A.b*.35+B.r*.65,fin=B.b*.6+B.a*.4;float fd=smoothstep(35.,110.,d);vec4 P1=texture(uNz,vP*vec2(.21,.013)),P2=texture(uNz,vP*vec2(.63,.037)+.37);float sk=clamp(.5+(P1.g-.5)*.9+(P2.g-.5)*.8,0.,1.);md=mix(sk,md,max(smoothstep(20.,48.,d),smoothstep(10.,22.,abs(vP.x))));vec3 K=D(vK.r,vK.g,vK.b),G=D(vS.r*255.,vS.g*255.,vS.b*255.);float a=min(vS.w,.86);
  // seen from afar: grass in green, gold and dark gaps, and over it the carpet of blooms; the mean stays the measured one
@@ -85,6 +87,7 @@ void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);if(d>uFar)discard;vec
  vec3 av=max(textureLod(uTile,vec2(.5),9.).rgb,.02),t1=texture(uTile,g*.25).rgb/av;vec3 e=G*(.30+.70*t1)*mix(vec3(.30,.40,.22),vec3(1.50,1.38,1.28),smoothstep(.2,.8,md));e=mix(e,mix(F*.72,D(216.,190.,152.),P1.b),smoothstep(.62,.80,P2.r*.6+P1.r*.4)*.6*(1.-.8*uJy.y));
  c=mix(e,c,smoothstep(5.,19.,d));c*=mix(vec3(1.),vec3(1.05,.955,1.04),smoothstep(12.,70.,d))*mix(vec3(1.),vec3(.60,.65,.50),smoothstep(28.,75.,d));if(uJy.x>0.)c=cjy(c,vW.xz,uNz);
  if(uGf>0.){c=cgc(c,uGf*(1.-smoothstep(1.02,1.40,c.b/max(c.g,.004))));vec3 gr=mix(D(52.,128.,40.),D(104.,178.,62.),smoothstep(.3,.7,big))*(.74+.52*mix(fin,md,.5))*(.80+.36*clamp(dot(n,normalize(uL)),0.,1.)),pk=mix(D(232.,172.,206.),D(246.,214.,232.),fin);float dr=cdr(g,uNz);c=mix(c,mix(gr,pk,dr*smoothstep(.03,.22,vS.w)*mix(smoothstep(.40,.62,B.b*.55+A.a*.45),.30+.45*smoothstep(.35,.7,C.b*.6+B.r*.4),smoothstep(50.,150.,d))*.85),uGf*smoothstep(14.,55.,d));if(uJy.x<=0.)c=cld(c,g);}
+ c=meadowPaint(c,C.g,P1.b);
  c=mix(c,uHz,uHzK.x*(1.-exp(-d*uHzK.y)));oC=vec4(c,1.);oV=velo(vA,vB);}`;
 // tufts: colours are what the eye sees; dark at the foot, light at the tips
 const VS_CGRS=`#version 300 es

@@ -130,19 +130,30 @@ def make():
     for i in range(5): m_=WAVE0+i*WAVEP/2; T.put(swish(.40,380,2300 if i%2 else 1900,1510+i),m_-6,-37.5-(3 if i==4 else 0)+(1 if 1<i<4 else 0),.10 if i%2 else -.02)
     W.put(meow(),PAW+2,-29.5,-.22); T.put(swish(1.3,260,1500,1520,.35),WAVE1,-40,.05)
     k=at(6336)-at(6209); u=np.arange(k)/SR; x=band(np.random.default_rng(1530).standard_normal(k),70,420); x=x/rms(x)*(.5+.5*np.sin(2*np.pi*24*u))**2*(.35+.65*np.abs(np.sin(np.pi*u/1.15+.3)))*np.minimum(1,u/1.2); T.put(x,6209,-42,-.22)               # it purrs
-    # ---- the title. The night goes with the picture; then only the cat: every letter a touch of glass, always the same small sound, the tap of its paws, a breath of dust; quieter than anything in the race
+    # ---- the title. The night goes with the picture; then only the cat: every letter a chime that climbs with the word, sparks round it, the tap of its paws, a breath of dust
     night=T.curve([(NIGHT0-1,1),(NIGHT0+10,.72),(NIGHT0+24,.18),(NIGHT1,0),(TO,0)])**1.3; T.y*=night[:,None]; W.y*=night[:,None]; E=Track(FROM,TO,0.)
     hush=wind(n,1595,80,360,.05,.4); T.bed(hush,[(FROM,-120),(NIGHT0,-90),(NIGHT0+20,-50),(NIGHT1,-46),(LASTP-22,-46),(LASTP,-60)])
     T.put(swish(.34,420,2300,1600,.55),SPRING-4,-41,-.12); T.put(thump(120,70,.05,1601,.4),SPRING-2,-45,-.15)
+    # where it lands a chime of glass, one step higher from letter to letter, a spray of light flying up from it; in every leap a faint trail of sparks climbs to the next letter
+    def step(k):                                                 # bright open steps upwards; nothing higher than the ear likes
+        f=330.*(1,9/8,5/4,3/2,5/3)[int(k)%5]*2.**(int(k)//5)
+        while f>5200: f/=2
+        return f
     for i,(p,pan) in enumerate(LETTER):
-        f=SCALE[(i*3)%5]*1.5; g=-33-(1.5 if i%3==1 else 0); E.put(bell(f,.62-.018*i,1610+i,.03),p+.3,g,pan); E.put(bell(f*2,.26,1630+i,0.),p+2.2,g-13,pan+.06)
+        f=step(i+1); g=-25.5-(1.2 if i%3==1 else 0); big=i in (0,5,12)                                                                                       # M, D and the last letter ring longer
+        E.put(bell(step(i-1),.10,1600+i,0.),p-1.6,g-11,pan-.05)                                                                                               # a small note just before the touch
+        E.put(bell(f,.95 if big else .66,1610+i,.03),p+.3,g+(1.5 if big else 0),pan); E.put(bell(step(i+3),.50,1630+i,0.),p+1.3,g-6,pan+.10); E.put(bell(f*2,.42,1620+i,0.),p+2.4,g-8,pan-.08); E.put(bell(f*.5,.8,1640+i,0.),p+.2,g-9,pan)
         T.put(thump(170,105,.022,1650+i,.7),p,-40.5,pan); T.put(thump(150,95,.022,1670+i,.7),p+2,-43.5,pan-.03)                                        # fore paws, hind paws
-        x=swish(.52,1500,6200,1690+i,.22); E.put(x,p-.5,-46.5,pan)                                                                                          # the dust runs into the strokes
-        for j in range(5): E.put(bell(f*(2.1 if j%2 else 2.9)*(1+.09*r.uniform(-1,1)),.07,1710+i*7+j,0.),p+3+j*1.35+r.uniform(-.4,.4),-54-1.2*j,pan+r.uniform(-.2,.2))
-        if i<12 and i!=9: T.put(swish(.17,500,2300,1810+i,.4),p+3.5,-47,pan+.03)
+        x=swish(.60,1500,6800,1690+i,.22); E.put(x,p-.5,-42.5,pan)                                                                                          # the dust runs into the strokes
+        for j in range(12 if big else 9): z=j/9; E.put(bell(step(i+5+j+(j%3==1)*2)*(1+.006*r.uniform(-1,1)),.13+.05*r.uniform(),1710+i*20+j,0.),p+1.6+5.6*z**.85+r.uniform(-.25,.25),-38.5-6*z,np.clip(pan+(.45*z+.05)*(1 if j%2 else -1),-1,1))
+        if i<12:
+            q,pq=LETTER[i+1]; T.put(swish(.17,500,2300,1810+i,.4),p+3.5,-47,pan+.03)
+            for j in range(5): z=(j+.5)/5; E.put(bell(step(i+13+j),.07,2000+i*9+j,0.),p+3.5+z*(q-p-4.5),-49+3*z,pan+(pq-pan)*z)
+    for j in range(16): z=j/15; E.put(bell(step(13+j*.75//1),.55,2200+j,0.),LETTER[12][0]+4+z**.8*15,-34-8*z,.60-1.1*z*(1 if j%2 else .4))               # the word is whole: a run of light up and across it
+    for j,k_ in enumerate((3,5,8,10)): E.put(bell(step(k_),1.5,2240+j,.02),SITS-2+j*.8,-33-j,(-.45,.45,-.2,.2)[j])
     E.put(bell(SCALE[9%5-1]*2,.22,1830,0.),LETTER[8][0]+4.4,-39,.41); T.put(crunch(.06,1831,1400,4200,5),LETTER[8][0]+3,-50,.41)                             # the dot of the i gives way under its paws
     T.put(swish(.62,300,1700,1840,.5),SITS-13,-44,.64)
     a,b=SHIMMER
-    for i in range(14): z=i/13; E.put(bell(SCALE[(i*2)%5]*2**(2+(i>8)),.24,1870+i,0.),a+z*(b-a),-50+3*np.sin(np.pi*z),-.75+1.45*z)
+    for i in range(14): z=i/13; E.put(bell(SCALE[(i*2)%5]*2**(2+(i>8)),.30,1870+i,0.),a+z*(b-a),-41+3*np.sin(np.pi*z),-.75+1.45*z)
     k=at(LASTP)-at(SITS+4); u=np.arange(k)/SR; x=band(np.random.default_rng(1890).standard_normal(k),70,420); x=x/rms(x)*(.5+.5*np.sin(2*np.pi*24*u))**2*(.35+.65*np.abs(np.sin(np.pi*u/1.15+.3)))*np.minimum(1,u/.5)*np.minimum(1,(k/SR-u)/.95); T.put(x,SITS+4,-43.5,.62)   # it purrs
     T.y+=room(W.y,2.1,.6,lo=250,hi=5200)[:n]+room(E.y*db(-7),1.7,.5,lo=300,hi=6500)[:n]; T.y*=L((FROM,2),(5800,0),(5975,0),(6011,3),(6046,5),(6106,7),(6336,7))[:,None]*T.curve([(FROM,0),(FROM+4,1)])[:,None]; return T

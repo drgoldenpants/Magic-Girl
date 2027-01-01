@@ -1,6 +1,30 @@
 // ---------- land: real meadow geometry shared by the cosmos hillside (C) and the green hills (K) ----------
 // Everything is placed in world metres. Plants live in square cells, sorted by a random rank, so that thinning out with
 // distance is a simple count and never flickers. Flowers close to the lens are drawn as analytic motion streaks.
+// Pigment on the scenery, before the scene's own mist, depth and shutter.
+// Keep the 3D material and its light. A single gain on linear RGB gives
+// the leaves broad steps in value without repainting the shadows green.
+const G_LEAF_PAINT=`
+vec3 leafPaint(vec3 c){
+ float g=max(c.g,0.);
+ float leaf=smoothstep(.05,.32,(g-max(c.r,.94*c.b))/max(g,.016));
+ float sky=smoothstep(.065,.110,g),sun=smoothstep(.165,.240,g);
+ float tone=.043+.089*sky+.139*sun+.153*smoothstep(.33,.49,g);
+ float dab=clamp(tone/max(g,.016)-1.,-.16,.16);
+ return c*(1.+dab*.45*leaf*smoothstep(.008,.045,g)*(1.-smoothstep(.42,.62,g)));
+}
+`;
+
+// The long and short daubs come from the same fields that place the grass
+// and the flowers. Haze goes on top. Keep the blossoms' own colours.
+const G_MEADOW_PAINT=G_LEAF_PAINT+`
+vec3 meadowPaint(vec3 c,float broad,float broken){
+ float mark=broad*.71+broken*.29;
+ float load=smoothstep(.56,.63,mark)-smoothstep(.56,.63,1.-mark);
+ return leafPaint(c)*(1.+.088*load*smoothstep(.02,.24,(c.g-max(c.r,c.b))/max(.018,c.g)));
+}
+`;
+
 const LANDGL=`
 uniform mat4 uVP,uPVP;uniform vec3 uEye,uL;uniform mat4 uSM;uniform sampler2D uShM;uniform float uShA;
 float rsh(vec3 p){vec4 q=uSM*vec4(p,1.);vec2 s=q.xy*.5+.5;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.)return 1.;return 1.-uShA*textureLod(uShM,s,0.).r;}
@@ -75,8 +99,8 @@ void main(){float d=distance(iP.xyz,uEye),k=smoothstep(uRng.x,uRng.x+1.2,d)*(1.-
  float nl=dot(n,uL),tr=max(0.,-nl)*.80,df=max(0.,nl);vec3 a=iC.rgb;float r=aA.x;a=mix(a*mix(vec3(1.),vec3(.86,.74,.80),fract(iQ.w*7.31)),a,smoothstep(.15,.55,r));a*=.90+.12*r;
  if(aA.w>1.5)a=mix(vec3(.30,.36,.10),vec3(.16,.17,.05),r);else if(aA.w>.5)a=vec3(.80,.47,.045)*(.75+.35*(1.-r));
  float sd=rsh(iP.xyz);vec3 lt=(uAmb*(.55+.45*n.y)*mix(.45,1.,sd)+uSunC*(df+tr*vec3(1.05,.92,.98))*sd);vC=a*lt*(aA.w>.5?.8:1.);vA=uVP*vec4(p,1.);vB=uPVP*vec4(p,1.);vW=p;gl_Position=k<.01?vec4(9.,9.,9.,1.):vA;}`;
-const FS_LCOL=LANDV+`in vec3 vC;in vec4 vA,vB;in vec3 vW;uniform vec3 uHz;uniform vec4 uHzK;uniform vec3 uEye;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
-void main(){float d=distance(vW,uEye);oC=vec4(mix(max(vC,0.),uHz,uHzK.x*(1.-exp(-d*uHzK.y))),1.);oV=velo(vA,vB);}`;// colours run below zero at the edge of thin blades
+const FS_LCOL=LANDV+G_LEAF_PAINT+`in vec3 vC;in vec4 vA,vB;in vec3 vW;uniform vec3 uHz;uniform vec4 uHzK;uniform vec3 uEye;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+void main(){float d=distance(vW,uEye);oC=vec4(mix(leafPaint(max(vC,0.)),uHz,uHzK.x*(1.-exp(-d*uHzK.y))),1.);oV=velo(vA,vB);}`;// colours run below zero at the edge of thin blades
 const VS_LGRS=`#version 300 es
 precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aB;layout(location=2)in vec4 iP;layout(location=3)in vec4 iQ;layout(location=4)in vec4 iC;
 `+LANDGL+`uniform vec4 uRng;uniform vec3 uSunC,uAmb;out vec3 vC;out vec4 vA,vB;out vec3 vW;

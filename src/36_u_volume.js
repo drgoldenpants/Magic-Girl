@@ -19,7 +19,13 @@ float bl(vec3 a,vec3 b,float lr,float lod){float k=floor(lr),m=lr-k,s=exp2(-k);
 float lob(vec3 a,vec3 b,float lr){float k=floor(lr),m=lr-k,s=exp2(-k)*.36;vec3 sa=uJ>.5?uSh0.zxy:uSh1.xyz,sb=uJ>.5?uSh1.zxy:uSh0.xyz;return dot(vec2(mix(textureLod(uN,a*s+sa,1.).b,textureLod(uN,a*s*.5+sa,1.).b,m),mix(textureLod(uN,b*s+sb,1.).b,textureLod(uN,b*s*.5+sb,1.).b,m))-.5,uPh.zw)/length(uPh.zw)*1.6;}
 `;
 const FS_IVOL=G_ID+G_IV+G_IVD+`in vec2 uv;uniform sampler2D uDp;uniform mat4 uCm,uVP,uPVP;uniform vec3 uEye,uCol[4],uHz;uniform vec2 uRt,uTn;uniform float uAmp,uIso,uSeed,uDet,uLob,uDn;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
-vec3 ramp(float l){l=clamp(l,0.,1.)*3.;return l<1.?mix(uCol[0],uCol[1],l):l<2.?mix(uCol[1],uCol[2],l-1.):mix(uCol[2],uCol[3],l-2.);}
+vec3 ramp(float l){
+ // The four values travel with each fold of steam. Leave a little
+ // graduated light between them so a thinning plume dissolves gently.
+ float wash=.078+.275*smoothstep(.19,.27,l)+.296*smoothstep(.45,.55,l)+.296*smoothstep(.75,.83,l);
+ l=clamp(mix(l,wash,.80),0.,1.)*3.;
+ return l<1.?mix(uCol[0],uCol[1],l):l<2.?mix(uCol[1],uCol[2],l-1.):mix(uCol[2],uCol[3],l-2.);
+}
 void main(){vec2 q=(uv*2.-1.)*uTn;vec3 rv=vec3(q,1.);float len=length(rv);vec3 rw=mat3(uCm)*vec3(q,-1.);float zs=texelFetch(uDp,ivec2(gl_FragCoord.xy*uRt),0).z/len,z1=min(zs,1./uGz.x*exp(1./uGz.y)*.98),z=1./uGz.x*1.02;
  vec2 gu=vec2(q.x/uGx.x,q.y/uGx.y)*.5+.5;float T=1.,zz=0.,zw=0.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed*5.588,vec2(.06711056,.00583715)))),dz1=exp(1./(uGz.y*96.))-1.;vec3 C=vec3(0.),U=vec3(0.);float uw=1e-4;bool in0=false;
  for(int i=0;i<260;i++){if(z>z1||T<.012)break;vec3 g=vec3(gu,log(z*uGz.x)*uGz.y);vec4 a=texture(uG1,g);float b=a.x/(a.x+.35);if(b<.015){z*=1.+dz1*(b<.02?1.:.5);in0=false;continue;}
@@ -28,7 +34,7 @@ void main(){vec2 q=(uv*2.-1.)*uTn;vec3 rv=vec3(q,1.);float len=length(rv);vec3 r
   float n=bl(a0,b0,lr,uLod),s=b-uIso-(1.-A)*.25+(n-.48)*uAmp;if(s>-.6)s+=lob(a0,b0,lr)*uLob;
   float nd=(n-.48)*.7;if(s>-.10){float k0=floor(lr),m=lr-k0,k=exp2(-k0)*3.3;vec3 d0=a0*k,d1=b0*k;n=mix(textureLod(uN,d0+uSh0.yzx,uLod).r,textureLod(uN,d0*.5+uSh0.yzx,uLod).r,m)*uPh.z+mix(textureLod(uN,d1+uSh1.yzx,uLod).r,textureLod(uN,d1*.5+uSh1.yzx,uLod).r,m)*uPh.w;n=n/(uPh.z+uPh.w)-.48;nd+=n*.6;s+=n*uAmp*.30;}
   if(s<=0.){z+=clamp(-s*1.1,.05,.30)*R/len;continue;}
-  float dn=smoothstep(0.,.85,s),sg=uDn/R*A*nr*(1.+2.*smoothstep(.35,.9,s)),dt=.075*R;float al=1.-exp(-dn*sg*dt);
+  float dn=smoothstep(.045,.70,s),sg=uDn/R*A*nr*(1.+2.*smoothstep(.35,.9,s)),dt=.075*R;float al=1.-exp(-dn*sg*dt);
   if(al*T>.002){vec4 l=texture(uG3,g);vec3 L=normalize(l.xyz);vec3 v=rv*z;float t=0.;
    // light: two short steps with the billows, the rest from the coarse grid
    {float e=.20*R;vec3 v2=v+L*e;vec3 Lw=sq(mat3(uCm)*vec3(L.xy,-L.z));float s1=bas(gc(v2))-uIso+(bl(a0+Lw*e,b0+Lw*e,lr,uLod+.7)-.48)*uAmp;t+=smoothstep(0.,.20,s1)*.38*5.5;e=.62*R;v2=v+L*e;s1=bas(gc(v2))-uIso+(bl(a0+Lw*e,b0+Lw*e,lr,uLod+1.2)-.48)*uAmp;t+=smoothstep(0.,.24,s1)*.52*5.5;}

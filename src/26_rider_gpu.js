@@ -28,7 +28,64 @@ void main(){vec4 w=uM*vec4(aP,1.);if(uThin>0.){/* the arm under the sleeve is sl
  if(uUnder>0.&&aM.x>.9&&aM.w<.2){vec4 q=uVPo*vec4(w.xyz+normalize(vec3(uVPo[0][3],uVPo[1][3],uVPo[2][3]))*uUnder,1.);gl_Position.z=q.z/q.w*vS.w;}
  // journey: skin and shorts under the dress lie uHide metres deeper, shins and shoes half of it: where they touch the cloth from inside, single light or dark pixels of them came through it
  if(uHide>0.&&(aM.w>.7||aM.w<.2&&aM.x>.9||aM.w>.1&&aM.w<.4&&aR.y<-.5)){float h=aM.w<.2?1.:mix(.5,1.,smoothstep(-.135,-.110,aR.y))*(1.-smoothstep(.50,.53,aR.y))*smoothstep(-.205,-.180,aR.z);vec4 q=uVPo*vec4(w.xyz+normalize(vec3(uVPo[0][3],uVPo[1][3],uVPo[2][3]))*(uHide*h+uShoe*(1.-smoothstep(-.135,-.110,aR.y))),1.);gl_Position.z=q.z/q.w*vS.w;}}`;
-const G_RLIT=`
+// The painted cels share a light table. The two cuts are in the angle of each
+// light, before exposure, so they stay attached to the model through dusk and lightning.
+// Keep light coloured in the shadows and let the palette survive the neon at night.
+const G_RIDER_CEL=`
+float celLevel(float x,float w){
+ return .025+.52*smoothstep(.105-w,.105+w,x)+.33*smoothstep(.70-w,.70+w,x);
+}
+vec3 celLamp(vec3 c){
+ c=max(c,vec3(0.));
+ return mix(c,vec3(dot(c,vec3(.3,.55,.15))),.18);
+}
+vec3 celLight(vec3 pigment,vec3 n,vec3 sky,float sun,vec2 fill,float shade,float skin,float width){
+ float w=clamp(width,.045,.23);
+ float key=mix(sun,smoothstep(.24,.76,sun),.54);
+ float face=celLevel(dot(n,uSun)+.21*skin,w);
+ vec3 bounce=mix(max(sky,vec3(0.)),max(.52*uHor+.30*uSky+.18*uGnd,vec3(0.)),.23);
+ // The cool underside of a fold and a warm reflected light on skin.
+ vec3 tint=mix(vec3(.82,.95,1.18),vec3(1.13,.88,.83),skin);
+ vec3 bounceTint=mix(tint,vec3(1.),.63*smoothstep(-.14,.06,n.y));
+ vec3 light=celLamp(bounce)*bounceTint*clamp(shade,.12,1.);
+ light+=.318*(celLamp(uSunC)*key*face+
+              celLamp(uL2C)*fill.x*celLevel(dot(n,uL2)+.11*skin,w)+
+              celLamp(uL3C)*fill.y*celLevel(dot(n,uL3)+.11*skin,w))*
+              mix(.50,1.,clamp(shade,0.,1.));
+ light=mix(light,vec3(dot(light,vec3(.32,.54,.14)))*vec3(1.03,.99,.93),.29*skin);
+ return pigment*light;
+}
+// Take the hue of the actual light on the material. The cel supplies the
+// steps in brightness. Keep the original exposure near shadows and bright glints.
+vec3 celFromLight(vec3 lit,vec3 painted,float amount){
+ const vec3 Y=vec3(.30,.60,.10);
+ vec3 base=max(lit,vec3(0.));
+ float key=dot(base,Y),level=dot(max(painted,vec3(0.)),Y);
+ float relief=clamp((level+.002)/(key+.002),.53,1.64);
+ return base*mix(1.,relief,amount);
+}
+// Three swatches from the painted daylight sheet, in scene-linear space.
+// The same exposure and local colour follow the moving figure into the wood,
+// the storm and the night streets. Smooth only the boundary of each tone.
+vec3 celPaper(){
+ vec3 light=max(vec3(0.),.36*uSky+.44*uHor+.20*uGnd+.138*uSunC+.067*(uL2C+uL3C));
+ float lum=dot(light,vec3(.30,.56,.14));
+ float value=mix(lum,clamp(.86+.14*lum,.9,1.25),smoothstep(.25,.90,lum));
+ return value*mix(vec3(1.),clamp(light/max(lum,.0001),.25,2.5),.31);
+}
+vec3 celSwatch(vec3 low,vec3 middle,vec3 high,float tone,float width){
+ float w=clamp(width,.035,.145);
+ vec3 base=mix(low,middle,smoothstep(.32-w,.32+w,tone));
+ return mix(base,high,smoothstep(.60-w,.60+w,tone))*celPaper();
+}
+// Colour of the narrow line where a surface turns away. Leave the outer
+// silhouette to the compositor, which knows what is behind the rider.
+vec3 celTurn(vec3 c,float nv,float strength){
+ float k=(1.-smoothstep(.055,.23,abs(nv)))*strength;
+ return mix(c,c*vec3(.29,.25,.40)+vec3(.003,.002,.005),k);
+}
+`;
+const G_RLIT=G_RIDER_CEL+`
 uniform vec3 uEyeO;uniform float uVelK,uMaxC;uniform vec4 uPt[3];uniform vec3 uPtC[3];
 in vec3 vP,vN,vR,vE,vB,vD;in vec4 vC,vM,vS,vV;in vec3 vF;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 vec3 bump(vec3 n,vec3 p,float s,float k){float e=.35;vec3 q=p*s;float a=n3(q);vec3 g=vec3(n3(q+vec3(e,0,0))-a,n3(q+vec3(0,e,0))-a,n3(q+vec3(0,0,e))-a)/e;return normalize(n-k*(g-n*dot(g,n)));}
@@ -75,13 +132,17 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);float vd=dot(N,V);if(vd<0
 
  float fine=1.-smoothstep(.0006,.0022,fw),mid=1.-smoothstep(.003,.010,fw);
  // on the journey an underskirt of dark blue covers her legs down to below the knees: where two folds part, cloth is seen between them, never her leg
- if(uJx.x>0.&&sk>.6&&r.y<-.01&&r.y>-uUnd+.012*sin(atan(r.z,abs(r.x)-.14)*3.)&&abs(r.x)<.24){float w=n3(r*vec3(60.,22.,60.));sk=0.;ro=.9;we=0.;alb=vec3(.017,.040,.185)*(.75+.5*w);}
+ if(uJx.x>0.&&sk>.6&&r.y<-.01&&r.y>-uUnd+.012*sin(atan(r.z,abs(r.x)-.14)*3.)&&abs(r.x)<.24){float w=n3(r*vec3(60.,22.,60.));sk=0.;ro=.9;we=0.;alb=vec3(.017,.040,.185)*(.95+.10*w);}
  if(sk>.5){vec3 S=N;float mi=1.-smoothstep(.0002,.0011,fw);N=bump(N,r,1500.,.035*mi);N=bump(N,r,520.,.03*mi);vec3 k=skin(alb*uSkinT,N,S,V,ro,ao,vE*uFace*vec3(1.11,1.035,.82));
   // journey: green light from a meadow or a wood does not turn skin yellow, the blood under it answers in red; it only gets a little paler
   if(uJx.x>0.){float l=dot(k,vec3(.3,.6,.1)),y=smoothstep(.50,.70,k.g/max(k.r,1e-5))*smoothstep(.95,.55,k.b/max(k.g,1e-5));vec3 n=vec3(1.,.520,.365);k=mix(k,n*l/dot(n,vec3(.3,.6,.1)),.92*y);}
+  vec3 cSkin=celLight(alb*uSkinT,S,vE*uFace,softSh(vP+S*.007+uSun*.003,.008),vF.xy,ao,1.,.068);
+  k=celTurn(celFromLight(k,cSkin,.72),dot(S,V),.48);
+  // nor does the blue wood with its red and violet lights turn it pink as a sweet (film 940-1000)
+  if(uJx.x>0.){float l=dot(k,vec3(.3,.6,.1)),g=max(k.g,1e-5),y=smoothstep(.72,1.02,k.b/g)*smoothstep(1.35,1.9,k.r/g);vec3 n=vec3(1.,.55,.41);k=mix(k,n*l/dot(n,vec3(.3,.6,.1)),.88*y);}
   outp(k,0.);return;}
- // on the journey, seen from behind and below, the pale soles would pass for bare skin: dark leather
- if(uJx.x>0.&&sk<.4&&r.y<-.5)alb=mix(alb,vec3(.046,.019,.011)*(.8+.4*n3(r*vec3(160.,90.,160.))),smoothstep(.22,.36,alb.g/max(alb.r,.01)));
+ // on the journey, seen from behind and below, the pale soles would pass for bare skin: leather of the same red as the shoes, a little darker
+ if(uJx.x>0.&&sk<.4&&r.y<-.5)alb=mix(alb,vec3(.120,.014,.012)*(.8+.4*n3(r*vec3(160.,90.,160.))),smoothstep(.22,.36,alb.g/max(alb.r,.01)));
  // code in the last material channel: .25 smooth clean leather (shoes), .5 wood with the grain along the stick
  float cl=smoothstep(.1,.2,sk)*(1.-smoothstep(.3,.4,sk)),vary=n3(r*vec3(115.,130.,115.))*.6+n3(r*270.+5.)*.4;
  if(sk>.4){float q=n3(vec3(r.xy*330.,r.z*7.)),t=n3(vec3(r.xy*1300.,r.z*24.));alb*=mix(1.,(.80+.42*q)*(1.+.16*(t-.5)*fine),mid*.9+.1);N=bump(N,r*vec3(1.,1.,.03),800.,.10*fine);ro=clamp(ro*(.9+.25*q),.05,1.);}   // wood
@@ -96,7 +157,29 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);float vd=dot(N,V);if(vd<0
  else{float far=smoothstep(.0006,.0018,px)*(uJx.x>0.?.45:1.);ro=clamp(mix(ro*(.85+.35*n3(r*vec3(240.,900.,240.))),.7,far),.05,1.);alb*=1.-.55*far;}   // metal, a little scratched; buckles smaller than a few pixels are dull, or they sparkle
  // journey: the band round the straws is a cord of hemp, three strands twisted, with short loose fibres
  if(uJx.x>0.&&abs(r.z-.509)<.013&&abs(we-.30)<.06&&abs(length(r.xy)-.0462)<.012){float an=atan(r.y,r.x),b=atan(r.z-.509,length(r.xy)-.0462),q=3.*b+38.*an,k=1.-smoothstep(.0012,.0042,px),h=.5+.5*cos(q),fb=n3(vec3(q*1.3,b*9.-an*60.,an*9.));alb=mix(vec3(.24,.135,.055),vec3(.38,.24,.108),mix(.55,.35+.65*h,k))*mix(1.,.72+.5*fb,k);ao*=mix(.80,.48+.52*smoothstep(0.,.45,h),k);N=normalize(N+k*.55*sin(q)*normalize(vec3(-sin(an),cos(an),.35)));ro=.82;}
- float sheen=we>.05?.35:.05;if(me<.5)N=normalize(N+V*max(0.,.16-dot(N,V)));if(uJx.x>0.&&sk<.2)ao*=mix(.62,1.,smoothstep(.10,.65,dot(vE,vec3(.3,.5,.2))/uJx.x));vec3 c=surf(alb,N,V,ro,mix(.04,.045,cl),sheen,0.,0.,me,ao,vE,vB);outp(c,0.);}`;
+ float sheen=we>.05?.35:.05;if(me<.5)N=normalize(N+V*max(0.,.16-dot(N,V)));if(uJx.x>0.&&sk<.2)ao*=mix(.62,1.,smoothstep(.10,.65,dot(vE,vec3(.3,.5,.2))/uJx.x));
+ vec3 c=surf(alb,N,V,ro,mix(.04,.045,cl),sheen,0.,0.,me,ao,vE,vB);
+ float sh=shadowAt(vP,gNg);
+ vec3 painted=celLight(alb,gNg,vE,sh,vF.xy,ao,0.,.072);
+ c=celFromLight(c,painted,.70-.49*me);
+ // Flat tawny panels, brown piping and two small metal catches. The panel
+ // normals and seam shadows follow the actual lid and articulated straps.
+ if(sk<.2&&vm.x<.90&&r.y>.14&&r.y<.60){
+  float panel=smoothstep(.46,.58,we);
+  float facing=dot(gNg,uSun);
+  // where the light only grazes the leather the shadow is mere noise: there it counts for nothing, or ragged dark patches jump over the flat sides
+  float graze=smoothstep(.02,.34,facing);
+  float tone=.34+.20*gNg.y+.37*(.16*mix(.72,sh,graze)+.84*sat(facing)*mix(.72,sh,graze))+.16*panel-.41*(1.-ao);
+  float pigment=dot(vc.rgb,vec3(.55,.35,.10));
+  tone+=.13*(pigment-.54);
+  vec3 pack=celSwatch(vec3(.111,.054,.032),vec3(.257,.111,.059),vec3(.540,.184,.087),tone,.15);   // a soft step: a flat side turns from dark to light over many pictures, not in one
+  // Bring out the long seams and the dark surround of a buckle.
+  pack*=mix(.57,1.,smoothstep(.18,.44,pigment));
+  pack*=mix(.72,1.,smoothstep(.28,.78,vc.a));
+  pack*=mix(1.,.75,.7*me);
+  c=mix(pack,min(c,pack*1.48),.12+.21*me);
+ }
+ outp(celTurn(c,dot(gNg,V),.65),0.);}`;
 // head: painted skin (rider_face.webp, front view) lit with separate normals per colour (light spreads under the skin), eyeballs with cornea, single lashes, crimson band
 // vM.y: 0 skin, .25 eye, .5 hairs, .75 cloth; vM.z: thin red parts (ear), vM.w: scalp under the hair; vSn: smoothed normal, vTx: share of the painting
 const VS_RHEAD=VS_RMESH.replace('uniform mat4 uM,','layout(location=7)in vec4 aSn;uniform mat4 uHdM;out vec3 vSn;out float vTx;uniform mat4 uM,').replace('vR=aR;','vR=aR;vTx=aSn.w;{vec3 q=mat3(uHdM)*(aSn.xyz*2.-1.);vSn=mat3(uM)*normalize(mix(aN,q,smoothstep(.600,.640,aR.y)));}').replace('ambientAt(aP,aN,','ambientAt(aP,normalize(transpose(mat3(uM))*vSn+aN*.35),').replace('gOff=aR.y>.63&&aR.y<.80&&aR.z<-.06?.026:.010;','gOff=aR.y>.63&&aR.y<.80&&aR.z<-.06?.024:.012;');
@@ -168,43 +251,30 @@ void main(){vec3 V=normalize(uEyeO-vP),N=normalize(vN);bool bf=!gl_FrontFacing;i
  // fine fibres stand off the cloth: a soft light rim, stronger towards the light
  float nv=clamp(dot(N,V),0.,1.),rm=pow(1.-nv,2.6);vec3 fb=mix(alb,vec3(dot(alb,vec3(.33))),.35)*1.1+.008;c+=rim*fb*rm*(E*1.15*ao+uSunC*.30*sat(dot(N,uSun)*.6+.4)*sunAt(vP,normalize(vN))+uL2C*vF.x*.22*sat(dot(N,uL2)*.6+.4)+uL3C*vF.y*.22*sat(dot(N,uL3)*.6+.4));
  outp(c,0.);}`;
-// the bow: soft matte satin. vC = place along the loop (knot 0, outer fold 1), across it (-1 lower, 1 upper edge), part (0 / 1 her right / left loop, 2 knot, 3 tie, 4 band), baked occlusion.
-// The loops are closed: light from behind passes both sheets. The back light of a vertex is therefore taken beyond the loop, and the sun is looked up again after the thickness of the cushion.
+// A scarlet ribbon tied in two loops. The fold and the line at the knot
+// use the coordinates of the moving silk, so neither slides while it bends.
 const VS_RBOW=VS_RMESH.replace('b=p-n*.010-uAc','b=p-n*(aC.z<1.5?.066:.012)-uAc');
-const FS_RBOW=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`const vec3 KNOT=vec3(${BOWCAGE.knot.map(v=>v.toFixed(5))});uniform vec2 uJx;uniform vec3 uBowC,uBowA,uBowB;   // colour, middle planes of the two loops (towards the back)
-float h3(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
-// what comes over from the corners is held within its bounds (one flight): where the band is thinner than a pixel, a sample beside the triangle took it far beyond, and single points of the band flashed up
-void main(){vec3 lE=vE,lB=vB,lD=vD,lF=vF;if(uJx.x>0.){vec3 m=(uSky+uHor+uGnd)*1.1;lE=clamp(lE,vec3(0.),m);lB=clamp(lB,vec3(0.),m);lD=clamp(lD,-m,m);lF=clamp(lF,0.,1.);}vec3 V=normalize(uEyeO-vP),Ng=vN/max(length(vN),1e-6);if(!gl_FrontFacing)Ng=-Ng;vec3 N=Ng;float u=vC.x,v=vC.y,ao=uJx.x>0.?sat(vC.w):vC.w,cv=lF.z;bool lp=vC.z<1.5;vec3 r=vR;float fw=length(fwidth(r)),mid=1.-smoothstep(.0012,.005,fw),fine=1.-smoothstep(.00012,.00045,fw);
- // cloth coordinates in metres: along and across the thread
- vec2 w=lp?vec2(length(r.xy-KNOT.xy)*1.02,v*mix(.010,.080,smoothstep(0.,.9,u))):vC.z>3.5?vec2(u,r.z*.3+v*.0016):vec2(u*.004+r.x,r.y+r.z);
- vec3 alb=uBowC*(.93+.14*n3(r*60.));float slub=n2(w*vec2(260.,2100.))*.5+n2(w*vec2(1900.,240.)+7.)*.5;alb*=1.+.22*(slub-.5)*mid;
- // gathers: small soft creases run out from the knot, too fine for the mesh
- if(lp){float a=atan(r.y-KNOT.y,abs(r.x-KNOT.x))*7.+n3(r*30.)*.7,k=exp(-u*3.2)*mid,e=.02;float g=n2(vec2(a*2.4,u*2.6+vC.z*9.)),g1=n2(vec2((a+e)*2.4,u*2.6+vC.z*9.));vec3 T=cross(N,normalize(vec3(r.xy-KNOT.xy,0.)+1e-5));T/=max(length(T),.02);N=normalize(N-T*(g1-g)/e*.10*k);alb*=1.-.18*k*(1.-g);}
- N=bump(N,r,48.,.075*mid);N=bump(N,r,130.,.050*mid);N=bump(N,vec3(w*vec2(240.,1500.),vC.z)*.01,100.,.05*mid);
- // hem: a flat seam along both edges
- float ly=2.;if(lp){float d=(1.-abs(v))*mix(.009,.085,smoothstep(0.,.9,u))*1000.,px=max(fw*1000.,.25);float l=smoothstep(.35+px,.15,abs(d-4.6));ly+=1.1*smoothstep(4.6+px,4.6-px,d);alb*=1.-.30*l*min(1.,.5/px)*smoothstep(.06,.2,u);}
- // weave of the satin
- {float a=sin(w.x*7400.),b=sin(w.y*9100.+floor(w.x*7400./6.2832)*2.4);alb*=1.+.13*(a*.4+b*.6)*fine;N=normalize(N+fine*.07*(b*dFdx(vP)/max(length(dFdx(vP)),1e-7)+a*dFdy(vP)/max(length(dFdy(vP)),1e-7)));}
- ao*=1.-.50*smoothstep(.02,.34,cv);ao=ao*ao*(.55+.45*ao)/(.30+.70*ao);vec3 al2=clamp(uBowC*1.2,0.,.8),aoc=max(vec3(ao),((ao*(2.0404*al2-.3324)+(-4.7951*al2+.6417))*ao+(2.7552*al2+.6903))*ao);
- // light that gets through ly layers of cloth: two in the open loop, more in the hem, in the folds and where the gathers pile up at the knot. The sheet facing away lets the light in: its normal is
- // the mirror image of the near one, and its own gathers show as soft streaks
- float ga=0.;vec3 Nf=-N;if(lp){vec3 A=vC.z<.5?uBowA:uBowB;Nf=N-2.*dot(N,A)*A;float a=atan(r.y-KNOT.y,abs(r.x-KNOT.x))*7.;ga=(n2(vec2(a*1.7+31.,u*2.2+vC.z*5.))*.65+n2(vec2(a*4.1+3.,u*2.8))*.35-.5)*exp(-u*1.5);ly+=2.6*exp(-u*7.)+(1.-ao)*2.4-ga*1.6+(n3(r*24.)-.5)*.5;}else ly=9.;
- vec3 tc=exp(-max(ly,1.4)*vec3(.24,1.48,2.6));   // light through the cloth is red, orange in its thin places
- float nv=clamp(dot(N,V),.03,1.),ro=.66,a=ro*ro;vec3 E=max(lE+.75*dot(lD,N-Ng),lE*.35),c=alb*E*aoc+tc*(lB*.55+lE*.06)*(.45+.55*ao);
- float s=shadowAt(vP,Ng),s2=lp?(shadowAt(vP+uSun*.078,vec3(0.))+shadowAt(vP+uSun*.098,vec3(0.))+shadowAt(vP+uSun*.118,vec3(0.)))/3.:0.;
- float eg=.55*pow(1.-nv,2.5)+(lp?smoothstep(.90,1.,abs(v))*smoothstep(.12,.4,u)+smoothstep(.955,1.,u):0.)*.75;
- vec3 Ls[3]=vec3[3](uSun,uL2,uL3),Lc[3]=vec3[3](uSunC,uL2C*lF.x,uL3C*lF.y);
- for(int i=0;i<3;i++){vec3 L=Ls[i];float nl=dot(N,L),sh=i==0?s:1.,sb=i==0?s2:1.;vec3 H=normalize(L+V);float nh=sat(dot(N,H)),vh=sat(dot(V,H)),d=sat((nl+.14)/1.14);d*=d*.35+.65;
-  c+=Lc[i]*.318*(alb*d*sh*mix(aoc,vec3(1.),.55));
-  // light through the cloth
-  float bk=sat(.30-nl)*sat((dot(Nf,L)+.22)/1.22);c+=Lc[i]*.318*tc*bk*sb*(.85+.70*pow(sat(dot(-L,V)),4.))*mix(ao,1.,.35);
-  // broad soft shine and the pale rim of satin
-  float k=(ro+1.)*(ro+1.)*.125,g=1./((nv*(1.-k)+k)*(sat(nl)*(1.-k)+k));c+=Lc[i]*sh*(.026+.60*pow(1.-vh,5.))*ggx(nh,a)*g*sat(nl)*.25*mix(1.,ao,.6);c+=Lc[i]*sh*(alb*.6+.015)*pow(1.-nv,3.)*sat(nl*.7+.3)*.20;
-  // seen against the sun the edges light up: there the light only has to pass the outermost threads
-  c+=Lc[i]*sb*eg*sat(dot(N,L)*1.1+.34)*pow(sat(.12-.95*dot(L,V)),1.5)*(alb*.85+.045);}
- vec3 R=reflect(-V,N);float oc=sat(ao*ao)*sat(dot(E,vec3(.6)));c+=pano(R,6.)*uEnvI*(.016+.16*pow(1.-nv,5.))*oc;c+=(alb*.6+.012)*E*ao*pow(1.-nv,3.)*.6;
- for(int i=0;i<3;i++)if(uPt[i].w>0.){vec3 d=uPt[i].xyz-vP;float q=dot(d,d);d/=sqrt(q);float nl=dot(N,d);c+=uPtC[i]/(q+uPt[i].w)*(alb*sat(nl*.8+.2)+tc*sat(-nl)*.5)*.318*mix(ao,1.,.3);}
- outp(c,0.);}`;
+const FS_RBOW=G_NOISE+G_PANO+G_LIGHT+G_RLIT+`
+uniform vec3 uBowC;
+void main(){
+ vec3 V=normalize(uEyeO-vP),N=vN/max(length(vN),1e-6);
+ if(dot(N,V)<0.)N=-N;
+ float u=sat(vC.x),v=clamp(vC.y,-1.,1.),part=vC.z;
+ float w=clamp(fwidth(u)+.16*fwidth(v),.022,.17);
+ float direct=shadowAt(vP,N),face=dot(N,uSun),occlusion=sat(vC.w);
+ float side=part<.5?-1.:1.;
+ float crease=1.-smoothstep(.05,.13+w,abs(v+.26-.49*u+.06*side));
+ float pleat=crease*(1.-smoothstep(.10,.57,u));
+ float edge=smoothstep(.89-w,.98,abs(v));
+ float tone=.54+.19*N.y+.27*face*direct-.27*(1.-occlusion);
+ if(part<1.5)tone+=.12*u-.48*pleat-.13*edge;
+ else tone+=part>3.5?-.27:-.10;
+ vec3 c=celSwatch(vec3(.176,.023,.022),vec3(.415,.031,.022),vec3(.584,.044,.034),tone,w*.65);
+ // A sliver of reflected red on the upper edge follows each loop.
+ if(part<1.5)c*=1.+.11*edge*smoothstep(.10,.65,u)*sat(v);
+ c=mix(c,celLight(uBowC,N,vE,direct,clamp(vF.xy,0.,1.),occlusion,0.,w),.10);
+ outp(celTurn(c,dot(N,V),.72),0.);
+}`;
 // ribbons turned to the eye (hair strands, straw)
 const G_STRAND=`
 uniform vec3 uEyeR;uniform float uPxS;   // eye in rider space; size of a pixel at distance 1
@@ -220,9 +290,14 @@ float Rb(float t){return .040+.135*pow(t,.85)+.02*sin(3.1416*t);}
 float gA=0.; // angle of the straw at this place: neighbours share the dark grooves
 float gn(float x){float i=floor(x),f=x-i;f=f*f*(3.-2.*f);return mix(hs(i,21.),hs(i+1.,21.),f);}
 vec3 path(float s,float id){float q=aS.y,a=aS.x;if(aU.w>.5){float z=.514-(.094+.040*aS.w)*s,u=(.514-z)/.12,r=(.0440+.0080*u*u)*(aS.z>.30?.92+.11*aU.y:.40+1.6*aS.z);a+=.20*(aU.z-.5)*s;return vec3(cos(a)*r,sin(a)*r,z);}
- float tw=6.28318/28.,tf=aU.w>.1?0.:min(1.,uBq.x*3.)*smoothstep(.45,.75,q),ti=floor((aU.x+.10*sin(aU.x*5.))/tw),tr=hs(ti,11.),L=aS.z*(1.+uBq.x*(.45*(aS.w-.5)+.38*(tr-.6)*tf))*mix(1.,.93+.07*q*q,max(uBs.y,0.)),t=s*L,t1=min(t,1.);float ck=smoothstep(.08,.62,t);float da=aU.x-a,sy=step(.1,aU.w);a+=da*ck*.26*uBs.z*smoothstep(.12,.45,q)+(.05*(hs(id,3.)-.5)*sin(t*5.+aS.w*20.)+.02*sin(t*4.+aU.x*9.)*smoothstep(.2,.7,q)+(hs(id,4.)-.5)*(.12+.10*tf)*t/(.3+q)+((ti+.5)*tw-aU.x+.5*tw*(hs(ti,12.)-.5))*tf*.55*smoothstep(.22,1.,t))*ck+sy*(aS.w-.5)*.7*t*t;gA=a;q=mix(q,aU.y,ck*.22*uBs.z*smoothstep(.12,.45,q));float r=q*Rb(t1)*(1.+.14*max(0.,t-1.))*mix(1.,uBr.y*(1.+uBq.w*t),smoothstep(.12,.40,t));r=min(r,q*(.0440+max(.05,(.1235*uBr.y*(1.+.42*uBq.w)-.0440)*3.4)*max(0.,t-.118))+.044*(1.-q)*step(t,.118));
+ float tw=6.28318/28.,tf=aU.w>.1?0.:min(1.,uBq.x*3.)*smoothstep(.45,.75,q),ti=floor((aU.x+.10*sin(aU.x*5.))/tw),tr=hs(ti,11.),L=aS.z*(1.+uBq.x*(.45*(aS.w-.5)+.38*(tr-.6)*tf))*mix(1.,.93+.07*q*q,max(uBs.y,0.)),t=s*L,t1=min(t,1.);float ck=smoothstep(.08,.62,t);float da=aU.x-a,sy=step(.1,aU.w);a+=da*ck*.26*uBs.z*smoothstep(.12,.45,q)+(.05*(hs(id,3.)-.5)*sin(t*5.+aS.w*20.)+.02*sin(t*4.+aU.x*9.)*smoothstep(.2,.7,q)+(hs(id,4.)-.5)*(.12+.10*tf)*t/(.3+q)+((ti+.5)*tw-aU.x+.5*tw*(hs(ti,12.)-.5))*tf*.55*smoothstep(.22,1.,t))*ck+sy*(aS.w-.5)*.7*t*t;
+ // Gather the ends along their moving tuft axis, with breathing room
+ // between tufts. A single loose stem keeps its own path.
+ float tuft=smoothstep(.55,1.,s)*(1.-sy);
+ a=mix(a,aU.x+.046*(aS.w-.5),.71*tuft);
+ gA=a;q=mix(q,aU.y,max(.76*tuft,ck*.22*uBs.z)*smoothstep(.12,.45,q));float r=q*Rb(t1)*(1.+.14*max(0.,t-1.))*mix(1.,uBr.y*(1.+uBq.w*t),smoothstep(.12,.40,t));r=min(r,q*(.0440+max(.05,(.1235*uBr.y*(1.+.42*uBq.w)-.0440)*3.4)*max(0.,t-.118))+.044*(1.-q)*step(t,.118));
  float lim=smoothstep(.135,.085,t);r=mix(r,min(r,mix(.0245,.0435,smoothstep(-.02,.112,t))*(.80+.2*q)),lim);vec3 p=vec3(cos(a)*r,sin(a)*r,.40+.02+.86*t*uBr.x);{float lq=(uBr.x-.1)/.9;p.z=.41+.86*(t*lq+.1*(1.-lq)*(1.-exp(-10.*t)));}
- p.xy*=1.+tf*smoothstep(.35,1.,t)*(.16*(hs(ti,13.)-.6)+.24*pow(hs(id,6.),7.));p.xy*=1.+sy*(.02+.13*aU.z*aU.z)*smoothstep(.14,.9,t);p.y*=mix(1.,uBs.x,smoothstep(.10,.45,t));float k=ck*t;p.y-=sy*.09*aS.w*t*t;p.x+=k*(.011*sin(uHT*31.+aU.x*3.+p.z*9.)+.006*sin(uHT*53.+id*.37+p.z*14.))*uBq.z;p.y+=k*(.012*sin(uHT*27.+aU.x*2.+1.+p.z*8.)+.006*sin(uHT*47.+id*.71+p.z*13.))*uBq.z;p.x+=(aS.w-.5)*.020*k*k;p.y+=(aU.z-.5)*.020*k*k-.018*k*k*(1.-q*.5)+uBq.y*k;
+ p.xy*=1.+tf*smoothstep(.35,1.,t)*(.16*(hs(ti,13.)-.6)+.24*(1.-.78*tuft)*pow(hs(id,6.),7.));p.xy*=1.+sy*(.02+.13*aU.z*aU.z)*smoothstep(.14,.9,t);p.y*=mix(1.,uBs.x,smoothstep(.10,.45,t));float k=ck*t;p.y-=sy*.09*aS.w*t*t;p.x+=k*(.011*sin(uHT*31.+aU.x*3.+p.z*9.)+.006*(1.-.81*tuft)*sin(uHT*53.+id*.37+p.z*14.))*uBq.z;p.y+=k*(.012*sin(uHT*27.+aU.x*2.+1.+p.z*8.)+.006*(1.-.81*tuft)*sin(uHT*47.+id*.71+p.z*13.))*uBq.z;p.x+=(aS.w-.5)*.020*k*k;p.y+=(aU.z-.5)*.020*k*k-.018*k*k*(1.-q*.5)+uBq.y*k;
  float zr=p.z-.46;if(zr>0.){float cy=cos(uBr.z),sy=sin(uBr.z),cp=cos(uBr.w),sp=sin(uBr.w);vec3 o=vec3(p.xy,zr);o=vec3(o.x*cy+o.z*sy,o.y,o.z*cy-o.x*sy);o=vec3(o.x,o.y*cp+o.z*sp,o.z*cp-o.y*sp);p=mix(p,vec3(o.xy,o.z+.46),smoothstep(0.,.12,zr));}return p;}
 void straw(out vec3 P,out vec3 T,out float s,out float sd,out float id){s=float(gl_VertexID>>1)/uSeg;sd=float(gl_VertexID&1)*2.-1.;id=float(gl_InstanceID);P=path(s,id);T=normalize(path(min(s+.03,1.03),id)-path(s-.03,id));}
 `;
@@ -230,9 +305,9 @@ const VS_RSTRAW=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2DShadow;
 `+G_STRAND+G_STRAWV+`uniform mat4 uM,uPM,uVPo,uPVPo,uSM;uniform sampler2DShadow uShadow;uniform float uShOn;uniform vec3 uSunR;out vec3 vP,vT,vO;out vec4 vS,vV,vQ,vK;out float vG;out vec2 vDr;
 float sv(vec3 p){vec4 q=uSM*vec4((uM*vec4(p,1.)).xyz,1.);vec3 s=q.xyz*.5+.5;return texture(uShadow,vec3(s.xy,s.z-.0008));}
-void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);path(s,id);vG=aU.w>.1?.8:.40*gn(gA*17.+40.)+.60*gn(gA*52.+90.);float d=length(uEyeR-p),w=max(aU.w>.5?mix(.0040,.0054,hs(id,5.)):mix(.0036,.0060,hs(id,5.))*(1.-.30*s*s)*uWide*(aS.y<.5?1.7:1.)*(aU.w>.1?.6:1.),uMinW*d*uPxS)*(aU.w>.5?.5:.5*min(1.,(1.-s)*9.+.12));vec3 q=p+side(p,t)*w*sd;vec4 W=uM*vec4(q,1.);vP=W.xyz;vT=mat3(uM)*t;float r=length(p.xy);float lu=aU.w>.1?0.:clamp((aS.x-aU.x)*11.,-1.,1.)*smoothstep(.08,.45,s)*smoothstep(.45,.75,aS.y);vec2 od=normalize(p.xy+1e-5);vO=mat3(uM)*vec3(od*cos(lu)+vec2(-od.y,od.x)*sin(lu),0.);float T=1.;if(uShOn>.5)T=.5*sv(p+uSunR*.007)+.3*sv(p+uSunR*.020)+.2*sv(p+uSunR*.045);
+void main(){vec3 p,t;float s,sd,id;straw(p,t,s,sd,id);path(s,id);vG=aU.w>.1?.8:.13+.49*aU.z+.38*gn(gA*16.+40.)-.17*smoothstep(.024,.093,abs(aS.x-aU.x));float d=length(uEyeR-p),w=max(aU.w>.5?mix(.0040,.0054,hs(id,5.)):mix(.0036,.0060,hs(id,5.))*(1.-.30*s*s)*uWide*(aS.y<.5?1.7:1.)*(aU.w>.1?.6:1.),uMinW*d*uPxS)*(aU.w>.5?.5:.5*(1.-.96*smoothstep(.69,1.,s)));vec3 q=p+side(p,t)*w*sd;vec4 W=uM*vec4(q,1.);vP=W.xyz;vT=mat3(uM)*t;float r=length(p.xy);float lu=aU.w>.1?0.:clamp((aS.x-aU.x)*11.,-1.,1.)*smoothstep(.08,.45,s)*smoothstep(.45,.75,aS.y);vec2 od=normalize(p.xy+1e-5);vO=mat3(uM)*vec3(od*cos(lu)+vec2(-od.y,od.x)*sin(lu),0.);float T=1.;if(uShOn>.5)T=.5*sv(p+uSunR*.007)+.3*sv(p+uSunR*.020)+.2*sv(p+uSunR*.045);
  vQ=vec4(s,T,hs(id,7.),aU.w>.5?aS.z:mix(aS.y,aU.y,.22*s)-.12*lu*lu);vK=vec4(sd,aU.z,aU.w,s*aS.z);vS=uVPo*W;{vec4 e=uVPo*(W+vec4(vT*.02,0.));vDr=(e.xy/e.w-vS.xy/vS.w)*vec2(1.7778,1.);}vV=uPVPo*(uPM*vec4(q,1.));gl_Position=vS;}`;
-const FS_RSTRAW=G_NOISE+G_PANO+G_LIGHT+`uniform vec2 uJx;uniform vec4 uBs;uniform vec3 uEyeO,uStrawA,uStrawB,uStrawD;uniform float uRace,uVelK,uMaxC,uSoft;uniform vec4 uPt[3];uniform vec3 uPtC[3];in vec3 vP,vT,vO;in vec4 vS,vV,vQ,vK;in float vG;in vec2 vDr;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+const FS_RSTRAW=G_NOISE+G_PANO+G_LIGHT+G_RIDER_CEL+`uniform vec2 uJx;uniform vec4 uBs;uniform vec3 uEyeO,uStrawA,uStrawB,uStrawD;uniform float uRace,uVelK,uMaxC,uSoft;uniform vec4 uPt[3];uniform vec3 uPtC[3];in vec3 vP,vT,vO;in vec4 vS,vV,vQ,vK;in float vG;in vec2 vDr;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec4 gQ=vQ,gK=vK;float gG=vG;
  // a straw thinner than a point of the picture: the values between its edges are then worked out far outside them, and in light from ahead a single point shone like a lamp. On the journey they stay within their limits
  if(uJx.x>0.){gQ=clamp(vQ,vec4(0.,0.,0.,-.2),vec4(1.,1.,1.,1.5));gK=clamp(vK,vec4(-1.,0.,0.,0.),vec4(1.,1.,1.,2.));gG=clamp(vG,0.,1.);}
@@ -250,6 +325,22 @@ void main(){vec4 gQ=vQ,gK=vK;float gG=vG;
  if(uJx.x>0.&&c.r>10.)discard;   // a straw that points straight at the eye is a sliver: at its rim the values run far beyond the straw, and it flashed up white for one picture
  // the one flight: coloured lamps (pink ones above all) tint the straw only half, or it turns into copper; where it is golden already nothing changes
  if(uJx.x>0.&&gK.z<.5){vec3 own=vec3(1.,.55,.25);c=mix(c,own*dot(c,vec3(.3,.6,.1))/dot(own,vec3(.3,.6,.1)),.50);}
+ // Greater contrast between locks than between the stems in one lock.
+ vec3 ochre=mix(uStrawA,uStrawB,.15+.62*smoothstep(.28,.72,gG));
+ float damp=clamp(dot(alb,vec3(.3,.6,.1))/max(dot(ochre,vec3(.3,.6,.1)),.01),.22,1.3);
+ vec3 paint=celLight(ochre,Na,am,gQ.y,vec2(.8),ao,0.,.15);
+ c=celFromLight(c,paint*(.65+.35*damp),.40*(1.-gK.z));
+ // All straws in a bundle share a broad stroke from collar to tip.
+ // The physical mix still supplies the rain, cast shadow and wet shine.
+ float strandTone=.37+.35*gG+.17*ao+.10*dot(O,uSun)-.095*(1.-gQ.y);
+ // Irregular strokes at the cut ends. Hide the darker underlayer behind
+ // the longer golden stalks instead of painting one dark band across them.
+ float tips=smoothstep(.65+.21*gG,.995,s)*smoothstep(.29,.90,end);
+ float beneath=1.-smoothstep(.68,.96,q);
+ strandTone-=tips*(.105+.12*beneath)+.085*(1.-smoothstep(.25,.48,gG));
+ vec3 bundle=celSwatch(vec3(.158,.089,.043),vec3(.366,.176,.082),vec3(.680,.295,.128),strandTone,.102);
+ bundle*=mix(.75,1.04,smoothstep(.09,.73,gG))*(1.-tips*(.12+.21*beneath));
+ c=mix(c,bundle,.81*(1.-gK.z));
  oC=vec4(clamp(c,0.,uMaxC),1.);oV=vec4(vDr/max(length(vDr),1e-5),length(uEyeO-vP),uSoft*smoothstep(.25,.95,tt)); // direction of the straw in the picture (see FS_COMP)
  }`;
 const VS_RSTRAWD=`#version 300 es

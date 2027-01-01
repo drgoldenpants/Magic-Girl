@@ -63,8 +63,8 @@ const COASTJ={
 };
 const VS_COAST=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aS;uniform mat4 uVP;out vec3 vP,vN;out vec2 vS;void main(){vP=aP;vN=aN;vS=aS;gl_Position=uVP*vec4(aP,1.);}`;
-const G_COASTO=G_NOISE+G_D+G_CAM+G_LVSUN+`in vec3 vP,vN;in vec2 vS;uniform vec3 uFogC,uFogL,uSun;uniform float uFogD;uniform sampler2D uDet;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
-void put(vec3 t,float ds){t=clamp(t,0.,250.);vec3 col=D(t.r,t.g,t.b);col=mix(col,mix(uFogL,uFogC,smoothstep(-.60,-.12,(vP.y-uEye.y)/ds)),1.-exp(-pow(max(0.,ds-60.)*uFogD*1.15,1.5)));oC=vec4(col,1.);oV=vec4(velOf(vP,vec3(0.)),ds,1.);}
+const G_COASTO=G_NOISE+G_D+G_CAM+G_LVSUN+G_CLIFF_DAB+`in vec3 vP,vN;in vec2 vS;uniform vec3 uFogC,uFogL,uSun;uniform float uFogD;uniform sampler2D uDet;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+void put(vec3 t,float ds){t=clamp(t,0.,250.);vec3 col=chalkPaint(D(t.r,t.g,t.b),vP,vN,max(length(dFdx(vP)),length(dFdy(vP))));col=mix(col,mix(uFogL,uFogC,smoothstep(-.60,-.12,(vP.y-uEye.y)/ds)),1.-exp(-pow(max(0.,ds-60.)*uFogD*1.15,1.5)));oC=vec4(col,1.);oV=vec4(velOf(vP,vec3(0.)),ds,1.);}
 `;
 // plain stand-ins until 34e_coast_look.js brings the real ones
 const G_CROCK0=`

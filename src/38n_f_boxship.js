@@ -80,6 +80,6 @@ SHIPKIT.boxship=function(){const G=this.geo(),F=this.geo(),Mv=this.geo(),X_=this
   P_.anchor(G,F,f,86.6,6.9,1.12);}
  // the bulb just breaks the surface; the name on both sides, large; small names at bow and stern
  G.ball(L/2-8.6,-.95,0,5.4,1.55,1.7,0,[122,40,32],-1,1,22,10);
- this.letters(X_,f,1,-34,38,1.75,7.35,[214,216,210],60);this.letters(X_,f,1,71,85.5,8.35,9.9,[206,208,202],24);
+ this.letters(X_,f,1,-20,24,2.5,6.5,[214,216,210],36);this.letters(X_,f,1,71,85.5,8.35,9.9,[206,208,202],24);
  {const x=e=>-L/2+3.5*Math.pow(1-clamp((e+1.7)/(H+1.7)),1.3)-.06,v=this.rowV(1);X_.quad([x(4.6),4.6,-7],[x(4.6),4.6,7],[x(6.2)-.02,6.2,7],[x(6.2)-.02,6.2,-7],9,[214,216,210],[[0,v[0]],[1,v[0]],[1,v[1]],[0,v[1]]]);F.bar([-99.6,H,0],[-100.8,H+3.8,0],.1,.1,0,W2);P_.flag(Mv,[-100.7,H+3.7,0],2.8,1.7,[[30,120,100],[232,232,226]],5,.9);}
  return this.finish({G,F,M:Mv,X:X_,S:{L,B,H,S:[-97,78,21,14.6],hull:HU,sup:[120,80,66],boot:[130,40,32]},hb:[1.05,H,0,.95],kd:1,L});};

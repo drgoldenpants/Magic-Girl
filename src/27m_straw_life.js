@@ -66,7 +66,7 @@ const STRAWLIFE=(()=>{
   // the landing: she brakes, the tips sweep over the path; at the end the broom stands on its straw and only the evening wind moves it
   [5900,6400,(n,o,m)=>{ground(n,o,m);const a=o.act,w=NIGHTFALL.gale(a),M_=NIGHTFALL.her(a),l=M.dir(M.invRigid(M_),w),k=g5(9268,9330,a);o.x+=.012*l[0]*k;o.y+=.012*l[1]*k;o.S+=.05*env(9066,9084,9098,9126,a)+.12*g5(9262,9300,a);o.L-=.045*g5(9270,9302,a);}]];
  // how wet the straw is: spray of the slalom and of the great wave, the rain (RAINX.soak); it dries in the wind above the clouds
- const WET=[[2350,0],[2410,.10],[2466,.16],[2540,.08],[2640,0],[2690,0],[2768,.14],[2836,.32],[2872,.62],[2935,1],[3123,1],[3240,.62],[3400,.26],[3560,0]],wetAt=n=>n<2350||n>3560?0:line(WET,n);
+ const WET=[[2350,0],[2410,.10],[2466,.16],[2540,.08],[2640,0],[2690,0],[2768,.14],[2836,.32],[2872,.62],[2935,1],[2958,1],[3058,.35],[3200,.12],[3300,0]],wetAt=n=>n<2350||n>3300?0:line(WET,n);
  // where a paw or the whole cat presses: x, z of the straw at rest, w: how wide, v(n): how deep
  const SEAT=n=>n<74?0:n<206?.030*push(n-74,5)*(1-g5(92,110,n))+.022*g5(76,104,n)*(1-g5(203,208,n)):.022*g5(228,262,n)*(1-g5(1890,1906,n)),paw=(x,z,a,b,d=.020)=>({x,z,w:.040,v:n=>d*g5(a-2.5,a+1.5,n)*(1-g5(b,b+3,n))-.30*d*push(n-b-3,3)});
  const DENTS=[{x:0,z:.74,w:.085,v:SEAT},
@@ -134,9 +134,13 @@ int gI=-1,gJ;float gF,gO;
 float lc1(float t){return t<=1.?t*t*(3.-t)*.5:1.+1.5*(t-1.);}float lc2(float t){return t<=1.?4.*t*t*(t-.75):1.+3.*(t-1.);}
 // aS: angle, place, aU: lock. Neighbours of one lock hold together; wet straw keeps to one guide alone and hangs in strands
 vec3 live_(vec3 p,float t,float id){if(gI<0){float x=fract(mix(aS.x,aU.x,.6)/6.2831853)*20.-.5,i=floor(x),f=x-i,k=mix(.32,.06,uGl.z);f=smoothstep(.5-k-.18,.5+k+.18,f);gI=int(mod(i,20.));gJ=int(mod(i+1.,20.));gF=f;gO=smoothstep(.40,.95,aU.y);}
- float own=.80+.42*hs(id,31.),late=hs(id,32.)*mix(.95,.4,uGl.z);t=max(t,0.);own=mix(1.,own,smoothstep(.22,.60,t));/* near the binding they lie as one: there the hem of the dress rests on them */
+ // The last part of each lock takes most of its motion from one guide.
+ // Preserve the individual lag near the root and on stray or wet stems.
+ float gather=.85*smoothstep(.5,.92,t)*(1.-step(.1,aU.w))*(1.-uGl.z);
+ float own=.80+.42*mix(hs(id,31.),hs(aU.x,31.),gather);
+ float late=mix(hs(id,32.),hs(aU.x,32.),gather)*mix(.95,.4,uGl.z);t=max(t,0.);own=mix(1.,own,smoothstep(.22,.60,t));/* near the binding they lie as one: there the hem of the dress rests on them */
  vec4 a=mix(mix(uGa[gI+20],uGa[gJ+20],gF),mix(uGa[gI],uGa[gJ],gF),gO),b=mix(mix(uGb[gI+20],uGb[gJ+20],gF),mix(uGb[gI],uGb[gJ],gF),gO),g=mix(a,b,late)*own;
- p.xy*=mix(1.,uGl.x*(1.+.10*(hs(id,33.)-.5)),smoothstep(.10,.55,t));if(p.z>.46)p.z=.46+(p.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));
+ p.xy*=mix(1.,uGl.x*(1.+.10*(mix(hs(id,33.),hs(aU.x,33.),gather)-.5)),smoothstep(.10,.55,t));if(p.z>.46)p.z=.46+(p.z-.46)*mix(1.,uGl.y,smoothstep(0.,.5,t));
  // wet: the outer straws are drawn to the middle of their strand
  if(uGl.z>0.){float w=uGl.z*smoothstep(.22,.90,t)*.86*(1.-step(.1,aU.w)),m=(float(gI)+(gF>.5?1.5:.5))/20.*6.2831853,r=length(p.xy);p.xy=mix(p.xy,vec2(cos(m),sin(m))*r*mix(.78,1.04,hs(id,34.)),w*smoothstep(.2,.7,aU.y));}
  if(uGl.z>0.&&p.z>.46)p.z=.46+(p.z-.46)*(1.-uGl.z*smoothstep(.25,.9,t)*(.24*hs(float(gF>.5?gJ:gI),35.)+.05*hs(id,36.)));/* strands of different length */
@@ -151,6 +155,7 @@ const FS_GSTRAW=FS_RSTRAW.replace('uniform vec2 uJx;','uniform vec2 uJx;uniform 
  // wet straw: darker, a little redder, with a sharp wet shine
  .replace(' vec3 Na=normalize(mix(O,N,.55));',' if(uGl.z>0.){/* between the wet strands one sees into the bundle: straw in the shade, no black cleft */float w=uGl.z*(1.-gK.z),a_=dot(alb,vec3(.3,.6,.1)),b_=dot(uStrawA,vec3(.3,.6,.1))*(.50+.25*rn);ao=mix(ao,max(ao,.52+.14*rn),w);alb*=mix(1.,max(1.,min(b_/max(a_,1e-4),5.)),w);alb*=mix(vec3(1.),vec3(.36,.30,.25),uGl.z);}\n vec3 Na=normalize(mix(O,N,.55));').replace('*.030*sp*','*(.030+.045*uGl.z)*sp*')
  // one colour from the binding to the tips: no dark roots; the grooves between the locks begin softly behind the cord
+ .replace('c=mix(c,bundle,.81*(1.-gK.z));','c=mix(c,bundle*mix(vec3(1.),vec3(.36,.30,.25),uGl.z),(.81-.36*uGl.z)*(1.-gK.z));')
  .replace('/dot(own,vec3(.3,.6,.1)),.50);','/dot(own,vec3(.3,.6,.1)),.70);')
  .replace('(1.-smoothstep(.02,.24,tt))*.40*','0.*').replace('ao*=.78+.22*smoothstep(.10,.24,tt);','ao*=.90+.10*smoothstep(.10,.24,tt);').replace('min(1.,uBs.w*(1.-gK.z)*1.15)','(.25+.75*smoothstep(.12,.55,tt))*min(1.,uBs.w*(1.-gK.z)*1.15)');
 if(!FS_GSTRAW.includes('(.3,.6,.1)),.70);')||!FS_GSTRAW.includes('.90+.10*smoothstep')||!FS_GSTRAW.includes('.25+.75*smoothstep(.12,.55,tt)')||!FS_GSTRAW.includes('uStrawD,0.*'))console.log('straw: the roots of the straw have changed, 27m does not fit');

@@ -47,11 +47,19 @@ void main(){float d=distance(iP,uEye),kp=min(1.,pow(uKp.x/max(d,.5),uKp.y)),k=sm
  vec2 r=iP.xz-uHer.xy;float rl=length(r),w=uHer.w*exp(-rl*rl*.55);b+=r*w*(.30+.05*sin(uT*31.+ph));   // under her the grass parts and trembles; softly, or a plant would be thrown from one side to the other while the picture is taken
  float bl=length(b),lim=.62;b*=min(1.,lim/max(bl,1e-4));vec3 p=iP+vec3(q.x+b.x*u*u*.5*S,h*S*(1.-.30*min(bl,lim)*u)+dot(q,sl),q.y+b.y*u*u*.5*S);
  vT=rc.xy+rc.zw*vec2(iC.z>.5?.5-aP.x:.5+aP.x,aP.y);vW=p;vF=vec4(mix(1.12,uAl.z,smoothstep(8.,70.,d)),max(smoothstep(12.,58.,d),.86*smoothstep(9.,24.,d)*smoothstep(.44,.76,length(iC.xy-.5)*2.)),smoothstep(14.,70.,d)*.80,uHzK.x*(1.-exp(-d*uHzK.y)));vec3 v=normalize(uEye-p);float s=lit(iP.xz),bk=pow(max(0.,-dot(v,uL)),2.);
- vL=shine(s)*(1.+(.22*(g-.35)*min(u,1.4)+.30*bk*s));vC=iB.rgb*2.;vE=pale(iP.xz);vA=uVP*vec4(p,1.);vB=uPVP*vec4(p,1.);gl_Position=vA;}`;
+ // Seed the dry tips at the roots, where the plant is still. The shape
+ // of the stroke travels with the animated grass and the local wind.
+ float gold=smoothstep(.56,.81,textureLod(uNz,iP.xz*vec2(.011,.038)+.19,0.).r+.22*(iA.w-.5));
+ float tip=smoothstep(.42,.88,aP.y)*gold*s*(1.-smoothstep(20.,52.,d));
+ vL=shine(s)*(1.+(.22*(g-.35)*min(u,1.4)+.30*bk*s));vC=iB.rgb*2.;
+ vE=pale(iP.xz)*mix(vec3(.93,.98,1.02),vec3(1.88,1.29,.83),tip);
+ vA=uVP*vec4(p,1.);vB=uPVP*vec4(p,1.);gl_Position=vA;}`;
  // the picture is premultiplied; what is green takes the tint of the place, blossoms keep their own colour
  const FS=G_F+LANDV+`in vec2 vT;in vec3 vC,vL,vW,vE;in vec4 vA,vB,vF;uniform sampler2D uAt;uniform vec3 uHz,uAl;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec4 t=texture(uAt,vT,uAl.y);float a=t.a*vF.x+uAl.x;if(a<mix(.12,.42,vF.y))discard;const vec3 Y=vec3(.3,.6,.1);vec3 c=t.rgb*2./max(t.a,.02);float l=dot(c,Y),gk=clamp((c.g-max(c.r*.86,c.b*1.08))/max(l,.02)*10.,0.,1.);
  if(vF.y>0.){vec4 q=textureLod(uAt,vT,4.6);float m=.30/max(dot(q.rgb,Y)*2./max(q.a,.02),.05);c*=mix(1.,m,gk*vF.y*.8);}   // afar, and on a steep bank that is seen from the front, the tufts lose their dark feet and merge into one stand
+ float stroke=.64+.255*smoothstep(.08,.135,l)+.30*smoothstep(.19,.275,l)+.19*smoothstep(.37,.49,l);
+ c*=mix(1.,stroke,gk*.55*(1.-vF.y));
  c*=mix(vec3(1.),vC,gk);{float o=(1.-gk)*bfar(distance(vW,uEye))*.96;c=mix(c,min(dot(c,Y),.42)*uGr*vC,o);}c=mix(c,dot(c,Y)*uGr,gk*vF.z)*vL*mix(vec3(1.),vE,gk);oC=vec4(mix(c,uHz,vF.w),min(a,1.));oV=velo(vA,vB);}`;
  // the ground: turf from above between the plants; further off the same field as a picture of itself: grain, drifts of single blossoms, waves of the wind
  const FS_G=G_D+G_F+LANDV+G_BED+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uCov;uniform vec3 uHz;uniform vec4 uHzK,uCr;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;

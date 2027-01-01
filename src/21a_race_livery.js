@@ -49,9 +49,9 @@ vec3 livery(int m,vec3 r,vec3 n,vec3 al,vec3 dx,vec3 dy){vec3 A=uTeam[0],B=uTeam
   float g=lvS(q,qx,qy);al=mix(al,dot(al,vec3(.3,.55,.15))>.22?vec3(.012,.012,.016):vec3(.58,.58,.56),g);}
  // the number: on the nose to be read from behind, on both flanks of the engine cover, on the end plates of the rear wing
  vec2 q=vec2(9.),qx=q,qy=q;if(m<2&&n.y>.30&&r.z<-3.){vec2 k=1./vec2(.36,.36);q=vec2(r.x,r.z+3.92)*k;qx=dx.xz*k;qy=dy.xz*k;}
- else if(m==0&&abs(n.x)>.35&&r.z>-1.4){vec2 k=vec2(-s,-1.)/vec2(.60,.45);q=vec2(r.z+.72,r.y-.73)*k;qx=dx.zy*k;qy=dy.zy*k;}
+ else if(m==0&&abs(n.x)>.35&&r.z>-1.4){vec2 k=vec2(-s,-1.)/vec2(.42,.315);q=vec2(r.z+.76,r.y-.785)*k;qx=dx.zy*k;qy=dy.zy*k;}
  else if(m==2&&abs(n.x)>.6&&uLv.x>=0.){vec2 k=vec2(-s,-1.)/vec2(.40,.30);q=vec2(r.z-.53,r.y-.76)*k;qx=dx.zy*k;qy=dy.zy*k;}
- {vec2 g=lvN(q,qx,qy)*(m==0&&r.z>-1.4?smoothstep(.55,.78,abs(n.x)):1.);float d=dot(uTeam[0],vec3(.3,.55,.15));vec3 a=d>.30?vec3(.012,.012,.016):vec3(.62,.62,.60),b=d>.30?vec3(.62,.62,.60):vec3(.012,.012,.016);al=mix(al,mix(b,a,g.x),g.y);}
+ {vec2 g=lvN(q,qx,qy)*(m==0&&r.z>-1.4?smoothstep(.38,.55,abs(n.x)):1.);float d=dot(uTeam[0],vec3(.3,.55,.15));vec3 a=d>.30?vec3(.012,.012,.016):vec3(.62,.62,.60),b=d>.30?vec3(.62,.62,.60):vec3(.012,.012,.016);al=mix(al,mix(b,a,g.x),g.y);}
  return al;}
 // the cap of the closed canopy: the rear half in the third colour with a ring of the second
 vec4 lvCap(vec3 r,float w){float k=lvE(r.z+2.49,max(w,.004)),g=lvE(.014-abs(r.z+2.49),max(w,.004));return vec4(mix(uTeam[2],uTeam[1],g)*.75,max(k,g));}

@@ -80,6 +80,9 @@ void main(){vec3 d=skyRay(uv);if(uPan>.5){vec2 a=vec2((uv.x-.5)*6.2831853,uv.y*1
     c+=vec3(1.05,.50,.33)*town(p.xz)*(k==0?.62:.30)*exp(-td)*(1.-.5*h);
     A+=Q*(1.-q)*c;D2+=T*Q*(1.-q)*vec2(t*.001,1.);Q*=q;if(Q<.025)break;}
    A+=mc*(.80*exp(-max(far-.8,0.)*.75)+.16*exp(-max(far-.8,0.)*.22))*Q*(1.-Q)*.75;   // silver edges round the moon
+   // Lift the same light at the cloud edges in the sky and its reflections.
+   float border=smoothstep(.14,.44,Q)*(1.-smoothstep(.65,.93,Q));
+   A*=1.+border*(.043+.057*ph);
    A=mix(A,sky*(1.-Q),hz);L+=T*A;T*=Q;}
   // ice fibres, nine kilometres up: thin, long, combed by the wind
   {float t=reach(9000.-uEye.y,s);vec2 p=(uEye.xz+d.xz*t)/1000.+vec2(.052,.020)*uSk;vec2 q=vec2(p.x*.90+p.y*.44,p.y*.90-p.x*.44);float px=t*uCp/1000.;
@@ -115,6 +118,9 @@ void main(){vec2 p=(uv*2.-1.)*1.04;float r=length(p),z2=1.-r*r;vec3 v=vec3(p,sqr
  for(int i=0;i<2;i++){vec3 c=i==0?vec3(${v(52,-9).map(f)}):vec3(${v(-5,-68).map(f)});float a=acos(clamp(dot(v,c),-1.,1.));al=mix(al,.42,smoothstep(.034,.026,a)*.9);}
  vec3 L=normalize(vec3(-.27,.10,1.)),n=normalize(v-(sl-v*dot(sl,v))*.17);float mu=max(dot(n,L),0.),me=max(dot(v,L),0.);
  float sh=mix(mu/(mu+max(v.z,.05))*2.,mu,.45);sh=min(sh,1.2)*smoothstep(.0,.30,me);
+ // Two ivory washes on the moon's face, a thinner one over the seas.
+ float plains=.54+.225*smoothstep(.56,.65,al)+.18*smoothstep(.81,.91,al);
+ al+=clamp(plains-al,-.11,.11)*.49;
  o=vec4(vec3(al*sh),1.);o.g=al;o.b=me;}`;};
 // ---- the milky way, baked once as a strip along its middle: 0 to 120 degrees from the horizon up (x), 35 degrees to both sides (y). Star clouds, the bulge at the middle of the galaxy, lanes of dust, dust of stars
 const FS_NWAY=()=>G_NOISE+`in vec2 uv;out vec4 o;
@@ -212,7 +218,12 @@ void main(){vF=vec2(0.);vec4 p=uVP*aP;vec2 s=p.xy/p.w;if(p.w<=0.||max(abs(s.x),a
  gl_Position=aP.w>.5?vec4(s,p.z/p.w-1e-5,1.):vec4(s,1.,1.);}`;
 // the finish of the picture (FS_FINAL, uCA) pulls red inwards and pushes blue outwards towards the edge, which makes a coloured fringe on a point of light: vF (pixels) lays them the other way beforehand
 const FS_NSTAR=`flat in vec3 vC;flat in float vS;flat in vec2 vF;layout(location=0)out vec4 o;layout(location=1)out vec4 vel;
-void main(){vec2 d=(gl_PointCoord-.5)*(ceil(vS*5.6+2.*length(vF))+1.)/vS,e=vec2(vF.x,-vF.y)/vS,a=d-e,b=d+e;o=vec4(vC*exp(-vec3(dot(a,a),dot(d,d),dot(b,b))*.72),0.);vel=vec4(0.);}`;
+void main(){vec2 d=(gl_PointCoord-.5)*(ceil(vS*5.6+2.*length(vF))+1.)/vS,e=vec2(vF.x,-vF.y)/vS,a=d-e,b=d+e;
+ // A small four-point glint just on the brightest stars and beacons.
+ vec2 q=abs(d);
+ float hot=smoothstep(.35,1.1,max(vC.r,vC.b))*smoothstep(.9,1.4,vS);
+ float ray=(1.-smoothstep(.01,.50,min(q.x,q.y)))*(1.-smoothstep(.7,2.76,max(q.x*.94,q.y)));
+ o=vec4(vC*(exp(-vec3(dot(a,a),dot(d,d),dot(b,b))*.72)+hot*ray*.36),0.);vel=vec4(0.);}`;
 // ships: [x, z at the 150th second of the sky, course (degrees), metres a second, lights along the deck, length]; aircraft: [azimuth, height, degrees a second, climb, second at which they stand there, light]
 CSKY.SHIPS=[[3300,-6900,96,7,11,260],[5600,-4300,250,6,5,150],[2300,-8300,70,5,3,110],[7200,-3000,10,6,4,140],[4700,-7600,300,4,1,40],[6900,-5600,200,5,1,30],[1750,-5200,120,3,1,24],[8100,-900,330,6,3,120],[3900,-2900,80,3,1,18],[6300,900,20,5,3,120]];
 CSKY.PLANES=[[-14,30,.42,.05,140,3.0],[52,26,-.30,-.03,150,2.6],[20,14.5,.26,.02,170,2.2]];

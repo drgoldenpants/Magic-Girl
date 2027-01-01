@@ -1,9 +1,9 @@
-// ---------- sound: the finished song (assets/song.mp3, facts about it in SONG), decoded when it is first needed ----------
+// ---------- sound: the effects mix for the full flight or a test track for the short edit, decoded when it is first needed ----------
 // The sound is the master clock of the film: heard() is the film time that reaches the ear right now.
 // Every start and stop is a short ramp on its own gain, so jumping about never clicks.
 const RAMP=.018,LEAD=.045;   // seconds: length of the ramps, head start the sound card gets
 class Sound{
- constructor(seconds){this.len=seconds;this.vol=1;this.mute=false;this.on=false;this.at=0;this.ctx=this.buf=this.job=this.node=null;this.skip=0;this.silent=false;this.lastT=-1;this.lastN=0;}
+ constructor(seconds,full=false){this.full=full;this.len=seconds;this.vol=1;this.mute=false;this.on=false;this.at=0;this.ctx=this.buf=this.job=this.node=null;this.skip=0;this.silent=false;this.lastT=-1;this.lastN=0;}
  // browsers let sound begin only inside a click, tap or key press: call this there. False = no sound on this device
  wake(){
   try{
@@ -15,12 +15,12 @@ class Sound{
  async up(ms=800){const c=this.ctx,end=performance.now()+ms;while(c&&c.state!=='running'&&performance.now()<end)await new Promise(r=>setTimeout(r,15));return!!c&&c.state==='running';}
  // decodes the song once; without a song (or if it cannot be decoded) the film runs with silence of the same length
  load(){return this.job||(this.job=(async()=>{
-  const c=this.ctx,raw=typeof ASSET!=='undefined'&&ASSET['song.mp3'];if(!c)return;
-  try{if(!raw)throw 0;this.buf=await c.decodeAudioData(raw.slice(0));this.skip=Sound.lead(this.buf);}
+  const c=this.ctx,raw=typeof ASSET!=='undefined'&&ASSET[this.full?'flight.mp3':'song.mp3'];if(!c)return;
+  try{if(!raw)throw 0;this.buf=await c.decodeAudioData(raw.slice(0));this.skip=Sound.lead(this.buf,this.full?this.len:0);}
   catch(e){this.silent=true;this.buf=c.createBuffer(1,Math.ceil(this.len*8000),8000);}
  })());}
  // an MP3 begins with some samples of silence from the encoder; most browsers cut them off, some keep them. The exact length in SONG tells which
- static lead(buf){const S=typeof SONG==='undefined'?null:SONG,n=S&&S.samples,r=S&&S.rate||44100;if(!n)return 0;const extra=buf.duration-n/r,pre=(S.delay??1105)/r;return extra>pre*.6?pre:0;}
+ static lead(buf,len=0){const S=len?{samples:Math.round(len*44100),rate:44100}:typeof SONG==='undefined'?null:SONG,n=S&&S.samples,r=S&&S.rate||44100;if(!n)return 0;const extra=buf.duration-n/r,pre=(S.delay??1105)/r;return extra>pre*.6?pre:0;}
  level(){return this.mute?0:this.vol*this.vol;}
  set(vol,mute){this.vol=clamp(vol);this.mute=!!mute;if(this.ctx)this.out.gain.setTargetAtTime(this.level(),this.ctx.currentTime,.012);}
  play(at){this.stop();this.at=at;this.on=true;const c=this.ctx;if(!c||!this.buf)return;

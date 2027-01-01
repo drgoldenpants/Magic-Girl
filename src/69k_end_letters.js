@@ -98,7 +98,7 @@ const ENDLET=(()=>{
  const sitZ=n=>{const b=base(),k=RCAT.k,t=n-N0,p=topAt(12,n),fw=V.norm(V.add(b.Z,V.mul(b.X,-.30))),X=V.cross(fw,[0,1,0]),o=V.add(p,[0,RCAT.foot*k-.004,0]),e=g5(SD[0]+4,SD[1]+3,n),flick=(c,u,d)=>g5(c,c+u,n)*(1-g5(c+u+1.5,c+u+1.5+d,n));
   const g=base().cam,to=V.sub(g.p,V.add(o,[0,.05,0])),r=V.dot(to,X),f=V.dot(to,fw),yw=Math.atan2(r,f),pt=Math.atan2(to[1],Math.hypot(r,f)),tl=x=>[.55+.16*sin(x*.055)+.06*sin(x*.13),.22+.10*sin(x*.047+1)];
   return CATR.figure(o,X,[0,1,0],V.mul(fw,-1),[0,1,0],fw,{hy:mix(.6,yw,e)+.02*sin(t*.06)-.30*hump(SD[1]+4,SD[1]+9,SD[1]+17,SD[1]+23,n),hp:pt*.7+.02*sin(t*.09+1)-.06*hump(SD[1]+4,SD[1]+9,SD[1]+17,SD[1]+23,n),hr:.11*g5(SD[1]+3,SD[1]+10,n)-.05*g5(SD[1]+24,SD[1]+34,n),cr:.05*(1-e),sq:.016*sin(t*.19),lx:0,lz:.010*sin(t*.09),ex:-.35*hump(SD[1]+3,SD[1]+6,SD[1]+17,SD[1]+20,n),ey:.1*pt,bl:bell(SD[1]+27,1.7,n),eR:.5*flick(SD[1]+20,2.5,6),eL:.45*flick(SD[1]+1,2.5,6)+.25*flick(SD[1]+34,3,7)},[0,1,2,3].map(i=>tl(t-3.5*i)),t/FPS);};
- // the last light: first the letters go, then the coat, its eyes and its bow last
+ // the last light: first the letters go, then the coat, then the eyes
  const LAST_=n=>[(1-soft3(END-28,END-4,n))**2.7,(1-soft3(END-24,END-3,n))**2.2,(1-soft3(END-12,END-1,n))**1.8];
  // from one posture into the other
  const blend=(a,b,t)=>{const P=(x,y)=>V.mix(x,y,t),Q=(x,y)=>V.norm(V.mix(x,y,t)),X=Q(a.h.X,b.h.X),Z0=Q(a.h.Z,b.h.Z),Z=V.norm(V.mad(Z0,X,-V.dot(X,Z0))),m=k=>mix(a[k]||0,b[k]||0,t),kn=p=>p.knee??.5;return{H:P(a.H,b.H),S:P(a.S,b.S),u:Q(a.u,b.u),f:Q(a.f,b.f),r:Q(a.r,b.r),arch:m('arch'),h:{o:P(a.h.o,b.h.o),X,Y:V.cross(Z,X),Z},paws:a.paws.map((v,i)=>P(v,b.paws[i])),hocks:a.hocks.map((v,i)=>P(v,b.hocks[i])),tail:a.tail.map((v,i)=>P(v,b.tail[i])),eR:m('eR'),eL:m('eL'),bk:m('bk'),gz:[0,1].map(i=>mix(a.gz[i],b.gz[i],t)),puff:mix(a.puff||1,b.puff||1,t),claw:0,slim:m('slim'),knee:mix(kn(a),kn(b),t)};};
@@ -184,32 +184,20 @@ void main(){float a0,a1;vec3 w1=way(uN,a1),w0=way(uN-.45,a0);vec4 p1=uVPo*vec4(w
      if(G){const g=skinAt(B,x,y,z),k=o/3*4,nx=g[1],ny=g[2],nz=g[3];G[k]=nx;G[k+1]=ny;G[k+2]=nz;let s=0;for(const d of[.010,.024,.045]){const e_=skinAt(B,x+nx*d,y+ny*d,z+nz*d)[0]/d;s+=clamp(e_,0,1);}G[k+3]=s/3;}}}});};
  const wear=(cat,p,p0)=>{const b=body(cat),{sh,h,n,G}=b,D=TAKECAT.mesh().sh;sh.P.set(D.P.subarray(0,3*h));sh.Q.set(D.Q.subarray(0,3*h));weave_(p,sh.P,h,G);weave_(p0,sh.Q,h);const{P,Q}=sh,O=sh.D,HN=D.N;
   for(let i=0,o=0;i<n;i++,o+=10){const a=3*i;O[o]=P[a];O[o+1]=P[a+1];O[o+2]=P[a+2];if(i<h){O[o+3]=HN[a];O[o+4]=HN[a+1];O[o+5]=HN[a+2];O[o+9]=1;}else{O[o+3]=G[4*i];O[o+4]=G[4*i+1];O[o+5]=G[4*i+2];O[o+9]=G[4*i+3];}O[o+6]=Q[a];O[o+7]=Q[a+1];O[o+8]=Q[a+2];}gl.bindBuffer(gl.ARRAY_BUFFER,sh.vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,O);return sh;};
- // eyes, nose, collar and whiskers as ever (28_cat.js); the coat: black, lit softly, so that one sees every limb; the moon only along the outline
- const FUR=`
- if(part==0.)N=normalize(vN);
- float ear=part==2.||part==1.?vC.z:0.,pk=smoothstep(.25,.85,ear)*smoothstep(uEar.x,uEar.y,r.y);
- float lf=1.-smoothstep(.10,.55,ear),cs=max(uCell,fw*.9),lv=exp2(ceil(log2(cs/.0008)))*.0008;vec3 g=r/lv,ci=floor(g),cf=g-ci-.5;float rn=h31(ci+part*7.),ln=(.45+.55*rn)*lf;
- if(vSh>0.){if(fur<.06||lf<.05)discard;float w=length(cf-(vec3(h31(ci+3.),h31(ci+5.),h31(ci+9.))-.5)*.35),th=.80*(1.-pow(vSh/ln,1.6));if(vSh>ln||w>th)discard;}
- float nv=sat(dot(N,V)),aoK=vF.z*mix(1.,ao,.6),hair=mix(1.,.72+.56*rn,.55*(1.-ear)),sd=mix(.72,1.12,vSh);
- float key=sat(dot(N,uSun)*.62+.38);key*=key;float up=.5+.5*N.y,moon=smoothstep(-.35,.85,dot(N,uL2));
- vec3 c=vec3(.0028,.0031,.0046)+(vec3(.0150,.0148,.0160)*key+vec3(.0050,.0078,.0165)*up*up)*hair*sd;c*=mix(.10,1.12,aoK*aoK)*uCo;
- c+=vec3(.15,.19,.30)*pow(1.-nv,2.9)*moon*mix(.25,1.,aoK)*(1.-.8*pk);
- vec3 pc=vec3(.300,.128,.165)*(.42+.75*key)*mix(.45,1.,smoothstep(uEar.x,uEar.y+.03,r.y))*mix(.6,1.,ao);c=mix(c,pc,pk);
- for(int i=0;i<3;i++)if(uPt[i].w>0.){vec3 d=uPt[i].xyz-vP;float k=dot(d,d);c+=uPtC[i]/(k+uPt[i].w)*.012*sat(dot(N,d/sqrt(k))*.7+.3)*aoK;}
- outp(c,0.);}`;
- const FS_K=()=>{const i=FS_RCAT.indexOf(' // fur: each small cell');return (FS_RCAT.slice(0,i)+FUR).replace('surf(vec3(.80,.76,.74)','surf(vec3(.012,.011,.013)').replace('void main(){float part=','void outq(vec3 c,float z){float p=floor(vC.x*10.+.5);outp(c*(p==3.||p==5.?uLast.y:uLast.x),z);}\nvoid main(){float part=').replaceAll('outp(surf','outq(surf').replaceAll('outp(c','outq(c').replace('outq(c*(p','outp(c*(p').replace('outp(vec3(.30)*L','outq(vec3(.30)*L');};
  // the light the cat has in the dark: the moon from behind and above, cool; a breath of warm gold from the front; and under its paws the young letters
  const LIT=n=>{const b=base(),d=(x,y,z)=>V.norm(V.add(V.add(V.mul(b.X,x),V.mul(b.Y,y)),V.mul(b.Z,z)));return{uSun:d(-.45,.55,.75),uSunC:[1.05,.88,.66],uL2:d(-.30,.80,-.55),uL2C:[3,3.5,4.6],uL3:d(.75,.35,-.55),uL3C:[.5,.6,.9],uSky:[.36,.45,.72],uHor:[.16,.18,.25],uGnd:[.10,.08,.06],uEnvI:.10};};
  const letter=(pr,k,n,c)=>{const l=LETS[k],t=n-T[k];if(t<=0)return;const b=base(),X=V.mul(b.X,XH),Y=V.mul(b.Y,XH),sh=mix(-1.2,LETS.W+1.2,clamp((n-SD[1]-4)/18,0,1)),Q=init(),f=Q.F[l.c],o=world(...l.at(0,0));o[1]-=dip(k,n);if(roll(k,n))o.splice(0,3,...V.mad(o,b.X,roll(k,n)*.5));
   pr.use({uVPo:c.vp,uO:o,uX:V.add(V.mul(X,l.co),V.mul(Y,l.si)),uY:V.add(V.mul(X,-l.si),V.mul(Y,l.co)),uBx:f.box,uD:f.t,uLd:[l.lx,l.ly,far(l)],uT:t,uWr:WR,uSh:sh-l.x,uSk:n>SD[1]+4&&n<SD[1]+22?1:0,uK:LAST_(n)[0]});gl.bindVertexArray(Q.va);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);};
- let BS=null,KP=null;const drawCat=(n,c,pc)=>{const R=initRider(),cat=R.cat,[p,p0,js]=NOW,at=q=>V.sub(V.mix(q.p.H,q.p.S,.5),[RAMB.c[0],RAMB.c[1]-.02,RAMB.c[2]]),m=M.tr(...at(p)),pm=M.tr(...at(p0)),keep=JOURNEY,L={...LIGHT0,...LIT(n)};R.at=null;JOURNEY=1;try{
+ let BS=null;const drawCat=(n,c,pc)=>{const R=initRider(),cat=R.cat,[p,p0,js]=NOW,at=q=>V.sub(V.mix(q.p.H,q.p.S,.5),[RAMB.c[0],RAMB.c[1]-.02,RAMB.c[2]]),m=M.tr(...at(p)),pm=M.tr(...at(p0)),keep=JOURNEY,L={...LIGHT0,...LIT(n)};R.at=null;JOURNEY=1;try{
   const q1=inTo(p,m),q0=inTo(p0,pm);if(!js){TAKECAT.put(cat,q1,q0,(n-N0)/FPS);BS=wear(cat,q1,q0);}
   if(!js){const s=RAMB.s,h=cat.sh;gl.bindFramebuffer(gl.FRAMEBUFFER,R.atl.fb);gl.viewport(0,0,s*8,s*4);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);const q=R.p.dep.use({});gl.bindVertexArray(h.vl);for(let i=0;i<32;i++){gl.viewport((i&7)*s,(i>>3)*s,s,s);q.set('uMVP',R.am[i]);gl.drawElements(gl.TRIANGLES,h.nl,gl.UNSIGNED_INT,0);}gl.disable(gl.POLYGON_OFFSET_FILL);}
   POST.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.CULL_FACE);const inv=M.invRigid(m),eyeR=M.pt(inv,c.pos),al=new Float32Array(96);R.dir.forEach((d,i)=>al.set(skyRad(L,V.norm(d)),i*3));
   const pt=[],pc_=[];for(const k of T.map((t,k)=>k).filter(k=>n>T[k]&&n<T[k]+16).slice(-3)){const w=topAt(k,n),x=n-T[k];pt.push(w[0]+base().Z[0]*.05,w[1]-.05,w[2]+base().Z[2]*.05,.004);const e=.030*g5(0,2.5,x)*exp(-x/4.5);pc_.push(1.*e,.70*e,.34*e);}while(pt.length<12){pt.push(0,0,0,0);pc_.push(0,0,0);}
   const U={...L,...R.amb,uAl:al,uF2:L.uL2,uF3:L.uL3,uVPo:c.vp,uPVPo:pc.vp,uM:m,uPM:pm,uEyeO:c.pos,uShadow:SHADOW.tex,uShOn:0,uShW:0,uVelK:1,uMaxC:1e3,uEyeR:eyeR,uPxS:2/(c.F*H*FGK),uSunR:L.uSun,uHT:n/FPS,uDimL:0,uPt:pt,uPtC:pc_,uPano:SCENES.Z.pano&&SCENES.Z.pano.tex,uPanoR:SCENES.Z.pano&&SCENES.Z.pano.range};
-  gl.vertexAttrib1f(6,0);KP||=new Prog('endcat',FS_K().replace('uniform float uCell','uniform vec2 uEar,uLast;uniform float uCo,uCell'),RAIR.vs(VS_RCAT));const s=cat.s,px=U.uPxS*V.len(V.sub(s.hp,eyeR)),ns=px>.004?6:10;RAIR.run(VS_RCAT,BS,U);
-  KP.use({...U,uJx:[0,-1],uEar:[.100,.140],uCo:mix(.34,.66,g5(N0+34,T[1],n)),uLast:LAST_(n).slice(1),uCell:max(.0011,px*.85),uFlow:V.norm([.10*sin(s.t*2.9),-.5,1]),uGz:[...s.gz,0],uBlink:s.bk,uPup:0,uPuf:[s.puff,1/s.puff],uSh:0});gl.bindVertexArray(BS.vd);for(let i=0;i<=ns;i++){KP.set('uSh',i/ns*.98);gl.drawElements(gl.TRIANGLES,BS.ni,gl.UNSIGNED_INT,0);}
+  // Carry the same blue-black coat and eyes from the lane into the title.
+  // vF.z now holds the occlusion of the paws against each other.
+  gl.vertexAttrib1f(6,0);
+  cat.paint(U,[BS],[mix(.56,.80,g5(N0+34,T[1],n)),...LAST_(n).slice(1),1]);
   // the letters it sits on stand before what hangs down behind them
   if(n>T[12]){const Q=init();for(const k of[11,12])letter(Q.l2,k,n,c);}gl.bindVertexArray(null);}finally{JOURNEY=keep;}};
  // the same eye, the picture moved by parts of a pixel.

@@ -1,0 +1,215 @@
+name: Build Magic Delivery in 2K
+on:
+  workflow_dispatch:
+  push:
+    branches: [ghibli-style]
+    paths: ['.github/workflows/flight-build.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  draw:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[render]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      # Each end is exclusive. Whole tenths of a second keep the encodes
+      # exactly aligned with the 30 fps clock, including at segment joins.
+      matrix:
+        # Start the heavy city, storm and forest work early. Shorter segments
+        # fill free workers as these finish. The assembler sorts by frame number.
+        span:
+          - '0-60'
+          - '3477-3564'
+          - '3564-3651'
+          - '3996-4081'
+          - '4081-4167'
+          - '2205-2385'
+          - '3825-3912'
+          - '3912-3996'
+          - '3651-3738'
+          - '3738-3825'
+          - '4737-4968'
+          - '4167-4440'
+          - '2385-2490'
+          - '2490-2595'
+          - '1170-1320'
+          - '702-870'
+          - '1320-1470'
+          - '975-1068'
+          - '3270-3477'
+          - '4440-4737'
+          - '60-216'
+          - '1470-1608'
+          - '1068-1119'
+          - '1119-1170'
+          - '870-975'
+          - '1956-2205'
+          - '501-702'
+          - '4968-5100'
+          - '5232-5352'
+          - '2775-3024'
+          - '5100-5232'
+          - '1608-1800'
+          - '5352-5562'
+          - '3024-3270'
+          - '1800-1956'
+          - '2595-2775'
+          - '216-366'
+          - '366-501'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /assets/
+            !/assets/song.mp3
+            !/assets/flight.mp3
+            /tools/
+      - name: Build the painted flight
+        run: |
+          npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
+          npx playwright install chromium
+          node tools/build.mjs
+          node tools/look/syntax.cjs index.html | grep '2 scripts ok'
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install --no-install-recommends -y ffmpeg >/dev/null
+          fi
+      - name: Draw and encode at 30 fps
+        env:
+          DRIVER: mesa
+          CAP_PROBE: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          FRAME_TIMEOUT: '1200'
+          NP: '1'
+          CRF: '15'
+          FAIL_FAST: '1'
+          SPAN: ${{ matrix.span }}
+        run: |
+          xvfb-run -a node tools/render_part.mjs work "V:$SPAN" --size 2560x1440
+          first=${SPAN%-*}
+          end=${SPAN#*-}
+          for n in "$first" "$(((first+end)/2))" "$((end-1))"; do
+            f=$(printf '%05d' "$n")
+            ffmpeg -v error -i "work/frames/$f.png" -q:v 2 -frames:v 1 "work/pieces/$f.jpg"
+          done
+          test -s "work/pieces/$(printf '%05d' "$first")_V.mkv"
+      - name: Share review frames
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frames-${{ matrix.span }}
+          path: work/pieces/*.jpg
+          retention-days: 4
+          compression-level: 0
+          if-no-files-found: error
+      - name: Save encoded film segment
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: part-${{ matrix.span }}
+          path: work/pieces/*.mkv
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+  assemble:
+    needs: draw
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /assets/
+            !/assets/song.mp3
+            !/assets/flight.mp3
+            /tools/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: part-*
+          path: pieces
+          merge-multiple: true
+      - name: Make the stereo effects mix
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends -y ffmpeg python3-numpy >/dev/null
+          python3 -m venv .venv
+          .venv/bin/pip -q install numpy scipy
+          .venv/bin/python tools/sound/mix.py - effects.wav
+          ffmpeg -v error -i effects.wav -ar 44100 -ac 2 -c:a libmp3lame -b:a 96k -y assets/flight.mp3
+      - name: Combine, decode and check every picture
+        run: |
+          python3 tools/flight/finish.py master pieces effects.wav out
+          /usr/bin/python3 tools/flight/verify.py out/Magic-Delivery-master.mp4 --size 2560x1440 --pieces pieces --report review/master
+          sha256sum out/Magic-Delivery-master.mp4 | tee review/master.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Magic-Delivery-master
+          path: out/Magic-Delivery-master.mp4
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+      - name: Encode the 2K viewing copy
+        run: |
+          rm -r pieces
+          mkdir -p film2k
+          ffmpeg -v error -nostdin -i out/Magic-Delivery-master.mp4 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset medium -crf 19 -maxrate 24M -bufsize 48M -g 90 -c:a copy -movflags +faststart film2k/Magic-Delivery-2K.mp4
+          test "$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 film2k/Magic-Delivery-2K.mp4 | tr -d ,)" = 5562
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Magic-Delivery-2K
+          path: film2k/Magic-Delivery-2K.mp4
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+      - name: Prepare the viewing copy and chapter player
+        run: |
+          mkdir -p film
+          cp out/film/*.jpg film/
+          python3 tools/flight/finish.py web out/Magic-Delivery-master.mp4 film
+          /usr/bin/python3 tools/flight/verify.py film/Magic-Delivery.mp4 --report review/film
+          npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
+          node tools/build.mjs
+          node tools/look/syntax.cjs index.html | grep '2 scripts ok'
+          node tools/flight/test-screening.mjs index.html review/player
+          node tools/build_web.mjs web
+          node tools/flight/test-screening.mjs web/index.html review/site --static
+          sha256sum index.html film/{Magic-Delivery.mp4,cover.jpg,scenes.jpg,storyboard.jpg,painted-scenes.jpg} assets/flight.mp3 | tee manifest.sha256
+          cp manifest.sha256 review/
+      - name: Compare all 5,562 frames to the master and save stills
+        run: |
+          set -o pipefail
+          ffmpeg -hide_banner -nostats -i out/Magic-Delivery-master.mp4 -i film/Magic-Delivery.mp4 -lavfi '[0:v]scale=1920:1080:flags=lanczos[m];[m][1:v]ssim=stats_file=review/similarity.txt' -an -f null - 2>&1 | tail -3
+          test "$(wc -l < review/similarity.txt)" = 5562
+          ffmpeg -v error -i film/Magic-Delivery.mp4 -vf "select='eq(n,145)+eq(n,605)+eq(n,1000)+eq(n,1154)+eq(n,1350)+eq(n,1760)+eq(n,2080)+eq(n,2420)+eq(n,3147)+eq(n,3850)+eq(n,4303)+eq(n,4852)+eq(n,5320)+eq(n,5505)',scale=1280:720:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full" -fps_mode vfr -q:v 2 review/shot-%02d.jpg
+          test -s review/shot-14.jpg
+          cp film/{storyboard,painted-scenes}.jpg review/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Magic-Delivery-player
+          path: |
+            index.html
+            film/Magic-Delivery.mp4
+            film/cover.jpg
+            film/scenes.jpg
+            film/storyboard.jpg
+            film/painted-scenes.jpg
+            assets/flight.mp3
+            manifest.sha256
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playback-review
+          path: review/
+          retention-days: 14

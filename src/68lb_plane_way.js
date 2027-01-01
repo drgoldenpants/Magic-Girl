@@ -29,8 +29,8 @@ const PWAY=(()=>{
  const sim=t=>{const L=tab(),x=clamp((t+40)*2,0,L.length-1.001),i=floor(x);return L[i].map((v,j)=>mix(v,L[i+1][j],x-i));};
  // ---- the rough air round it (wish of the owner): beside its hull and over its wing the air tumbles. AIRY(t): how much of that reaches her, 0..1; SPAN(t): how much its wings work in it.
  // Everything is a sum of slow swings under gusts that swell and die, and a few short pockets: smooth in speed, a pure function of the picture
- const AIRY=t=>NEWWAY?glide5(126,162,t)*(1-glide5(264,296,t)):0,SPAN=t=>NEWWAY?glide5(100,140,t)*(1-.4*glide5(258,280,t))*(1-.3*glide5(310,360,t)):0,
-  swell=(t,k)=>.62+.38*sin(t*.083+k*2.1)*sin(t*.137+k),POCK=[[150,-.7,-1],[178,1,1],[203,-.8,-1.1],[229,.9,1],[252,-1,-.8]],
+ const AIRY=t=>NEWWAY?glide5(126,162,t)*(1+.45*glide5(222,250,t))*(1-glide5(296,348,t)):0,SPAN=t=>NEWWAY?glide5(100,140,t)*(1-.4*glide5(258,280,t))*(1-.3*glide5(310,360,t)):0,
+  swell=(t,k)=>.62+.38*sin(t*.083+k*2.1)*sin(t*.137+k),POCK=[[150,-.7,-1],[178,1,1],[203,-.8,-1.1],[229,.9,1],[252,-1,-.8],[276,.9,1]],
   pock=(t,j)=>POCK.reduce((a,p)=>{const x=(t-p[0])/6;return x<=0?a:a+p[j]*x*x*Math.exp(2-2*x);},0),
   // the wing beats up and down as one and, less, one side against the other; its tip shivers a little on top of that
   beat=t=>{const k=.40*SPAN(t);return k<=0?[0,0]:[k*(.78*swell(t,1)*sin(t*.35+.4)+.24*swell(t,4)*sin(t*.71+1.9)+.07*sin(t*1.33)-.40*pock(t,2)),k*(.32*swell(t,2)*sin(t*.31+2.2)+.12*sin(t*.83+.5))];},
@@ -88,7 +88,7 @@ const PWAY=(()=>{
    fsq(this.pc||=new Prog('pwcloud',FS_PWCLOUD),{...U,uNoise:NOISE3,uV:s.tex[1],uI:M.invRigid(m),uM:m,uK:[A,B,C,t],uW:D,uYs:-1.5*SC,uFl:fl,uFg:fg.tex[0],uMv:pr,uSeed:floor(n)%64});
    S.rt.bind();blendPre();fsq(this.pu||=new Prog('pwput',FS_PWPUT),{uC:r.tex[0],uV:r.tex[1]});},
   // how hard the air pulls at dress, hair and cat
-  gust:t=>clamp(.35*rough(t)+.40*AIRY(t)*swell(t,5)+.45*glide5(246,266,t)*(1-glide5(280,298,t))+(t<HIT?0:glide5(HIT,HIT+7,t)*Math.exp(-max(0,t-HIT-7)/26)),0,1),
+  gust:t=>clamp(.35*rough(t)+.40*min(1.2,AIRY(t))*swell(t,5)+.45*glide5(246,266,t)*(1-glide5(280,298,t))+(t<HIT?0:glide5(HIT,HIT+7,t)*Math.exp(-max(0,t-HIT-7)/26)),0,1),
   // what she and the cat look at: the windows beside her, the engine, then all of it as it goes away
   look:t=>glide5(68,98,t)*(1-(NEWWAY?glide5(203,222,t):glide5(338,366,t))),
   aim(n,cam,m){const t=u(n),P=at(n),z=M.pt(M.invRigid(P),her(n))[2],k=glide5(150,185,t)*(1-glide5(238,268,t)),a=M.pt(P,[-1.4*k,.3*k,mix(-2,clamp(z-4,-13,9),k)]);return M.pt(M.invRigid(m),M.pt(cam.w,V.mul(M.dir(M.invRigid(HIGH.cam(cam,n).w),a),2)));}};})();

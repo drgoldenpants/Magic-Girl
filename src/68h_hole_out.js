@@ -1,7 +1,7 @@
 // ---------- the other end of the singularity over the farm: bent light, the dust that turns outwards, the wave of light when it closes. Clock, place, eye: HOLEX (39hb_hole_out.js); light paths: FS_HOLE (68e_spell_hole.js) ----------
 {const FSX=()=>{const a='c=iv(1.-exp(-c*2.6))*T;';if(!FS_HOLE.includes(a))throw Error('hole out');return FS_HOLE.replace(a,'c=max(c-vec3(.045,.018,.006),0.)*mix(.30,1.,exp(-r/uSh*2.2))*.62*T;').replace('R0=26.','R0=22.')
   // outside its bright disc it bends the light less and less: the moon beside it stays round, no ring like the edge of a bubble stands round it
-  .replace('v=normalize(v);}','v=normalize(mix(normalize(v),d,.95*smoothstep(3.4,8.,rm)));}')
+  .replace('v=normalize(v);}','v=normalize(mix(normalize(v),d,smoothstep(3.,5.2,rm)));}')
   // land that is drawn very small round the dark comes from smaller pictures, or its trees would be single grains
   .replace('c=texture(uC,mir(at_)).rgb;','c=texture(uC,mir(at_)).rgb;if(w1>0.)c=mix(c,mix(texture(uC1,mir(at_)).rgb,texture(uC2,mir(at_)).rgb,w2),w1);');};
  // grains on long arms that open outwards; every third flies after her. g: four random numbers of the grain

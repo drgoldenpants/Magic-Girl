@@ -1,0 +1,110 @@
+name: Screen the eight painted views in motion
+on:
+  push:
+    branches: [ghibli-style]
+    paths: ['.github/workflows/flight-clip.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  animate:
+    if: startsWith(github.event.head_commit.message, '[clip]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        first: [830, 2530, 1500, 2130, 1891, 0, 410, 1720]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /assets/
+            !/assets/song.mp3
+            !/assets/flight.mp3
+            /tools/
+      - name: Build the painted flight
+        run: |
+          npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
+          npx playwright install chromium
+          node tools/build.mjs
+      - name: Draw the moving cels
+        env:
+          DRIVER: mesa
+          CAP_PROBE: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          FIRST: ${{ matrix.first }}
+        run: xvfb-run -a node tools/flight/stills.mjs frames 960 $(seq "$FIRST" "$((FIRST+59))")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extract-${{ matrix.first }}
+          path: frames/
+          retention-days: 3
+          if-no-files-found: error
+  play:
+    needs: animate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: extract-*
+          path: frames
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52224815527'
+          name: flight-sound
+          path: sound
+      - name: Cut the eight shots with the original stereo effects
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install --no-install-recommends -y ffmpeg >/dev/null
+          fi
+          test "$(find frames -name '*.jpg' | wc -l)" = 480
+          mkdir reel
+          i=0
+          for at in 0 410 830 1500 1720 1891 2130 2530; do
+            for f in $(seq "$at" "$((at+59))"); do
+              ln "$(printf 'frames/%05d.jpg' "$f")" "$(printf 'reel/%04d.jpg' "$i")"
+              i=$((i+1))
+            done
+          done
+          cat >mix.txt <<'MIX'
+          [1:a]atrim=start_sample=0:end_sample=90846,asetpts=PTS-STARTPTS[a0];
+          [1:a]atrim=start_sample=600054:end_sample=693546,asetpts=PTS-STARTPTS[a1];
+          [1:a]atrim=start_sample=1217454:end_sample=1310946,asetpts=PTS-STARTPTS[a2];
+          [1:a]atrim=start_sample=2202354:end_sample=2295846,asetpts=PTS-STARTPTS[a3];
+          [1:a]atrim=start_sample=2525754:end_sample=2619246,asetpts=PTS-STARTPTS[a4];
+          [1:a]atrim=start_sample=2777124:end_sample=2870616,asetpts=PTS-STARTPTS[a5];
+          [1:a]atrim=start_sample=3128454:end_sample=3221946,asetpts=PTS-STARTPTS[a6];
+          [1:a]atrim=start_sample=3716454:end_sample=3807300,asetpts=PTS-STARTPTS[a7];
+          [a0][a1]acrossfade=ns=5292:c1=qsin:c2=qsin[mix1];
+          [mix1][a2]acrossfade=ns=5292:c1=qsin:c2=qsin[mix2];
+          [mix2][a3]acrossfade=ns=5292:c1=qsin:c2=qsin[mix3];
+          [mix3][a4]acrossfade=ns=5292:c1=qsin:c2=qsin[mix4];
+          [mix4][a5]acrossfade=ns=5292:c1=qsin:c2=qsin[mix5];
+          [mix5][a6]acrossfade=ns=5292:c1=qsin:c2=qsin[mix6];
+          [mix6][a7]acrossfade=ns=5292:c1=qsin:c2=qsin[mix7];
+          [mix7]afade=t=in:d=0.1,afade=t=out:st=15.64:d=0.36,alimiter=limit=0.92:level=0:latency=1[mix]
+          MIX
+          ffmpeg -v error -framerate 30 -i 'reel/%04d.jpg' -i sound/effects.wav \
+            -filter_complex "$(cat mix.txt)" -map 0:v:0 -map '[mix]' \
+            -vf 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,fade=t=out:st=15.70:d=0.3' \
+            -color_primaries bt709 -colorspace bt709 -color_trc bt709 -c:v libx264 -crf 15 -preset slow \
+            -c:a aac -b:a 192k -movflags +faststart -metadata title='Magic Delivery — Eight scenes' Magic-Delivery-eight-scenes.mp4
+          test "$(ffprobe -v error -select_streams v -count_frames -show_entries stream=nb_read_frames -of csv=p=0 Magic-Delivery-eight-scenes.mp4)" = 480
+          ffprobe -v error -show_entries stream=width,height,channels,codec_name,duration -of csv=p=0 Magic-Delivery-eight-scenes.mp4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eight-scenes
+          path: Magic-Delivery-eight-scenes.mp4
+          retention-days: 14
+          compression-level: 0

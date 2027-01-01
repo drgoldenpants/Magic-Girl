@@ -159,12 +159,13 @@ uniform float uJ,uAr;uniform sampler2D uAd;
  else if(k==29){float l=ln(fract(pm*v+.5)-.5,.03);a=.42*l*(.5+.6*n2(vec2(u*.15,floor(pm*v+.5)*7.)));c=vec3(120.,140.,164.);}
  else if(k==28){a=(.30*v*v+.10*v)*smoothstep(.5,.2,abs(fract(u/max(vU.w,.1))-.5));c=vec3(120.,150.,186.);}
  else if(k==2){float sd=pm>3.?-1.:1.,j=ln(fract(u/8.)-.5,.006);if(uAr>.5)pm-=pm>3.?4.:2.;c=vec3(112.,139.,160.)*(.84+.22*v)*(.92+.14*n2(vec2(u*.12,v*2.)));c=mix(c,c*.8,j);float pn=step(.62,hs(vec2(floor(u/9.),3.)));c=mix(c,vec3(70.,88.,104.),pn*.45*smoothstep(.1,.2,v)*smoothstep(.8,.7,v)*smoothstep(.15,.3,n2(vec2(u*1.3,v*5.))));c*=1.-.5*pm;
-  if(uAr>.5){// the flight: long painted boards on the wall under the seats, every fifth place left free
-   float x=u/18.,id=floor(x),t=sd<0.?1.-fract(x):fract(x),y=(v-.20)/.60,row=mod(id*5.+(sd<0.?2.:0.),6.),fy=fwidth(y);vec2 g=vec2(dFdx(x)*sd,-dFdx(y)/6.),h=vec2(dFdy(x)*sd,-dFdy(y)/6.);float in_=smoothstep(-fy,fy,y)*smoothstep(1.+fy,1.-fy,y)*step(.5,mod(id,5.));
-   vec3 b=textureGrad(uAd,vec2(t,(row+1.-clamp(y,.02,.98))/6.),g,h).rgb*255.*.8;b=adRun(b,t,(row+1.-clamp(y,.02,.98))/6.,y,smoothstep(44.,16.,vZ),g,h);c=mix(c,b,in_);c=mix(c,vec3(150.,170.,186.),.6*(ln(y+.03,.03)+ln(y-1.03,.03)));}}
- else if(k==3&&uJ>.5){// the flight: empty stands, rows of folding seats in big soft patterns of colour, aisles with lit steps
-  float N=9.,y=v*N,r=floor(y),fy=fract(y),x=u/.56,fx=fract(x),wx=fwidth(x),wy=fwidth(y),blk=floor(u/14.),ai=smoothstep(.45,.52,abs(fract(u/14.)-.5)+.0);float p=sin(u*.23+r*1.3)+sin(u*.071-r*.9+blk);int h=p>.9?1:p<-1.1?2:int(mod(blk,3.))*3;
-  vec3 s=h==0?vec3(56.,104.,170.):h==1?vec3(222.,214.,198.):h==2?vec3(226.,150.,52.):h==3?vec3(196.,66.,56.):vec3(46.,138.,132.);if(pm<0.)s=mix(s,s.brg,.0)*vec3(1.08,.96,.86);
+  if(uAr>.5){// the flight: long painted boards on the wall under the seats, six of them say the sentence, then a place is left free
+   float x=u/18.,id=floor(x),t=sd<0.?1.-fract(x):fract(x),y=(v-.20)/.60,q=mod(id,7.),row=(sd<0.?5.-q:q)+6.*mod(floor(id/7.)*5.+(sd<0.?2.:0.),6.),fy=fwidth(y);vec2 g=vec2(dFdx(x)*sd,-dFdx(y)/36.),h=vec2(dFdy(x)*sd,-dFdy(y)/36.);float in_=smoothstep(-fy,fy,y)*smoothstep(1.+fy,1.-fy,y)*step(q,5.5);
+   vec3 b=textureGrad(uAd,vec2(t,(row+1.-clamp(y,.02,.98))/36.),g,h).rgb*255.*.8;b=adRun(b,t,(row+1.-clamp(y,.02,.98))/36.,y,smoothstep(36.,13.,vZ),g,h);c=mix(c,b,in_);c=mix(c,vec3(150.,170.,186.),.6*(ln(y+.03,.03)+ln(y-1.03,.03)));}}
+ else if(k==3&&(uJ>.5||uAr>.5)){// the flight: empty stands, rows of folding seats in big soft patterns of colour, aisles with lit steps
+  float N=9.,y=v*N,r=floor(y),fy=fract(y),x=u/.56,fx=fract(x),wx=fwidth(x),wy=fwidth(y),blk=floor(u/14.),ai=smoothstep(.45,.52,abs(fract(u/14.)-.5)+.0);float b3=mod(blk,3.);
+  // every block has one colour and two pale rows run through all of them: loose patches of colour looked like torn paper as she rushed past
+  vec3 s=b3<.5?vec3(50.,98.,166.):b3<1.5?vec3(40.,112.,150.):vec3(66.,92.,160.);if(abs(r-2.)<.5||abs(r-6.)<.5)s=vec3(150.,160.,178.);if(pm<0.)s=mix(s,s.brg,.0)*vec3(1.08,.96,.86);
   float bk=smoothstep(.06,.14,fx)*smoothstep(.94,.86,fx)*smoothstep(.34,.42,fy)*smoothstep(.96,.90,fy),pn=smoothstep(.08,.16,fx)*smoothstep(.92,.84,fx)*smoothstep(.10,.16,fy)*smoothstep(.36,.30,fy);float fa=smoothstep(.35,.9,wx),fb=smoothstep(.35,.9,wy);
   float on=mix(bk+pn*.62,mix(.56,.80,step(.34,fy)*step(fy,.96)),fa);on=mix(on,.52,fb);vec3 st=vec3(70.,80.,98.)*(.75+.3*fy);c=mix(st,s*(.80+.28*hs(vec2(floor(x),r))),on);
   c=mix(c,vec3(112.,122.,136.)*(.7+.5*step(.5,fract(y*2.))),ai);em=vec3(1.,.72,.40)*ai*smoothstep(.30,.10,abs(fy-.2))*.35*(1.-fb);c*=mix(.80,1.10,smoothstep(0.,.35,v))*mix(1.,.62,smoothstep(.72,1.,v))*(pm>0.?mix(1.,.62,pm):1.);}
@@ -214,8 +215,8 @@ uniform float uJ,uAr;uniform sampler2D uAd;
   float q=u/.72,i=floor(q),f=fract(q)-.5,w=fwidth(q)+fwidth(v*4.),g=fract(v*3.6)-.5,rr=length(vec2(f*2.05,g*2.1)),t=smoothstep(1.02+w,.9-w,rr),ho=smoothstep(.34-w,.46+w,rr);float far=smoothstep(.3,.8,w);
   c=mix(vec3(8.,10.,16.),mix(vec3(14.,16.,24.),vec3(52.,58.,72.)*(.6+.8*max(g,0.)),ho),mix(t,.7,far));if(v>.8)c=vec3(128.,42.,38.)*(.85+.3*step(.9,v));a=v>.8?1.:max(t,far*.9);}
  else if(k==35){   // advertising boards on the barrier; pm: which side (mirrors the letters)
-  float run=floor(u/48.),row=mod(run*5.+floor(pm*.5),6.),t=fract(u/9.)*(1.);if(pm<0.)t=1.-t;vec2 g=vec2(dFdx(u/9.)*(pm<0.?-1.:1.),dFdx(v)*.16),h=vec2(dFdy(u/9.)*(pm<0.?-1.:1.),dFdy(v)*.16);
-  c=textureGrad(uAd,vec2(t,(row+1.-v)/6.),g,h).rgb*255.*.9;c=mix(c,vec3(20.,24.,34.),step(.94,abs(t-.5)*2.));if(uAr>.5)c=adRun(c,t,(row+1.-v)/6.,v,smoothstep(44.,16.,vZ),g,h);a=1.;}
+  float run=floor(u/48.),row=mod(run*5.+floor(pm*.5),6.),t=fract(u/9.)*(1.),nr=6.,dy=.16,jo=.94;if(pm<0.)t=1.-t;if(uAr>.5){vec2 s=adSay(u,pm);t=s.x;row=s.y;nr=36.;dy=1./36.;jo=.996;}vec2 g=vec2(dFdx(u/9.)*(pm<0.?-1.:1.),dFdx(v)*dy),h=vec2(dFdy(u/9.)*(pm<0.?-1.:1.),dFdy(v)*dy);
+  c=textureGrad(uAd,vec2(t,(row+1.-v)/nr),g,h).rgb*255.*.9;c=mix(c,vec3(20.,24.,34.),step(jo,abs(t-.5)*2.));if(uAr>.5)c=adRun(c,t,(row+1.-v)/nr,v,smoothstep(36.,13.,vZ),g,h);a=1.;}
  else if(k==36){   // a flag on a pole behind the barrier, flying by itself; u: metres across, v: 0 the ground, 1 = 2.6 m
   float x=u-.7,y=v*2.6,w=fwidth(u)+fwidth(y);float pole=smoothstep(.03+w,.03-w,abs(x-.56))*step(y,2.56);
   float fx=(x-.58)/.75,wav=.10*sin(fx*7.-uT*9.+pm*3.)*fx,flag=step(0.,fx)*step(fx,1.)*smoothstep(.22+w,.22-w,abs(y-2.3-wav));
@@ -267,10 +268,29 @@ void main(){vec2 s=vec2((uv.x*2.-1.)*uPanoR.x,mix(uPanoR.y,uPanoR.z,uv.y));vec3 
   for(int j=-5;j<9;j++){float z=float(j)*22.+6.;vec3 L=normalize(vec3(X*1.6,8.,-z));vec3 e=d-L*dot(d,L);float al=dot(e,normalize(vec3(0.,0.,1.)-L*L.z)),ac=length(e-normalize(vec3(0.,0.,1.)-L*L.z)*al);c+=vec3(.9,.97,1.05)*step(0.,dot(d,L))*exp(-pow(al/.16,2.)-pow(ac/.030,2.))*2.6;}}
  o=vec4(c,1.);}`;
 // advertising boards of the track, six invented names, one in a row of the picture each; all about equally dark, so that passing them never flashes
+// the sheet of the flight's track boards: one sentence, written over six boards as over one long one, a row for each board, the whole of it in six colours; the letters are wide, for they are always seen at a slant
+function adSayTex(){const N='I strongly feel that this is an insult to life itself.',C=[['#14335c','#cfe4ff'],['#4a1622','#f4d9b0'],['#0f4038','#d8f0d0'],['#3f1c4e','#f0d4ff'],['#123d52','#f2e7c4'],['#40290f','#ffdf9a']],c=document.createElement('canvas');c.width=1024;c.height=4608;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.font='bold 122px Arial, sans-serif';x.wordSpacing='16px';const w=5880/x.measureText(N).width;
+ C.forEach(([bg,fg],k)=>{for(let i=0;i<6;i++){const y=(k*6+i)*128;x.save();x.beginPath();x.rect(0,y,1024,128);x.clip();x.fillStyle=bg;x.fillRect(0,y,1024,128);x.fillStyle=fg;x.translate(3072-i*1024,y+66);x.scale(w,1);x.fillText(N,0,0);x.restore();}});
+ const t=tex2D(1024,4608,gl.RGBA8,{mips:true});gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);return t;}
+// the name of the race on the bridges over the road, in Japanese: 'Miyazaki Cup'. The five signs are drawn here stroke by stroke (heavy, ends cut straight, falling strokes in a curve), so no machine needs a font for them; chequers beside them
+// a sign: strokes in a square of 100, each [width, x,y, then points of straight lines, or 'q' with a control point and an end]; 'o': a ring
+const CUPSIGNS=[
+ [[10.5,50,1,50,18],[10.5,11,36,11,19,89,19,89,36],[9.5,30,35,70,35,70,53,30,53,'z'],[9.5,50,52,'q',49,60,44,69],[10.5,20,68,80,68,80,93,20,93,'z'],[10.5,20,90,20,99],[10.5,80,90,80,99]],
+ [[9.5,18,10,18,78],[9.5,4,33,4,77.5,32.5,77.5],[9.5,32.5,33,32.5,84],[9.5,40,19,98,19],[9.5,69,2,'q',69,31,42,43],[9.5,72,25,'q',82,34,96,42],[9.5,37,53,101,53],[9.5,89,53,89,86,'q',89,95,80,95,71,95],[9,47,66,71,66,71,83,47,83,'z'],[9,47,80,47,89]],
+ [[13,7,30,87,30,'q',87,72,81,86,'q',78,93,68,93,58,93],[13,44,4,'q',46,70,9,95]],
+ [[12,19,47,'q',24,56,28,67],[12,42,41,'q',47,51,50,62],[12.5,81,43,'q',80,84,34,97]],
+ [[13,8,24,80,24,'q',80,78,27,95],['o',5.5,95,12,9.5]]];
+function cupTex(){const c=document.createElement('canvas');c.width=2048;c.height=192;const x=c.getContext('2d');x.fillStyle='#14335c';x.fillRect(0,0,2048,192);x.lineCap='butt';x.lineJoin='miter';x.miterLimit=8;x.strokeStyle='#eef4ff';
+ const H=1.50,W=1.62,ST=176,n=CUPSIGNS.length,x0=1024-(n*ST-14)/2;CUPSIGNS.forEach((g,i)=>{x.setTransform(W,0,0,H,x0+i*ST,20);for(const s of g){x.beginPath();if(s[0]==='o'){x.lineWidth=s[1];x.arc(s[2],s[3],s[4],0,TAU);}else{x.lineWidth=s[0];x.moveTo(s[1],s[2]);for(let k=3;k<s.length;)if(s[k]==='z'){x.closePath();k++;}else if(s[k]==='q'){x.quadraticCurveTo(s[k+1],s[k+2],s[k+3],s[k+4]);k+=5;}else{x.lineTo(s[k],s[k+1]);k+=2;}}x.stroke();}});
+ x.setTransform(1,0,0,1,0,0);const w=(n*ST-14)/2+52;for(const s of[-1,1])for(let i=0;i<6;i++)for(let j=0;j<3;j++)if((i+j)%2===0){x.fillStyle=i<4?'#ffcf52':'#c79a3c';x.fillRect(1024+s*w+(s>0?i*44:-(i+1)*44),30+j*44,44,44);}
+ const t=tex2D(2048,192,gl.RGBA8,{mips:true});gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,4);return t;}
+// u, v: place on the sign, W: how many times as wide as high it is
+const G_CUP=`uniform sampler2D uCup;vec3 cup(float u,float v,float W){float x=(u-.5)*W/10.667+.5;return texture(uCup,vec2(clamp(x,.002,.998),1.-clamp(v,.01,.99))).rgb;}
+`;
 function adTex(J){/* J: the sheet of the one flight, where every name is made up, and none reads like a real firm even when half of it is hidden; the short film keeps its own to the last picture point */const c=document.createElement('canvas');c.width=1024;c.height=768;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';
  [[J?'QUENDRAL':'NORLIGHT','#14335c','#cfe4ff'],['VELLA TYRES','#4a1622','#f4d9b0'],[J?'TULVEDRA TEA':'AURORA TEA','#0f4038','#d8f0d0'],[J?'YOLVERDIN':'KOPPA COLA','#3f1c4e','#f0d4ff'],[J?'BRELVANDO':'SEABRIGHT','#123d52','#f2e7c4'],[J?'DRUVEL':'DRGOLDENPANTS','#40290f','#ffdf9a']].forEach(([n,bg,fg],i)=>{const y=i*128;x.fillStyle=bg;x.fillRect(0,y,1024,128);x.fillStyle=fg;x.fillRect(40,y+104,944,6);x.font='italic bold 88px Arial, sans-serif';x.fillText(n,512,y+58,900);});
  const t=tex2D(1024,768,gl.RGBA8,{mips:true});gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);return t;}
-SCENES.F={init(q){this.ad=adTex();this.adJ=adTex(1);this.paint=WAY.paint();this.paintJ=WAY.paint(1);this.p0=new Prog('night0',FS_NIGHT0);this.p0J=new Prog('night0j',FS_NIGHT0J);this.pq=new Prog('nq',FS_NQ,VS_NQ);this.ps=new Prog('ns',FS_NS,VS_NS);this.pg=new Prog('ng',FS_NG);this.pp=new Prog('npano',FS_NPANO);const b=bakePano(this.pp,floor(2048*q),floor(1024*q),[PI,-PI/2,PI/2],{},16);this.pano=b.tex;this.panoR=b.range;
+SCENES.F={init(q){this.ad=adTex();this.adJ=adSayTex();this.adN=adTex(1);this.cup=cupTex();/* adN: the names on the buildings beside the track */this.paint=WAY.paint();this.paintJ=WAY.paint(1);this.p0=new Prog('night0',FS_NIGHT0);this.p0J=new Prog('night0j',FS_NIGHT0J);this.pq=new Prog('nq',FS_NQ,VS_NQ);this.ps=new Prog('ns',FS_NS,VS_NS);this.pg=new Prog('ng',FS_NG);this.pp=new Prog('npano',FS_NPANO);const b=bakePano(this.pp,floor(2048*q),floor(1024*q),[PI,-PI/2,PI/2],{},16);this.pano=b.tex;this.panoR=b.range;
   this.vb=gl.createBuffer();this.va=gl.createVertexArray();gl.bindVertexArray(this.va);gl.bindBuffer(gl.ARRAY_BUFFER,this.vb);for(const[l,n,o]of[[0,3,0],[1,3,12],[2,4,24]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,40,o);}
   this.sb=gl.createBuffer();this.sv=gl.createVertexArray();gl.bindVertexArray(this.sv);const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,this.sb);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i+1);gl.vertexAttribPointer(i+1,4,gl.FLOAT,false,48,i*16);gl.vertexAttribDivisor(i+1,1);}gl.bindVertexArray(null);
   // two extra shadow maps for the masts on either side
@@ -354,8 +374,8 @@ SCENES.F={init(q){this.ad=adTex();this.adJ=adTex(1);this.paint=WAY.paint();this.
   // boards along the foot of both barriers, tyre walls where the road gives room (the flight only)
   if(JOURNEY){const run=(k,side,X,a,b,y0,y1,m)=>{a=max(a,S-3);b=min(b,S+620);if(b>a)strip(k,z=>[X(z),y0],z=>[X(z),y1],a,b,m);};
    for(let i=floor((S+620)/96);i>=max(0,floor((S-3)/96));i--){const z=i*96,XL=z=>G_(WAY.LX,z)+.12,XR=z=>G_(WAY.RX,z)-.12;
-    run(35,-1,XL,z+4,min(z+58,z+4>ZE-6&&z<ZE+6?ZE-6:z+58),.06,.72,z=>2*(i%3)+1);run(34,-1,z=>XL(z)+.35,z+66,z+90,0,1.05,1);
-    run(35,1,XR,z+40,z+94,.06,.80,z=>-(2*((i+1)%3)+1));run(34,1,z=>XR(z)-.3,z+6,z+30,0,1.05,1);}}
+    run(35,-1,XL,z+4,min(z+58,z+4>ZE-6&&z<ZE+6?ZE-6:z+58),.06,.72,z=>2*(i%3)+1.04);run(34,-1,z=>XL(z)+.35,z+66,z+90,0,1.05,1);
+    run(35,1,XR,z+40,z+94,.06,.80,z=>-(2*((i+1)%3)+1.40));run(34,1,z=>XR(z)-.3,z+6,z+30,0,1.05,1);}}
   // ---- right barrier
   {const zb=JOURNEY?125:S_(811)+30/* up to there the wall of the pits stands (39d_city_grid.js), in both worlds */,X=(d,A)=>z=>[G_(WAY.RX,z)+d,G_(A,z)],Y=(d,y)=>z=>[G_(WAY.RX,z)+d,G_(WAY.H,z)+y];
    strip(1,X(.15,WAY.RT),X(.15,WAY.RF),JOURNEY?max(zb,S-1):S-1,S+500,z=>WAY.f(z)<830?9:6);

@@ -1,0 +1,67 @@
+name: Check the online and offline WebGL flight
+on:
+  push:
+    branches: [ghibli-style]
+    paths: ['.github/workflows/flight-live.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  live:
+    if: startsWith(github.event.head_commit.message, '[live]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        entry: [offline, site]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /assets/
+            !/assets/song.mp3
+            !/assets/flight.mp3
+            /tools/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52224815527'
+          name: flight-sound
+          path: sound
+      - name: Build live player with effects
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends -y ffmpeg >/dev/null
+          ffmpeg -v error -i sound/effects.wav -ar 44100 -ac 2 -c:a libmp3lame -b:a 96k assets/flight.mp3
+          npm install --no-save --no-audit --ignore-scripts playwright@1.56.1
+          npx playwright install chromium
+          node tools/build.mjs
+          node tools/build_web.mjs site | tee web.log
+          if grep -q 'programs of web_programs.json are gone' web.log; then exit 1; fi
+          mkdir -p review
+          sha256sum index.html assets/flight.mp3 > review/live.sha256
+      - name: Check all chapters with the painted foreground and scenery
+        env:
+          DRIVER: mesa
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ENTRY: ${{ matrix.entry }}
+        run: |
+          page=index.html
+          if [ "$ENTRY" = site ]; then
+            python3 -m http.server 9870 --bind 127.0.0.1 --directory site >/dev/null 2>&1 &
+            server=$!
+            trap 'kill "$server"' EXIT
+            page=http://127.0.0.1:9870/index.html
+            curl --fail --retry 6 --retry-connrefused "$page" -o /dev/null
+          fi
+          xvfb-run -a node tools/flight/test-live.mjs "$page" review
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-review-${{ matrix.entry }}
+          path: review/
+          retention-days: 14

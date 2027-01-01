@@ -29,13 +29,13 @@ float band(vec2 p){float d=length(p),s=0.;for(int i=0;i<8;i++){float b=i==6?1.:0
 vec2 wind(vec2 p){float d=length(p)+1e-3,s=0.;for(int i=0;i<8;i++){float x=(d-uRing[i].x)/(.45+uRing[i].x*.07);s+=uRing[i].y*exp(-x*x)*(x<0.?1.:.8);if(d<uRing[i].x)s+=uRing[i].y*.07*exp(-(uRing[i].x-d)*.25);}return p/d*s;}
 `;
 // the train scene's own sky (FS_ISKY); its clouds are laid over the finished land (ALP.air)
-const G_TSKY=`uniform vec3 uSun;uniform float uCloudY;uniform vec2 uDoor;
-vec3 tsky(vec3 d){float e=degrees(asin(clamp(d.y,-1.,1.)));vec3 c=mix(D(206.,226.,236.),D(158.,214.,246.),smoothstep(-1.,3.5,e));c=mix(c,D(84.,186.,246.),smoothstep(3.,8.,e));return mix(c,D(34.,144.,226.),smoothstep(7.,17.,e));}
+const G_TSKY=G_RAIL_SKY+`uniform vec3 uSun;uniform float uCloudY;uniform vec2 uDoor;
+vec3 tsky(vec3 d){return railSky(degrees(asin(clamp(d.y,-1.,1.))));}
 `;
 // light on the land: the high clear sun of the train scene, its haze in the distance
 // clsun(p): how much of the sun the clouds of the one flight let through at the point p (1 in the film with cuts)
-const G_TLIT=G_LVSUN+`float clsun(vec3 p){return uLvW.w>0.?mix(.34,1.,lvSun(p.xz)):1.;}uniform vec3 uFogSun;const vec3 SUNL=vec3(1.50,1.38,1.16),SKYL=vec3(.40,.50,.60);
-vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);return mix(D(52.,136.,198.),c,exp(-d*.00042-.0000014*d*d));}
+const G_TLIT=G_LVSUN+G_LEAF_PAINT+`float clsun(vec3 p){return uLvW.w>0.?mix(.34,1.,lvSun(p.xz)):1.;}uniform vec3 uFogSun;const vec3 SUNL=vec3(1.50,1.38,1.16),SKYL=vec3(.40,.50,.60);
+vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);return mix(D(52.,136.,198.),leafPaint(c),exp(-d*.00042-.0000014*d*d));}
 `;
 const VS_TLAND=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aS;uniform mat4 uVP;out vec3 vP,vN;out vec2 vS;void main(){vP=aP;vN=aN;vS=aS;gl_Position=uVP*vec4(aP,1.);}`;
@@ -91,7 +91,9 @@ precision highp float;layout(location=0)in vec2 aB;layout(location=1)in vec4 iP;
 const FS_TBLADE=G_NOISE+G_D+G_CAM+G_TSKY+G_TLIT+`uniform vec3 uHer;uniform float uMagic;in vec3 vP;in vec3 vC;in float vH;in float vS;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec3 v=normalize(vP-uEye);float mu=max(dot(v,uSun),0.);
  vec3 c=mix(vec3(58.,108.,40.),vec3(150.,172.,62.),vC.x);c=mix(c,vec3(198.,186.,110.),step(.88,vC.y));c*=.55+.65*vH;
- if(vC.y<.035&&vH>.82)c=vC.y<.018?vec3(240.,236.,222.):vec3(236.,170.,190.);
+ float straw=smoothstep(.38,.64,n2(vP.xz*vec2(.17,.53)+3.))*.50+vC.y*.75;
+ c=mix(c,vec3(222.,194.,96.),smoothstep(.65,.85,straw)*smoothstep(.43,.78,vH)*.82);
+ if(vC.y<.052&&vH>.74)c=vC.y<.026?vec3(240.,236.,222.):vec3(236.,170.,190.);
  float cs=clsun(vP);vec3 col=D(c.r,c.g,c.b)*(SUNL*.72*(.35+.75*vH)*(1.-.6*vS)*cs+SKYL*.85)+vec3(.16,.22,.04)*pow(mu,3.)*vH*vH*(1.-vS)*cs;col=mix(col*(1.+.6*vC.z*vH),D(236.,240.,206.),vC.z*vH*.72);
  {vec2 q=vP.xz-uHer.xz;col+=vec3(1.,.70,.30)*uMagic*exp(-dot(q,q)/1.3)*(.2+.8*vH)*.28+vec3(1.,.70,.30)*uMagic*vC.z*vH*.3;}
  oC=vec4(haze(col,vP),1.);oV=vec4(velOf(vP,vec3(0.)),length(vP-uEye),1.);}`;
@@ -259,4 +261,4 @@ SCENES.T={
   RL.uSM=renderShadow([it],M.pt(it.m,[0,.25,.25]),1.25,RL);P.fg.bind([0,0,0,0]);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);drawObjects([it],cam,pc,RL,t);AIR=null;
   if(close)PATHMAP.water(f,cam,pc,{...U,uDay:1});
   if(typeof DUST!=='undefined'&&DUST.front){DUST.front(f,cam,pc,U);gl.disable(gl.BLEND);gl.depthMask(true);}
-  return{rt:composite(P.env,P.fg,{dot:1,tap:.9*sstep(7744,7774,f)*(1-sstep(7966,7998,f)),/* the smear of the rushing meadow fades out at both ends: blades and flowers near the eye leave no hard-edged pieces */k:mix(.8,1,sstep(7940,7998,f)),fuzz:2.6*(STRAWLIFE.on()?1/* the living straw is never drawn as bare single points: they glitter */:sstep(7940,7998,f)),seed:floor(f),n:32,...(typeof TLIGHT!=='undefined'?TLIGHT.opts(f,cam,pc,U):{})}),grade:{bloom:.05,th:1.1,vig:.20,con:.12,sat:1.08,...IGRADE}};}};
+  return{rt:composite(P.env,P.fg,{dot:1,tap:.9*sstep(7744,7774,f)*(1-sstep(7966,7998,f)),/* the smear of the rushing meadow fades out at both ends: blades and flowers near the eye leave no hard-edged pieces */k:mix(.8,1,sstep(7940,7998,f)),fuzz:2.6*(STRAWLIFE.on()?1/* the living straw is never drawn as bare single points: they glitter */:sstep(7940,7998,f)),seed:floor(f),n:32,...(typeof TLIGHT!=='undefined'?TLIGHT.opts(f,cam,pc,U):{})}),grade:{bloom:.05*mix(.24,1,sstep(7600,7740,f))/* the glow of the yellow petals turned the black cat beside them red */,th:1.1,vig:.20,con:.12,sat:1.08,...IGRADE}};}};

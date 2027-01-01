@@ -9,6 +9,14 @@ const PLANE=(()=>{
  const{EX,EY,G_BEND}=PLANEBODY,GT=`uniform vec4 uPose;uniform vec2 uLR;`+G_BEND;
  const GLY=`// letters of strokes in a box .40 wide and .46 high: 0 S, 1 O, 2 L, 3 M, 4 A, 5 R, 6 F, 7 -, 8 4, 9 7
 float sgm(vec2 p,vec2 a,vec2 b){vec2 d=b-a,e=p-a;return length(e-d*clamp(dot(e,d)/dot(d,d),0.,1.));}
+// a piece of a ring: centre c, radius R, middle m and half width h of its angle
+float arc(vec2 p,vec2 c,float R,float m,float h){p-=c;float a=atan(p.y,p.x)-m;a=abs(mod(a+3.14159,6.28318)-3.14159);return a<h?abs(length(p)-R):min(length(p-R*vec2(cos(m+h),sin(m+h))),length(p-R*vec2(cos(m-h),sin(m-h))));}
+// the name of the line, "Air Opus": 2.84 wide, capitals .38 high, foot of the letters at 0
+float lineName(vec2 p){float d=9.;
+ if(p.x<1.1){d=min(min(sgm(p,vec2(0.),vec2(.17,.38)),sgm(p,vec2(.34,0.),vec2(.17,.38))),sgm(p,vec2(.06,.13),vec2(.28,.13)));d=min(d,min(sgm(p,vec2(.54,0.),vec2(.54,.26)),length(p-vec2(.54,.37))-.010));return min(d,min(sgm(p,vec2(.74,0.),vec2(.74,.26)),arc(p,vec2(.86,.14),.12,2.05,1.09)));}
+ d=min(abs(bx(p-vec2(1.44,.19),vec2(.18,.19),.17)),min(sgm(p,vec2(1.82,-.12),vec2(1.82,.26)),abs(length(p-vec2(1.95,.13))-.13)));
+ d=min(d,min(min(sgm(p,vec2(2.26,.12),vec2(2.26,.26)),sgm(p,vec2(2.50,0.),vec2(2.50,.26))),arc(p,vec2(2.38,.12),.12,-1.5708,1.5708)));
+ vec2 q=vec2((p.x-2.75)/1.3,p.y);return min(d,min(arc(q,vec2(0.,.196),.064,2.62,2.09),arc(q,vec2(0.,.066),.066,-.52,2.09)));}
 float glyph(int c,vec2 p){p-=vec2(.04,.04);const float W_=.36,H_=.38,M_=.19;
 #define S_(a,b,c_,d) sgm(p,vec2(a,b),vec2(c_,d))
  if(c==0)return min(min(S_(W_,H_,0.,H_),S_(0.,H_,0.,M_)),min(min(S_(0.,M_,W_,M_),S_(W_,M_,W_,0.)),S_(W_,0.,0.,0.)));
@@ -30,25 +38,25 @@ float airH(float D){return max(1.-exp(-D*.00036),.90*(1.-exp(-max(0.,D/13.-5.)*.
  // the trails of the engines: water vapour that turns to ice a few lengths behind them, winds itself up, grows and catches the sun
  const VST=`#version 300 es
 layout(location=0)in vec2 aQ;uniform mat4 uVP,uM;uniform vec3 uEye;uniform float uSide;out vec2 vQ;out vec3 vW;out float vS,vR;
-void main(){float s=aQ.y*aQ.y*620.+1.5,R=.20+.010*s+.10*sqrt(s);vec3 b=vec3(uSide*(4.75+.35*sin(s*.045)*smoothstep(10.,90.,s)-.004*s),-1.72-.0035*s,-1.4+s);vec3 c=(uM*vec4(b,1.)).xyz,ax=normalize(mat3(uM)*vec3(0.,0.,1.)),x=normalize(cross(ax,uEye-c));vS=s;vR=R;vQ=aQ;vW=c+x*aQ.x*R*1.5;gl_Position=uVP*vec4(vW,1.);}`;
+void main(){float s=aQ.y*aQ.y*620.+1.5,R=.24+.0072*s+.050*sqrt(s);vec3 b=vec3(uSide*(4.75+.35*sin(s*.045)*smoothstep(10.,90.,s)-.004*s),-1.72-.0035*s,-1.4+s);vec3 c=(uM*vec4(b,1.)).xyz,ax=normalize(mat3(uM)*vec3(0.,0.,1.)),x=normalize(cross(ax,uEye-c));vS=s;vR=R;vQ=aQ;vW=c+x*aQ.x*R*1.5;gl_Position=uVP*vec4(vW,1.);}`;
  // a round body of puffs, not a flat ribbon: the ray goes through it in five steps. The puffs stand still in the air while the airliner flies on; the wider the trail has grown, the larger they are. None is finer than the picture
  const FST=G_CAM+G_FG+`uniform sampler3D uBil;uniform sampler2D uCv;uniform mat4 uM;uniform vec3 uSun,uSunC,uSky,uHor,uGnd;uniform float uSide,uFr;uniform vec2 uGo;in vec2 vQ;in vec3 vW;in float vS,vR;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 const mat3 RT=mat3(.80,.36,-.48,-.48,.877,.0,.421,.19,.877);float fp,glan=1.;
 vec3 mid(float s){return vec3(uSide*(4.75+.35*sin(s*.045)*smoothstep(10.,90.,s)-.004*s),-1.72-.0035*s,-1.4+s);}
-float wide(float s){return .20+.010*s+.10*sqrt(s);}
+float wide(float s){return .24+.0072*s+.050*sqrt(s);}
 vec3 dm(vec3 p,float f){vec3 w=smoothstep(vec3(1.4),vec3(3.4),vec3(.25,.125,.0625)/(f*fp));return(textureLod(uBil,p*f,0.).rgb-.62)*w;}
 float dens(vec3 p){vec3 l=transpose(mat3(uM))*(p-uM[3].xyz);float s=max(l.z+1.4,.1),R=wide(s),k=log2(R)-.4,i=floor(k),u=smoothstep(0.,1.,k-i),f=.17*exp2(-i);vec3 q=RT*p,n=mix(dm(q,f),dm(q+7.3,f*.5),u);return 1.-length(l.xy-mid(s).xy)/R+dot(n,vec3(2.1,1.45,.80))*mix(.30,1.,smoothstep(4.,90.,s))*mix(.35,1.,smoothstep(18.,110.,distance(p,uEye)))*glan;}   // close to the eye soft: hard puffs would flicker as they rush by
 void main(){vec3 d=normalize(vW-uEye),ax=normalize(uM[2].xyz),c=(uM*vec4(mid(vS),1.)).xyz,o=c-uEye;float b=dot(d,ax),g=max(1.-b*b,mix(.0006,.02,uGo.y)/* far ahead one looks almost along it: with a greater least value the ray goes past it and its young thin end is missing */),t0=(dot(o,d)-b*dot(o,ax))/g,D=length(vW-uEye),hc=min(vR*1.35/sqrt(g),vR*6.);fp=max(D,1.)*2./(uF*uRes.y)/clamp(g*.55,.012,1.);glan=mix(.12,1.,smoothstep(.05,.95,g));   // seen along its length the puffs crowd together: they fade the sooner, or they stand there like a comb
- float age=mix(1.,.14,smoothstep(30.,330.,vS))*smoothstep(1.6,6.5,vS)*smoothstep(620.,380.,vS)*smoothstep(1.5,1.1,abs(vQ.x*1.5))*smoothstep(3.,26.,D)*mix(.55,1.,smoothstep(16.,80.,D))/* a fresh trail is thin: close to the eye one sees the clouds through it */,mu=max(dot(d,uSun),0.),T=1.,st=hc*.4,sg=1.7/vR*age;// near the engines it comes in swells, thick and thin by turns, not as one even ribbon
- {float pf=textureLod(uBil,vec3(vS*.021-uFr*.012,.3+vQ.x*.05,uSide*.21),0.).r+.6*textureLod(uBil,vec3(vS*.06-uFr*.03,.7+vQ.x*.12,.4),0.).r;age*=mix(1.,(.30+.95*smoothstep(.45,1.35,pf)),smoothstep(130.,50.,vS));}
+ float age=mix(1.75,.30,smoothstep(20.,420.,vS))*smoothstep(3.,15.,vS)*smoothstep(620.,380.,vS)*smoothstep(1.5,1.1,abs(vQ.x*1.5))*smoothstep(3.,26.,D)*mix(.60,1.,smoothstep(16.,80.,D))/* a fresh trail is thin: close to the eye one sees the clouds through it */,mu=max(dot(d,uSun),0.),T=1.,st=hc*.4,sg=1.7/vR*age;// near the engines it comes in swells, thick and thin by turns, not as one even ribbon
+ {float pf=textureLod(uBil,vec3(vS*.021-uFr*.012,.3+vQ.x*.05,uSide*.21),0.).r+.6*textureLod(uBil,vec3(vS*.06-uFr*.03,.7+vQ.x*.12,.4),0.).r;age*=mix(1.,(.62+.52*smoothstep(.45,1.35,pf)),smoothstep(130.,50.,vS));}
  float go=uGo.x*smoothstep(620.,170.,vS)*fgV(D);/* its old end is so thin that it is not seen to come past the eye */if(go<=0.)discard;/* works on the finished picture of the trail, not on how thick it is: along the line of sight even a breath of it is seen. Also close to the eye, where the band turns over and would show its folds */
  if(age<.00001)discard;vec3 C=vec3(0.),am=uSky*.42+uHor*.30+uGnd*.14;
  float zc=textureLod(uCv,gl_FragCoord.xy/uRes,0.).z;
  for(int i=0;i<5;i++){float t=t0+hc*(float(i)*.4-.8);if(t<.5)continue;vec3 p=uEye+d*t;float e=dens(p);if(e<=0.)continue;float a=smoothstep(0.,1.2,e)*smoothstep(0.,1.2,e)*1.25*(zc>0.?smoothstep(0.,14.,zc-t):1.),al=1.-exp(-a*st*sg);if(al<.00005)continue;/* no higher: while the trail dissolves a threshold cuts hard blocks out of it */
-  float s=max(dens(p+uSun*vR*.55),0.),li=exp(-s*2.6)*.78+.22*exp(-s*.7);C+=T*al*(am*(.55+.50*exp(-e*1.3))+uSunC*li*(.30+.62*pow(mu,5.)*(1.-.5*al)));T*=1.-al;}
+  float s=max(dens(p+uSun*vR*.55),0.),li=exp(-s*2.6)*.78+.22*exp(-s*.7);C+=T*al*(am*(.62+.55*exp(-e*1.3))+uSunC*li*(.44+.62*pow(mu,5.)*(1.-.5*al)));T*=1.-al;}
  // seen close beside the sun the young droplets of ice have a breath of colour, the trail stays white
- {float an=acos(clamp(mu,-1.,1.)),ir=smoothstep(.03,.09,an)*smoothstep(.85,.35,an)*smoothstep(420.,120.,vS)*smoothstep(2.,14.,vS);vec3 q=.5+.5*cos(6.28318*(an*5.5+vQ.x*.35+vS*.004-vec3(0.,.33,.67)));C=mix(C,dot(C,vec3(.33))*(.30+1.40*q),ir*.05);}
- float a=(1.-T)*go;C*=go;if(a<.0002)discard;C=mix(C,uHor*.95*a,airH(D));oC=vec4(C,a);oV=vec4(velOf(vW,vec3(0.)),D,1.)*a;}`;
+ {float an=acos(clamp(mu,-1.,1.)),ir=smoothstep(.03,.09,an)*smoothstep(.85,.35,an)*smoothstep(420.,120.,vS)*smoothstep(2.,14.,vS);vec3 q=.5+.5*cos(6.28318*(an*5.5+vQ.x*.35+vS*.004-vec3(0.,.33,.67)));C=mix(C,dot(C,vec3(.33))*(.30+1.40*q),ir*.02);C=mix(C,dot(C,vec3(.33))*vec3(1.42,1.02,1.26),.80);}
+ float a=(1.-T)*go;C*=go;if(a<.0002)discard;C=mix(C,uHor*.95*a,.45*airH(D))*vec3(1.20,.90,1.07);oC=vec4(C,a);oV=vec4(velOf(vW,vec3(0.)),D,1.)*a;}`;
  // condensation: a torn sheet of mist over the top of each wing, and a thin twisting thread from each tip
  const VSC=`#version 300 es
 layout(location=0)in vec4 aQ;uniform mat4 uVP,uM;uniform float uSide;uniform vec3 uEye;out vec4 vQ;out vec3 vW;

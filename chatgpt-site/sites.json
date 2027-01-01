@@ -1,0 +1,12 @@
+{
+  "official": {
+    "project_id": "appgprj_6b348f1f4c00819182d98ad7f8a74067",
+    "url": "https://magic-delivery.drgoldenpants.chatgpt.site/",
+    "branch": "main"
+  },
+  "devel": {
+    "project_id": null,
+    "url": null,
+    "branch": "devel"
+  }
+}

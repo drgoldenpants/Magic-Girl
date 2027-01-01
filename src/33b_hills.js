@@ -50,7 +50,7 @@ const VS_KGND=`#version 300 es
 precision highp float;layout(location=5)in vec2 aU;layout(location=0)in vec3 aP;layout(location=1)in vec2 aN;layout(location=2)in vec4 aS;layout(location=3)in vec4 aT;layout(location=4)in vec4 aK;
 `+LANDGL+`out vec2 vP;out vec3 vW,vN,vK;out vec4 vA,vB,vS,vT;void main(){vP=aU;vK=aK.rgb*255.;vW=aP;vN=vec3(aN.x,sqrt(max(0.,1.-dot(aN,aN))),aN.y);vS=aS;vT=aT;vA=uVP*vec4(aP,1.);vB=uPVP*vec4(aP,1.);gl_Position=vA;}`;
 // vP: across and along the flight | uCov: plan beside the path: white, yellow, light or dark grass, dry strands (uCr: corner, 1 / size)
-const FS_KGND=G_D+KGL+LANDV+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uCov;uniform vec3 uHz;uniform vec4 uHzK,uCr;uniform float uJl,uPk;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+const FS_KGND=G_MEADOW_PAINT+G_D+KGL+LANDV+`in vec2 vP;in vec3 vW,vN,vK;in vec4 vA,vB,vS,vT;uniform sampler2D uTile,uCov;uniform vec3 uHz;uniform vec4 uHzK,uCr;uniform float uJl,uPk;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);vec2 g=vW.xz;vec3 av=max(textureLod(uTile,vec2(.5),9.).rgb,.02),t1=texture(uTile,g*.25).rgb/av,t2=texture(uTile,vec2(.8*g.x+.6*g.y,-.6*g.x+.8*g.y)*.083+.37).rgb/av;
  vec4 cv=texture(uCov,(g-uCr.xy)*uCr.zw);cv=mix(cv,vec4(vS.xy,vT.x,0.),smoothstep(16.,26.,d));
  vec4 a=texture(uNz,vP*vec2(.090,.016)),b=texture(uNz,vP*vec2(.31,.047)+.4),e=texture(uNz,vP*vec2(.95,.055)+.7),c4=texture(uNz,g*.011+.2);float far=smoothstep(10.,45.,d);
@@ -60,7 +60,8 @@ void main(){vec3 n=normalize(vN);float d=distance(vW,uEye);vec2 g=vW.xz;vec3 av=
  float w=clamp(cv.r*(1.+1.5*(a.g-.5)+1.7*(b.b-.5))*1.25-.10,0.,1.)*mix(.9,1.,smoothstep(3.,16.,d)),y=clamp(cv.g*(1.+2.*(a.b-.5)+1.6*(b.r-.5))*1.5-.04,0.,1.)*mix(.8,1.,smoothstep(3.,16.,d));
  if(uJl>0.){float k=mix(.10,1.,smoothstep(5.,34.,d));w*=k;y*=mix(.35,1.,k);}   // under the eye the drifts are thinner: they rush by there and would flicker
  if(uLy>0.){w*=mix(1.,smoothstep(.34,.72,w),smoothstep(30.,80.,d));/* the last stretch before the flower hill is pure green (uWz: where the way over to it begins, and its direction) */float s=dot(g-uWz.xy,uWz.zw)+14.*(b.g-.5);w*=1.-smoothstep(-38.,-8.,s);y*=1.-smoothstep(-26.,6.,s);}c=mix(c,mix(D(236.,241.,236.),D(236.,152.,184.),uPk*(uLy>0.?smoothstep(60.,26.,d):1.)*smoothstep(.44,.58,textureLod(uNz,g*.028,0.).g))*(.90+.25*b.g),w*.86);c=mix(c,D(232.,198.,58.),y*.85);
- float sd=rsh(vW),cs=csh(g),nl=max(0.,dot(n,uL));c*=(uAmb*.62+uSunC*nl*.80*cs)*mix(.45,1.,sd);if(uLy>0.)c=kfar(c,d*.75,.36);c=mix(c,uHz,uHzK.x*(1.-exp(-d*uHzK.y)));oC=vec4(c,1.);oV=velo(vA,vB);}`;
+ float sd=rsh(vW),cs=csh(g),nl=max(0.,dot(n,uL));c*=(uAmb*.62+uSunC*nl*.80*cs)*mix(.45,1.,sd);if(uLy>0.)c=kfar(c,d*.75,.36);
+ c=meadowPaint(c,c4.g,b.b);c=mix(c,uHz,uHzK.x*(1.-exp(-d*uHzK.y)));oC=vec4(c,1.);oV=velo(vA,vB);}`;
 // grass tuft: root, height | slope x,z, spin, rank | colour, dryness
 const VS_KGRS=`#version 300 es
 precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aB;layout(location=2)in vec4 iP;layout(location=3)in vec4 iQ;layout(location=4)in vec4 iC;

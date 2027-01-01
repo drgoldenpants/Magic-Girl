@@ -1,0 +1,4 @@
+// Which thing in the picture takes the card's time: the page that starts the worker, one after the other
+(async()=>{const line=document.getElementById('test-line'),T=self.TEST,R={kind:'parts',version:T.versions[0],at:new Date().toISOString(),browser:navigator.userAgent,h:T.h,rows:[],errors:[]};
+for(const n of T.frames){line.textContent='Measuring picture '+n+'. Please keep this window in front.';await new Promise(r=>{const w=new Worker('/v/'+T.versions[0]+'/pages/parts-worker.js'),end=()=>{w.terminate();setTimeout(r,300)};w.onerror=e=>{R.errors.push(String(e.message).slice(0,300));end()};w.onmessage=e=>{const d=e.data;if(d.o)R.rows.push(d.o);if(d.error){R.errors.push(d.error);end()}if(d.done)end()};w.postMessage({files:T.data,frames:[n],h:T.h,few:T.few})})}
+await fetch('/result',{method:'POST',body:JSON.stringify({...R,ended:true})});line.textContent='Finished. You can close this window.'})();

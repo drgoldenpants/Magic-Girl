@@ -59,7 +59,7 @@ function iBay(){const v=[],ix=[],L=13.8;
  // bent at z = 0: battered outer legs, inner posts, struts and cross bracing
  const lv=[-2.12,-13,-26,-39,-60];
  for(const s of[-1,1]){for(let i=0;i<4;i++)bar([s*xl(lv[i]),lv[i],0],[s*xl(lv[i+1]),lv[i+1],0],.44,.40,i%2?1:0,[i?1:.8,1],[0,0,1],false);
-  bar([s*1.3,-7.2,0],[s*xl(-13),-13,0],.34,.30,0,[.6,1]);bar([s*1.7,-20,0],[s*xl(-26),-26,0],.30,.26,0,[.9,1]);
+  /* the inner posts begin at the strut above them: their upper ends stood free in the air (film 690-710) */bar([s*(1.3-(xl(-13)-1.3)/5.8*5.08),-2.12,0],[s*xl(-13),-13,0],.34,.30,0,[.5,1]);bar([s*(1.7-(xl(-26)-1.7)/6*7),-13,0],[s*xl(-26),-26,0],.30,.26,0,[.9,1]);
   // longitudinal struts and diagonals in the plane of the legs
   for(const y of[-13,-26])bar([s*xl(y),y,0],[s*xl(y),y,-L],.26,.30,1,[1,1],[0,1,0]);bar([s*xl(-2.3),-2.3,0],[s*xl(-13),-13,-L],.20,.20,1,[.8,1]);bar([s*xl(-13),-13,0],[s*xl(-2.3),-2.3,-L],.20,.20,1,[1,.8]);bar([s*xl(-13),-13,0],[s*xl(-26),-26,-L],.18,.18,1);bar([s*xl(-26),-26,0],[s*xl(-13),-13,-L],.18,.18,1);
   }
@@ -69,9 +69,9 @@ function iBay(){const v=[],ix=[],L=13.8;
 // ---- shared shader parts: haze, valley mist, sun shadow of the train
 const G_ID=G_NOISE+G_D+`vec3 D(int r,int g,int b){return D(float(r),float(g),float(b));}
 `;
-const G_IM=G_ID+G_LVSUN+`uniform vec3 uHz,uMs,uMv,uSunD,uSunC;uniform float uSh;uniform sampler2DShadow uTS;uniform mat4 uTM;
+const G_IM=G_ID+G_LVSUN+G_LEAF_PAINT+`uniform vec3 uHz,uMs,uMv,uSunD,uSunC;uniform float uSh;uniform sampler2DShadow uTS;uniform mat4 uTM;
 // distance haze, then mist: thin mist in front of the dark forest looks teal, thick mist white
-vec3 haze(vec3 c,float d,float m){c=mix(uHz,c,exp(-d*.00042-.0000014*d*d));float t=1.-exp(-m);return mix(c,mix(uMv,uMs,smoothstep(.15,.85,t)),t);}
+vec3 haze(vec3 c,float d,float m){c=mix(uHz,leafPaint(c),exp(-d*.00042-.0000014*d*d));float t=1.-exp(-m);return mix(c,mix(uMv,uMs,smoothstep(.15,.85,t)),t);}
 float tsh(vec3 p,float r){vec3 s=(uTM*vec4(p,1.)).xyz*.5+.5;if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;float a=6.283*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))),v=0.;for(int i=0;i<5;i++){float f=sqrt((float(i)+.5)/5.),b=a+float(i)*2.4;v+=texture(uTS,vec3(s.xy+vec2(cos(b),sin(b)*2.)*f*r,s.z-.0012));}return v/5.;}
 `;
 const G_IV=`vec2 vel(vec4 a,vec4 b){return b.w<.05?vec2(0.):clamp((a.xy/a.w-b.xy/b.w)*.5,-1.,1.);}
@@ -90,8 +90,8 @@ function iSparks(f,cc,scene){const g=gl,k=sstep(2252,2266,f);if(k<=0)return;
   iSpk={m:new Mesh(new Float32Array(v),[4],new Uint32Array(I)),p:new Prog('ispark',G_ID+`in vec2 vQ;in vec3 vP;in float vA;uniform sampler2D uDp;uniform vec3 uEye;uniform vec2 uPx;out vec4 o;void main(){if(length(vP-uEye)>texture(uDp,gl_FragCoord.xy*uPx).z)discard;float a=vA*max(0.,1.-vQ.x*vQ.x)*max(0.,1.-vQ.y*vQ.y);o=vec4(vec3(3.6,1.35,.3)*a,0.);}`,VS_ISPK)};}
  g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE);g.disable(g.CULL_FACE);g.disable(g.DEPTH_TEST);g.drawBuffers([g.COLOR_ATTACHMENT0,g.NONE]);
  const vp=g.getParameter(g.VIEWPORT);iSpk.p.use({uVP:cc.vp,uEye:cc.pos,uT:f/30,uK:k,uDp:scene,uPx:[1/vp[2],1/vp[3]]});iSpk.m.draw();g.drawBuffers([g.COLOR_ATTACHMENT0,g.COLOR_ATTACHMENT1]);g.disable(g.BLEND);}
-const FS_ISKY=G_ID+G_CAM+G_LIVE+`in vec2 uv;uniform float uFar;layout(location=0)out vec4 o;layout(location=1)out vec4 v;void main(){vec3 d=camRay(uv);float e=degrees(asin(d.y)),a=degrees(atan(d.x,-d.z));
- vec3 c=mix(D(206,226,236),D(158,214,246),smoothstep(-1.,3.5,e));c=mix(c,D(84,186,246),smoothstep(3.,8.,e));c=mix(c,D(34,144,226),smoothstep(7.,17.,e));
+const FS_ISKY=G_ID+G_CAM+G_RAIL_SKY+G_LIVE+`in vec2 uv;uniform float uFar;layout(location=0)out vec4 o;layout(location=1)out vec4 v;void main(){vec3 d=camRay(uv);float e=degrees(asin(d.y)),a=degrees(atan(d.x,-d.z));
+ vec3 c=railSky(e);
  if(uFar>.002){float n=fbm2(vec2(a*1.9,e*2.6),4),w=smoothstep(.40,.72,fbm2(vec2(a*.16+e*.05,e*.34)+7.,4)),cr=15.+2.2*sin(a*.11+1.)+1.2*n2(vec2(a*.7,3.));vec3 k=mix(D(24,82,128),D(66,138,190),smoothstep(.25,.72,n)*.8);k=mix(k,D(186,214,236),w*.75);c=mix(c,k,uFar*smoothstep(cr+.5,cr-.5,e));}if(uLvK.z>0.){vec4 k=lvCloud(d);c=c*(1.-k.a)+k.rgb;}o=vec4(c,1.);v=vec4(velDir(d),4000.,1.);}`;
 const VS_IGR=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aM;uniform mat4 uVP,uPVP;uniform float uSh,uShP,uLow;uniform vec3 uEye;out vec3 vP,vN;out vec2 vM;out float vD;out vec4 vC,vPC;${G_LOW}

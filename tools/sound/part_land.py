@@ -10,7 +10,12 @@ import numpy as np
 from kit import *
 FROM,TO=735,2400
 FULL=-1.8                                                         # dB: all beds together, up or down against the single sounds
+# she hovers at the edge before the dive: the picture of the flight at which her dive comes to the point n of the plain one (DIVECLOCK, src/11_dive_path.js)
+LATE=np.array([(1983,1983),(1997,1997),(2008,2009),(2016,2021),(2022,2035),(2030,2051),(2042,2065),(2055,2077),(2070,2089),(2084,2101),(2097,2113),(2110,2125),(2130.5,2143),(2155.5,2165),(2183,2189),(2208,2211),(2229,2229)],float)
+def late(n): n=np.asarray(n,float); return np.where((n>LATE[0,0])&(n<LATE[-1,0]),np.interp(n,LATE[:,0],LATE[:,1]),n)
 class Land(Track):
+    hover=False                                                   # True: times are those of the plain dive
+    def curve(s,points): return super().curve([(float(late(n)),v) for n,v in points] if s.hover else points)
     def bed(s,x,points,pan=0.): x=x*(db(s.breath)[:,None] if x.ndim==2 else db(s.breath)); return super().bed(x,[(n,v+FULL if v>-80 else v) for n,v in points],pan)
     @property
     def breath(s):                                                  # the whole land breathes: now fuller, now so still that one hears the small things; in dB
@@ -18,7 +23,7 @@ class Land(Track):
         return s._b
     def put(s,x,n,level,pan=0.,peak=False,out=-2.):                  # a single sound. level as before, but out: by how many dB its clearest band has to stand out from the beds round it; what would drown is brought forward in settle()
         if not hasattr(s,'_e'): s._e=[]
-        s._e.append((np.asarray(x,float),n,level,pan,peak,out)); return s
+        s._e.append((np.asarray(x,float),float(late(n)) if s.hover else n,level,pan,peak,out)); return s
     def settle(s):
         Q=((60,250),(250,700),(700,1600),(1600,3200),(3200,7000)); Y=[(band(s.y,*q)**2).mean(1) for q in Q]; Y=[np.concatenate([[0],np.cumsum(v)]) for v in Y]; w=int(.06*SR); s.up=[]
         for x,n,level,pan,peak,out in s._e:
@@ -200,9 +205,10 @@ def gull(r,n=4,f=1.):                                            # hoarse fallin
     for i in range(n):
         s=r.uniform(.26,.36)*(1.25 if i==0 else .9); k=int(s*SR); u=np.arange(k)/k; h=f*np.interp(u,[0,.14,.45,1],[720,1020,930,640])*(1+.02*wander(k,55,int(r.integers(1e6)),-1,1)); x=tone(h,int(r.integers(99)),((1,.55),(2,1.),(3,.7),(4,.34),(5,.15)))*(.72+.28*wander(k,130,int(r.integers(1e6)))); L+=[(band(x,600,4200,1)+.10*band(r.standard_normal(k),1400,3800))*np.sin(np.pi*u**.6)**1.3*(1-.10*i),np.zeros(int(r.uniform(.07,.16)*SR))]
     return np.concatenate(L)
-def cliff(T,r):                                                  # 1885-2230. She slows down and hangs almost still at the edge (2023-2100); at 2102-2117 she is let go and at full speed at once
+def cliff(T,r): T.hover=True; cliff_(T,r); T.hover=False
+def cliff_(T,r):                                                 # 1885-2230. She slows down and hangs almost still at the edge (2023-2100); at 2102-2117 she is let go and at full speed at once
     T.bed(wind(T.n,131,95,430,.13,.6),[(735,-90),(1878,-60),(1902,-35.5),(1985,-35),(2030,-37),(2094,-37.5),(2106,-33),(2120,-28.5),(2150,-27.5),(2182,-26.5),(2198,-24.8),(2214,-23.5),(2222,-26),(2240,-36),(2275,-90),(TO,-90)])   # height, then the drop
-    rush=T.curve([(735,300),(2096,310),(2120,460),(2185,620),(2214,950),(2226,620),(2260,300),(TO,300)]); i=int((film_second(2092)-T.t0)*SR); j=int((film_second(2262)-T.t0)*SR)
+    rush=T.curve([(735,300),(2096,310),(2120,460),(2185,620),(2214,950),(2226,620),(2260,300),(TO,300)]); i=int((film_second(late(2092))-T.t0)*SR); j=int((film_second(2262)-T.t0)*SR)
     x=sweep(noise(j-i,132,.85),rush[i:j],2.0,14); x*=(.75+.25*wander(j-i,5,133))[:,None]; y=np.zeros((T.n,2)); y[i:j]=x/rms(x); T.y+=y*T.level([(735,-90),(2096,-60),(2106,-38),(2120,-30.5),(2150,-29.5),(2190,-27),(2205,-24.5),(2215,-22.5),(2222,-25),(2238,-35),(2255,-90),(TO,-90)])[:,None]
     T.bed(band(noise(T.n,135,1.),50,190,1)*wander(T.n,.5,136,.5,1)[:,None],[(735,-90),(1890,-62),(1915,-38),(1990,-36.5),(2060,-35),(2140,-33),(2190,-29),(2216,-26),(2232,-31),(2262,-42),(2290,-90),(TO,-90)])                                    # the depth in front of her
     T.bed(sweep(noise(T.n,137,.5),330*2**(.9*wander(T.n,.5,138)*wander(T.n,1.5,139,.6,1)),.8)*(wander(T.n,.55,140)**1.6)[:,None],[(735,-90),(1905,-62),(1950,-43),(2040,-39),(2110,-38),(2160,-36),(2200,-40),(2230,-90),(TO,-90)],.6*wander(T.n,.3,141,-1,1))   # wind over the edge of the rock

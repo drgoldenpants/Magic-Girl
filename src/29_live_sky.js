@@ -5,6 +5,14 @@
 // 2. The billows. A tile of round bulges with sharp creases (bulges) lies over them in two sizes and climbs with the rising air. It carries its own slope, so every bulge has a light and a dark side; where a cloud is thin the same tile frays it.
 // 3. The picture. Both are marched once a picture as each leg sees them; the sky programs put that over the clear blue of their painted panorama (plates of 6 x 12 colours, measured in the pictures between the clouds).
 // The film with cuts keeps its painted skies: there uLvK is 0. Lengths in kilometres. Axes: those of the land (38m_lay.js); farm, train and treetops, which the wood parts from the rest, have their own.
+// Farm and railway share the same clear sky, including its image in puddles.
+// Reuse the original elevation stops for both sides of the crossing.
+const G_RAIL_SKY=`vec3 railSky(float e){
+ vec3 c=mix(D(206.,226.,236.),D(158.,214.,246.),smoothstep(-1.,3.5,e));
+ c=mix(c,D(84.,186.,246.),smoothstep(3.,8.,e));
+ return mix(c,D(34.,144.,226.),smoothstep(7.,17.,e));
+}
+`;
 const G_LIVE=`uniform sampler2D uLvT,uLvP;uniform mat4 uLvM;uniform vec4 uLvK,uLvB,uLvG,uLvH;uniform vec3 uLvS;   // uLvK: scale of the picture of the clouds, amount | uLvB: azimuths and elevations of the plate | uLvG, uLvS: glow round the sun | uLvH: bright haze in another part of the sky, its strength
 vec3 lvClear(float az,float el,vec3 d){vec2 n=vec2(textureSize(uLvP,0)),p=clamp((vec2(az,el)-uLvB.xz)/(uLvB.yw-uLvB.xz),0.,1.)*(n-1.),i=floor(p),f=p-i;vec2 a=(1.-f)*(1.-f)*(1.-f)/6.,b=(3.*f*f*f-6.*f*f+4.)/6.,e=f*f*f/6.,c=1.-a-b-e,g0=a+b,g1=c+e;vec2 h0=(i-1.+b/g0+.5)/n,h1=(i+1.+e/g1+.5)/n;
  vec3 t=(textureLod(uLvP,h0,0.).rgb*g0.x+textureLod(uLvP,vec2(h1.x,h0.y),0.).rgb*g1.x)*g0.y+(textureLod(uLvP,vec2(h0.x,h1.y),0.).rgb*g0.x+textureLod(uLvP,h1,0.).rgb*g1.x)*g1.y;
@@ -51,6 +59,8 @@ const LIVESKY=(()=>{const L_={};
    for(let j=0;j<m;j++)for(let g=0;g<2;g++)put(j?.24*D:.08*D,D*mix(.19,.27,R()),H*(j?mix(.55,.92,R()):1),mix(46,78,R())*(k>1?.6:1),0);
    for(let j=0;j<sd;j++)put(D*mix(.22,.46,(j+.5)/sd),k>2?D*mix(.24,.34,R()):D*mix(.085,.16,R()),k>2?mix(.16,.46,R()):H*mix(.16,.56,R()),mix(17,30,R()),k>2?2:1);
    P.push(c);}});
+  // the great cloud over the farm turned by 40 degrees: as it lay before, its near side stood in the sky like the straight edge of a sheet (film picture 120)
+  {const c=P[2],[a,b,d,e]=c.ax,s=sin(rad(40)),k=cos(rad(40));c.ax=[a*k-b*s,a*s+b*k,d*k-e*s,d*s+e*k];}
   return L_.pl=P;};L_.plan=plan;
  const h1=(a,b)=>{let h=(a*374761393+b*668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;};
  // ---- 1. the bodies at picture n: V.sd (km inside), V.wet (how dense: 0 a wisp that is just forming or almost gone, 1 thick cloud)
@@ -83,7 +93,7 @@ const LIVESKY=(()=>{const L_={};
    const f8=L_.f8||=new Uint8Array(N2);for(let o=0;o<N2;o++)f8[o]=clamp((F[o]-.12)/2.55)*255;v.free=fill(L_.ft||=map(),f8);v.top=(top+2)*DY;}
   fill((L_.st||={})[id]||=map(),s8);return v.light[id]=t;};L_.volume=volume;
  // ---- 2. the billows: tile of 128 cells a side, R: height of the bulges (mean .5), GBA: their slope. Four sizes of round bulges, the larger ones carry the smaller ones
- const BN=128,BSL=16;const bulges=()=>{if(L_.bt)return L_.bt;const N=BN,N2=N*N,NN=N2*N,S=new Float32Array(NN),W_=[.50,.27,.15,.08];
+ const BN=128,BSL=16;const bulges=()=>{if(L_.bt)return L_.bt;const N=BN,N2=N*N,NN=N2*N,S=new Float32Array(NN),W_=[.63,.24,.095,.035];
   [4,8,16,32].forEach((c,q)=>{const R=rng(900+q*17),F=new Float32Array(NN),z=N/c,mk=N-1;for(let k=0;k<c;k++)for(let j=0;j<c;j++)for(let i=0;i<c;i++){const x=(i+.5+(R()-.5)*.86)*z,y=(j+.5+(R()-.5)*.86)*z,w=(k+.5+(R()-.5)*.86)*z,r=z*mix(.80,1.12,R()),am=mix(.78,1,R()),r2=r*r;
     for(let c=Math.ceil(w-r);c<=w+r;c++)for(let b=Math.ceil(y-r);b<=y+r;b++){const e=(c-w)**2+(b-y)**2;if(e>=r2)continue;const o=(c&mk)*N2+(b&mk)*N;for(let a=Math.ceil(x-r);a<=x+r;a++){const v=am*(1-(e+(a-x)**2)/r2),p=o+(a&mk);if(v>F[p])F[p]=v;}}}
    for(let o=0;o<NN;o++)S[o]+=W_[q]*F[o];});
@@ -112,6 +122,19 @@ const mat3 R1=mat3(.80,.36,-.48,-.48,.877,0.,.36,.31,.877);
 vec4 vol(vec3 w){return textureLod(uVol,vec3(w.xz/S,w.y/HH),0.);}
 float foot(float h){return smoothstep(0.,.22,h);}   // the flat base is smooth
 float crease(float h){return smoothstep(.20,.60,h);}
+// Brush edges follow the billows. Sample the same light ramp as the
+// original cloud so the paint follows the changing sky and sun.
+// A distant brush edge covers more of the field and so is softened.
+vec3 cloudPaint(float v,float bristle,float px){
+ float w=.013+min(.061,px*1.25);
+ float t=v+bristle*(1.-smoothstep(.012,.046,px))*.185;
+ float b=smoothstep(.22-w,.22+w,t),m=smoothstep(.44-w,.44+w,t);
+ float h=smoothstep(.64-w,.64+w,t),rim=smoothstep(.847-w,.847+w,t);
+ float dab=.106+.224*b+.210*m+.204*h+.187*rim;
+ float light=v+clamp(dab-v,-.14,.14)*(.87-.24*uGr);
+ vec3 pigment=mix(mix(uLow,uMid,smoothstep(.06,.50,light)),uLit,smoothstep(.42,1.05,light));
+ return pigment+vec3(4.,2.,-1.)*rim*(1.-uGr);
+}
 void main(){vec3 d=normalize(mat3(uW)*vec3((uv*2.-1.)*uK,-1.));o=vec4(0.);if(d.y<-.02)return;float y=d.y,t0=RE*(-y+sqrt(y*y+2.*(B-.035)/RE)),t1=min(RE*(-y+sqrt(y*y+2.*(B+uTop*(1.+.45*uGr))/RE)),44.),t=t0,al=0.,s0=-1.,ta=0.,sa=0.,tb=0.,sb=0.,la=1e9;int rf=0;if(t0>44.)return;vec4 C=vec4(0.);vec3 L2=R1*uSn,kl=vec3(0.);
  float cs=dot(d,uSn),bl=smoothstep(.55,.97,cs),fw=.55*pow(max(cs,0.),24.)+.25*pow(max(cs,0.),5.);
  for(int i=0;i<210;i++){if(t>t1)break;if(al>.95){C/=al;al=1.;break;}vec3 p=d*t;float h=p.y+t*t*(1.-y*y)/(2.*RE)-B,px=t*uPx;vec3 w=vec3(p.x-uOf.x,h,p.z-uOf.y);float gr=0.;if(uGr>0.){vec3 q=mat3(uSm)*p;q.x+=uSt.y;gr=uGr*smoothstep(15.,2.,uSt.z+.008*q.x*q.x-q.z);w.y=h/(1.+.45*gr);}/* before the storm they stand taller */vec4 m=vol(w);w.y=h;float sd=(m.r-.5)*2.*RNG+.05*gr*smoothstep(-.2,.05,(m.r-.5)*2.*RNG),amp=.14;
@@ -119,7 +142,7 @@ void main(){vec3 d=normalize(mat3(uW)*vec3((uv*2.-1.)*uK,-1.));o=vec4(0.);if(d.y
   float in_=smoothstep(.0,.13,sd),fb=mix(1.,foot(h),in_),f2=mix(1.,smoothstep(.05,.40,h),in_),ft=mix(.35,1.,fb)*mix(.55,1.,smoothstep(.30,.65,m.a)),l1=max(0.,log2(px*128./T1*.8));vec3 g=vec3(w.x,h-uUp,w.z);vec4 n1=textureLod(uBil,g/T1,l1),n2=vec4(.5);float s=sd+A1*(n1.r-.5)*ft;
   float ff=smoothstep(.034,.020,px);bool fine=s>-.055&&ff>0.;if(fine){n2=textureLod(uBil,(R1*vec3(w.x,h-uUp*1.35,w.z))/T2+.37,max(0.,log2(px*128./T2*.8))+1.2*(1.-f2));s+=ff*A2*mix(.12,1.,f2)*mix((.16-abs(n2.r-.5))*4.,(n2.r-.5)*mix(.5,1.25,smoothstep(.35,.75,n1.r)),smoothstep(.50,.98,m.a))*mix(1.45,1.,smoothstep(.55,.95,m.a));}   // a thin cloud frays instead of billowing
   s=min(s-.12*smoothstep(7.,26.,t),(h-.02+.09*(n1.r-.5))*.62);if(uRn.z<90.){float k=dot(p.xz,uRn.xy)-uRn.z;if(k>2.6&&dot(d.xz,uRn.xy)>0.)break;s-=smoothstep(-1.6,1.7,k+1.5*(n1.r-.5))*.6;}
-  float fs=max(.016,px*2.2),wd=max(mix(.15,.034,smoothstep(.35,.98,m.a)),px*2.6),sg=min(62.,.46/px)*mix(.10,1.,pow(m.a,3.5));   // the small ones are thin: the blue shines through their rims
+  float fs=max(.016,px*2.2),wd=max(mix(.15,.022,smoothstep(.35,.93,m.a)),px*2.25),sg=min(73.,.52/px)*mix(.10,1.,pow(m.a,3.5));   // the small ones are thin: the blue shines through their rims
   // the skin is looked for closely (between ta outside and tb inside) and the places where light is taken are counted from there: so they move with the cloud and nothing glitters
   if(rf>0){if(s>0.){tb=t;sb=s;}else{ta=t;sa=s;}rf--;float q=tb-(tb-ta)*(rf==2?clamp(sb/(sb-sa),.25,.75):sb/(sb-sa));if(rf>0)t=q;else{la=q;s0=0.;t=q+.5*fs;}continue;}
   if(s<=0.){if(s0>0.){float q=s0<wd?s0*s0/(2.*wd):s0-wd*.5,a=1.-exp(-q/(s0-s)*(t-la)*sg);C+=(1.-al)*a*haze(t)*vec4(kl,1.);al+=(1.-al)*a;}s0=s;la=t;t+=clamp(-s*mix(.42,.66,smoothstep(.02,.07,-s)),fs*.75,.30);continue;}
@@ -130,7 +153,8 @@ void main(){vec3 d=normalize(mat3(uW)*vec3((uv*2.-1.)*uK,-1.));o=vec4(0.);if(d.y
    float v=.50*E*E*lam+.30*sqrt(E)*mix(.45,1.,lam)*mix(.6,1.,cr)+.28*mix(.25,1.,m.b)*cr,bw=1.-smoothstep(.02,.34,h),bm=0.;if(gr>0.)v-=gr*.16*(1.-smoothstep(.05,1.3,h));v+=uPh*(.36*smoothstep(.26,.90,h)*mix(.45,1.,sqrt(E))*mix(.6,1.,cr)-.10*(1.-smoothstep(.10,.42,h)));   // uPh: bright, hard crowns over a grey base, as in photographs
    // the base seen from below: softly mottled, lighter where the cloud over it is thinner, darker under its heavy parts
    if(bw>0.){float mo=textureLod(uBil,vec3(w.x,uUp*.45,w.z)/5.3+.21,max(0.,log2(px*24.))).r*.60+n1.r*.40;if(uMt>0.)mo+=uMt*.55*(textureLod(uBil,vec3(w.x,uUp*.45,w.z)/3.4+.63,max(0.,log2(px*24.))).g-.5);v+=bw*(.24+.26*uMt)*smoothstep(.42,.80,mo);bm=bw*(.13+.30*uMt)*smoothstep(.56,.22,mo);}   // uMt: straight from below, on the flower hill, the great ones were flat grey discs: there more of it
-   v-=bl*(.15*smoothstep(.22,.50,v)*(1.-smoothstep(.58,.92,v))+.16*(1.-cr)*smoothstep(.15,.45,v));vec3 q=mix(mix(uLow,uMid,smoothstep(.06,.50,v)),uLit,smoothstep(.42,1.05,v));if(uPh>0.)q=mix(q,uAir,uPh*.80*(1.-exp(-pow(t/17.,2.6))));/* the air before far clouds is bright: their shaded sides turn pale, never darker than the sky behind them */kl=D(q.r,q.g,q.b)*(1.+fw*E*1.6)*(1.-bm);
+   v-=bl*(.15*smoothstep(.22,.50,v)*(1.-smoothstep(.58,.92,v))+.16*(1.-cr)*smoothstep(.15,.45,v));
+   vec3 q=cloudPaint(v,n1.r-.5+(n2.r-.5)*.45,px);if(uPh>0.)q=mix(q,uAir,uPh*.80*(1.-exp(-pow(t/17.,2.6))));/* the air before far clouds is bright: their shaded sides turn pale, never darker than the sky behind them */kl=D(q.r,q.g,q.b)*(1.+fw*E*1.6)*(1.-bm);
    C+=(1.-al)*a*haze(t)*vec4(kl,1.);al+=(1.-al)*a;}else{C+=(1.-al)*a*haze(t)*vec4(kl,1.);al+=(1.-al)*a;}
   s0=s;la=t;t+=fs;}
  // the feather clouds behind them, 8.5 km high: two sizes of the same tile that move a little against each other, and a veil
@@ -138,7 +162,8 @@ void main(){vec3 d=normalize(mat3(uW)*vec3((uv*2.-1.)*uK,-1.));o=vec4(0.);if(d.y
   // the wind up there is not even: it bends the fibres, and it carries them in fields with clear sky between them
   vec3 bw=textureLod(uBil,vec3(e*vec2(.34,.62)+vec2(uHk.z*.34,0.),.37),3.6).rgb-.5;e+=vec2(bw.g*.04,bw.r*.26+bw.b*.05);
   float c1=textureLod(uHi,e+vec2(uHk.z,0.),l).r,c2=textureLod(uHi,e*vec2(2.3,2.9)+vec2(uHk.z*2.15+.31,.17),l+1.).r,mk=textureLod(uHi,e*.43+vec2(uHk.z*.43+.6,.4),4.6).r*.6+textureLod(uHi,e+vec2(uHk.z,0.),5.6).r*.4;
-  float fd=smoothstep(-.10,.16,bw.g*.6+bw.b*.5+(mk-.10)*1.2),f=max(c1*.85+c2*.60*(.35+c1*2.)-.03,0.)*mix(.06,1.25,smoothstep(.045,.13,mk))*mix(.10,1.15,fd)+mk*.40*fd,a=(1.-al)*clamp(f*uHk.w*(1.+1.5*fw),0.,.85)*smoothstep(.03,.20,y)*(uSt.x>0.?gone(d*T):1.);C+=a*vec4(D(244.,248.,251.)*(1.+1.6*fw),1.);}
+  float fd=smoothstep(-.10,.16,bw.g*.6+bw.b*.5+(mk-.10)*1.2),f=max(c1*.85+c2*.60*(.35+c1*2.)-.03,0.)*mix(.06,1.25,smoothstep(.045,.13,mk))*mix(.10,1.15,fd)+mk*.40*fd,a=(1.-al)*clamp(f*uHk.w*(1.+1.5*fw),0.,.85)*smoothstep(.03,.20,y)*(uSt.x>0.?gone(d*T):1.);a*=.94+.14*smoothstep(.10,.36,f);
+  C+=min(a,1.-al)*vec4(D(244.,248.,251.)*(1.+1.6*fw),1.);}
  if(uDk>0.)C.rgb=mix(C.rgb,mix(vec3(dot(C.rgb,vec3(.3,.55,.15))),C.rgb,.4)*vec3(.30,.335,.39),uDk);
  o=C;}`;
  Object.defineProperty(L_,'off',{get:()=>({uLvT:POST.black,uLvP:POST.black,uLvK:[0,0,0,0]})});

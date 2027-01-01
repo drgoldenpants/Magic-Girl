@@ -20,8 +20,10 @@ const LI=`const vec3 MOON=vec3(.600,.215,-.770);   // where the moon stands (CIT
 // the light of the hour on a wall or ledge, what comes from above and what from below: the dome of the sky, darker down between the houses; the last glow over the mountain; the moon over the sea;
 // the lamps of the street 7 m up and 8 m from the walls, and what the pavement throws back. g: how much street is near, hg: height above it
 void lights(vec3 n,float g,float hg,out vec3 top,out vec3 low){float up=n.y*.5+.5,open=mix(1.,smoothstep(-8.,52.,hg+22.*max(n.y,0.)),.66*g),w=max(0.,dot(n,normalize(vec3(-1.,.12,-.30)))),h=hg-7.,q=64.+h*h,lamp=512./(q*sqrt(q));
- // as in a photograph by night: upright walls keep little of the sky, they fall into the dark above the light of the street; roofs and ledges hold more of it
+ // Cool flat planes on the upper walls and steps of warm light below the eaves.
  float dk=mix(.40,.74,max(n.y,0.));
+ float stepLight=.12+.39*smoothstep(.18,.30,lamp)+.49*smoothstep(.60,.75,lamp);
+ lamp+=clamp(stepLight-lamp,-.15*lamp,.15*lamp)*.42*smoothstep(.06,.20,lamp);
  top=dk*(D(97.,112.,162.)*(.27+.74*up)*open+mix(D(206.,160.,150.),D(232.,176.,140.),smoothstep(60.,190.,hg))*.34*w*w*smoothstep(26.,100.,hg)+D(150.,166.,206.)*.66*max(0.,dot(n,MOON))*mix(.10,1.,smoothstep(8.,85.,hg)));
  low=vec3(1.,.71,.41)*g*(lamp*(.92-.46*n.y)+exp(-max(hg,0.)*.034)*.36*(1.05-.95*n.y));}
 vec3 hlight(vec3 n,float g,float hg){vec3 a,b;lights(n,g,hg,a,b);return a+b;}

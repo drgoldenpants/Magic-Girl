@@ -15,8 +15,8 @@ const SHIPS={F0:7004,
   ['fisher',-700,-640,140,.014],
   ['sail',-462,-962,-100,.02],
  ],
- // names are invented
- NAMES:['SOLMERIDA','TESSELMAR','CALVERAINE'],
+ // names in the order white, box, classic
+ NAMES:['Astra','Singularity','Astra'],
  // len, half beam, height of hull, height and half width and ends of what stands on it (for reflection and shadow), colours
  SIZE:{white:{L:170,B:11,H:6,S:[-70,48,21,9.6],hull:[232,234,236],sup:[222,226,232],boot:[30,92,120]},
   box:{L:200,B:15,H:10,S:[-58,82,27,13.6],hull:[34,52,78],sup:[150,96,70],boot:[128,40,34]},

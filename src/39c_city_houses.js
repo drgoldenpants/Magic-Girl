@@ -503,6 +503,15 @@ void main(){if(vP.y<uClip)discard;vec3 n=normalize(vN),V=vP-uEye;float dist=leng
   if(mat==4.||gn<1.)c=curtain(n,V,al,li,gw);
   if(mat==0.&&gn>0.)c=mix(c,front(n,V,dist,hg,m,al,gw),gn);
   if(uPane>.001&&gw>.5&&n.x>.9&&vU.y>vG)c=mix(c,paneWall(n,V,al,li,dist),uPane);
+  // Oblique reflections on the glass run across entire floors. Use the
+  // axes of the building, with no screen-space pattern on the windows.
+  if(mat==4.||gw>.5){
+   float z=(vP.x+vP.z)*.037+vP.y*.063;
+   float wash=n2(vec2(z,.008*(vP.x-vP.z)))+.12*n2(vec2(z*4.,vP.y*.19));
+   float stroke=smoothstep(.61,.69,wash)+.47*smoothstep(.83,.88,wash);
+   float cool=smoothstep(.02,.135,c.b)*(1.-smoothstep(.04,.16,c.r-c.b));
+   c*=1.+cool*.115*(stroke-.35);
+  }
   // the lit end of the glass house grows darker the nearer she comes to its corner: when it slips past, the dark mirror behind the corner takes its place without a jump
   if(uJ>.5&&gw>.5&&n.z>.9)c*=mix(vec3(.24,.29,.40),vec3(1.),max(smoothstep(1.,34.,uEye.z-vP.z),.55*uPane));}
  else if(mat==2.){c+=al*D(180.,184.,204.)*.28*max(n.y,0.);float s=fwidth(vU.x*3.3)+fwidth(vU.y*2.6);float t=(.75+.25*abs(sin(vU.x*10.4)))*(.82+.18*fract(vU.y*2.6));c*=mix(t,.79,smoothstep(.3,.9,s))*(.8+.4*n2(vU*.7));}
@@ -615,13 +624,15 @@ CITY.part.houses={
   this.stats={lots:lots.length,full:lots.filter(q=>q.near<FULL).length,mid:lots.filter(q=>q.near>=FULL&&(q.near<MID||q.mark)).length,tris:this.cells.reduce((s,c)=>s+(c.m?c.m.count/3:0),0),twigs:this.cells.reduce((s,c)=>s+(c.l?c.l.inst:0),0)};},
  // what the glass of the towers mirrors: the city itself with its sky, sea, mountains and street lamps, drawn once from over the promenade to all four sides and laid out as a panorama
  ENV:[-6,62,424,230],EL:rad(47),
- env(){this.en=1;const bk=GRID.baking;GRID.baking=0;/* the same whoever asks first: the race asks while it bakes its own picture of the town */const S=SCENES.E,PW=this.envW=W>1500?4096:2048,w=PW*11/32,h=w*1.5,k=1.015,PH=Math.round(PW*2*this.EL/(2*PI)),fb=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT),rt=new RT(w,h,2,{depth:true,ms:4}),en=new RT(PW,PH,1,{mips:true,repeat:true}),o=CITY.order,u0=S.uni,G=[CAMX,CAMO,SWING],
+ // Four offscreen views of the city feed small, blurred reflections. A software
+ // renderer may cap the panorama independently of the final picture.
+ env(){this.en=1;const bk=GRID.baking;GRID.baking=0;/* the same whoever asks first: the race asks while it bakes its own picture of the town */const S=SCENES.E,PW=this.envW=min(CITY.probeWidth||4096,W>1500?4096:2048),w=PW*11/32,h=w*1.5,k=1.015,PH=Math.round(PW*2*this.EL/(2*PI)),fb=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT),rt=new RT(w,h,2,{depth:true,ms:CITY.probeWidth?0:4}),en=new RT(PW,PH,1,{mips:true,repeat:true}),o=CITY.order,u0=S.uni,G=[CAMX,CAMO,SWING],
    p=new Prog('chouenv','in vec2 uv;uniform sampler2D uS;uniform float uI,uE,uK,uV;out vec4 o;void main(){float a=(uv.x-.5)*6.2831853,e=(uv.y*2.-1.)*uE,q=a/1.5707963;float i=mod(floor(q+.5),4.);if(abs(i-uI)>.5)discard;float b=(q-floor(q+.5))*1.5707963;vec2 t=vec2(tan(b),tan(e)/cos(b))/vec2(uK,uV);o=vec4(clamp(texture(uS,t*.5+.5).rgb,0.,6.),1.);}');
   CITY.order=o.filter(k=>['sky','ground','houses','street','sea'].includes(k));S.uni=(...a)=>({...u0.apply(S,a),uPx:2*k/w,uRes:[w,h]});CAMX=CAMO=SWING=null;
   try{for(let i=0;i<4;i++){const a=i*PI/2,z=[-sin(a),0,cos(a)],x=[cos(a),0,sin(a)],cam=mkCam(M.basis(x,[0,1,0],z,[0,0,0]),this.ENV.slice(0,3),w/h/k,.5,9000);cam.vp=M.mul(M.persp(w/h/k,w/h,.5,9000),cam.view);cam.asp=w/h;cam.shy=0;rt.bind([0,0,0,1]);S.world(4330,cam,cam,'env',POST.black);rt.resolve();
     en.bind();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);fsq(p,{uS:rt.tex[0],uI:i,uE:this.EL,uK:k,uV:k*h/w});}}
   finally{CITY.order=o;S.uni=u0;[CAMX,CAMO,SWING]=G;GRID.baking=bk;}
-  gl.bindTexture(gl.TEXTURE_2D,en.tex[0]);gl.generateMipmap(gl.TEXTURE_2D);this.en=en.tex[0];for(const t of rt.tex)gl.deleteTexture(t);for(const r of rt.rb)gl.deleteRenderbuffer(r);gl.deleteFramebuffer(rt.fb);gl.deleteFramebuffer(rt.mfb);
+  gl.bindTexture(gl.TEXTURE_2D,en.tex[0]);gl.generateMipmap(gl.TEXTURE_2D);this.en=en.tex[0];for(const t of rt.tex)gl.deleteTexture(t);for(const r of rt.rb)gl.deleteRenderbuffer(r);gl.deleteFramebuffer(rt.fb);if(rt.mfb)gl.deleteFramebuffer(rt.mfb);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(vp[0],vp[1],vp[2],vp[3]);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);},
  seen(X,k){if(X.pass==='mirror')return this.cells.filter(c=>c.pal&&c.k==='mir');return this.cells.filter(c=>((c.k==='glass'&&X.pass!=='glass')||c.k==='mid'||c.k==='far'||c.k===(X.pass==='main'||GRID.baking?'full':'mir'))&&X.vis(c.c,c.r));},
  // the city as the glass wall mirrors it: drawn once more from behind the pane (x=-109), without the wall itself, at half size

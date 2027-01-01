@@ -33,8 +33,8 @@ void main(){float z=texture(uD,gl_FragCoord.xy/uRes).z,d=vK.w;if(z>0.&&z<d*.98)d
  if(vK.y>.5&&vK.x<.7){float a=atan(q.y,q.x);k=mix(smoothstep(1.,.75,r)*(.12+.46*pow(abs(cos(a*5.5+vK.z*9.)),6.)*smoothstep(0.,.3,r))+exp(-r*r*60.),k,smoothstep(.3,.7,vK.x));}
  vec3 c=vC.rgb*k*vC.w/d*uAll;o=vec4(c,0.);}`;
 // the glow under the bristles, and the ring that runs out over the ground at the blast
-const FS_TGLOW=G_CAM+`in vec2 uv;uniform sampler2D uD;uniform vec3 uHer;uniform vec4 uG,uQ;out vec4 o;void main(){vec3 d=camRay(uv);float z=texture(uD,uv).z;vec3 c=vec3(0.);
- if(uG.x>0.){vec3 h=uHer+vec3(0.,-.03,.62)-uEye;float t=dot(h,d),r=length(h-d*t);c+=vec3(1.,.66,.28)*uG.x*(.55*exp(-r*r/(uG.y*uG.y))+.14*exp(-r/(uG.y*2.2)));}   // no test against the depth: thin dust writes one too, and its grainy edge would show
+const FS_TGLOW=G_CAM+`in vec2 uv;uniform sampler2D uD,uEn,uFn;uniform vec3 uHer;uniform vec4 uG,uQ;out vec4 o;void main(){vec3 d=camRay(uv);float z=texture(uD,uv).z;vec3 c=vec3(0.);
+ if(uG.x>0.){vec3 h=uHer+vec3(0.,-.03,.62)-uEye;float t=dot(h,d),r=length(h-d*t);c+=vec3(1.,.66,.28)*uG.x*(.55*exp(-r*r/(uG.y*uG.y))+.14*exp(-r/(uG.y*2.2)))*(1.-.88*clamp(texture(uFn,uv).a,0.,1.))/(1.+2.2*max(texture(uEn,uv).r-.10,0.));/* not over the figures: laid on the black fur it turned tail and belly red; and bright petals are not burnt out by it */}   // no test against the depth: thin dust writes one too, and its grainy edge would show
  if(uQ.y>0.&&z>0.){vec3 p=uEye+d*z;float r=length(p.xz),x=(r-uQ.x)/uQ.z;c+=vec3(1.,.78,.46)*uQ.y*(exp(-x*x)+.35*exp(-max(-x,0.)*.8)*step(x,0.))*smoothstep(1.6,.2,p.y);}
  o=vec4(c,0.);}`;
 const TLIGHT={
@@ -48,6 +48,6 @@ const TLIGHT={
   this.m.draw();gl.bindVertexArray(null);gl.disable(gl.BLEND);},
  opts(f,cam,pc,U){if(!JOURNEY||f>7790)return{};if(!this.m)this.make();return{
   over:rt=>{rt.bind();gl.disable(gl.DEPTH_TEST);const p=this.pull(f),m=sstep(7604,7672,f)*(1-sstep(7705,7711,f)),b=f-7705,q=b>0?sstep(0,2.5,b)*Math.exp(-b/9)*(1-sstep(26,40,b)):0;
-    if(m>0||q>0){rt.bind();blendAdd();fsq(this.g,{...camU(cam,pc,f/FPS),uD:POST.env.tex[1],uHer:EYEBACK.by(TAKEOFF.pos(f),TAKEOFF.her(f),cam),uG:[TLIGHTK.gather*m*(.55+1.0*p),mix(.55,.24,p),0,0],uQ:[.5+max(b,0)*1.1,q*1.1*TLIGHTK.ring*(1-sstep(.6,3.4,b)),.5+max(b,0)*.9,0]});gl.disable(gl.BLEND);}
+    if(m>0||q>0){rt.bind();blendAdd();fsq(this.g,{...camU(cam,pc,f/FPS),uD:POST.env.tex[1],uEn:POST.env.tex[0],uFn:POST.fg.tex[0],uHer:EYEBACK.by(TAKEOFF.pos(f),TAKEOFF.her(f),cam),uG:[TLIGHTK.gather*m*(.55+1.0*p),mix(.55,.24,p),0,0],uQ:[.5+max(b,0)*1.1,q*1.1*TLIGHTK.ring*(1-sstep(.6,3.4,b)),.5+max(b,0)*.9,0]});gl.disable(gl.BLEND);}
     this.parts(rt,f,cam,pc,U,false);},
   post:rt=>this.parts(rt,f,cam,pc,U,true)};}};

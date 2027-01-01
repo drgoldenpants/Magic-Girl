@@ -26,7 +26,7 @@ let CATR=(()=>{
   let p=V.mad(o,Y,y0);for(let i=0;i<N;i++){const y=y0+i*dy,g=sstep(y0*.9,.03,y),h=sstep(y0*.62,-.01,y),d=V.norm(V.mad(V.mad(Y,X,c.lx*g+.10*(c.sw||0)*g),Z,lz*g)),z0=V.norm(V.mad(Z,d,-V.dot(Z,d))),x0=V.cross(d,z0),z=V.mad(V.mul(z0,cos(tw*h)),x0,-sin(tw*h));C.push([p,d,z,V.cross(d,z)]);p=V.mad(p,d,dy*mix(1,st,sstep(0,4,i)));}
   const j=(RCAT.neck*k-y0)/dy,j0=min(N-2,floor(j)),hp=V.mix(C[j0][0],C[j0+1][0],j-j0),hu=V.norm(V.add(V.mul(up,.72),V.mul(C[j0][1],.55))),a=V.norm(V.sub(fwd,V.mul(hu,V.dot(fwd,hu)))),rt=V.cross(a,hu),
    e=c.hp,h=V.add(V.mul(a,cos(hy)),V.mul(rt,sin(hy))),F=V.add(V.mul(h,cos(e)),V.mul(hu,sin(e))),x1=V.norm(V.cross(F,hu)),y1=V.cross(x1,F),ro=c.hr||0,hx=V.add(V.mul(x1,cos(ro)),V.mul(y1,-sin(ro)));
-  return{o,k,X,Y,Z,C,y0,dy,hp,H:[hx,V.cross(hx,F),V.mul(F,-1)],eR:c.eR,eL:c.eL,br:1+.014*sin(t*7.5),t,gz:[clamp(c.ex+.15*hy,-.8,.8),clamp(c.ey,-.7,.7)],bk:clamp(c.bl||0,0,1),pR:c.pR||0,pL:c.pL||0,arm:c.arm,sw:c.sw||0,aR:c.aR,aL:c.aL,puff:c.puff||1,pup:0,paw:null,mv:c,cut:0,tl};};
+  return{o,k,X,Y,Z,C,y0,dy,hp,H:[hx,V.cross(hx,F),V.mul(F,-1)],eR:c.eR,eL:c.eL,br:1+.014*sin(t*7.5),t,gz:[clamp(c.ex+.15*hy,-.8,.8),clamp(c.ey,-.7,.7)],bk:clamp(c.bl||0,0,1),pR:c.pR||0,pL:c.pL||0,arm:c.arm,sw:c.sw||0,aR:c.aR,aL:c.aL,puff:c.puff||1,pup:.15*clamp(c.pup||0,0,1),paw:null,mv:c,cut:0,tl};};
  // the same figure in another space
  const move=(s,m)=>{const q=v=>M.pt(m,v),d=v=>M.dir(m,v);return{...s,o:q(s.o),X:d(s.X),Y:d(s.Y),Z:d(s.Z),C:s.C.map(c=>[q(c[0]),d(c[1]),d(c[2]),d(c[3])]),hp:q(s.hp),H:s.H.map(d)};};
  // how it sits at picture n: on the straw so far back that pack and skirt stay clear of it, or on the stick as in the short film
@@ -40,7 +40,7 @@ let CATR=(()=>{
   const sh=g=>V.add(V.mad(o,Y,-.100*k),V.add(V.mul(X,g*.020*k),V.mul(Z,-.024*k))),re=back&&n<180?hump(136,153,155,174,n):0;
   if(c.paw&&c.paw.s>.001)s.paw=c.paw;else if(c.reach&&c.reach[1]>.001)s.paw={g:c.reach[0]>0?1:-1,s:c.reach[1],to:V.mad(sh(c.reach[0]>0?1:-1),V.norm(c.reach[2]),.155*k)};
   else if(re>.001)s.paw={g:-1,s:re,to:V.add(sh(-1),lin(X,Y,Z,-.085-.02*sin(n*.5),.085+.012*sin(n*.7),-.10))};
-  s.bw=back?clamp(c.bw||0,0,1):0;return s;};
+  s.bw=back?clamp(c.bw||0,0,1):0;s.grip=1-s.bw;return s;};
  const lin=(a,b,c,x,y,z)=>[0,1,2].map(i=>a[i]*x+b[i]*y+c[i]*z);
  // the blast of the start: it is torn long over the straw, holds on with its fore paws, the hind legs fly behind it
  const blast=(s,n)=>{const p=CATL.whole(TAKECAT.joints(s)),w=s.bw;if(w<=0)return p;const{X,Y,Z}=s,S=V.add(p.S,lin(X,Y,Z,0,-.045,.01)),H=V.add(S,lin(X,Y,Z,0,.012,.165)),fl=i=>lin(X,Y,Z,(i%2?1:-1)*.045+.012*sin(n*.55+i*2),-.012+.018*sin((n*.55+i*2)*1.2+1),.150),q={...p,H,S,f:V.mul(Z,-1),u:Y,r:X,h:{...p.h,o:V.add(p.h.o,lin(X,Y,Z,0,-.040,.006)),C:V.add(p.h.C,lin(X,Y,Z,0,-.040,.006))},
@@ -59,9 +59,7 @@ let CATR=(()=>{
   if(J&&!LAY.now&&JLIGHT.k==='T'&&n<CATL.END){const p=CATL.at(n,cat,it,O,it.f),q=CATL.at(n-.5,cat,J0,O0,it.f0);if(n<73){p.ground=TAKEOFF.ground;p.m=it.m;}return put(cat,p,q,t);}
   if(CATCLIMB.update(cat,it,O,O0)||it.land!=null&&TAKECAT.update(cat,it,O,O0))return true;
   const s=sit(cat,it,O,it.f,n),s0=sit(cat,J0,O0,it.f0,n-.5);return s.bw>0||s0.bw>0?put(cat,blast(s,n),blast(s0,n-.5),t):show(cat,s,s0);};
- // the coat exactly as in the short film (28_cat.js, draw, without the changes the older journey made to it)
- const draw=(cat,U,k,eye)=>{const s=cat.s,d=V.len(V.sub(s.hp,eye)),px=U.uPxS*d,ns=px>.004?6:12;for(const h of cat.fl?[cat.sh,cat.fl]:[cat.sh])RAIR.run(VS_RCAT,h,U);cat.p.use({...U,uJx:[0,-1],uCell:max(.0011,px*.85),uFlow:V.norm([.16*sin(s.t*2.9)+.08*sin(s.t*7.7),-.22+.12*sin(s.t*4.1),1]),uGz:[...s.gz,0],uBlink:s.bk,uPup:s.pup||0,uPuf:[s.puff,1/s.puff],uSh:0});
-  for(const h of cat.fl?[cat.sh,cat.fl]:[cat.sh]){gl.bindVertexArray(h.vd);for(let i=0;i<=ns;i++){cat.p.set('uSh',i/ns*.98);gl.drawElements(gl.TRIANGLES,h.ni,gl.UNSIGNED_INT,0);}}if(cat.low)shade(U,cat.low);};
+ const draw=(cat,U)=>{cat.paint(U);if(cat.low)shade(U,cat.low);};
  // its shadow on the ground while it runs: one under the body, a small one under every paw
  let SP=null,SV=null;const shade=(U,p)=>{SP||=new Prog('catg',FS_CATG,VS_CATG);SV||=gl.createVertexArray();const g=p.ground,m=p.m,S=[],A=[],B=[],s=U.uSun,add=(w,k,l,b,f)=>{const y=g(w[0],w[2]);S.push(w[0],y+.012,w[2],k);for(const[V_,x,z,e]of[[A,f[0],f[2],l],[B,-f[2],f[0],b]])V_.push(x*e,g(w[0]+x*e,w[2]+z*e)-y,z*e);},c=M.pt(m,V.mix(p.H,p.S,.5)),h=max(0,c[1]-g(c[0],c[2])),d=M.dir(m,p.f),f=V.norm([d[0],0,d[2]]),o=min(1.2,h/max(.25,s[1]));
   add([c[0]-s[0]*o,0,c[2]-s[2]*o],.80*sstep(.95,.05,h-.12),.23+.12*h,.105+.12*h,f);for(const q of p.paws){const w=M.pt(m,q),e=w[1]-g(w[0],w[2]);add(w,.85*sstep(.09,0,e),.034+e*.5,.026+e*.5,f);}

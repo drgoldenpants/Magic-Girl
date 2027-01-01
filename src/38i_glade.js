@@ -72,7 +72,9 @@ const GLADE=(()=>{let S=null;
   // a leaf from p in direction a, length l, half width w, rising by up and drooping
   const leaf=(p,a,l,w,up,c)=>sheet((u,s)=>{const W=w*Math.pow(sin(PI*min(1,u*.93+.05)),.8)*s,r=l*u;return[p[0]+cos(a)*r-sin(a)*W,p[1]+up*l*sin(u*2.2)-.25*l*u*u+abs(s)*w*.35,p[2]+sin(a)*r+cos(a)*W];},4,2,u=>[c[0]*(.7+.5*u),c[1]*(.7+.5*u),c[2]*(.7+.4*u)],1);
   // the head's frame: tilted by t towards a, its middle at o
-  const frame=(o,t,a)=>{const n=[sin(t)*cos(a),cos(t),sin(t)*sin(a)],x=V.norm(V.cross(n,[sin(a),.01,-cos(a)])),y=V.cross(n,x);return(q,r,h)=>V.add(o,V.add(V.mul(n,h),V.add(V.mul(x,cos(q)*r),V.mul(y,sin(q)*r))));};
+  // Open the heads wider, keeping the centre of each flower on its stem.
+  // The larger petal shapes survive both the fast pass and the distant view.
+  const frame=(o,t,a)=>{const n=[sin(t)*cos(a),cos(t),sin(t)*sin(a)],x=V.norm(V.cross(n,[sin(a),.01,-cos(a)])),y=V.cross(n,x);return(q,r,h)=>V.add(o,V.add(V.mul(n,h),V.add(V.mul(x,cos(q)*r*1.62),V.mul(y,sin(q)*r*1.62))));};
   const dome=(F,r,h,c0,c1,k=2,h0=0)=>{const A=10,B=3;for(let j=0;j<B;j++)for(let i=0;i<A;i++){const P=(i,j)=>{const e=j/B*PI/2;return F(i/A*TAU,r*cos(e),h0+h*sin(e));},C=j=>[0,1,2].map(k=>mix(c0[k],c1[k],j/B));tri(P(i,j),P(i,j+1),P(i+1,j+1),C(j),C(j+1),C(j+1),k);tri(P(i,j),P(i+1,j+1),P(i+1,j),C(j),C(j+1),C(j),k);}};
   return{v,put,tri,sheet,stem,leaf,frame,dome};};
  const GS=[62,104,44],GL=[104,148,62];
@@ -81,14 +83,14 @@ const GLADE=(()=>{let S=null;
   // ox-eye daisy
   ()=>{const F=flower(),R=rng(11),H=.27,t=.42,o=[.022,H,.0];F.stem([[0,0,0],[.004,H*.4,.004],[.012,H*.75,.002],o],.0021,.0016,GS,GL);for(let i=0;i<5;i++)F.leaf([.003,.02+i*.035,.002],i*2.4,.05-.004*i,.007,.5,[70,118,48]);const Q=F.frame(o,t,0);
    const n=17;for(let i=0;i<n;i++){const a=i/n*TAU+(R()-.5)*.10,l=.0265*mix(.9,1.08,R()),d=mix(-.10,.18,R()),tw=(R()-.5)*.5;F.sheet((u,s)=>{const w=.0043*Math.pow(clamp(sin(PI*min(1,u*.80+.17)),0,1),.6)*(u>.97?.55:1)*s;return Q(a+w/(.004+l*u)*1.0,.0055+l*u,.002+d*l*u*u-.10*l*u*u*u+tw*w-abs(s)*.0007);},4,2,u=>u<.15?[232,228,190]:[252,250,244],0);}F.dome(Q,.0082,.0052,[222,150,20],[255,206,44],2,.0005);F.dome((q,r,h)=>Q(q,r,-h),.0068,.006,[92,132,60],[70,112,48],1);return[F.v,H];},
-  // poppy
-  ()=>{const F=flower(),R=rng(12),H=.36,o=[.03,H,.01];F.stem([[0,0,0],[-.012,H*.35,.0],[-.006,H*.7,.004],[.014,H*.92,.008],o],.0018,.0014,[84,116,58],[120,140,74]);for(let i=0;i<6;i++)F.leaf([-.004,.01+i*.02,0],i*2.4,.085-.006*i,.011,.55,[78,122,58]);const Q=F.frame(o,.35,1.1);
-   for(let i=0;i<4;i++){const a=i/4*TAU+.2,l=i%2?.036:.040,lift=i%2?.55:.30;F.sheet((u,s)=>{const w=.92*Math.pow(clamp(u*1.15,0,1),.5)*s,r=.004+l*Math.sin(u*1.35)*(1-.10*s*s),wr=.0016*sin(s*9+i*2)*u*u+.0010*sin(u*22+s*5+i);return Q(a+w*.88,r,lift*l*(u*.35+u*u*.75)+wr+(i%2?.0015:0));},5,7,u=>u<.16?[52,16,30]:u<.5?[206,30,20]:[238,56,30],0);}F.dome(Q,.0062,.0085,[60,76,52],[128,148,88],2);for(let i=0;i<18;i++){const a=i*2.4,r=.008+.004*R();F.tri(Q(a,.005,.002),Q(a+.1,r,.009),Q(a-.1,r,.0095),[40,26,44],[26,20,34],[26,20,34],2);}return[F.v,H];},
+  // poppy: a deep cup of four petals that lap over each other, on a stem that carries it over the grass (it was a flat red plate with blades through it)
+  ()=>{const F=flower(),R=rng(12),H=.395,o=[.03,H,.01];F.stem([[0,0,0],[-.012,H*.35,.0],[-.006,H*.7,.004],[.014,H*.92,.008],o],.0018,.0014,[84,116,58],[120,140,74]);for(let i=0;i<6;i++)F.leaf([-.004,.01+i*.02,0],i*2.4,.085-.006*i,.011,.55,[78,122,58]);const Q=F.frame(o,.22,1.1);
+   for(let i=0;i<4;i++){const a=i/4*TAU+.2,l=i%2?.031:.034,lift=i%2?1.02:.90;F.sheet((u,s)=>{const w=1.02*Math.pow(clamp(u*1.15,0,1),.5)*s,r=.004+l*.86*Math.sin(u*1.75)*(1-.06*s*s),wr=.0016*sin(s*9+i*2)*u*u+.0010*sin(u*22+s*5+i);return Q(a+w*.88,r,lift*l*(u*.18+u*u*.92)*(1-.10*s*s)+wr+(i%2?.0015:0));},6,7,u=>u<.2?[52,16,30]:u<.5?[190,28,20]:u<.85?[226,44,26]:[242,74,42],0);}F.dome(Q,.0062,.0085,[60,76,52],[128,148,88],2);for(let i=0;i<18;i++){const a=i*2.4,r=.008+.004*R();F.tri(Q(a,.005,.002),Q(a+.1,r,.009),Q(a-.1,r,.0095),[40,26,44],[26,20,34],[26,20,34],2);}return[F.v,H];},
   // cornflower
   ()=>{const F=flower(),R=rng(13),H=.33,o=[.02,H,-.01];F.stem([[0,0,0],[.006,H*.4,.0],[.012,H*.8,-.006],o],.0017,.0013,[96,128,84],[118,146,98]);for(let i=0;i<7;i++)F.leaf([.003+i*.001,.03+i*.034,0],i*2.4,.075-.006*i,.0036,.9,[104,138,92]);const Q=F.frame(o,.3,-1.);
    F.dome((q,r,h)=>Q(q,r,h-.013),.0062,.012,[74,104,58],[104,128,70],1);for(let i=0;i<10;i++){const a=i/10*TAU+R()*.1,l=.021,up=mix(.35,.6,R());for(let e=-1;e<=1;e++)F.sheet((u,s)=>{const w=(.0010+.0052*u*u)*s;return Q(a+e*.15*u+w/(.005+l*u)*.9,.004+l*u*(1-.06*abs(e)),up*l*u-.18*l*u*u*u+.001*e*u);},3,1,u=>u<.3?[96,82,196]:[60,92,232],0);}for(let i=0;i<16;i++){const a=i*2.4,r=.0055*Math.sqrt(i/16);F.tri(Q(a,r*.6,.001),Q(a+.35,r+.0012,.010),Q(a-.35,r+.0012,.0095),[88,40,130],[120,60,170],[120,60,170],0);}return[F.v,H];},
   // buttercup: three blossoms on a forked stem
-  ()=>{const F=flower(),R=rng(14),H=.25;for(const[b,x,z,h]of[[.5,.035,.01,H],[.42,-.03,.025,H*.88],[.6,.0,-.035,H*.95]]){const o=[x,h,z];F.stem([[0,0,0],[x*.1,H*b*.6,z*.1],[x*.45,H*b+.03,z*.45],o],.0015,.0011,GS,GL);const Q=F.frame(o,.25,R()*6);for(let i=0;i<5;i++){const a=i/5*TAU;F.sheet((u,s)=>Q(a+.66*Math.pow(u,.45)*s*(1-.25*u*u),.0015+.0118*Math.sin(u*1.4),.0085*u*u+.0012*(1-s*s)),3,3,u=>u<.3?[226,170,14]:[255,214,30],0);}F.dome(Q,.0035,.004,[206,188,40],[232,206,50],2);}for(let i=0;i<6;i++)F.leaf([0,.01+i*.012,0],i*2.4,.055,.012,.6,[74,122,46]);return[F.v,H];},
+  ()=>{const F=flower(),R=rng(14),H=.25;for(const[b,x,z,h]of[[.5,.035,.01,H],[.42,-.03,.025,H*.88],[.6,.0,-.035,H*.95]]){const o=[x,h,z];F.stem([[0,0,0],[x*.1,H*b*.6,z*.1],[x*.45,H*b+.03,z*.45],o],.0015,.0011,GS,GL);const Q=F.frame(o,.25,R()*6);for(let i=0;i<5;i++){const a=i/5*TAU;F.sheet((u,s)=>Q(a+.66*Math.pow(u,.45)*s*(1-.25*u*u),.0015+.0118*Math.sin(u*1.4),.0130*u*u+.0012*(1-s*s)),3,3,u=>u<.3?[226,170,14]:[255,214,30],0);}F.dome(Q,.0035,.004,[206,188,40],[232,206,50],2);}for(let i=0;i<6;i++)F.leaf([0,.01+i*.012,0],i*2.4,.055,.012,.6,[74,122,46]);return[F.v,H];},
   // red clover
   ()=>{const F=flower(),R=rng(15),H=.19,o=[.012,H,.006];F.stem([[0,0,0],[.002,H*.5,.002],o],.0018,.0015,GS,GL);for(let k=0;k<3;k++){const a0=k*2.1,p=[cos(a0)*.012,H*(.30+.16*k),sin(a0)*.012];for(let i=0;i<3;i++)F.leaf(p,a0+(i-1)*1.0,.026,.0095,.35,[78,132,60]);}const Q=F.frame(o,.1,0);
    for(let i=0;i<64;i++){const e=(i+.5)/64*1.75-.1,a=i*2.39996,s=sin(min(e,PI*.62)),c=cos(min(e,PI*.62)),r=.0125,A=(k,d)=>Q(a+k,s*(r*k*0+d),.004+c*d*1.05);F.tri(A(-.22,r*.55),A(.22,r*.55),A(0,r*1.22),[226,170,200],[226,170,200],[206,84,146],0);F.tri(A(-.30,r*.7),A(.05,r*.7),A(-.1,r*1.12),[238,196,214],[238,196,214],[220,110,164],0);}return[F.v,H];},
@@ -120,6 +122,9 @@ precision highp float;precision highp sampler2DShadow;layout(location=0)in vec2 
  // the blade is an arc: it leans more and more towards its tip
  float th=bl*t*1.05,s=t*H;vec2 h=L/max(bl,1e-4)*(1.-cos(th))/max(bl*1.05,.05)*H;float y=sin(th)/max(bl*1.05,.05)*H;
  vec3 p=vec3(iP.x+h.x,iP.y+y,iP.z+h.y);float ds=length(uEye-p),w=max(iR.x*(.75+.5*iQ.z),ds*.00052)*(iQ.w>2.5?(t>.80?1.9*sin(3.1416*clamp((t-.78)/.23,0.,1.))+.25:.30):pow(max(1.-t,0.),.55)*(.62+.38*smoothstep(0.,.25,t)));
+ // Broad strokes at the base taper to a fine point. Vary the width by
+ // plant so the same silhouette moves through the gust with the blade.
+ w*=mix(1.54+.65*iQ.y,1.08,smoothstep(6.,25.,ds));
  p.xz+=side*aB.x*w;vec3 T_=normalize(vec3(L.x*sin(th),cos(th)*max(bl,.2),L.y*sin(th))),sd=vec3(side.x,0.,side.y);vN=normalize(cross(sd,T_)+sd*aB.x*.55);
  vP=p;vC=vec3(iQ.z,iQ.w,band(iP.xz));vK=vec2(t,iR.y);float hs=herShade(p.xz,uHer,uSun)*smoothstep(.9,.1,0.);vL=vec3(gsh(p,.05,.05)*(1.-.75*hs)*(1.-.45*wake(iP.xz)),hs,0.);gl_Position=uVP*vec4(p,1.);}`;
  const FS_G=()=>G_NOISE+G_D+G_CAM+G_TSKY+G_TLIT+G_MAG+`in vec3 vP,vN,vL,vC;in vec2 vK;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
@@ -131,6 +136,12 @@ void main(){vec3 v=normalize(vP-uEye),n=normalize(vN);if(dot(n,v)>0.)n=-n;float 
  vec3 c=a*(SUNL*(.34+.66*abs(nl))*.98*sh+SKYL*vec3(.62,.86,.92)*(.42+.40*n.y+.25*t)*ao);
  // sun through the blade, and its gloss
  c+=a*vec3(1.35,1.55,.35)*sh*pow(max(-dot(n,uSun)*.5+.5,0.),2.)*(.35+1.1*pow(mu,3.))*smoothstep(.15,.9,t);vec3 h=normalize(uSun-v);c+=vec3(.95,.98,.85)*pow(max(dot(n,h),0.),26.)*.20*sh*t;
+ // Gather the tips into uneven strokes of ochre. The seed stays with
+ // the plant and the change in light follows the sun, even in the wind.
+ float seed=fract(vC.x*21.77+vK.y*4.2),tuft=smoothstep(.56,.66,n2(vP.xz*vec2(1.2,2.1)+.37));
+ float tip=smoothstep(.58+.20*seed,.71+.20*seed,t)*smoothstep(.55,.82,seed+tuft*.32);
+ c*=mix(vec3(.73,.89,.98),vec3(1.12,1.04,.90),smoothstep(.32,.52,sh*.6+t*.4));
+ c=mix(c,D(223.,193.,87.)*(.15+.88*sh),tip*.70*(1.-smoothstep(10.,30.,length(vP-uEye))));
  c=mix(c,D(232.,238.,200.)*(.55+.45*sh),vC.z*t*.55);c+=magicOn(vP,.30*(.15+.85*t))+vec3(1.,.70,.30)*uMagic*vC.z*t*.22;
  oC=vec4(haze(c,vP),1.);oV=vec4(velOf(vP,vec3(0.)),length(vP-uEye),1.);}`;
  const VS_F=`#version 300 es
@@ -145,6 +156,11 @@ precision highp float;precision highp sampler2DShadow;layout(location=0)in vec3 
 void main(){vec3 v=normalize(vP-uEye),n=normalize(vN);if(dot(n,v)>0.)n=-n;vec3 q=vC.rgb*255.;vec3 a=D(q.r,q.g,q.b)*(.86+.28*vL.y);float nl=dot(n,uSun),mu=max(dot(v,uSun),0.),y=smoothstep(0.,.16,vP.y),ls=vL.x;if(uLvW.w>0.)ls*=clsun(vP);
  vec3 c;if(vC.a<.5)c=a*(SUNL*(max(nl,0.)*.86+max(-nl,0.)*.62+.10)*ls+SKYL*(.62+.30*n.y))+a*vec3(1.,.8,.5)*pow(mu,4.)*.6*ls;
  else{c=a*(SUNL*(max(nl,0.)*.8+max(-nl,0.)*.55)*ls*mix(.4,1.,y)+SKYL*(.55+.35*n.y)*mix(.35,1.,y));if(vC.a<1.5)c+=vec3(.9,.95,.8)*pow(max(dot(n,normalize(uSun-v)),0.),24.)*.16*ls;}
+ if(vC.a<.5){
+  float petal=smoothstep(.15,.36,abs(nl))*.62+.38*smoothstep(.64,.78,abs(nl));
+  c=mix(c,a*(SKYL*.56+SUNL*(.37+.65*petal)*ls),.55);
+  c=max(vec3(0.),mix(vec3(dot(c,vec3(.25,.60,.15))),c,1.08));
+ }
  c+=magicOn(vP,.22);oC=vec4(haze(c,vP),1.);oV=vec4(velOf(vP,vec3(0.)),length(vP-uEye),1.);}`;
  // leaves: every spray stands as it grew and turns only a little about its own twig towards the eye (or the sun, for the shade)
  const VS_L=`#version 300 es
@@ -169,6 +185,12 @@ void main(){vec4 s=texture(uTu,vQ,-.7);float al=clamp((s.a-.46)/max(fwidth(s.a),
  vec3 sky=SKYL*(.55+.60*n.y*(1.-.4*far))*mix(.17,1.18,ao*ao*.4+ao*.6)*vec3(.92,1.,.98),bn=vec3(.20,.30,.08)*(.62-.45*n.y)*mix(.45,1.,ao);
  vec3 c=a*(SUNL*1.16*df*sh*dp+sky*1.10+bn)+tr*SUNL*(th*(.62+1.10*pow(mu,3.))*mix(.13,1.,sh)*dp*.80+.050*ao+.022);
  float fr=pow(1.-max(dot(n,v),0.),5.);vec3 hv=normalize(v+uSun);c+=(SKYL*.9*(.045+.35*fr)*max(n.y*.5+.5,0.)*ao+vec3(1.9,1.8,1.55)*pow(max(dot(n,hv),0.),26.)*.10*sh*dp)*(1.-.6*far);
+ // Shadow masses hold entire sprays together, with a few opaque touches
+ // of sun along the crown. vQ is attached to the leaves as they turn.
+ float canopy=sh*(.55+.45*max(nc,0.))*.78+s.b*.22;
+ float glint=smoothstep(.63,.73,canopy+.14*(vK.z-.5));
+ c*=mix(vec3(.66,.86,1.11),vec3(1.18,1.06,.94),smoothstep(.29,.40,canopy));
+ c=mix(c,D(216.,212.,111.)*(.65+.35*q),glint*.66);
  if(tw>.5)c=D(92.,78.,58.)*(SUNL*max(nl,0.)*sh*.8+sky);if(bl>.5)c=D(238.,232.,220.)*(SUNL*(.35+.65*max(nl,0.))*sh+sky*1.1);
  c*=mix(1.,vK.w,.7);oC=vec4(haze(c,vP),al);oV=vec4(velOf(vP,vec3(0.)),length(vP-uEye),1.);}`;
  const VS_W=`#version 300 es

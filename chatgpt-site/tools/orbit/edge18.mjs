@@ -1,0 +1,31 @@
+// Turning the view while the film plays: the awkward cases. node edge18.mjs <dist> [reduced]
+import {chromium} from 'playwright';import assert from 'node:assert/strict';import http from 'node:http';import fs from 'node:fs';import path from 'node:path';
+const dist=process.argv[2],T={html:'text/html',js:'text/javascript',json:'application/json',jpg:'image/jpeg',mp4:'video/mp4',mp3:'audio/mpeg',svg:'image/svg+xml'};
+const sv=http.createServer((q,r)=>{const f=path.join(dist,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':T[f.split('.').pop()]||'application/octet-stream'});r.end(b)})});
+await new Promise(r=>sv.listen(0,'127.0.0.1',r));
+const reduced=process.argv[3]==='reduced',b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--autoplay-policy=no-user-gesture-required','--use-angle=metal']}),p=await b.newPage({viewport:{width:1280,height:720},reducedMotion:reduced?'reduce':'no-preference'}),errors=[];
+p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(['error','warning'].includes(m.type()))errors.push(m.text().slice(0,200))});
+const st=()=>p.evaluate(()=>({s:liveFlight.status,f:liveFlight.frame,d:liveFlight.drawn,on:liveFlight.sound.on,v:liveFlight.view,c:document.querySelector('main').className})),until=(f,a,ms=40000)=>p.waitForFunction(f,a,{timeout:ms}),wait=ms=>p.waitForTimeout(ms);
+const hold=async(dx=250,dy=-40)=>{await p.mouse.move(640,360);await p.mouse.down();await p.mouse.move(640+dx,360+dy,{steps:8});await until(dx=>liveFlight.view&&Math.abs(liveFlight.view.x+dx*2*Math.PI/1280)<.03,dx,15000)};
+const home=()=>until(()=>liveFlight.status==='playing'&&liveFlight.view===null&&liveFlight.sound.on,null,15000),ok=t=>console.log('ok  '+t);
+let step='';
+try{
+ await p.goto('http://127.0.0.1:'+sv.address().port+'/');await p.waitForSelector('main.ready',{timeout:90000});
+ step='a drag on the start screen turns, a click starts';await p.mouse.move(300,360);await p.mouse.down();await p.mouse.move(500,360,{steps:5});await until(()=>liveFlight.view);await p.mouse.up();await wait(400);let a=await st();assert(a.v&&a.s==='idle',JSON.stringify(a));await p.keyboard.press('Space');await until(()=>liveFlight.frame>40);assert.equal((await st()).v,null);ok(step);
+ step='a click without moving pauses, another one goes on';await p.mouse.click(640,360);await wait(300);a=await st();assert(a.s==='paused'&&!a.on);await p.mouse.click(640,360);await until(f=>liveFlight.status==='playing'&&liveFlight.frame>f+5,a.f);ok(step);
+ step='letting go does not pause';await hold();await p.mouse.up();if(reduced){await wait(400);assert.equal((await st()).v,null)}await home();a=await st();await wait(500);assert((await st()).f>a.f+5);ok(step);
+ step='Space while turned: held at this angle, further drag, Space goes on';await hold();await p.keyboard.press('Space');await wait(900);a=await st();assert(a.s==='paused'&&!a.on&&a.v&&Math.abs(a.v.x+1.227)<.06,JSON.stringify(a));await p.mouse.up();await wait(300);let c=await st();assert(c.s==='paused'&&c.f===a.f&&Math.abs(c.v.x-a.v.x)<.01,JSON.stringify(c));
+ await p.mouse.move(640,360);await p.mouse.down();await p.mouse.move(740,360,{steps:4});await until(x=>liveFlight.view&&liveFlight.view.x<x-.4,c.v.x);await p.mouse.up();await p.keyboard.press('Space');await home();assert((await st()).f-a.f<60);ok(step);
+ step='an arrow key while turned: the angle stays, the film goes on there';await hold();a=await st();await p.keyboard.press('ArrowRight');await until(f=>liveFlight.status==='playing'&&liveFlight.frame>f+140&&liveFlight.view,a.f);c=await st();assert(Math.abs(c.v.x+1.227)<.06,JSON.stringify(c));await p.mouse.up();await home();ok(step);
+ step='an arrow key back while it glides home';await hold(-300);await p.mouse.up();await wait(120);await p.keyboard.press('ArrowLeft');await home();ok(step);
+ step='three turns: the short way home';await p.mouse.move(100,360);await p.mouse.down();for(let i=0;i<3;i++){await p.mouse.move(1240,360,{steps:12});await p.mouse.move(1279,360)}await p.mouse.up();await home();ok(step);
+ step='pushed far up and down: the pitch has its limits';await p.mouse.move(640,360);await p.mouse.down();await p.mouse.move(640,5,{steps:8});await wait(500);a=await st();assert(a.v&&Math.abs(a.v.y)<=.7501,JSON.stringify(a));await p.mouse.move(640,715,{steps:8});await wait(500);await p.mouse.up();await home();ok(step);
+ step='the window changes its size meanwhile';await hold();await p.setViewportSize({width:900,height:600});await wait(500);a=await st();assert(a.s==='playing'&&a.v);await p.setViewportSize({width:1280,height:720});await p.mouse.up();await home();ok(step);
+ step='let go outside the window';await hold();await p.mouse.move(1500,-60,{steps:4});await p.mouse.up();await home();ok(step);
+ step='the hand shows itself while the mouse moves, then hides';await p.mouse.move(500,300);await wait(80);assert(/awake/.test((await st()).c));await wait(1900);assert(!/awake/.test((await st()).c));ok(step);
+ step='the right button does nothing';await p.mouse.move(640,360);await p.mouse.down({button:'right'});await p.mouse.move(800,360,{steps:4});await wait(200);assert.equal((await st()).v,null);await p.mouse.up({button:'right'});ok(step);
+ step='the film ends while the view is held';await p.keyboard.press('End');await until(()=>liveFlight.status==='playing'&&liveFlight.frame>5532,null,90000);await p.mouse.move(640,360);await p.mouse.down();await p.mouse.move(840,360,{steps:6});await until(()=>liveFlight.status==='idle',null,20000);await wait(500);a=await st();assert(!/running|dragging/.test(a.c),a.c);await p.mouse.up();await until(d=>liveFlight.drawn>d+10,a.d,60000);
+ await p.keyboard.press('Space');await until(()=>liveFlight.status==='playing'&&liveFlight.frame>20&&liveFlight.frame<900,null,60000);assert.equal((await st()).v,null);ok(step);
+ assert.equal(errors.length,0,errors.join(' | '));console.log('all passed'+(reduced?' (reduced motion)':''));
+}catch(e){console.log('FAILED at: '+step+'\n'+e.message.slice(0,400),JSON.stringify(await st().catch(()=>0)),errors.slice(0,4));process.exitCode=1}
+await Promise.race([b.close(),new Promise(r=>setTimeout(r,2000))]);process.exit();
