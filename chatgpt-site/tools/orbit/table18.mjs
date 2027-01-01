@@ -29,7 +29,11 @@ for(const q of A)for(const x of q.pivot)put(x,2500);for(const r of caps)for(cons
 for(const F of[lift,share,town])for(const f of F)for(const r of f)for(const x of r)put(x,16000);
 // how the film's lens leans and looks up; where nobody is seen, from one to the other
 const lean=A.map(q=>q.camera?orbitLean([q.camera[1],q.camera[5],q.camera[9]]):null);l=-1;for(let n=0;n<5562;n++)if(lean[n]){if(l>=0&&n-l>1)for(let k=l+1;k<n;k++){const t=sstep(l,n,k);lean[k]={roll:lean[l].roll+(lean[n].roll-lean[l].roll)*t,rise:lean[l].rise+(lean[n].rise-lean[l].rise)*t}}l=n}
-for(let n=l+1;n<5562;n++)lean[n]=lean[l];for(const q of lean){put(q.roll,10000);put(q.rise,10000)}
+for(let n=l+1;n<5562;n++)lean[n]=lean[l];
+// Where one scene hands over to the next, "up" can change from one picture to the next (out of the clouds and over the city at 3476: 0.4). The film's lens does not show it, the turned view jumps.
+// So it goes over beforehand, while nothing is seen that it could be measured by: [picture, how many before it]
+for(const[n,L]of[[2377,30],[2487,30],[3476,72]])for(const c of['roll','rise']){const d=lean[n][c]-(2*lean[n-1][c]-lean[n-2][c]);for(let k=n-L;k<n;k++)lean[k][c]+=d*sstep(n-L,n,k)}
+for(const q of lean){put(q.roll,10000);put(q.rise,10000)}
 const b=Buffer.from(new Int16Array(n16).buffer);
 writeFileSync(out,`// For turning the view while the film plays (orbitLive, scene.js): where she is in every picture, and for ${K} directions how far down the lens may go;\n// in the wood also how much higher and nearer it has to be for five heights of the hand. Measured from the film itself and smoothed over time. Written by a tool: see README.md.\nconst ORBITDATA={K:${K},STEP:${STEP},T:${T},W0:${W0},WT:${WT},C0:${C0},CT:${CT},b:'${b.toString('base64')}'};\n`);
 console.log(out,readFileSync(out).length,'bytes');

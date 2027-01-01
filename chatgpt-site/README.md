@@ -29,6 +29,9 @@ Rules the turned view keeps:
 - The world stands still and level; only the eye goes round her. A camera carries its turned place in `orbitWorld` and `orbitEye`. Code that builds a new camera from an old one (`{...c, w, view, vp}`) must pass both on with `orbitMoved`, or road, sky and scenery turn by different amounts.
 - Shaders that compare depths must measure both along the ray or both straight ahead.
 - Whatever she touches is moved with her by `EYEBACK.put`, through the film's own camera (`c.film`).
+- `ORBITTURN()` tells how far the view is turned and falls to 0 when a full circle comes round to the back. What must not switch back there (hills, road, sea, clouds) asks `ORBITKEEP()`; the demo sets `orbitCircle`.
+- A sky that is given the turned camera must not be turned once more (`turned:1` in `FRONT.paint`), or its clouds run round her twice as fast.
+- Behind the glass wall she flies along there is a furnished floor (`OFFICE`). It is drawn only when the turned eye stands in it. In the tech demo (`OFFICE.want`) the eye goes in by itself, pictures 3910-4076.
 - Above the clouds the film's own sky and clouds are used all round. The black hole (4944–4984) is shown the film's way.
 
 Her arms follow common rules in every scene (`ARMS`, `scene.js`): never fully stretched, elbows hanging, wrists nearly in line.
