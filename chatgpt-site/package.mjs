@@ -11,7 +11,7 @@ if(git('branch','--show-current')!==site.branch)stop(`the ${kind} site is made f
 if(git('status','--porcelain','--','.'))stop('commit the changes first');
 if(existsSync(out))stop(out+' exists already');
 if((out+'/').startsWith(root+'/'))stop('choose a folder outside chatgpt-site');
-cpSync(root,out,{recursive:true,filter:f=>!/(^|[\\/])(\.DS_Store|__pycache__)$/.test(f)});
+cpSync(root,out,{recursive:true,filter:f=>!/(^|[\\/])(\.DS_Store|__pycache__|speed|quality_test[^\\/]*)$/.test(f)});
 if(kind==='devel'){
  const edit=(name,from,into)=>{const p=join(out,name),s=readFileSync(p,'utf8');if(s.split(from).length!==2)stop(name+': expected text not found once');writeFileSync(p,s.replace(from,into));};
  edit('dist/index.html','<title>Magic Delivery</title>','<title>DEVEL · Magic Delivery</title>');
