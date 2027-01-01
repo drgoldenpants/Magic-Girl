@@ -6893,7 +6893,7 @@ function sprayPuff(n=512){if(sprayPuff.t)return sprayPuff.t;const t=new RT(n,n,1
 const VS_SPRAY=`#version 300 es
 precision highp float;layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layout(location=2)in vec4 aB;layout(location=3)in vec4 aC;uniform mat4 uVP,uPVP;uniform vec4 uScr;uniform float uShut;out vec2 vQ;out vec4 vC;out vec3 vP;flat out vec4 vE;
 void main(){vec4 a=uVP*vec4(aA.xyz,1.),b=uPVP*vec4(aB.xyz,1.);vC=aC;vP=aA.xyz;vQ=aQ;vE=vec4(0.);if(a.w<.12||b.w<.05){gl_Position=vec4(9.,9.,9.,1.);return;}
- vec2 p=a.xy/a.w*uScr.xy,q=mix(p,b.xy/b.w*uScr.xy,uShut),d=p-q;float l=length(d),r=max(aA.w*uScr.z/a.w,uScr.w);if(l>420.)q=p-d*420./l,l=420.;d=l>.01?d/l:vec2(1.,0.);
+ vec2 p=a.xy/a.w*uScr.xy,q=mix(p,b.xy/b.w*uScr.xy,uShut),d=p-q;float l=length(d),r=max(aA.w*uScr.z/a.w,uScr.w);float mx=.52*uScr.y;if(l>mx)q=p-d*mx/l,l=mx;d=l>.01?d/l:vec2(1.,0.);
  // pixels: capsule of radius r between q and p; the light of the drop is spread along the streak
  vec2 n=vec2(-d.y,d.x),c=mix(q-d*r,p+d*r,aQ.x*.5+.5)+n*r*aQ.y;vE=vec4(l/r,r,d);vC.x*=min(1.,aA.w*uScr.z/a.w/uScr.w)*pow(r/(r+l*.42),aC.y>.5?.55:.62);vC.x*=aC.y>.5?smoothstep(.35,1.05,a.w):smoothstep(.15,.5,a.w);gl_Position=vec4(c/uScr.xy,0.,1.);}`;
 const FS_SPRAY=G_NOISE+`in vec2 vQ;in vec4 vC;in vec3 vP;flat in vec4 vE;uniform sampler2D uPuf;uniform vec3 uEye,uSun,uSpA,uSpL;uniform vec2 uSpP,uSdS;uniform vec3 uSpS;out vec4 o;

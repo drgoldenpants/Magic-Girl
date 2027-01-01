@@ -106,9 +106,9 @@ class Sound{
  tempo(){return this.rate>=1?this.rate:SLOWED+(1-SLOWED)*clamp((this.rate-.25)/.75);}
  heardAt(t){const n=this.node;return n.from+max(0,t-n.t)*n.tempo;}
  go(from,t=this.ctx.currentTime+.03,fade=.3){const n=this.node;n.b.gain.setValueAtTime(1,t);n.b.gain.linearRampToValueAtTime(0,t+fade);n.s.stop(t+fade+.02);n.s.onended=()=>n.b.disconnect();this.node=this.voice(t,from,fade);}
- pace(rate){const n=this.node,c=this.ctx;if(rate===this.rate){if(rate<1&&n)this.near();return;}this.rate=rate;if(!n)return;const first=this.way[0],t=c.currentTime;
-  if(this.way.length===1&&t<=first.t)first.rate=rate;else{this.way.push({t,at:this.film(t),rate});if(this.way.length>90)this.way.shift();}
-  if(rate===1){const q=t+.03;this.go(this.film(q),q);return;}
+ pace(rate){const n=this.node,c=this.ctx;if(rate===this.rate){if(rate<1&&n)this.near();return;}this.rate=rate;if(!n)return;const first=this.way[0],last=this.way.at(-1),t=c.currentTime,q=max(last.t,t-this.late());   // the new speed counts from what is heard now: counted from what the card is given now, the clock ran on at the old speed for as long as the card is late, and the pictures had to catch up for seconds
+  if(this.way.length===1&&t<=first.t)first.rate=rate;else{this.way.push({t:q,at:this.film(q),rate});if(this.way.length>90)this.way.shift();}
+  if(rate===1){const on=t+.03;this.go(this.film(on),on);return;}
   n.from=this.heardAt(t);n.t=max(n.t,t);n.tempo=this.tempo();n.s.playbackRate.setValueAtTime(n.tempo,t);}
  near(){const t=this.ctx.currentTime+.03,h=this.heardAt(t);if(t<this.node.t+1)return;const d=h-this.film(t);if(d>=PHRASE||h>this.len-2&&d>1)this.go(max(0,h-PHRASE),t,.12);}
  // the film time the sound card is given at its time t
@@ -121,9 +121,11 @@ class Sound{
  // film seconds heard now (a little less than `at` until the first note is out); null = the sound is not running, the caller then goes on by its own clock
  heard(){const c=this.ctx;if(!this.on||!this.node||c.state!=='running')return null;const now=performance.now(),t=c.currentTime;
   if(t!==this.lastT){this.lastT=t;this.lastN=now;}else if(now-this.lastN>400)return null;   // the device has stalled
-  let late=c.outputLatency||c.baseLatency||0;const s=c.getOutputTimestamp&&c.getOutputTimestamp();
-  if(s&&s.contextTime>0&&s.performanceTime>0){const q=t-(s.contextTime+(now-s.performanceTime)/1000);if(q>-.02&&q<.6)late=q;}
-  return this.film(t-clamp(late,0,.6));}
+  return this.film(t-this.late());}
+ // how long the card takes until what it is given is heard
+ late(){const c=this.ctx,t=c.currentTime,s=c.getOutputTimestamp&&c.getOutputTimestamp();let late=c.outputLatency||c.baseLatency||0;
+  if(s&&s.contextTime>0&&s.performanceTime>0){const q=t-(s.contextTime+(performance.now()-s.performanceTime)/1000);if(q>-.02&&q<.6)late=q;}
+  return clamp(late,0,.6);}
 }
 function unpackText(s){const k=s.indexOf(':');if(k<0)return Uint8Array.from(atob(s),c=>c.charCodeAt(0));const n=+s.slice(0,k),b=new Uint8Array(n),D=c=>c-33-(c>34)-(c>60)-(c>92);let v=0,m=0,o=0;
  for(let i=k+1;o<n;i+=2){v|=(D(s.charCodeAt(i))+91*D(s.charCodeAt(i+1)))<<m;m+=13;while(m>7&&o<n){b[o++]=v;v>>=8;m-=8;}}return b;}

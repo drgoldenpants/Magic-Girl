@@ -5,7 +5,8 @@
 (()=>{
  const REPORTS='https://magic-delivery-reports.drgoldenpants.chatgpt.site';   // address of the small Site that collects them (tools/reports/README.md), without a stroke at the end
  const VERSION='21',show=new URLSearchParams(location.search).has('report'),state=liveFlight;
- if(!show&&(!REPORTS||navigator.globalPrivacyControl||navigator.doNotTrack==='1'))return;
+ const near=h=>/^(localhost|127\.|\[::1\])/.test(h);   // played on the maker's own computer: a test, not a visit (unless the collector stands there too)
+ if(!show&&(!REPORTS||near(location.hostname)&&!near(new URL(REPORTS).hostname)||navigator.globalPrivacyControl||navigator.doNotTrack==='1'))return;
  const CUT=[0,502,701,1169,1608,1956,2385,2669,3476,4168,4737,4970],NAME=['farm','bridge','forest','meadow','cliffs','ship','storm','sky','city','race','space','home'];
  const visit=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
  const ua=navigator.userAgent,os=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac/.test(ua)?'macOS':/CrOS/.test(ua)?'ChromeOS':/Linux/.test(ua)?'Linux':'other';
