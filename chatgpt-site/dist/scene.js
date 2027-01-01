@@ -16378,7 +16378,7 @@ float sunSee(vec3 p,float r){vec3 s=(uSunM*vec4(p,1.)).xyz;if(any(lessThan(s,vec
  return .25*(texture(uSunT,vec3(s.xy+k*vec2(.35,.95),s.z))+texture(uSunT,vec3(s.xy+k*vec2(-.95,.35),s.z))+texture(uSunT,vec3(s.xy+k*vec2(-.35,-.95),s.z))+texture(uSunT,vec3(s.xy+k*vec2(.95,-.35),s.z)));}
 `;
  // cover and what lies at a place of a frond
- const FROND=`bool frond(out vec4 a,out vec4 b,out float al,out vec3 n,vec3 v,float bias){a=texture(uFa,vA.xy,bias);float th=mix(mix(.38,.20,smoothstep(9.,42.,vB.x)),1.3,vA.w);al=clamp((a.a-th)/max(fwidth(a.a)*.9,.16)+.5,0.,1.)*vI.z;if(al<.05)return false;b=texture(uFb,vA.xy,bias)/max(a.a,.08);a.rgb/=max(a.a,.08);
+ const FROND=`uniform float uNf;bool frond(out vec4 a,out vec4 b,out float al,out vec3 n,vec3 v,float bias){a=texture(uFa,vA.xy,bias);float th=mix(mix(.38,.20,smoothstep(9.,42.,vB.x)),1.3,vA.w);al=clamp((a.a-th)/max(fwidth(a.a)*.9,.16)+.5,0.,1.)*vI.z;if(uNf>0.)al*=smoothstep(uNf*.45,uNf,1./gl_FragCoord.w);if(al<.05)return false;b=texture(uFb,vA.xy,bias)/max(a.a,.08);a.rgb/=max(a.a,.08);
  vec3 N=normalize(vN),T=normalize(vG-N*dot(vG,N)),S=cross(T,N);if(dot(N,v)<0.)N=-N;vec2 k=b.xy*2.-1.;n=normalize(N*sqrt(max(.12,1.-dot(k,k)))+S*k.x+T*k.y);return true;}
 `;
  // what a needle gives back: x sunlight thrown back, y sunlight that comes through, z light of the sky. sh: sun there, k: sky there, L: to the sun
@@ -16471,7 +16471,7 @@ void main(){vec3 e=vP-uEye;float z=length(e),al=vI.z;vec3 v=-e/z,c;vec4 hz=lhaze
   pick(e,vis,r){const B=this.init().k.map(()=>[[],[],[]]);const L=[],E=orbitTransform&&this.eye;for(const q of S.list){const dx=q[0]-e[0],dz=q[2]-e[2];if(dx*dx+dz*dz>r*r)continue;if(E&&E[1]<q[1]+q[3]+1&&Math.hypot(q[0]-E[0],q[2]-E[2])<1.6+.24*q[3]*clamp(1.15-(E[1]-q[1])/q[3]))continue;if(!vis([q[0],q[1]+q[3]*.5,q[2]],q[3]*.62))continue;L.push([Math.hypot(dx,q[1]+q[3]*.55-e[1],dz)*(q.young?2.2:1),q]);}L.sort((a,b)=>a[0]-b[0]);for(const[l,q]of L)B[q[4]][l>44?0:l>27?1:2].push(...q.row);return B;},
   light(){const a=sun(),v=volume();return{uSunT:a.t,uSunM:a.m,uAirT:v.t,uAirO:v.O,uAirS:v.I};},
   // p: 'day' (V) or 'glow' (L)
-  draw(B,p,U){init();const q=p==='glow'?S.glow||=new Prog('fwglow',WOODEDGE.glow(FS_GLOW_()),VS):S.day;q.use({uKs:1,uOwn:0,...U,...(p==='day'?this.light():{}),...OLDWOOD.tex(),uFa:S.fa,uFb:S.fb});gl.disable(gl.CULL_FACE);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);rows(B,q,i=>{q.set('uKd',i===5?0:i<7||i===11?(i===3||i===4?1.6:1):2);if(p==='day')q.set('uOwn',i>11?1:0);});gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);},rows,LIGHT,FLOOR,VS,VAR,FROND,LEAF,get S(){return S;}};})();
+  draw(B,p,U){init();const q=p==='glow'?S.glow||=new Prog('fwglow',WOODEDGE.glow(FS_GLOW_()),VS):S.day;q.use({uKs:1,uOwn:0,uNf:ORBITKEEP()*3.2/(U.uKs||1),...U,...(p==='day'?this.light():{}),...OLDWOOD.tex(),uFa:S.fa,uFb:S.fb});gl.disable(gl.CULL_FACE);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);rows(B,q,i=>{q.set('uKd',i===5?0:i<7||i===11?(i===3||i===4?1.6:1):2);if(p==='day')q.set('uOwn',i>11?1:0);});gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);},rows,LIGHT,FLOOR,VS,VAR,FROND,LEAF,get S(){return S;}};})();
 // the far trees of the one flight are pictures of the same trees; the short film keeps its own
 {const I=SCENES.I;let old=null;Object.defineProperty(I,'atlas',{configurable:true,enumerable:true,get(){return JOURNEY||JX?FIRWOOD.atlas():old;},set(v){old=v;}});}
 
@@ -33044,8 +33044,8 @@ void main(){vec3 d=camRay(uv);ivec2 g=ivec2(gl_FragCoord.xy)&3;int bi=((g.x^g.y)
     S+=n0*airL(p.y)*(.50+1.15*exp(-ou*.55)+.12*exp(-b1*30.)*(1.-.8*so))*mix(mix(.46,1.46,fo),.98,.45*so)*mix(1.,shaft(p),.5*ins);n+=n0;}}
   if(up>0.){// ---- the body
    float f=.6+t*.012,q=obody(p,f),fo=fold,en=open_,sk=mix(6.5,3.2,smoothstep(uBt.x+40.,uBt.y-60.,p.y)),nr=smoothstep(3.,38.,t);
-   float gf=dot(p.xz-uEx.xy,uEx.zw);if(uBack>0.&&t>2600.)break;if(uBack>0.&&gf>84.&&dot(d.xz,uEx.zw)<-.03){t+=max(.96*(gf-84.)/-dot(d.xz,uEx.zw),1.);continue;}
-   if(gf-max(-45.-p.y,0.)*1.5>84.||p.y>uBt.y+100.&&d.y>0.){esc=1.;break;}
+   float gf=dot(p.xz-uEx.xy,uEx.zw);if(uBack>0.&&t>2600.)break;float gl=84.+uBack*96.;if(uBack>0.&&gf>gl&&dot(d.xz,uEx.zw)<-.03){t+=max(.96*(gf-gl)/-dot(d.xz,uEx.zw),1.);continue;}
+   if(gf-max(-45.-p.y,0.)*1.5>gl||p.y>uBt.y+100.&&d.y>0.){esc=1.;break;}
    st=min(st,q<-2.?clamp(-q*.5,.8+t*.010,10.+t*.05):.8+t*.010+max(q-sk,0.)*.12);
    float dn=.085*smoothstep(-.12*sk,sk,q)*mix(.16,1.,nr);
    // where she goes straight through a wall it is torn and heaped within as well, never an even grey
