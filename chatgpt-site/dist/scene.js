@@ -64,8 +64,8 @@ class Prog{static ready=new Map();   // programs the player has compiled ahead o
   gl.attachShader(this.p,a);gl.attachShader(this.p,b);gl.linkProgram(this.p);if(!gl.getProgramParameter(this.p,gl.LINK_STATUS))throw new Error(name+' link: '+gl.getProgramInfoLog(this.p));}
   this.u={};let unit=0;const n=gl.getProgramParameter(this.p,gl.ACTIVE_UNIFORMS);
   for(let i=0;i<n;i++){const q=gl.getActiveUniform(this.p,i),nm=q.name.replace(/\[0\]$/,'');const e={l:gl.getUniformLocation(this.p,q.name),t:q.type,s:q.size};
-   if(q.type===gl.SAMPLER_2D||q.type===gl.SAMPLER_3D||q.type===gl.SAMPLER_2D_SHADOW)e.unit=unit++;this.u[nm]=e;}}
- use(vals){gl.useProgram(this.p);for(const k in vals)this.set(k,vals[k]);return this;}
+   if(q.type===gl.SAMPLER_2D||q.type===gl.SAMPLER_3D||q.type===gl.SAMPLER_2D_SHADOW)e.unit=unit++;this.u[nm]=e;}this.paint=!!this.u.uNew;}
+ use(vals){gl.useProgram(this.p);if(this.paint){this.set("uNew",PAINTED(HALFBACK.now));if(this.u.uCrown)this.set("uCrown",this.u.uTc?1:0);}if(vals&&vals.uTc===TCOL&&this.u.uTc){const k=PAINTED(HALFBACK.now);if(k>0){const g=!!this.u.uMs;vals={...vals,uTc:TCOL.map((c,i)=>c*mix(1,(i<6?(g?[1.90,1.54,.74]:[1.16,1.08,.78]):(g?[.40,.56,.60]:[.58,.74,.84]))[i%3],k))};}}for(const k in vals)this.set(k,vals[k]);return this;}
  // a value the program has already is not sent again (live speed)
  set(k,v){const e=this.u[k];if(!e||v==null)return;const g=gl,l=e.l;
   if(e.unit!==undefined){g.activeTexture(g.TEXTURE0+e.unit);g.bindTexture(e.t===g.SAMPLER_3D?g.TEXTURE_3D:g.TEXTURE_2D,v.tex||v);if(!e.on){g.uniform1i(l,e.unit);e.on=true;}return;}
@@ -3276,6 +3276,8 @@ function skinMesh(name){const m=parseMesh(name+'.bm'),A=m.attr,n=m.n,sk=vbuf(wea
 // dynamic cloth sheet: positions from the simulation, normals and fold curvature on the CPU
 // The skin of the cat in the dark at the end can be made beforehand (as her dress, DRESSONCE). far: {n, L} from a helper. It is taken if the limbs are where they are here
 const CATSKIN={far:null,seen:null,make:null,given:0,miss:0,find(a){const F=this.far,near=(x,y)=>Array.isArray(x)?Array.isArray(y)&&x.length===y.length&&x.every((v,i)=>near(v,y[i])):abs(x-y)<(F.near||2e-6)*(1+abs(x));const f=F&&F.n===(HALFBACK.now===HALFBACK.now?HALFBACK.now:F.n)&&F.L.find(e=>near(a,e.a));f?this.given++:this.miss++;return f;}};
+// BETA: how much of the new look picture m of the film gets (title screen, meadow, train). It ends before the glowing wood, which counts the finish of the picture backwards (uInv)
+const PAINTED=m=>m!==m?1:1-sstep(600,740,m);
 const HALFBACK={count:0,now:NaN,skip:false,LIVE:3,
  // s.past: the points of this picture (one set for every pose she was asked for in) and of the picture before
  ok(s){const h=s.past;if(!h||this.now!==this.now)return false;if(h.m!==this.now){const o=h.old;h.old=h.L;h.om=h.m;h.m=this.now;h.L=o;h.n0=h.n;h.n=0;}return h.n0>0&&this.now>h.om&&this.now-h.om<=this.LIVE;},
@@ -3413,12 +3415,15 @@ function riderDepth(it,mvp,tiles){const R=RID,s=RAMB.s,each=(prog,draw)=>{if(!ti
 const skyRad=(L,d)=>{const y=d[1];return y>0?V.mix(L.uHor,L.uSky,sstep(0,.62,y)):V.mix(L.uHor,L.uGnd,sstep(0,.45,-y));};
 const RCOL={lipA:lin(206,104,104),lipB:lin(226,130,124),lipL:lin(136,60,62),irisA:lin(30,17,15),irisB:lin(68,42,35),irisC:lin(112,76,62),dress:lin(45,61,106),skirt:lin(45,61,106),bow:lin(188,40,32),hairA:lin(27,14,15),hairB:lin(60,36,33),hairC:[.130,.079,.062],strawA:lin(78,56,38),strawB:lin(172,136,94),strawD:lin(50,28,16),skin:[.88,.66,.56]};
 // light on the rider: a scene hands over its own; look.key (direction in camera space, strength, colour) replaces the sun and look.amb scales the light from everywhere else
-function riderLight(it,L){const k=it.look||{};L={...LIGHT0,...L};if(it.lit)return{...it.lit,uSM:L.uSM};const o={...L},a=k.amb;if(a!=null){const s=c=>c.map((v,i)=>v*(a.length?a[i]:a));for(const n of['uSky','uHor','uGnd'])o[n]=s(L[n]);o.uEnvI=L.uEnvI*(a.length?(a[0]+a[1]+a[2])/3:a);}
+function riderLight(it,L){const o=riderLight0(it,L),k=PAINTED(HALFBACK.now);if(!(k>0))return o;const m=(v,q)=>v.map((x,i)=>x*mix(1,q[i],k));
+ return{...o,uSunC:m(o.uSunC,[1.16,1.08,.94]),uSky:m(o.uSky,[.80,.88,1]),uL3:it.cw?V.norm(M.dir(it.cw,[.40,.62,-.68])):V.norm(o.uSun),uL3C:V.add(m(o.uL3C,[.6,.6,.6]),[1.5*k,1.12*k,.55*k])};}
+function riderLight0(it,L){const k=it.look||{};L={...LIGHT0,...L};if(it.lit)return{...it.lit,uSM:L.uSM};const o={...L},a=k.amb;if(a!=null){const s=c=>c.map((v,i)=>v*(a.length?a[i]:a));for(const n of['uSky','uHor','uGnd'])o[n]=s(L[n]);o.uEnvI=L.uEnvI*(a.length?(a[0]+a[1]+a[2])/3:a);}
  if(k.key){const[x,y,z,g,c]=k.key;o.uSun=V.norm(it.cw?M.dir(it.cw,[x,y,z]):[x,y,z]);o.uSunC=(c||[1,.86,.72]).map(v=>v*g);o.uL2C=[0,0,0];o.uL3C=[0,0,0];}
  if(k.rim){const[x,y,z,g,c]=k.rim;o.uL2=V.norm(it.cw?M.dir(it.cw,[x,y,z]):[x,y,z]);o.uL2C=(c||[1,1,1]).map(v=>v*g);}if(k.fill){const[x,y,z,g,c]=k.fill;o.uL3=V.norm(it.cw?M.dir(it.cw,[x,y,z]):[x,y,z]);o.uL3C=(c||[1,1,1]).map(v=>v*g);}it.lit=o;return o;}
 // on the journey the world around her colours the light on her: [direction (world), colour, how wide], as light from the sky that her own body can cover. Returns how bright the air is
 const GLOWS={K:[[[0,-1,0],[.06,.17,.03],1]],D:[[[0,-1,0],[.03,.20,.30],1]],C:[[[0,-1,0],[.03,.15,.26],1]],J:[[[0,-1,0],[.05,.11,.30],1]],M:[[[0,-1,0],[.03,.12,.28],1]],E:[[[0,-1,0],[.30,.17,.07],1.5],[[1,-.2,0],[.20,.10,.04],3]],F:[[[0,-1,0],[.34,.03,.02],1.5]],L:[[[.8,-.6,0],[.46,.05,.38],2],[[-.8,-.5,0],[.03,.24,.46],2]]};
 function worldGlow(it,mr,dirs,al){const G=GLOWS[it.q&&it.q.k]||[],w=(JX&&JX.link?max(0,1-2*JX.w):1)*(onCoast(it.air??0)?COASTP.open(it.air):1);let s=0;dirs.forEach((d,i)=>{const v=V.norm(M.dir(mr,d));for(const[q,c,p]of G){const a=2.4*w*Math.pow(max(0,V.dot(v,V.norm(q))),p);for(let k=0;k<3;k++)al[i*3+k]+=a*c[k];}s+=(.3*al[i*3]+.5*al[i*3+1]+.2*al[i*3+2])/32;});return max(s,1e-4);}
+const RIMLIGHT={v:[0,0,0],at(cam,L){const v=M.dir(cam.view,L.uSun),l=Math.hypot(v[0],v[1])||1;this.v=[v[0]/l,v[1]/l,mix(1,.45,sstep(.2,.9,v[2]))];return L;}};
 function drawRider(it,cam,pcam,L,t,velK=1){
  if(orbitProbe&&cam.w&&!cam.armIn){
   const pivot=M.pt(M.invRigid(cam.w),M.pt(it.m,[0,.30,0]));
@@ -3431,7 +3436,7 @@ function drawRider(it,cam,pcam,L,t,velK=1){
  }
  // not posed yet by a shadow pass: posing draws into its own depth map, so go back to the picture afterwards
  if(initRider().at!==it){const b=gl.getParameter(gl.FRAMEBUFFER_BINDING),v=gl.getParameter(gl.VIEWPORT);riderUpdate(it);gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.viewport(...v);}
- const R=riderUpdate(it),m=it.m,mr=it.mr||m,fly=girlFlies(),k=fly?girlLook(it.look||{},it.land):it.look||{},inv=M.invRigid(mr);L=riderLight(it,L);const rd=k.sky||(d=>skyRad(L,d)),al=new Float32Array(96);R.dir.forEach((d,i)=>al.set(rd(V.norm(M.dir(mr,d))),i*3));const jx=fly?worldGlow(it,mr,R.dir,al):0;
+ const R=riderUpdate(it),m=it.m,mr=it.mr||m,fly=girlFlies(),k=fly?girlLook(it.look||{},it.land):it.look||{},inv=M.invRigid(mr);L=RIMLIGHT.at(cam,riderLight(it,L));const rd=k.sky||(d=>skyRad(L,d)),al=new Float32Array(96);R.dir.forEach((d,i)=>al.set(rd(V.norm(M.dir(mr,d))),i*3));const jx=fly?worldGlow(it,mr,R.dir,al):0;
  const eyeR=M.pt(inv,cam.pos),F2=V.norm(M.dir(inv,V.norm(L.uL2))),F3=V.norm(M.dir(inv,V.norm(L.uL3))),px=2/(cam.F*H*FGK),amb={...R.amb,uAl:al,uF2:F2,uF3:F3},hd=V.len(V.sub(M.pt(R.hd,[0,.78,0]),eyeR))*px*FGK;
  // sky light along the hair guides
  gl.getParameter;const fb=gl.getParameter(gl.FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT);gl.disable(gl.DEPTH_TEST);R.glt.bind();fsq(R.p.gl,{...amb,uGd:R.gtx});gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(...vp);gl.enable(gl.DEPTH_TEST);
@@ -11806,7 +11811,7 @@ void main(){int m=int(aA.x+.5),k=m/64;m-=k*64;vM=m;vK=k;vE=aA.w;vN=aN;vY=aA.yz;v
  if(k==0)if(m==23||(m==3&&abs(abs(aP.x)-.955)<.135&&abs(aP.y-3.985)<.135&&aP.z<-1.3&&aP.z>-1.63)){vP+=vec3(sign(aP.x)*.16,.06,.42);o=vP;}
  if(m==6&&abs(aP.z-.10)<.05&&aP.y>3.55&&aP.y<3.94)vP=o=vec3(0.,3.2,.10);
  vP=put(vP,k,uTr);o=put(o,k,uTq);vC=uVP*vec4(vP,1.);vPC=uPVP*vec4(o,1.);gl_Position=vC;}`;
-const FS_ITN=G_IM+G_IV+`in vec3 vP,vN,vR;flat in int vM,vK;flat in float vE;in vec2 vY;in vec4 vB,vC,vPC;uniform float uJT;uniform vec3 uTon,uEye,uAl[32];uniform vec4 uPr[32];uniform float uT;uniform sampler2D uTx;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
+const FS_ITN=G_IM+G_IV+`uniform float uNew;in vec3 vP,vN,vR;flat in int vM,vK;flat in float vE;in vec2 vY;in vec4 vB,vC,vPC;uniform float uJT;uniform vec3 uTon,uEye,uAl[32];uniform vec4 uPr[32];uniform float uT;uniform sampler2D uTx;layout(location=0)out vec4 oC;layout(location=1)out vec4 oV;
 // what a mirror of roughness r sees: bright sky with cloud, pale mist band, dark green valley
 vec3 env(vec3 d,float r){float b=.06+r*.6;vec3 s=mix(D(222,220,228)*.80,D(140,164,212)*.9,smoothstep(.05,.9,d.y));{float k=max(dot(d,uSunD),0.);s+=vec3(1.,.97,.96)*(.5*pow(k,mix(26.,5.,r))+.12*pow(k,3.));}s*=.85+.45*smoothstep(-.2,.6,d.x*.6-d.z*.5);vec3 g=mix(D(134,142,150),D(56,66,66),smoothstep(-.02,-.5,d.y));return mix(s,g,smoothstep(b,-b,d.y));}
 vec3 gp,gm;float vis(vec3 d){return dot(d*d,mix(gm,gp,step(0.,d)));}
@@ -11822,13 +11827,15 @@ void main(){int m=vM;vec3 n=normalize(vN),v=normalize(uEye-vP);if(!gl_FrontFacin
  vec3 Tp=vec3(vB.x,vY.x,vB.z),Tm=vec3(vB.y,vY.y,vB.w);if(uJT>0.){Tp=clamp(Tp,0.,1.);Tm=clamp(Tm,0.,1.);}/* 36c_train_flight.js */Tp*=Tp*.5;Tm*=Tm*.5;{vec3 q=n*n,c=.75*n-.25*q*n,w=(1.+q)*.25;gp=clamp(Tp/max(w*(.5+c),.014),0.,1.);gm=clamp(Tm/max(w*(.5-c),.014),0.,1.);}
  // soot and dust: streaks down the sides, pale dust where rain leaves it
  float g1=n3(vR*vec3(2.1,.9,1.7)),g2=n3(vR*vec3(9.,2.2,7.)),g3=n3(vR*31.);if(m==22||m==4)al*=.6;float ds=pr.z*(.55*g1+.30*g2+.15*g3)*(.55+.45*max(n.y,0.));bool top=(m==25||m==30||m==15)&&n.y>.4;al=mix(al*(top?.94+.1*g2:.72+.5*g2)*vec3(1.,.96,.93),D(136,128,124),ds*.30);if(m==24||m==26||m==27||m==16||m==25||m==30||m<3){float w=n3(vR*vec3(1.3,2.4,1.1)+7.)*.55+g2*.28+g3*.17;float rf=top?.12:1.;al=mix(al,D(92.,62.,48.),.36*rf*smoothstep(.50,.70,w)*(m<3?.35:1.));al*=1.-.45*rf*smoothstep(.50,.36,w);}ro=clamp(ro+(g2-.5)*(top?.08:.30)+ds*.12,.08,.95);
+ if(m==27||m==24||m==31&&vE<.5){float board=floor(vR.y*5.);float streak=n3(vec3(vR.z*.88,vR.y*17.,board));al*=mix(vec3(1.),vec3(1.30,1.00,.84)*(.84+.36*streak),uNew);}
+ float sunny=0.;if(uNew>0.&&(m==27||m==24||m==31&&vE<.5)){float row=floor(vR.y*5.),q=n2(vec2(vR.z*.34+vR.y*.45,3.)),b=n2(vec2(vR.z*.75+row*3.7,row*1.9));sunny=(m==24?.30:.72)*smoothstep(.50,.66,.50*q+.50*b+.16*(n2(vec2(vR.z*4.,vR.y*40.))-.5))*smoothstep(.2,.7,abs(n.x)+max(n.y,0.));}
  float nk=min(.25,.4*(dot(dFdx(n),dFdx(n))+dot(dFdy(n),dFdy(n))));float a=sqrt(ro*ro*ro*ro+nk);
  vec3 up=D(200,206,226)*.82,sd=D(160,148,142)*.62,dn=D(92,86,82)*.6;vec3 col=al*(up*(Tp.y)+sd*(Tp.x*1.1+Tm.x*.8+Tp.z*.8+Tm.z)+dn*Tm.y);
- float sh=m==17?1.:tsh(vR+n*.012,.0011),nl=max(dot(n,uSunD),0.);col+=al*uSunC*nl*sh;
+ float sh=m==17?1.:tsh(vR+n*.012,.0011),nl=max(dot(n,uSunD),0.);col*=mix(vec3(1.),vec3(.62,.70,.88),uNew);col+=al*uSunC*nl*sh*mix(1.,1.45,uNew)+al*vec3(1.05,.72,.62)*sunny*uNew;
  vec3 h=normalize(uSunD+v),R=reflect(-v,n);float nh=max(dot(n,h),0.),fr=pow(1.-nv,5.);vec3 F0=f0>.2?mix(vec3(f0),al*1.6,.6):vec3(f0);
  vec3 sp=uSunC*9.*nl*sh*(F0+(1.-F0)*pow(max(1.-max(dot(v,h),0.),0.),5.)*(1.-ro))*ggx(nh,a)*.25/max(.12,mix(nv,1.,.4)*mix(nl,1.,.4));sp=min(sp,vec3(9.));
- sp+=env(R,ro)*(F0+(max(vec3(1.-ro),F0)-F0)*fr*.8)*vis(R);col+=sp;col*=rao;if((m==24||m==26)&&vR.x>0.&&vN.y<.7)col*=uTon.x;else if(m<3)col*=uTon.z;else if(vK==1&&(m==25||m==30))col*=uTon.y;if(vN.x<-.5&&vR.x<0.&&(m==24||m==27))col*=vec3(.92,.84,.76);
- if(m==23)em=D(247,238,216);if(m==20)em=vec3(2.6,.62,.10);if(m==31&&vE>.5&&vE<2.5){em=vE<1.5?vec3(2.3,.10,.05)*(.55+.45*nv):vec3(.92,.47,.16)*(.35+.85*smoothstep(.25,.75,n3(vR*vec3(6.,3.,6.)+3.)))*(.6+.4*nv)*(.80+.20*sin(vR.x*95.));col*=.5;}if(m==17){col=mix(col,env(R,.05)*(.10+.6*fr),.7);}
+ sp+=vec3(.5,.28,.12)*sunny*uNew*pow(1.-ro,2.)*(.25+.75*fr);sp+=env(R,ro)*(F0+(max(vec3(1.-ro),F0)-F0)*fr*.8)*vis(R);col+=sp;col*=rao;if((m==24||m==26)&&vR.x>0.&&vN.y<.7)col*=uTon.x;else if(m<3)col*=uTon.z;else if(vK==1&&(m==25||m==30))col*=uTon.y;if(vN.x<-.5&&vR.x<0.&&(m==24||m==27))col*=vec3(.92,.84,.76);
+ if(m==23)em=D(247,238,216);if(m==20)em=vec3(2.6,.62,.10);if(m==31&&vE>.5&&vE<2.5){em=vE<1.5?vec3(2.3,.10,.05)*(.55+.45*nv):mix(vec3(.92,.47,.16),vec3(2.35,1.10,.24),uNew)*(mix(.35,.59,uNew)+.85*smoothstep(.25,.75,n3(vR*vec3(6.,3.,6.)+3.)))*(.6+.4*nv)*(.80+.20*sin(vR.x*95.));col*=.5;}if(m==17){col=mix(col,env(R,.05)*(.10+.6*fr),.7);}
  float d=length(uEye-vP);oC=vec4(haze(col+em,d,0.),m==17?.34:1.);oV=vec4(vel(vC,vPC),d,1.);}`;
 const FS_I0=`out vec4 o;void main(){o=vec4(1.);}`;
 const FS_ICP=`in vec2 uv;uniform sampler2D uC,uV;layout(location=0)out vec4 o;layout(location=1)out vec4 v;void main(){o=vec4(texture(uC,uv).rgb,1.);v=texture(uV,uv);}`;
@@ -14412,8 +14419,32 @@ vec3 tsky(vec3 d){return railSky(degrees(asin(clamp(d.y,-1.,1.))));}
 `;
 // light on the land: the high clear sun of the train scene, its haze in the distance
 // clsun(p): how much of the sun the clouds of the one flight let through at the point p (1 in the film with cuts)
-const G_TLIT=G_LVSUN+G_LEAF_PAINT+`float clsun(vec3 p){return uLvW.w>0.?mix(.34,1.,lvSun(p.xz)):1.;}uniform vec3 uFogSun;const vec3 SUNL=vec3(1.50,1.38,1.16),SKYL=vec3(.40,.50,.60);
-vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);return mix(D(52.,136.,198.),leafPaint(c),exp(-d*.00042-.0000014*d*d));}
+const G_TLIT=G_LVSUN+G_LEAF_PAINT+`float clsun(vec3 p){return uLvW.w>0.?mix(.34,1.,lvSun(p.xz)):1.;}uniform vec3 uFogSun;
+#define SUNL mix(vec3(1.50,1.38,1.16),vec3(1.76,1.51,1.06),uNew)
+#define SKYL mix(vec3(.40,.50,.60),vec3(.27,.40,.54),uNew)
+
+uniform float uNew,uCrown;
+vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);vec2 a=p.xz;vec3 base=leafPaint(c),was=base;
+ if(uNew>0.){
+  float away=length(p-uEye),soft=smoothstep(14.,70.,away),lane=1.-smoothstep(12.,63.,abs(p.z)),low=(1.-uCrown)*(1.-lane*smoothstep(.45,2.2,abs(p.y)));
+  // under the trees of the lane: flecks of sun, large and small, with a clear edge close by
+  float sp=n2(a*1.9)+.43*n2(a*5.2)+.21*n2(a*11.),s2=.62*n2(a*vec2(3.6,2.9)+40.)+.38*n2(a*9.1+9.),w=mix(.035,.16,soft);
+  float fleck=max(smoothstep(1.00-w,1.00+w,sp),.9*smoothstep(.69-w*.7,.69+w*.7,s2));
+  // over the fields: broad slanting ribbons of light between the shadows of the clouds, their edge frayed by the grass
+  float u=dot(a,vec2(.86,.51)),v=dot(a,vec2(-.51,.86)),tuft=.6*n2(vec2(v*1.5,u*.35))+.4*n2(a*2.3);
+  float rb=.56*n2(vec2(v*.31+1.9*n2(a*.021),u*.038))+.44*n2(vec2(v*.68+7.,u*.075+3.))+.16*(tuft-.5)*(1.-.5*soft);
+  float ribbon=mix(smoothstep(.56,.61,rb),.5,smoothstep(110.,400.,away));
+  float gold=mix(ribbon,fleck,lane);
+  float leaf=smoothstep(.02,.21,(base.g-base.r)/max(.025,base.g))*(1.-smoothstep(.76,1.,base.b/max(base.g,.025)));
+  vec3 dusk=mix(vec3(.56,.52,.60),vec3(.44,.60,.64),leaf),noon=mix(vec3(1.22,1.10,.84),vec3(1.36,1.24,.98),lane);
+  base*=mix(vec3(1.),mix(dusk,noon,gold),low);
+  base=mix(base,base*vec3(.62,.86,.80),leaf*(1.-gold)*low);
+  base+=vec3(.050,.036,.010)*gold*leaf*low*smoothstep(.04,.23,base.g);
+  // crowns along the lane: clumps of leaves in the sun between deep green ones
+  float clump=smoothstep(.50,.62,.6*n2(vec2(a.x+a.y,p.y)*.62)+.4*n2(vec2(a.x-a.y,p.y)*1.7+5.));
+  base*=mix(vec3(1.),mix(vec3(.55,.70,.76),mix(vec3(1.14,1.10,.96),vec3(1.36,1.27,.96),lane),clump),(1.-low)*leaf);
+  base=mix(was,base,uNew);}
+ return mix(D(52.,136.,198.),base,exp(-d*.00042-.0000014*d*d));}
 `;
 const VS_TLAND=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aS;uniform mat4 uVP;out vec3 vP,vN;out vec2 vS;void main(){vP=aP;vN=aN;vS=aS;gl_Position=uVP*vec4(aP,1.);}`;
@@ -15409,7 +15440,7 @@ const CROSS=(()=>{
   for(let k=0,n=0;k<200&&n<30;k++){const x=lx+(R()<.5?-1:1)*(9+38*Math.pow(R(),1.3)),z=rz();if(clear(x,z,8)){tree(x,z,4+4*R());n++;}}
   for(const[u,s]of[[.22,-1],[.48,1],[.74,-1]]){const z=mix(z1,z0,u);for(let q=5;q<46;q+=1.25){const x=lx+s*q,zz=z+(R()-.5)*.8+q*.12;if(!clear(x,zz,5))continue;{const w=M.pt(A(),[x,0,zz]);GLADE.bush(gw,w[0],w[2],1.15+.6*R(),.80+.35*R(),.8);}if(R()<.13)tree(x,zz,3.5+2*R());if(floor(q/1.25)%3===0)shadow(x,zz,.9,3.4);}}
   // poppies and cornflowers along the verges
-  for(let k=0;k<2400;k++){const s=R()<.5?-1:1,near=R()<.6,x=lx+s*(near?2.2+.9*R():3.6+2.4*R()),z=rz();if(!clear(x,z,2.6))continue;const g=G(x,z),h=.3+.35*R(),col=R()<.62?[222,44,28]:[70,104,226],c=[x+(R()-.5)*.2,g+h,z],r=.024+.016*R();
+  for(let k=0;k<2400;k++){const s=R()<.5?-1:1,near=R()<.6,x=lx+s*(near?2.2+.9*R():3.6+2.4*R()),z=rz();if(!clear(x,z,2.6))continue;const g=G(x,z),h=.3+.35*R(),col=R()<.62?[222,44,28]:[70,104,226],c=[x+(R()-.5)*.2,g+h,z],r=.033+.023*R();
    tri([x-.012,g,z],[x+.012,g,z],c,[76,112,40],8,[0,.5,1]);for(const[a,b]of[[[1,0,0],[0,.55,.45]],[[0,0,1],[.45,.55,0]]]){const P=(i,j)=>V.add(c,V.add(V.mul(a,i*r),V.mul(b,j*r)));tri(P(-1,0),P(0,-1),P(1,0),col,8,[0,1,.3]);tri(P(-1,0),P(1,0),P(0,1),col,8,[0,1,.3]);}}
   // round bales in the stubble, their cut ends spiralled
   // (kind 15: the colour carries where on the bale a point is: along it, round it or out from the middle, side or end)
@@ -27535,7 +27566,7 @@ const FS_DOWN=`in vec2 uv;uniform sampler2D uC;uniform vec2 uPx;uniform float uT
 void main(){vec3 s=vec3(0.);float w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float k=(i==0?2.:1.)*(j==0?2.:1.);vec3 c=texture(uC,uv+vec2(i,j)*uPx).rgb;if(!(dot(c,c)<1e18))c=vec3(0.);if(uTh>0.){float l=max(c.r,max(c.g,c.b));k/=1.+l*.08;c*=smoothstep(uTh*.5,uTh*1.6,l);}s+=c*k;w+=k;}o=vec4(s/w,1.);}`;
 const FS_UP=`in vec2 uv;uniform sampler2D uC,uB;uniform vec2 uPx;uniform float uMix;out vec4 o;
 void main(){vec3 s=vec3(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)s+=texture(uC,uv+vec2(i,j)*uPx).rgb*(i==0?2.:1.)*(j==0?2.:1.);o=vec4(texture(uB,uv).rgb+s/16.*uMix,1.);}`;
-const FS_COMP=`in vec2 uv;uniform sampler2D uC,uF,uM;uniform float uHaze;
+const FS_COMP=`in vec2 uv;uniform sampler2D uC,uF,uM;uniform float uHaze;uniform vec3 uRimL;
 uniform vec3 uHazeC,uFz,uTint;uniform int uFn;out vec4 o;
 
 // Pull a line just inside the painted cel. The light-facing side has a finer
@@ -27584,6 +27615,7 @@ void main(){
   }
  }
  f.rgb=contour(f,mark);
+ if(uRimL.z>0.&&f.a>.05){float rim=clamp(f.a-texture(uF,uv+uRimL.xy*vec2(uFz.y/uFz.z,1.)*.0032).a,0.,1.)*uRimL.z;f.rgb=mix(f.rgb,f.rgb*1.35+vec3(.62,.42,.15)*f.a,rim*.85);}
  vec3 c=texture(uC,uv).rgb;
  if(uHazeC.r<0.)f*=1.-uHaze;
  else f.rgb=mix(f.rgb*uTint,uHazeC*f.a,uHaze);
@@ -27595,14 +27627,17 @@ const FS_COPY=`in vec2 uv;uniform sampler2D uC;out vec4 o;void main(){o=texture(
 // Small residual scene grain. Paper texture and 8-bit dither are applied
 // after the last composite, to avoid building up noise through cloud layers.
 const G_LAST=`uniform float uGrain,uSeed,uDith;vec3 last(vec3 c){c+=(h12(ivec2(gl_FragCoord.xy)+int(uSeed)*131)-.5)*uGrain;return c+(fract(52.9829189*fract(dot(gl_FragCoord.xy+mod(uSeed,64.)*5.588238,vec2(.06711056,.00583715))))-.5)*uDith;}`;
-const FS_FINAL=G_NOISE+G_LAST+`in vec2 uv;uniform sampler2D uC,uB;uniform vec2 uPx;uniform float uExp,uBloom,uSat,uCon,uVig,uCA,uSharp,uFade,uLin;uniform vec3 uLift,uGamma,uGain,uShk,uT0,uT1,uT2;uniform sampler2D uHerL;uniform float uOwn;out vec4 o;
+const FS_FINAL=G_NOISE+G_LAST+`in vec2 uv;uniform sampler2D uC,uB;uniform vec2 uPx;uniform float uExp,uBloom,uSat,uCon,uVig,uCA,uSharp,uFade,uLin,uPaint;uniform vec3 uLift,uGamma,uGain,uShk,uT0,uT1,uT2;uniform sampler2D uHerL;uniform float uOwn;out vec4 o;
 vec3 tm(vec3 x){x=max(x,0.);return(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);}
 vec3 grab(vec2 p){return texture(uC,p).rgb;}
 void main(){vec2 w=clamp((uv-.5)*uShk.z+.5+uShk.xy,vec2(0.),vec2(1.)),q=uv-.5,px=uPx;float r2=dot(q,q);vec3 c;c.r=grab(w+q*uCA*r2).r;c.g=grab(w).g;c.b=grab(w-q*uCA*r2).b;
  vec3 b=(grab(w+vec2(px.x,0.))+grab(w-vec2(px.x,0.))+grab(w+vec2(0.,px.y))+grab(w-vec2(0.,px.y)))*.25;c=max(c+clamp((c-b)*uSharp,-.12*(c+.05),.12*(c+.05)),0.);
  {vec3 g=texture(uB,w).rgb;if(uOwn>0.)g=mix(g,min(g,vec3(max(g.r,.5*g.g)*1.25+.02)),uOwn*clamp(texture(uHerL,w).a,0.,1.));c+=g*uBloom;}c*=uExp;c*=1.-uVig*smoothstep(.12,.62,r2*1.35);c=tm(c);c=clamp(c,0.,1.);
  c=pow(c,vec3(1./2.2));c=c*uGain+uLift*(1.-c);c=pow(max(c,0.),1./uGamma);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uSat);c=mix(c,c*c*(3.-2.*c),uCon);
- c=pow(clamp((c-uT0)*uT1,0.,1.),uT2);c*=uFade;o=vec4(uLin>0.?pow(clamp(c,0.,1.),vec3(2.2)):last(c),1.);}`;
+ c=pow(clamp((c-uT0)*uT1,0.,1.),uT2);if(uPaint>0.){float lux=dot(c,vec3(.24,.66,.10));vec3 g=mix(vec3(lux),c,1.17);
+ float blue=smoothstep(.05,.40,g.b-g.r);g*=mix(vec3(1.),vec3(.80,.87,.96),blue);
+ g=(g-.43)*1.13+.43+mix(vec3(-.014,.004,.026),vec3(.050,.022,-.030),smoothstep(.24,.78,lux));c=mix(c,clamp(g,0.,1.),uPaint);}
+ c*=uFade;o=vec4(uLin>0.?pow(clamp(c,0.,1.),vec3(2.2)):last(c),1.);}`;
 // large picture to its final size, one direction at a time, in linear light: cubic filter (uBC) held between the nearest samples, so that bright edges get no dark lines
 const FS_SCALE=G_NOISE+G_LAST+`uniform sampler2D uC;uniform float uZ;uniform vec2 uBC;uniform int uY;out vec4 o;
 float kr(float x){float B=uBC.x,C=uBC.y;x=abs(x);return x<1.?((12.-9.*B-6.*C)*x*x*x+(-18.+12.*B+6.*C)*x*x+6.-2.*B)/6.:x<2.?((-B-6.*C)*x*x*x+(6.*B+30.*C)*x*x+(-12.*B-48.*C)*x+8.*B+24.*C)/6.:0.;}
@@ -27627,7 +27662,7 @@ function finishFrame(src,g,seed,target){const P=POST;g={...GRADE0,...g};gl.disab
  P.bl.forEach((r,i)=>{r.bind();fsq(P.down,{uC:s,uPx:[1/w,1/h],uTh:i?0:g.th});s=r.tex[0];w=r.w;h=r.h;});
  let u=P.bl[5];const up=(r,b,k)=>{r.bind();fsq(P.up,{uC:u.tex[0],uB:b,uPx:[1/u.w,1/u.h],uMix:k});u=r;};for(let i=4;i>=0;i--)up(P.bu[i],P.bl[i].tex[0],.95);if(big)up(P.b1,P.black,1);
  const k=max(1,H/720),fl=target==='float',L={uSeed:seed,uGrain:.2*g.grain*GRAINK*max(1,OH/720)*g.fade,uDith:0},
-  F={uC:src.tex[0],uB:u.tex[0],uPx:[k/W,k/H],uExp:g.exp,uBloom:.76*g.bloom,uSat:g.sat,uCon:g.con,uVig:g.vig,uCA:0,uSharp:.18*g.sharp*SHARPK,uLift:g.lift,uGamma:g.gamma,uGain:g.gain,uFade:g.fade,uShk:g.shk||[0,0,1],uT0:g.tone[0],uT1:g.tone[1],uT2:g.tone[2],uHerL:P.fg.tex[0],uOwn:trailTurn()};
+  F={uC:src.tex[0],uB:u.tex[0],uPx:[k/W,k/H],uExp:g.exp,uBloom:.76*g.bloom,uSat:g.sat,uCon:g.con,uVig:g.vig,uCA:0,uPaint:PAINTED(HALFBACK.now),uSharp:.18*g.sharp*SHARPK,uLift:g.lift,uGamma:g.gamma,uGain:g.gain,uFade:g.fade,uShk:g.shk||[0,0,1],uT0:g.tone[0],uT1:g.tone[1],uT2:g.tone[2],uHerL:P.fg.tex[0],uOwn:trailTurn()};
  if(fl){P.out=P.out||new RT(OW,OH,1,{fmt:gl.RGBA32F,nearest:true});target=P.out.fb;}const last=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,target||null);gl.viewport(0,0,OW,OH);};
  if(SS===1){last();fsq(P.fin,{...F,...L,uLin:0});return;}
  P.big=P.big||new RT(W,H);P.mid=P.mid||new RT(OW,H);P.big.bind();fsq(P.fin,{...F,...L,uLin:1});P.mid.bind();fsq(P.scale,{...L,uC:P.big.tex[0],uZ:W/OW,uY:0,uBC:[0,.5]});last();fsq(P.scale,{...L,uC:P.mid.tex[0],uZ:H/OH,uY:1,uBC:[0,.5]});}
@@ -28632,7 +28667,7 @@ function composite(env,fg,o={}){const P=POST;if(orbitSight&&!(JX&&JX.peek)&&env.
  if(JOURNEY&&!(JX&&JX.peek)&&JLIGHT.k)[cur,nxt]=JLIGHT.ground(cur,nxt);
  if(JX&&!JX.peek)[cur,nxt]=journeyVeil(cur,nxt);
  let air=null;if(ar){const A=P.air||(P.air=new AirLayer());if(!orbitTransform&&!(ly&&LAY.only)){A.smear(cur,nxt,ar.f,ar.cam,ar.it);[cur,nxt]=[nxt,cur];}air=A.build(ar.f,ar.cam,ar.it);if(JX&&JX.wind<1)for(const q of air)for(const e of q){e[3]*=JX.wind;e[7]*=JX.wind;}if(!(ly&&LAY.only))A.draw(air[0],cur);}if(ly&&LAY.bare)LAY.keep(cur);
- if(fg){fg.resolve();let ft=JOURNEY?mend(fg,'mendF',o.dot&&!SPELL.on()?1:0):fg.tex[0];const fl=!orbitTransform&&o.fv?Math.hypot(o.fv[0]*W,o.fv[1]*H):0;if(fl>1.5){const c=P.c||(P.c=new RT(W,H,1));c.bind();fsq(P.lb,{uC:ft,uVc:o.fv,uN:FINE?clamp(Math.ceil(fl),18,200):18,uAc:FINE?[-o.fv[1]*H/fl*.5/W,o.fv[0]*W/fl*.5/H]:[0,0]});ft=c.tex[0];}nxt.bind();fsq(P.comp,{uC:cur.tex[0],uF:ft,uM:fg.tex[1],uFz:[(o.fuzz??3)*max(1,H/720),1/W,1/H],uFn:FINE?72:18,uHaze:max(o.haze||0,JX&&JX.haze||0),uTint:JX&&JX.tint||[1,1,1],uHazeC:JX&&JX.haze>(o.haze||0)?JX.hazeC:o.hazeC||[0,0,0]});[cur,nxt]=[nxt,cur];if(o.post)(JX&&!JX.peek&&JX.link?journeyPost:(p,c)=>p(c))(o.post,cur);if(JX&&!JX.peek)[cur,nxt]=journeyFront(cur,nxt);if(air)P.air.draw(air[1],cur);}
+ if(fg){fg.resolve();let ft=JOURNEY?mend(fg,'mendF',o.dot&&!SPELL.on()?1:0):fg.tex[0];const fl=!orbitTransform&&o.fv?Math.hypot(o.fv[0]*W,o.fv[1]*H):0;if(fl>1.5){const c=P.c||(P.c=new RT(W,H,1));c.bind();fsq(P.lb,{uC:ft,uVc:o.fv,uN:FINE?clamp(Math.ceil(fl),18,200):18,uAc:FINE?[-o.fv[1]*H/fl*.5/W,o.fv[0]*W/fl*.5/H]:[0,0]});ft=c.tex[0];}nxt.bind();fsq(P.comp,{uRimL:[RIMLIGHT.v[0],RIMLIGHT.v[1],RIMLIGHT.v[2]*PAINTED(HALFBACK.now)],uC:cur.tex[0],uF:ft,uM:fg.tex[1],uFz:[(o.fuzz??3)*max(1,H/720),1/W,1/H],uFn:FINE?72:18,uHaze:max(o.haze||0,JX&&JX.haze||0),uTint:JX&&JX.tint||[1,1,1],uHazeC:JX&&JX.haze>(o.haze||0)?JX.hazeC:o.hazeC||[0,0,0]});[cur,nxt]=[nxt,cur];if(o.post)(JX&&!JX.peek&&JX.link?journeyPost:(p,c)=>p(c))(o.post,cur);if(JX&&!JX.peek)[cur,nxt]=journeyFront(cur,nxt);if(air)P.air.draw(air[1],cur);}
  return cur;}
 function blendAdd(){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);}function blendPre(){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);}
 let P0;SCENES.studio={init(){this.bg=new Prog('sbg',`in vec2 uv;layout(location=0)out vec4 o;layout(location=1)out vec4 v;uniform vec3 c;void main(){o=vec4(c*(.6+.5*uv.y),1.);v=vec4(0.);}`);this.pano=tex2D(4,4,gl.RGBA16F,{mips:true});gl.bindTexture(gl.TEXTURE_2D,this.pano);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,4,4,gl.RGBA,gl.FLOAT,new Float32Array(64).fill(.35));gl.generateMipmap(gl.TEXTURE_2D);},
