@@ -96,7 +96,7 @@ function flightRenderer(send){
    FINE=fine?1:0;
    const fg=fine&&h===720?2:1;
    if(H!==h||FGK!==fg)resizeAll(h*16/9,h,fg);
-   DRESSONCE.far=dress?{n,L:dress}:null;CATSKIN.far=cat?{n,L:cat}:null;
+   DRESSONCE.far=dress?{n,L:dress.a?DRESSONCE.between(dress.a,dress.b,dress.f):dress}:null;CATSKIN.far=cat?cat.a?{n,near:.01,L:cat.a.length===cat.b.length?cat.a.map((a,i)=>DRESSONCE.mix(a,cat.b[i],cat.f)):[]}:{n,L:cat}:null;
    if(orbit?.live){
     try{orbitTransform=orbitLive(n,orbit.x,orbit.y);orbitMoving=1;orbitCircle=orbit.circle||0;drawFlight(n)}finally{orbitTransform=null;orbitMoving=orbitCircle=0}
    }else if(orbit){

@@ -35,6 +35,7 @@ Rules the turned view keeps:
 - The road of the race is one pass over the finished ground (`FS_RROAD`, grid and track alike). Its grain is drawn in four sizes, each of which fades before it is finer than a picture point, so there is no border where the stones stop. In the turned view the track stores the straight distance from the eye, not the depth: compare with that (`uOr`), or only a round patch in the middle counts as road.
 - Every race car has its driver (`DRIVER`), drawn by the wrapper of `RCAR.draw`, on the grid and on the track. Helmet and overall take the colours of the car (`RLIV`), cars further off than about 9 picture points a metre go without. The canopy of the old model stays open for good (`uOpen`).
 - Anything that is worked out once from the film's own cameras (such as `sight`, which chooses the shapes of the towers) must be worked out with `orbitTransform=null`: the first picture of all may be a turned one.
+- Slow motion: `rateAt` (flight.js) gives the speed at a place in the film, for the clock, the sound and the pictures ordered in advance alike. A helper makes her dress for the whole pictures only; those in between wear a mixture of two (`DRESSONCE.between`, scene.js). Made in the renderer for every picture, the dress alone took longer than all the rest.
 - `SKINTURN` tells by pictures where her skin takes another tone in a turned view.
 - Above the clouds the film's own sky and clouds are used all round. The black hole (4944–4984) is shown the film's way.
 

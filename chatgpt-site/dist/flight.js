@@ -54,7 +54,7 @@ const liveFlight=(()=>{
  const idleAir=v=>({clock:(phase+v/30)%8,hold:(phase+v/30)%8,share:1,drift:v/30});
  const filmAir=n=>from&&n<SKY?{clock:(phase+from.age+n/30)%8,hold:(phase+from.age)%8,share:from.share*(1-ease(n/100)),drift:from.age}:null;
  const keep=strong&&(navigator.deviceMemory||8)>=16;   // memory for the first part all the time: at the end of the film it is needed again
- const clear=()=>{for(const d of ready)d.image.close();for(const d of calm)d.image.close();ready.length=calm.length=0;asked=0;plan.length=0;given.clear();for(const c of team)c.busy=0;run=0};
+ const clear=()=>{for(const d of ready)d.image.close();for(const d of calm)d.image.close();ready.length=calm.length=0;asked=0;plan.length=0;given.clear();for(const c of team)c.busy=0;run=0;sew.length=0};
  const mid=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
  let group=0,seq=0,time=0,at=0,held=true,last=-1,level=0,changed=0,failed=false;
  // Finished pictures wait here until the clock reaches them, so that one slow picture does not show as a stop.
@@ -68,9 +68,15 @@ const liveFlight=(()=>{
  // A dress follows from one of the three before it (POSES.dress). Each helper therefore gets RUN pictures in a row: dealt out one by one to four of them, every dress was made twice, and that took the time from the pictures and from the preparing
  // They get them two at a time, and what the film has overtaken by then is let go: else it would stand still until everything handed out is done
  const RUN=8;let hand=null,run=0;
- const feed=c=>{while(c.ready&&c.busy<2){const i=plan.findIndex(p=>p.by===c&&!p.sent&&!p.done);if(i<0)return;const p=plan[i];if(!held&&i<plan.length-1&&p.n<soonest()){plan.splice(i,1);continue}p.sent=true;c.busy++;c.worker.postMessage({kind:'frame',n:p.n,seq,air:filmAir(p.n)})}};
+ const feed=c=>{while(c.ready&&c.busy<2){const i=plan.findIndex(p=>p.by===c&&!p.sent&&!p.done);if(i<0){if(stitch(c))continue;return}const p=plan[i];if(!held&&i<plan.length-1&&p.n<soonest()){plan.splice(i,1);continue}p.sent=true;c.busy++;c.worker.postMessage({kind:'frame',n:p.n,seq,air:filmAir(p.n)})}};
  // the picture of the film by the time a dress begun now is done
  const soonest=()=>tick*30+(sums.length?mid(sums)/33.4:0)*rateAt(tick*30);
+ // Slow motion: one helper makes her dress for the whole pictures, and those in between wear a mixture of two (DRESSONCE.between, scene.js). sew: the whole ones that are wanted
+ const sew=[];let sewer=null;
+ const whole=n=>{let p=sew.find(p=>p.n===n);if(!p){const hands=able();if(!hands.includes(sewer))sewer=hands.reduce((a,b)=>b.busy<a.busy?b:a);sew.push(p={n,by:sewer,done:false})}return p};
+ const quarter=n=>{const a=whole(Math.floor(n)),b=n%1?whole(Math.floor(n)+1):a;
+  return{n,of:a,get done(){return a.done&&b.done},get dress(){return a===b?a.dress:a.dress&&b.dress&&{a:a.dress,b:b.dress,f:n%1}},get cat(){return a===b?a.cat:a.cat&&b.cat&&{a:a.cat,b:b.cat,f:n%1}}}};
+ const stitch=c=>{const p=sew.find(p=>p.by===c&&!p.sent&&!p.done);if(!p)return false;if(!held&&p.n<soonest()-1){p.done=true;return true}p.sent=true;c.busy++;c.worker.postMessage({kind:'frame',n:p.n,seq,air:filmAir(p.n)});return true};
  const plan=[];let sums=[];
  const state={status:'loading',frame:0,drawn:0,fps:0,group:0,errors:[],height:0,preparations:[],sound};
  let lastReport=performance.now(),count=0;
@@ -95,13 +101,13 @@ const liveFlight=(()=>{
   if(team.length>=helpers)return;
   try{
    const c={worker:new Worker('worker.js'),ready:false,busy:0};team.push(c);
-   const drop=e=>{console.warn('Helper',e);c.worker.terminate();if(team.includes(c))team.splice(team.indexOf(c),1);helpers=team.length;for(const p of plan)if(p.by===c&&!p.done)p.done=true};
+   const drop=e=>{console.warn('Helper',e);c.worker.terminate();if(team.includes(c))team.splice(team.indexOf(c),1);helpers=team.length;for(const p of[...plan,...sew])if(p.by===c&&!p.done)p.done=true};
    c.worker.onerror=e=>drop(e.message);
    c.worker.onmessage=({data:d})=>{
     if(d.error){drop(d.error);return}
     if(d.ready){c.ready=true;state.helpers=able().length;assist();return}
     if(d.seq!==seq)return;
-    c.busy--;const p=plan.find(p=>p.n===d.n);if(p){p.dress=d.dress;p.cat=d.cat;p.done=true}
+    c.busy--;const p=plan.find(p=>p.n===d.n&&!p.of)||sew.find(p=>p.n===d.n);if(p){p.dress=d.dress;p.cat=d.cat;p.done=true}
     sums.push(d.cpu);if(sums.length>24)sums.shift();state.team=mid(sums);feed(c);
    };
    c.worker.postMessage({kind:'setup',calc:true,assets:poseData,files:control.missing,list:[60]});
@@ -210,7 +216,8 @@ const liveFlight=(()=>{
   if(copy)copy.transferFromImageBitmap(d.image);else{flat.drawImage(d.image,0,0);d.image.close()}
   if(waiting){control.advance(100);waiting=false}
   control.announce(d.h);if(d.idle)control.paint(phase+d.v/30,d.outline);
-  if(!d.idle&&given.size)for(const n of given.keys())if(n<=d.n)given.delete(n);
+  if(!d.idle&&given.size)for(const n of given.keys())if(n<d.n-1)given.delete(n);   // the last ones are wanted if slow motion begins here
+  while(sew.length&&sew[0].n<d.n-1)sew.shift();
   const now=clock();state.view=d.orbit?{x:d.orbit.x,y:d.orbit.y}:null;state.fine=d.fine;state.frame=d.n;state.height=d.h;state.drawn++;count++;
   state.onpicture?.(d.n,d.cpu+d.wait,d.cpu,d.h,now,d.idle);
   if(!shown){shown=true;control.handoff();if(warming)deadline||=now+(roomy?24000:12000);else control.advance(100);lastReport=now;count=0;screen.style.opacity='1';state.status=clicked?'playing':'idle';if(!single&&group===0&&!phone)setup(1)}
@@ -274,7 +281,11 @@ const liveFlight=(()=>{
   // What was ordered for the other speed is let go, but for the next moment
   const soon=film+2*warp.was,i=ready.findIndex(d=>d.n>soon);
   for(const d of ready.splice(i<0?ready.length:i))d.image.close();
-  seq++;asked=0;plan.length=0;given.clear();for(const c of team)c.busy=0;run=0;
+  seq++;asked=0;
+  // dresses that are made already serve the other speed too
+  for(const[n,d]of[...given,...plan.filter(p=>!p.of).map(p=>[p.n,p])])if(n%1===0&&Array.isArray(d.dress)&&!sew.some(p=>p.n===n&&p.done)){const i=sew.findIndex(p=>p.n===n);if(i>=0)sew.splice(i,1);sew.push({n,done:true,dress:d.dress,cat:d.cat})}
+  sew.sort((a,b)=>a.n-b.n);for(const p of sew)if(!p.done)p.sent=false;
+  plan.length=0;given.clear();for(const c of team)c.busy=0;run=0;
   last=Math.max(state.frame,ready.at(-1)?.n??0);
   if(!byHand)bullet?goRound():swingBack();
  }
@@ -481,17 +492,17 @@ const liveFlight=(()=>{
   }
   // 3. work ahead. plan: pictures decided on; the helpers make her dress for them, as far ahead as DEEP. If the computer cannot keep up, pictures are left out evenly
   const part=n=>single?0:plans.findLastIndex(([v])=>v<=n),hands=able(),open=()=>plan.reduce((k,p)=>k+!p.done,0);
-  while(hands.length&&rateAt(last<0?time*30:last)===1?plan.length<DEEP()&&open()<hands.length*RUN:plan.length<1&&asked+ready.length<AHEAD()+1){
-   const pace=Math.max(1,cost.length?(mid(cost)+mid(waits))/33.4:0,hands.length&&sums.length?mid(sums)/hands.length/33.4:0),under=plan.length+asked,u=rateAt(last<0?time*30:last),soon=held?0:film+(under+1)*pace*.98*u;
+  while(hands.length?rateAt(last<0?time*30:last)!==1?plan.length<24:plan.length<DEEP()&&open()<hands.length*RUN:plan.length<1&&asked+ready.length<AHEAD()+1){
+   const pace=Math.max(1,cost.length?(mid(cost)+mid(waits))/33.4:0,hands.length&&sums.length?mid(sums)/(rateAt(last<0?time*30:last)===1?hands.length:1/rateAt(last))/33.4:0),under=plan.length+asked,u=rateAt(last<0?time*30:last),soon=held?0:film+(under+1)*pace*.98*u;
    const next=last<0?Math.floor(time*30/u+.00001)*u:onGrid(Math.max(u===1&&last%1?last+.3:last+u,ready.length+asked+plan.length-open()<4?Math.min(u===1?Math.ceil(soon):soon,last+u*(1+Math.ceil(pace))):0),u);   // a few left out each time: all at once they were a hole of up to a second and a half in which the picture stood still
    if(next>=5562)break;
-   last=next;const p={n:next,done:!hands.length||u!==1};plan.push(p);   // a picture in between: the renderer makes her dress itself
-   if(!p.done){if(run<1||!hands.includes(hand)){const load=c=>plan.reduce((k,p)=>k+(p.by===c&&!p.done),0);hand=hands.reduce((a,b)=>load(b)<load(a)?b:a);run=RUN}run--;p.by=hand}
+   last=next;const made=u===1&&sew.find(p=>p.n===next&&p.dress),p=!hands.length?{n:next,done:true}:u!==1?quarter(next):made?{n:next,done:true,dress:made.dress,cat:made.cat}:{n:next,done:false};plan.push(p);
+   if(!p.done&&!p.of){if(run<1||!hands.includes(hand)){const load=c=>plan.reduce((k,p)=>k+(p.by===c&&!p.done),0);hand=hands.reduce((a,b)=>load(b)<load(a)?b:a);run=RUN}run--;p.by=hand}
   }
   for(const c of hands)feed(c);
   // overtaken while their dresses were being made
   while(!held&&plan.length>1&&plan[0].n<film&&plan.some((p,i)=>i&&p.done))plan.shift();
-  while(plan.length&&plan[0].done&&asked<2&&asked+ready.length<(swing?3:AHEAD())){   // turned: few in hand, so that the view follows
+  while(plan.length&&(plan[0].done||plan[0].of&&!asked&&!ready.length)&&asked<2&&asked+ready.length<(swing?3:AHEAD())){   // turned: few in hand, so that the view follows
    const p=plan[0],g=part(p.n);
    if(g!==group){
     if(asked)return;   // the old worker first finishes
