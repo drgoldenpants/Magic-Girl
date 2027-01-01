@@ -72,7 +72,7 @@ class Tunes{
  hide(){if(document.hidden)this.hush(.25);else this.start();}
 }
 class Sound{
- constructor(seconds,full=false){this.full=full;this.len=seconds;this.vol=1;this.mute=false;this.on=false;this.at=0;this.ctx=this.buf=this.job=this.node=null;this.skip=0;this.silent=false;this.lastT=-1;this.lastN=0;this.fade=0;this.tunes=new Tunes(this);}
+ constructor(seconds,full=false){this.full=full;this.len=seconds;this.vol=1;this.mute=false;this.on=false;this.at=0;this.ctx=this.buf=this.job=this.node=null;this.skip=0;this.rate=1;this.way=[];this.silent=false;this.lastT=-1;this.lastN=0;this.fade=0;this.tunes=new Tunes(this);}
  // browsers let sound begin only inside a click, tap or key press: call this there. False = no sound on this device
  wake(){
   try{
@@ -93,10 +93,17 @@ class Sound{
  level(){return this.mute?0:this.vol*this.vol;}
  set(vol,mute){this.vol=clamp(vol);this.mute=!!mute;if(this.ctx)this.out.gain.setTargetAtTime(this.level(),this.ctx.currentTime,.012);}
  play(at){const over=this.tunes.now?.35:0;this.tunes.want(null,.4);this.stop();this.at=at;this.on=true;const c=this.ctx;if(!c||!this.buf)return;this.tunes.load('pause');
-  const s=c.createBufferSource(),a=c.createGain(),b=c.createGain(),t=c.currentTime+LEAD;s.buffer=this.buf;s.connect(a);a.connect(b);b.connect(this.out);   // a: ramp at the start, b: ramp at the end
-  a.gain.setValueAtTime(0,0);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(1,t+(over||(at<.01?.002:RAMP)));s.start(t,max(0,at+this.skip));this.node={s,b};this.t0=t-at;this.lastT=-1;}
+  const s=c.createBufferSource(),a=c.createGain(),b=c.createGain(),low=c.createBiquadFilter(),t=c.currentTime+LEAD;s.buffer=this.buf;s.connect(a);a.connect(b);b.connect(low);low.connect(this.out);low.frequency.value=this.tone();s.playbackRate.value=this.rate;   // a: ramp at the start, b: ramp at the end
+  a.gain.setValueAtTime(0,0);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(1,t+(over||(at<.01?.002:RAMP)));s.start(t,max(0,at+this.skip));this.node={s,b,low};this.way=[{t,at,rate:this.rate}];this.lastT=-1;}
+ // slow motion: the sound of the film runs as slowly as its pictures, two octaves down, and its hiss is taken off
+ tone(){const top=this.ctx.sampleRate/2;return this.rate===1?top:1500*Math.pow(top/1500,clamp((this.rate-.25)/.75));}
+ pace(rate){if(rate===this.rate)return;this.rate=rate;const n=this.node,c=this.ctx;if(!n)return;const first=this.way[0],t=c.currentTime;
+  if(this.way.length===1&&t<=first.t)first.rate=rate;else{this.way.push({t,at:this.film(t),rate});if(this.way.length>90)this.way.shift();}
+  n.s.playbackRate.setValueAtTime(rate,t);n.low.frequency.setValueAtTime(this.tone(),t);}
+ // the film time the sound card is given at its time t
+ film(t){const w=this.way;let i=w.length-1;while(i>0&&w[i].t>t)i--;return w[i].at+(t-w[i].t)*w[i].rate;}
  stop(){if(!this.on)return this.at;const h=this.heard();this.on=false;if(h!=null)this.at=max(this.at,h);const n=this.node,c=this.ctx,ramp=this.fade||RAMP;this.node=null;this.fade=0;
-  if(n){const t=c.currentTime+.005;n.b.gain.setValueAtTime(1,t);n.b.gain.linearRampToValueAtTime(0,t+ramp);try{n.s.stop(t+ramp+.01);}catch(e){}n.s.onended=()=>n.b.disconnect();}
+  if(n){const t=c.currentTime+.005;n.b.gain.setValueAtTime(1,t);n.b.gain.linearRampToValueAtTime(0,t+ramp);try{n.s.stop(t+ramp+.01);}catch(e){}n.s.onended=()=>n.low.disconnect();}
   this.doze();return this.at;}
  // nothing to be heard for eight seconds: the sound card may rest
  doze(){const c=this.ctx;if(!c)return;clearTimeout(this.nap);this.nap=setTimeout(()=>{if(!this.on&&!this.tunes.now&&c.state==='running')c.suspend().catch(()=>{});},8000);}
@@ -105,7 +112,7 @@ class Sound{
   if(t!==this.lastT){this.lastT=t;this.lastN=now;}else if(now-this.lastN>400)return null;   // the device has stalled
   let late=c.outputLatency||c.baseLatency||0;const s=c.getOutputTimestamp&&c.getOutputTimestamp();
   if(s&&s.contextTime>0&&s.performanceTime>0){const q=t-(s.contextTime+(now-s.performanceTime)/1000);if(q>-.02&&q<.6)late=q;}
-  return t-clamp(late,0,.6)-this.t0;}
+  return this.film(t-clamp(late,0,.6));}
 }
 function unpackText(s){const k=s.indexOf(':');if(k<0)return Uint8Array.from(atob(s),c=>c.charCodeAt(0));const n=+s.slice(0,k),b=new Uint8Array(n),D=c=>c-33-(c>34)-(c>60)-(c>92);let v=0,m=0,o=0;
  for(let i=k+1;o<n;i+=2){v|=(D(s.charCodeAt(i))+91*D(s.charCodeAt(i+1)))<<m;m+=13;while(m>7&&o<n){b[o++]=v;v>>=8;m-=8;}}return b;}
@@ -184,12 +191,11 @@ document.addEventListener('visibilitychange',()=>sound.tunes.hide());
 function view(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}
 const toggle=()=>{
  sound.wake();
- if(!running&&!queued&&!document.fullscreenElement)view();
  if(engine)engine.toggle();else queued=!queued;
 };
 let pausedView=false,yaw=0,pitch=0,suppressClick=false;
 function pauseView(value,x=0,y=0){
- if(value&&!pausedView&&sound.on){sound.tunes.want('pause',.4,sound.node?sound.ctx.currentTime-sound.t0:null);sound.fade=.45}   // the sounds of the film die away while the music comes up
+ if(value&&!pausedView&&sound.on){sound.tunes.want('pause',.4,sound.node&&sound.rate===1?sound.film(sound.ctx.currentTime):null);sound.fade=.45}   // the sounds of the film die away while the music comes up
  else if(value)sound.tunes.want('pause');
  pausedView=value;drag=null;yaw=x;pitch=y;
  stage.classList.toggle('paused',value);stage.classList.remove('dragging');
@@ -222,14 +228,18 @@ function releaseDrag(e){
 stage.addEventListener('pointerup',releaseDrag);
 stage.addEventListener('pointercancel',releaseDrag);
 stage.addEventListener('lostpointercapture',releaseDrag);
+// Slow motion: the button shows itself with the hand, for a moment when the film begins, and as long as it is on
+const slowly=$('#slow');let hint;
+slowly.onclick=()=>{slowly.blur();engine?.slow()};
 stage.onclick=()=>{if(!suppressClick)toggle();suppressClick=false};
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const k=e.key.toLowerCase();
+ if(k===' '&&running&&!pausedView){e.preventDefault();if(!e.repeat)engine.slow();return}   // in the film Space is slow motion; else it begins or goes on
  if([' ','enter','k'].includes(k)){e.preventDefault();if(!e.repeat)toggle()}
- if(k==='f')view();
+ if(k==='f'||k==='f11'){e.preventDefault();if(!e.repeat)view()}
  if(k==='m')sound.set(1,!sound.mute);
  if(['arrowleft','arrowright','home','end'].includes(k)){e.preventDefault();engine?.seek(k,e.shiftKey)}
 });
-return {paint,pauseView,handoff,preview:()=>opening?.isConnected&&!opening.paused&&opening.readyState>=2?opening.currentTime:null,announce,sound,advance,buffering,missing,takeWorker(){const w=firstWorker;firstWorker=null;return w},loading(){delete icon.dataset.h},bind(e){document.removeEventListener('error',packFailed,true);document.removeEventListener('load',downloaded,true);advance(35);if(ASSETS['flight.mp3'])ASSET['flight.mp3']=unpackText(ASSETS['flight.mp3']).buffer;delete ASSETS['flight.mp3'];engine=e;if(queued){queued=false;e.toggle()}},run(v){running=v;yaw=pitch=0;drag=null;stage.classList.remove('dragging');sound.tunes.want(v?null:'farm',v?1.1:.4);stage.classList.toggle('running',v);hover()},fail(){sound.tunes.want(null);bar.hidden=true;icon.style.color='#ff5252';stage.onclick=()=>location.reload()}};
+return {paint,slowed(on){slowly.setAttribute('aria-pressed',on);slowly.firstElementChild.textContent=on?'Full speed':'Slow motion'},pauseView,handoff,preview:()=>opening?.isConnected&&!opening.paused&&opening.readyState>=2?opening.currentTime:null,announce,sound,advance,buffering,missing,takeWorker(){const w=firstWorker;firstWorker=null;return w},loading(){delete icon.dataset.h},bind(e){document.removeEventListener('error',packFailed,true);document.removeEventListener('load',downloaded,true);advance(35);if(ASSETS['flight.mp3'])ASSET['flight.mp3']=unpackText(ASSETS['flight.mp3']).buffer;delete ASSETS['flight.mp3'];engine=e;if(queued){queued=false;e.toggle()}},run(v){running=v;yaw=pitch=0;drag=null;stage.classList.remove('dragging');sound.tunes.want(v?null:'farm',v?1.1:.4);stage.classList.toggle('running',v);clearTimeout(hint);stage.classList.toggle('hint',v);if(v)hint=setTimeout(()=>stage.classList.remove('hint'),7000);hover()},fail(){sound.tunes.want(null);bar.hidden=true;icon.style.color='#ff5252';stage.onclick=()=>location.reload()}};
 })();

@@ -42,6 +42,13 @@ const liveFlight=(()=>{
  // At the click the film goes on from there without a stop: its first picture takes the place of the next idle picture. from: how long the wind had blown by then, and how strong it was.
  // In the first seconds of the film the wind ebbs away; clouds and mill go on from where they are. At SKY no sky is seen (the wood): there the clouds change to where the film has them.
  const SKY=1000,calm=[];let base=null,nextV=0,from=null,due=0,tick=0,tickAt=0;
+ // Slow motion: the film runs at a quarter of its speed, with pictures of its own in between, and the eye goes round her. The speed belongs to the place in the film (picture n), not to the moment:
+ // so the clock, the sound and the pictures ordered in advance all agree on it. warp: from which place on, over how many pictures, from which speed to which.
+ const SLOW=.25;let bullet=false,warp=null;
+ const rateAt=n=>{if(!warp)return 1;const x=Math.min(1,Math.max(0,(n-warp.from)/warp.len));return x===1?warp.to:Math.sqrt(warp.was**2+(warp.to**2-warp.was**2)*x)};
+ const settle=()=>{warp=bullet?{from:0,len:1,was:SLOW,to:SLOW}:null};
+ // the pictures: whole ones at full speed (only for those the helpers can make her dress), quarters in slow motion, as they come while the speed changes
+ const onGrid=(x,u)=>u===1?Math.ceil(x-1e-6):u===SLOW?Math.ceil(x*4-1e-6)/4:x;
  const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
  let phase=0;
  const idleAir=v=>({clock:(phase+v/30)%8,hold:(phase+v/30)%8,share:1,drift:v/30});
@@ -63,7 +70,7 @@ const liveFlight=(()=>{
  const RUN=8;let hand=null,run=0;
  const feed=c=>{while(c.ready&&c.busy<2){const i=plan.findIndex(p=>p.by===c&&!p.sent&&!p.done);if(i<0)return;const p=plan[i];if(!held&&i<plan.length-1&&p.n<soonest()){plan.splice(i,1);continue}p.sent=true;c.busy++;c.worker.postMessage({kind:'frame',n:p.n,seq,air:filmAir(p.n)})}};
  // the picture of the film by the time a dress begun now is done
- const soonest=()=>tick*30+(sums.length?mid(sums)/33.4:0);
+ const soonest=()=>tick*30+(sums.length?mid(sums)/33.4:0)*rateAt(tick*30);
  const plan=[];let sums=[];
  const state={status:'loading',frame:0,drawn:0,fps:0,group:0,errors:[],height:0,preparations:[],sound};
  let lastReport=performance.now(),count=0;
@@ -159,7 +166,7 @@ const liveFlight=(()=>{
     if(d.idle&&!!d.orbit!==!!look){d.image.close();return}   // the view was turned or came back meanwhile
     if(d.idle&&d.orbit){turned=d.orbit;show(d);return}
     if(!d.idle&&!paused&&clicked){
-     if(swing&&!d.orbit&&d.n>tick*30+2){d.image.close();redo(d.n);return}   // ordered before the hand took hold
+     if(swing&&!d.orbit&&d.n>tick*30+2*rateAt(tick*30)){d.image.close();redo(d.n);return}   // ordered before the hand took hold
     }else if(d.orbit?.live){d.image.close();return}
     if(d.orbit&&!d.orbit.live){
      if(!paused||pendingOrbit){d.image.close();return}
@@ -245,32 +252,53 @@ const liveFlight=(()=>{
   if(!swing){
    swing={x:0,y:0,n:-1};fresh();
    // the pictures that lie ready show the old view: but for the next two they are drawn again
-   const film=tick*30;
-   for(const d of ready.splice(ready.findIndex(d=>d.n>film+2)<0?ready.length:ready.findIndex(d=>d.n>film+2))){d.image.close();redo(d.n)}
+   const film=tick*30,soon=film+2*rateAt(film),i=ready.findIndex(d=>d.n>soon);
+   for(const d of ready.splice(i<0?ready.length:i)){d.image.close();redo(d.n)}
   }
-  swing.want={x,y};swing.home=null;
+  swing.want={x,y};swing.home=null;swing.round=null;
+ }
+ // slow motion: the eye goes round her by itself. The hand may take over at any time, and it goes on from where that lets go
+ function goRound(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+  if(!swing){swing={x:0,y:0,n:-1};fresh()}
+  swing.want=swing.home=null;swing.round={speed:0};return true;
+ }
+ function letGo(){if(!(bullet&&swing&&goRound()))swingBack()}
+ function slowMotion(){
+  if(!clicked||paused||failed)return;
+  bullet=!bullet;state.slow=bullet;control.slowed(bullet);
+  const byHand=swing?.want;   // in the hand just now: there it stays
+  if(held){settle();if(!byHand)bullet?goRound():swingBack();jump(tick);return}
+  const film=tick*30;
+  warp={from:film,len:bullet?8:12,was:rateAt(film),to:bullet?SLOW:1};
+  // What was ordered for the other speed is let go, but for the next moment
+  const soon=film+2*warp.was,i=ready.findIndex(d=>d.n>soon);
+  for(const d of ready.splice(i<0?ready.length:i))d.image.close();
+  seq++;asked=0;plan.length=0;given.clear();for(const c of team)c.busy=0;run=0;
+  last=Math.max(state.frame,ready.at(-1)?.n??0);
+  if(!byHand)bullet?goRound():swingBack();
  }
  function swingBack(){
   if(!swing||swing.home)return;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){swing=null;fresh();return}
   // the short way, also after several turns
   swing.x=Math.atan2(Math.sin(swing.x),Math.cos(swing.x));
-  swing.home={x:swing.x,y:swing.y,n:null,len:14+13*Math.min(1,Math.hypot(swing.x,swing.y)/Math.PI)};
+  swing.want=swing.round=null;swing.home={x:swing.x,y:swing.y,circle:swing.circle,t:0,len:14+13*Math.min(1,Math.hypot(swing.x,swing.y)/Math.PI)};
  }
  // the angle of picture n; undefined: the film's own view
  function aim(n){
   if(!swing)return;
-  const s=swing,dt=s.n<0||n<=s.n?1/30:Math.min(.2,(n-s.n)/30);
+  const s=swing,dt=s.n<0||n<=s.n?1/30:Math.min(.2,(n-s.n)/30/rateAt(n));   // seconds between the two as they are seen
   if(s.home){
-   s.home.n??=s.n<0?n-1:s.n;
-   const t=(n-s.home.n)/s.home.len;
+   const t=s.home.t+=dt*30/s.home.len;
    if(t>=1){swing=null;fresh();return}
-   const k=(1-t)*(1-t)*(1+2*t);s.x=s.home.x*k;s.y=s.home.y*k;
+   const k=(1-t)*(1-t)*(1+2*t);s.x=s.home.x*k;s.y=s.home.y*k;s.circle=(s.home.circle||0)*(1-t);
+  }else if(s.round){s.round.speed+=(.45-s.round.speed)*(1-Math.exp(-dt/.5));s.x+=s.round.speed*dt;s.circle=Math.min(1,(s.circle||0)+dt);s.y+=(.1-s.y)*(1-Math.exp(-dt/1.5))
   }else{const k=1-Math.exp(-dt/.05);s.x+=(s.want.x-s.x)*k;s.y+=(s.want.y-s.y)*k}
-  s.n=n;return{live:true,x:s.x,y:s.y};
+  s.n=n;return{live:true,x:s.x,y:s.y,circle:s.circle};   // circle: what is set out for the view from the side stays so, also where she is seen from behind
  }
  function standby(t){
-  if(swing){swing.n=-1;if(swing.home)swing.home={...swing.home,x:swing.x,y:swing.y,n:null}}
+  if(swing){swing.n=-1;if(swing.home)swing.home={...swing.home,x:swing.x,y:swing.y,t:0}}
   if(waiting){control.advance(100);waiting=false}
   time=t;tick=t;tickAt=at=clock();base=null;nextV=0;due=0;held=true;seq++;last=-1;clear();sound.stop();
  }
@@ -282,6 +310,7 @@ const liveFlight=(()=>{
   group=state.group=g;fine=false;spare=slow=0;setup(g);changed=clock();cost=[];waits=[];trial=null;
  }
  function jump(t){
+  settle();
   standby(t);select(single?0:Math.max(0,plans.findLastIndex(([n])=>n<=t*30+.01)));
   state.status=paused?'paused':'starting';
  }
@@ -294,7 +323,7 @@ const liveFlight=(()=>{
  let pendingOrbit=null,displayedOrbit=null,returning=null,pausedFrame=0;
  function resumeFilm(){
   returning=displayedOrbit=pendingOrbit=null;
-  paused=false;jump(pausedFrame/30);
+  paused=false;jump(pausedFrame/30);if(bullet)goRound();
  }
  function returnToCamera(){
   sound.wake();
@@ -437,7 +466,7 @@ const liveFlight=(()=>{
   }
   // The clock of the film runs evenly and is only drawn towards the sound that is heard: the sound card answers late, and to wait for it would show as a stop
   if(!held){
-   const step=Math.max(0,now-tickAt)/1000,audio=sound.heard(),off=audio==null?0:audio-tick-step;
+   const rate=rateAt(tick*30),step=Math.max(0,now-tickAt)/1000*rate;sound.pace(rate);const audio=sound.heard(),off=audio==null?0:audio-tick-step;
    tick+=off>.6?step+off:step*(1+Math.max(-.07,Math.min(.10,off*1.2)));
   }
   tickAt=now;
@@ -447,17 +476,17 @@ const liveFlight=(()=>{
    let d=null;while(ready.length&&ready[0].n<=film){d?.image.close();d=ready.shift()}
    if(d)show(d);
    if(film>=5562){
-    from=null;swing=null;standby(0);select(0);clicked=false;control.run(false);state.status='idle';control.paint(0);return
+    from=null;swing=warp=null;state.slow=bullet=false;control.slowed(false);standby(0);select(0);clicked=false;control.run(false);state.status='idle';control.paint(0);return
    }
   }
   // 3. work ahead. plan: pictures decided on; the helpers make her dress for them, as far ahead as DEEP. If the computer cannot keep up, pictures are left out evenly
   const part=n=>single?0:plans.findLastIndex(([v])=>v<=n),hands=able(),open=()=>plan.reduce((k,p)=>k+!p.done,0);
-  while(hands.length?plan.length<DEEP()&&open()<hands.length*RUN:plan.length<1&&asked+ready.length<AHEAD()+1){
-   const pace=Math.max(1,cost.length?(mid(cost)+mid(waits))/33.4:0,hands.length&&sums.length?mid(sums)/hands.length/33.4:0),under=plan.length+asked,soon=held?0:Math.ceil(film+(under+1)*pace*.98);
-   const next=last<0?Math.floor(time*30+.00001):Math.max(last+1,ready.length+asked+plan.length-open()<4?Math.min(soon,last+1+Math.ceil(pace)):0);   // a few left out each time: all at once they were a hole of up to a second and a half in which the picture stood still
+  while(hands.length&&rateAt(last<0?time*30:last)===1?plan.length<DEEP()&&open()<hands.length*RUN:plan.length<1&&asked+ready.length<AHEAD()+1){
+   const pace=Math.max(1,cost.length?(mid(cost)+mid(waits))/33.4:0,hands.length&&sums.length?mid(sums)/hands.length/33.4:0),under=plan.length+asked,u=rateAt(last<0?time*30:last),soon=held?0:film+(under+1)*pace*.98*u;
+   const next=last<0?Math.floor(time*30/u+.00001)*u:onGrid(Math.max(u===1&&last%1?last+.3:last+u,ready.length+asked+plan.length-open()<4?Math.min(u===1?Math.ceil(soon):soon,last+u*(1+Math.ceil(pace))):0),u);   // a few left out each time: all at once they were a hole of up to a second and a half in which the picture stood still
    if(next>=5562)break;
-   last=next;const p={n:next,done:!hands.length};plan.push(p);
-   if(hands.length){if(run<1||!hands.includes(hand)){const load=c=>plan.reduce((k,p)=>k+(p.by===c&&!p.done),0);hand=hands.reduce((a,b)=>load(b)<load(a)?b:a);run=RUN}run--;p.by=hand}
+   last=next;const p={n:next,done:!hands.length||u!==1};plan.push(p);   // a picture in between: the renderer makes her dress itself
+   if(!p.done){if(run<1||!hands.includes(hand)){const load=c=>plan.reduce((k,p)=>k+(p.by===c&&!p.done),0);hand=hands.reduce((a,b)=>load(b)<load(a)?b:a);run=RUN}run--;p.by=hand}
   }
   for(const c of hands)feed(c);
   // overtaken while their dresses were being made
@@ -484,6 +513,6 @@ const liveFlight=(()=>{
  }
  document.addEventListener('visibilitychange',()=>{if(clicked&&!paused)standby(state.frame/30)});
  addEventListener('pagehide',e=>{if(!e.persisted){landWorker?.terminate();for(const key of workers.keys())release(key);for(const c of team)c.worker.terminate()}});
- fit();level=Math.min(cap,2);addEventListener('resize',fit);control.bind({toggle,seek,orbit,release:swingBack,angle:()=>swing?{x:swing.x,y:swing.y}:{x:0,y:0}});setup(0);requestAnimationFrame(loop);
+ fit();level=Math.min(cap,2);addEventListener('resize',fit);control.bind({toggle,seek,orbit,slow:slowMotion,release:letGo,angle:()=>swing?{x:swing.x,y:swing.y}:{x:0,y:0}});setup(0);requestAnimationFrame(loop);
  return state;
 })();

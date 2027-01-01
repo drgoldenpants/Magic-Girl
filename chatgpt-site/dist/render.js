@@ -98,7 +98,7 @@ function flightRenderer(send){
    if(H!==h||FGK!==fg)resizeAll(h*16/9,h,fg);
    DRESSONCE.far=dress?{n,L:dress}:null;CATSKIN.far=cat?{n,L:cat}:null;
    if(orbit?.live){
-    try{orbitTransform=orbitLive(n,orbit.x,orbit.y);orbitMoving=1;drawFlight(n)}finally{orbitTransform=null;orbitMoving=0}
+    try{orbitTransform=orbitLive(n,orbit.x,orbit.y);orbitMoving=1;orbitCircle=orbit.circle||0;drawFlight(n)}finally{orbitTransform=null;orbitMoving=orbitCircle=0}
    }else if(orbit){
     try{
      if(pivotFrame!==n){
