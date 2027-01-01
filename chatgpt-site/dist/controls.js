@@ -18,6 +18,8 @@ function advance(percent){
  stage.classList.toggle('ready',value===100);
  if(value===100){bar.setAttribute('aria-hidden','true');hover()}
 }
+// a word to the visitor, in the small line under the bar
+function advise(text){const small=bar.querySelector('small');if(small)small.textContent=text}
 function buffering(value){
  if(progress===100){
   progress=0;
@@ -250,5 +252,5 @@ window.addEventListener('keydown',e=>{
  if(k==='m')sound.set(1,!sound.mute);
  if(['arrowleft','arrowright','home','end'].includes(k)){e.preventDefault();engine?.seek(k,e.shiftKey)}
 });
-return {paint,slowed(on){slowly.setAttribute('aria-pressed',on);slowly.firstElementChild.textContent=on?'Full speed':'Slow motion'},pauseView,handoff,preview:()=>opening?.isConnected&&!opening.paused&&opening.readyState>=2?opening.currentTime:null,announce,sound,advance,buffering,missing,takeWorker(){const w=firstWorker;firstWorker=null;return w},loading(){delete icon.dataset.h},bind(e){document.removeEventListener('error',packFailed,true);document.removeEventListener('load',downloaded,true);advance(35);if(ASSETS['flight.mp3'])ASSET['flight.mp3']=unpackText(ASSETS['flight.mp3']).buffer;delete ASSETS['flight.mp3'];engine=e;if(queued){queued=false;e.toggle()}},run(v){running=v;yaw=pitch=0;drag=null;stage.classList.remove('dragging');sound.tunes.want(v?null:'farm',v?1.1:.4);stage.classList.toggle('running',v);clearTimeout(hint);stage.classList.toggle('hint',v);if(v)hint=setTimeout(()=>stage.classList.remove('hint'),7000);hover()},fail(){sound.tunes.want(null);bar.hidden=true;icon.style.color='#ff5252';stage.onclick=()=>location.reload()}};
+return {paint,slowed(on){slowly.setAttribute('aria-pressed',on);slowly.firstElementChild.textContent=on?'Full speed':'Slow motion'},pauseView,handoff,preview:()=>opening?.isConnected&&!opening.paused&&opening.readyState>=2?opening.currentTime:null,announce,sound,advance,advise,buffering,missing,takeWorker(){const w=firstWorker;firstWorker=null;return w},loading(){delete icon.dataset.h},bind(e){document.removeEventListener('error',packFailed,true);document.removeEventListener('load',downloaded,true);advance(35);if(ASSETS['flight.mp3'])ASSET['flight.mp3']=unpackText(ASSETS['flight.mp3']).buffer;delete ASSETS['flight.mp3'];engine=e;if(queued){queued=false;e.toggle()}},run(v){running=v;yaw=pitch=0;drag=null;stage.classList.remove('dragging');sound.tunes.want(v?null:'farm',v?1.1:.4);stage.classList.toggle('running',v);clearTimeout(hint);stage.classList.toggle('hint',v);if(v)hint=setTimeout(()=>stage.classList.remove('hint'),7000);hover()},fail(){sound.tunes.want(null);bar.hidden=true;icon.style.color='#ff5252';stage.onclick=()=>location.reload()}};
 })();

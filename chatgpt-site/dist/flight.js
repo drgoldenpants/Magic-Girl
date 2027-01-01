@@ -1,10 +1,35 @@
 'use strict';
 const liveFlight=(()=>{
  const screen=document.querySelector('#c'),copy=screen.getContext('bitmaprenderer'),flat=copy?null:screen.getContext('2d');
- const {sound}=control,levels=[360,540,720,1080,1440],cut=[0,502,701,1169,1608,1956,2385,2669,3476,4168,4737,4970];
+ const {sound}=control,levels=[360,540,720,1080,1440,2160],cut=[0,502,701,1169,1608,1956,2385,2669,3476,4168,4737,4970];
  const cores=navigator.hardwareConcurrency||4,ram=navigator.deviceMemory||8;
  const phone=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<900;
- const strong=!phone&&cores>=8&&ram>=8,most=ram<4?2:phone||ram<8?3:4;
+ const strong=!phone&&cores>=8&&ram>=8,calmMost=ram<4?2:phone||ram<8?3:4;
+ // The graphics card, as its worker names it. One part of the way takes about 1.8 GB of its memory at 1080p. Once that is full, Windows moves pictures to and fro and the film stops for it.
+ // So on NVIDIA cards, whose memory can be told from the name, only as many parts are held as fit. room: GB. Cards not known here (also "or similar", which some browsers say) are treated as before.
+ const cardOf=name=>{
+  const n=/NVIDIA|GeForce|Quadro/i.test(name)&&!/similar/i.test(name)?name:'',mine=/Laptop|Mobile|Max-Q|\d{3,4}M\b/i.test(n),q=/(RTX|GTX|GT|MX)\s*(\d{3,4})\s*(Ti)?\s*(SUPER)?/i.exec(n);let room=0;
+  const own=/(\d+)\s*GB/i.exec(n);
+  if(q){const k=q[1].toUpperCase(),m=+q[2],s=m%100;
+   if(k==='MX'||k==='GT')room=2;
+   else if(k==='GTX')room=m>=1000?m>=1600?m>=1660?6:4:s>=80?8:s>=70?8:s>=60?6:4:m%100>=70?4:2;
+   else{const g=Math.floor(m/1000);room=s>=90?24:s>=80?g===3?10:g===2?8:16:s>=70?g>=4?12:8:s>=60?g===2?6:8:g===5?8:g===4?6:4;if(mine)room=s>=90?16:s>=80?g===2?8:g===5?16:12:s>=70?8:s>=60?g<=3?6:8:g===5?8:g===4?6:4}
+  }else if(/RTX|Quadro/i.test(n))room=/(A|PRO )?[4-6]\d00\b/.test(n)?16:4;
+  if(own)room=+own[1];
+  return{name,room,nvidia:!!n,chip:/Intel/i.test(name)&&!/\bArc\b/i.test(name)||/Radeon\(TM\) (Graphics|\d{3}M)|Radeon (RX )?Vega \d+ Graphics/i.test(name)};
+ };
+ let card={name:'',room:0},most=calmMost;
+ // where the size of the picture begins. A card with room is not asked to prove first what it surely can
+ const first=()=>Math.min(cap,card.room>=12?cap:card.room>=8?3:2);
+ function know(name){
+  card=cardOf(name);state.card=name;
+  if(card.nvidia&&card.room){
+   if(card.room<=6)most=Math.min(calmMost,3);else if(strong&&card.room>=16)most=5;
+   keep=keep&&card.room>=12;roomy=roomy&&card.room>=12;aheadCity=aheadCity&&card.room>=8;fit();
+  }
+  // Two cards, and the browser took the small one: a page can ask for the other, but on Windows the setting decides
+  if(card.chip&&/Windows/.test(navigator.userAgent))control.advise('Running on the small graphics chip. If you have an NVIDIA or AMD card too: Windows Settings › Display › Graphics › this browser › High performance.');
+ }
  // Spend extra GPU time on the rider only after sustained headroom at display resolution.
  let fine=false,spare=0,slow=0,retry=0;
  function detail(d,now){
@@ -53,14 +78,14 @@ const liveFlight=(()=>{
  let phase=0;
  const idleAir=v=>({clock:(phase+v/30)%8,hold:(phase+v/30)%8,share:1,drift:v/30});
  const filmAir=n=>from&&n<SKY?{clock:(phase+from.age+n/30)%8,hold:(phase+from.age)%8,share:from.share*(1-ease(n/100)),drift:from.age}:null;
- const keep=strong&&(navigator.deviceMemory||8)>=16;   // memory for the first part all the time: at the end of the film it is needed again
+ let keep=strong&&(navigator.deviceMemory||8)>=16;   // memory for the first part all the time: at the end of the film it is needed again
  const clear=()=>{for(const d of ready)d.image.close();for(const d of calm)d.image.close();ready.length=calm.length=0;asked=0;plan.length=0;given.clear();for(const c of team)c.busy=0;run=0;sew.length=0};
  const mid=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
  let group=0,seq=0,time=0,at=0,held=true,last=-1,level=0,changed=0,failed=false;
  // Finished pictures wait here until the clock reaches them, so that one slow picture does not show as a stop.
  // On a strong computer more of them, so that the short stops while the next part is being prepared do not show.
  // Avoid holding twenty full-resolution bitmaps on a small GPU.
- const AHEAD=()=>strong?Math.min(20,Math.max(5,Math.floor(96*1024*1024/(levels[level]**2*16/9*4)))):cores>=6&&ram>=4?8:4,ready=[];let asked=0,cost=[],waits=[],again=4000,raised=0;
+ const AHEAD=()=>strong?Math.min(20,Math.max(5,Math.floor((card.room>=12?256:96)*1024*1024/(levels[level]**2*16/9*4)))):cores>=6&&ram>=4?8:4,ready=[];let asked=0,cost=[],waits=[],again=4000,raised=0;
  // Helpers work out her dress on other cores, for the whole film, well ahead of the pictures. Without them (few cores, little memory, a fault) the renderer does it itself.
  let helpers=single||ram<4||cores<5?0:strong?Math.min(4,Math.floor(cores/3)):cores>=6?2:1;
  // So many dresses lie ready for the pictures to come. Later on more of them: where the cat is seen in the dark (from 5352) one takes six times as long as before, and those few pictures have to be begun early
@@ -85,17 +110,17 @@ const liveFlight=(()=>{
  const script=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.append(s)});
  function release(g){workers.get(g)?.renderer?.terminate();workers.delete(g)}
  // With much memory two parts of the way are prepared ahead: the longest preparation takes longer than the part before it lasts
- const roomy=strong&&ram>=32;
+ let roomy=strong&&ram>=32;
  // Warm up the forest before takeoff on desktops. Keep the opening moving
  // and bound the extra wait if a device is slower than its reported specs.
  let warming=strong&&!single,launchQueued=false,deadline=0;
  function finishWarmup(){
   warming=false;control.advance(100);
-  cost=[];waits=[];trial=null;again=3000;changed=clock();level=Math.min(cap,2);
+  cost=[];waits=[];trial=null;again=3000;changed=clock();level=first();
   if(launchQueued){launchQueued=false;toggle()}
  }
  const preferDetail=strong&&new URLSearchParams(location.search).get('quality')==='high';
- const aheadCity=strong&&cores>=8;
+ let aheadCity=strong&&cores>=8;
  const retain=(g,i)=>i===g||i===g+1||((roomy||aheadCity&&i===3)&&i===g+2)||(i===0&&keep);
  function assist(){
   if(team.length>=helpers)return;
@@ -141,6 +166,7 @@ const liveFlight=(()=>{
   const receive=d=>{
    if(workers.get(g)!==w){d.image?.close();return}
    if(d.error){fault(g,d.error);return}
+   if(d.card!=null){if(!card.name)know(d.card);return}
    if(d.decoded!=null){if(g===0&&!shown)control.advance(35+15*d.decoded);return}
    if(d.prep!=null){
     state.preparations.push([d.prep,Math.round(d.time)]);
@@ -219,7 +245,7 @@ const liveFlight=(()=>{
   if(!d.idle&&given.size)for(const n of given.keys())if(n<d.n-1)given.delete(n);   // the last ones are wanted if slow motion begins here
   while(sew.length&&sew[0].n<d.n-1)sew.shift();
   const now=clock();state.view=d.orbit?{x:d.orbit.x,y:d.orbit.y}:null;state.fine=d.fine;state.frame=d.n;state.height=d.h;state.drawn++;count++;
-  state.onpicture?.(d.n,d.cpu+d.wait,d.cpu,d.h,now,d.idle);
+  state.onpicture?.(d.n,d.cpu+d.wait,d.cpu,d.h,now,d.idle);state.watch?.(d,now);
   if(!shown){shown=true;control.handoff();if(warming)deadline||=now+(roomy?24000:12000);else control.advance(100);lastReport=now;count=0;screen.style.opacity='1';state.status=clicked?'playing':'idle';if(!single&&group===0&&!phone)setup(1)}
   if(now-lastReport>=1500){state.fps=Math.round(count*10000/(now-lastReport))/10;lastReport=now;count=0}
  }
@@ -317,7 +343,7 @@ const liveFlight=(()=>{
   if(g===group)return;
   for(const i of workers.keys())if(!retain(g,i))release(i);
   // A busy previous scene should not hold the new scene at a low resolution.
-  if(strong&&!single&&workers.get(g)?.ready){level=Math.max(level,Math.min(cap,2));again=3000}
+  if(strong&&!single&&workers.get(g)?.ready){level=Math.max(level,first());again=3000}
   group=state.group=g;fine=false;spare=slow=0;setup(g);changed=clock();cost=[];waits=[];trial=null;
  }
  function jump(t){

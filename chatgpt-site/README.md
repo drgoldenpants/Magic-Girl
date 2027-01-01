@@ -50,6 +50,18 @@ Her arms follow common rules in every scene (`ARMS`, `scene.js`): never fully st
 - The player (`CITY.probeWidth===768`) draws the city's reflection in the glass wall and the dust of the landing smaller than the video renders do.
 - Compare speeds only on a computer that has cooled down: a laptop without a fan is slower after a few minutes of tests.
 
+### NVIDIA cards and Windows
+
+- The worker names its graphics card (`{card}`), and `cardOf` in `flight.js` reads the model and its memory from the name. One part of the way takes about 1.8 GB at 1080p (1.2 to 1.4 GB of it textures and meshes, whatever the size). NVIDIA cards up to 6 GB therefore hold two parts and stop at 1080p, 8 GB three, 12 GB and more as many as before. From 8 GB the picture begins at 1080p, from 12 GB at the size of the screen, and from 16 GB it may go up to 2160p. Every other card is treated as before.
+- On Windows a worker waits for the card with messages instead of timers (`nap`, `render.js`): a short timer there may take 15 ms, which looked like a slow card and made the picture smaller.
+- If Windows gave the page the small built-in chip, the line under the loading bar says how to choose the other card. A page cannot do that itself.
+- A shader loop that may end early or skip a step must use `textureLod`. Direct3D has no slope there. Code that replaces shader text while running looks for the exact words, so change both.
+- None of this has been measured on a real NVIDIA card. The speed reports are meant to show what to do next.
+
+### Speed reports
+
+`report.js` sends one small anonymous report a visit in the background: card, system, browser, picture size, speed of each chapter, stops, errors. Nothing is asked or shown, no cookie is set, and browsers that send "do not track" or Global Privacy Control are left out. It sends nothing while `REPORTS` at its top is empty. The collector is a small Site of its own, `tools/reports/`. `?report` shows the report on the page instead.
+
 ### Checking paused views
 
 The camera uses the rider as its pivot. During a drag the train, forest, storm and fireworks passes apply the same turn as the rider. The cloud chapter rescales camera translation for the distant sky and continues the painted sky past its original field of view. The meadow keeps spatial sampling but freezes its shutter while orbiting. Farm, coast, storm and track views limit the lowest camera height, and in the wood the lens stays on the near side of trunks and roots. The final title and other shots without a rider have no orbit target.

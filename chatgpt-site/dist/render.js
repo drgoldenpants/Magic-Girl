@@ -14,6 +14,9 @@ function noCard(){
 function flightRenderer(send){
  let cv,line=Promise.resolve(),pivot=null,pivotFrame=-1;const fences=[];
  const emit=(m,t=[])=>send(m,t);
+ // Windows may round a short timer up to 15 ms. Counted as waiting for the card, that made the picture smaller on fast cards. There a message wakes the program instead
+ const bell=/Windows/.test(navigator.userAgent)&&typeof MessageChannel!=='undefined'?new MessageChannel():null;let rung=null;if(bell)bell.port1.onmessage=()=>rung?.();
+ const nap=since=>new Promise(r=>{if(bell&&performance.now()-since<12){rung=r;bell.port2.postMessage(0)}else setTimeout(r,1)});
  // All shader programs of a part are handed to the card at once: it works on several at a time and nobody waits for it meanwhile.
  const translate=async list=>{
   const par=gl.getExtension('KHR_parallel_shader_compile');if(!par||!list)return;
@@ -60,6 +63,7 @@ function flightRenderer(send){
     cv=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(768,432):document.createElement('canvas');
     cv.width=768;cv.height=432;
     boot(cv,{q:.8,fg:1,sm:1024,keep:false});CITY.probeWidth=768;
+    {const X=gl.getExtension('WEBGL_debug_renderer_info');emit({card:String(gl.getParameter(X?X.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'')})}   // the player holds as many parts ready as this card has room for (flight.js, cardOf)
     cv.addEventListener('webglcontextlost',()=>emit({error:'Graphics context lost'}));
     const t0=performance.now();await translate(programs);emit({prep:'programs',time:performance.now()-t0});
     for(const sample of list){
@@ -87,7 +91,7 @@ function flightRenderer(send){
    if(kind==='size'){if(H!==h)resizeAll(h*16/9,h,1);return;}
    // The card may be two pictures behind, not more.
    const w0=performance.now();
-   while(fences.length>1){const f=fences[0];gl.flush();while(gl.clientWaitSync(f,0,0)===gl.TIMEOUT_EXPIRED)await new Promise(r=>setTimeout(r,1));gl.deleteSync(f);fences.shift();}
+   while(fences.length>1){const f=fences[0];gl.flush();while(gl.clientWaitSync(f,0,0)===gl.TIMEOUT_EXPIRED)await nap(w0);gl.deleteSync(f);fences.shift();}
    const wait=performance.now()-w0;
    const t=performance.now();
    self.farmIdle=idle;

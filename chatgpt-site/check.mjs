@@ -43,4 +43,6 @@ for(const name of files.filter(n=>n.endsWith('.js'))){
 assert.deepEqual([...keys].filter(k=>/\.(?:mp3|wav|flac|ogg|m4a)$/i.test(k)),['flight.mp3']);
 assert(read('scene.js').includes("getContext('webgl2'"));
 assert(read('render.js').includes('drawFlight(n)'));
+// the speed reports: off, or sent to one address over https
+assert.match(read('report.js'),/const REPORTS='(?:https:\/\/[a-z0-9.-]+\.chatgpt\.site)?';/);
 console.log('Static checks passed for '+files.length+' files and '+keys.size+' assets.');
