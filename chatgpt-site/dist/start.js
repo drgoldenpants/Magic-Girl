@@ -40,8 +40,8 @@
   movie.play().catch(()=>{if(movie.error)close()});
  }
  function problem(){
-  close();watch.disabled=false;watch.setAttribute('aria-label','Retry recording');
-  byId('reason').textContent='The recording could not load. Check your connection and try again.';
+  close();watch.disabled=false;watch.textContent='Retry trailer';
+  byId('reason').textContent='The trailer could not load. Check your connection and try again.';
   if(objectURL)URL.revokeObjectURL(objectURL);
   objectURL=null;movie.removeAttribute('src');
  }
@@ -50,16 +50,16 @@
   if(objectURL){play();return}
   const xhr=new XMLHttpRequest();
   xhr.open('GET','flight.mp4');xhr.responseType='blob';xhr.timeout=120000;
-  watch.disabled=true;watch.style.setProperty('--loaded','0%');watch.setAttribute('aria-label','Loading recording');
+  watch.disabled=true;watch.style.setProperty('--loaded','0%');watch.textContent='Loading trailer…';
   xhr.onprogress=e=>{
-   const percent=Math.min(99,Math.floor(e.loaded*100/(e.lengthComputable?e.total:24451568)));
+   const percent=Math.min(99,Math.floor(e.loaded*100/(e.lengthComputable?e.total:24576989)));
    watch.style.setProperty('--loaded',percent+'%');
   };
   xhr.onerror=xhr.ontimeout=problem;
   xhr.onload=()=>{
    if(xhr.status!==200||!xhr.response.size){problem();return}
    movie.src=objectURL=URL.createObjectURL(xhr.response);
-   watch.disabled=false;watch.setAttribute('aria-label','Play Magic Delivery');play();
+   watch.disabled=false;watch.textContent='Watch trailer';play();
   };
   xhr.send();
  };

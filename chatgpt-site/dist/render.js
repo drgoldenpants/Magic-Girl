@@ -22,7 +22,7 @@ function flightRenderer(send){
    const vs=text(v),fs=text(f),p=gl.createProgram();
    for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);gl.attachShader(p,x);gl.deleteShader(x)}
    gl.linkProgram(p);jobs.push(p);if(fs.startsWith(FS_HEAD))Prog.ready.set(vs+fs.slice(FS_HEAD.length),[p]);
-   if(jobs.length%6===0){gl.flush();await new Promise(r=>setTimeout(r,4))}
+   if(jobs.length%6===0){gl.flush();await new Promise(r=>setTimeout(r,4));await breathe(30)}
   }
   gl.flush();
   for(let k=0,t=performance.now();k<jobs.length&&performance.now()-t<60000;){if(gl.getProgramParameter(jobs[k],par.COMPLETION_STATUS_KHR))k++;else await new Promise(r=>setTimeout(r,12))}
@@ -40,7 +40,8 @@ function flightRenderer(send){
   const out=new Uint8Array(30*540*4);gl.readPixels(0,0,30,540,gl.RGBA,gl.UNSIGNED_BYTE,out);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);return out;
  };
- let helper=false;
+ let helper=false,rest=0;   // rest: while the film plays, the preparing of a later part stands back after each step, by so many times as the step took
+ const breathe=async ms=>{for(const t=performance.now();rest>0&&performance.now()-t<Math.min(ms*rest,2500);)await new Promise(r=>setTimeout(r,15))};
  const work=async({kind,assets,files,programs,list,h,n,idle,seq,calc,dress,cat,air,v,fine=false,coast,orbit})=>{
   try{
    if(kind==='setup'){
@@ -68,11 +69,11 @@ function flightRenderer(send){
       if(data){CLIFFB.prepared=data;emit({prep:'coast',time:data.mesh.ms})}
      }
      const t=performance.now();
-     drawFlight(sample);
+     if(sample.length){try{orbitTransform=orbitLive(sample[0],2.4,-.1);orbitMoving=1;drawFlight(sample[0])}finally{orbitTransform=null;orbitMoving=0}}else drawFlight(sample);
      const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
      while(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)await new Promise(r=>setTimeout(r,8));
      gl.deleteSync(fence);
-     emit({prep:sample,time:performance.now()-t});
+     const took=performance.now()-t;emit({prep:sample.length?-sample[0]:sample,time:took});await breathe(took);
     }
     for(const l of Prog.ready.values())for(const p of l)gl.deleteProgram(p);Prog.ready.clear();
     if(h&&H!==h)resizeAll(h*16/9,h,1);
@@ -96,7 +97,9 @@ function flightRenderer(send){
    const fg=fine&&h===720?2:1;
    if(H!==h||FGK!==fg)resizeAll(h*16/9,h,fg);
    DRESSONCE.far=dress?{n,L:dress}:null;CATSKIN.far=cat?{n,L:cat}:null;
-   if(orbit){
+   if(orbit?.live){
+    try{orbitTransform=orbitLive(n,orbit.x,orbit.y);orbitMoving=1;drawFlight(n)}finally{orbitTransform=null;orbitMoving=0}
+   }else if(orbit){
     try{
      if(pivotFrame!==n){
       orbitProbe={};drawFlight(n);pivot=orbitProbe.pivot?orbitProbe:ORBITAHEAD(n);pivotFrame=n;orbitProbe=null;
@@ -116,5 +119,5 @@ function flightRenderer(send){
   }catch(e){emit({error:String(e.stack||e).slice(0,700)})}
  };
  // One after the other, also when two pictures have been asked for.
- return m=>line=line.then(()=>work(m));
+ return m=>{if(m.kind==='pace'){rest=m.rest;return}return line=line.then(()=>work(m))};
 }

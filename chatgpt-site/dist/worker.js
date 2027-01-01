@@ -1,7 +1,7 @@
 const ASSETS={};
 self.window=self;
 self.document={createElement(tag){if(tag!=='canvas')throw Error(tag);return new OffscreenCanvas(1,1)}};
-importScripts('scene.js','render.js');
+importScripts('orbit.js','scene.js','render.js');
 const renderLive=flightRenderer((msg,items)=>self.postMessage(msg,items));
 // Compute the exact same coast geometry once for the two adjacent worlds.
 // The mesh stays in GPU-independent typed arrays until a renderer uploads it.

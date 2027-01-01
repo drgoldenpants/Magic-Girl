@@ -169,7 +169,9 @@ function handoff(){
  const v=opening;opening=null;
  if(v)setTimeout(()=>{v.pause();v.remove();URL.revokeObjectURL(v.src)},260);
 }
-stage.onpointermove=e=>{if(e.pointerType!=='touch'){pointer={x:e.clientX,y:e.clientY};hover()}};
+// in the film the hand shows itself while the mouse moves: the view can be turned
+let still;
+stage.onpointermove=e=>{if(e.pointerType!=='touch'){pointer={x:e.clientX,y:e.clientY};hover();if(running){stage.classList.add('awake');clearTimeout(still);still=setTimeout(()=>stage.classList.remove('awake'),1600)}}};
 stage.onpointerleave=()=>{pointer=null;hover()};
 
 const sound=new Sound(185.4,true);
@@ -194,21 +196,28 @@ function pauseView(value,x=0,y=0){
 }
 stage.addEventListener('pointerdown',e=>{
  suppressClick=false;
- if(!pausedView&&(running||progress<100||!engine)||e.button!==0||!e.isPrimary)return;
+ if(!engine||!pausedView&&!running&&progress<100||e.button!==0||!e.isPrimary)return;
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch};
- stage.setPointerCapture(e.pointerId);stage.classList.add('dragging');
+ stage.setPointerCapture(e.pointerId);if(!running||pausedView)stage.classList.add('dragging');
 });
 stage.addEventListener('pointermove',e=>{
  if(!drag||e.pointerId!==drag.id)return;
+ if(!(e.buttons&1)){releaseDrag(e);return}   // let go where nobody saw it
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(!suppressClick&&Math.hypot(dx,dy)<3)return;
- suppressClick=true;
+ if(!suppressClick){
+  if(Math.hypot(dx,dy)<3)return;
+  suppressClick=true;
+  // the film goes on: take hold of the view where it is just now, it may still be on its way back
+  if(running&&!pausedView){const a=engine.angle();drag.live=true;drag.yaw=a.x;drag.pitch=a.y;stage.classList.add('dragging')}
+ }
  yaw=drag.yaw-dx*2*Math.PI/innerWidth;
  pitch=clamp(drag.pitch-dy*2/innerHeight,-.75,.75);
  engine.orbit(yaw,pitch);
 });
 function releaseDrag(e){
- if(drag?.id===e.pointerId){drag=null;stage.classList.remove('dragging')}
+ if(drag?.id!==e.pointerId)return;
+ const live=drag.live;drag=null;stage.classList.remove('dragging');
+ if(live){yaw=pitch=0;engine.release()}   // back behind her
 }
 stage.addEventListener('pointerup',releaseDrag);
 stage.addEventListener('pointercancel',releaseDrag);
@@ -222,5 +231,5 @@ window.addEventListener('keydown',e=>{
  if(k==='m')sound.set(1,!sound.mute);
  if(['arrowleft','arrowright','home','end'].includes(k)){e.preventDefault();engine?.seek(k,e.shiftKey)}
 });
-return {paint,pauseView,handoff,preview:()=>opening?.isConnected&&!opening.paused&&opening.readyState>=2?opening.currentTime:null,announce,sound,advance,buffering,missing,takeWorker(){const w=firstWorker;firstWorker=null;return w},loading(){delete icon.dataset.h},bind(e){document.removeEventListener('error',packFailed,true);document.removeEventListener('load',downloaded,true);advance(35);if(ASSETS['flight.mp3'])ASSET['flight.mp3']=unpackText(ASSETS['flight.mp3']).buffer;delete ASSETS['flight.mp3'];engine=e;if(queued){queued=false;e.toggle()}},run(v){running=v;yaw=pitch=0;sound.tunes.want(v?null:'farm',v?1.1:.4);stage.classList.toggle('running',v);hover()},fail(){sound.tunes.want(null);bar.hidden=true;icon.style.color='#ff5252';stage.onclick=()=>location.reload()}};
+return {paint,pauseView,handoff,preview:()=>opening?.isConnected&&!opening.paused&&opening.readyState>=2?opening.currentTime:null,announce,sound,advance,buffering,missing,takeWorker(){const w=firstWorker;firstWorker=null;return w},loading(){delete icon.dataset.h},bind(e){document.removeEventListener('error',packFailed,true);document.removeEventListener('load',downloaded,true);advance(35);if(ASSETS['flight.mp3'])ASSET['flight.mp3']=unpackText(ASSETS['flight.mp3']).buffer;delete ASSETS['flight.mp3'];engine=e;if(queued){queued=false;e.toggle()}},run(v){running=v;yaw=pitch=0;drag=null;stage.classList.remove('dragging');sound.tunes.want(v?null:'farm',v?1.1:.4);stage.classList.toggle('running',v);hover()},fail(){sound.tunes.want(null);bar.hidden=true;icon.style.color='#ff5252';stage.onclick=()=>location.reload()}};
 })();

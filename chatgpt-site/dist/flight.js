@@ -8,6 +8,7 @@ const liveFlight=(()=>{
  // Spend extra GPU time on the rider only after sustained headroom at display resolution.
  let fine=false,spare=0,slow=0,retry=0;
  function detail(d,now){
+  if(swing)return;   // while the view is turned the time belongs to the hand
   if(d.h!==levels[level]||d.fine!==fine)return;
   const ms=d.cpu+d.wait;
   if(fine){
@@ -25,11 +26,12 @@ const liveFlight=(()=>{
  // The third number, where there is one: in the city every core is needed. The last part is prepared before it, in the clouds, if there is still time (early), else only from this picture on.
  // They are the places where something is made for the first time: left out here, the film stops there while playing.
  // Found with tools/scan.cjs; look again after every change of scene.js. tools/speed/programs.mjs names the pictures where a shader is made that no picture here has made before.
+ // [n]: picture n turned round her, for what only shows when the view is turned by hand while the film plays.
  const plans=[
-  [0,[0,4,8,92,236,264,340,502,792,0]],
-  [875,[875,961,1039,1055,1065,1250,1555,1599,1800,1845,2020,2100,2175,2193,875]],
-  [2210,[2210,2230,2400,2460,2478,2570,2610,2720,2880,3090,3100,2210]],
-  [3130,[3130,3320,3370,3430,3480,3620,3640,3750,3910,3920,4250,4466,4478,4488,4650,4690,4718,4810,4858,4910,4922,4956,5040,5050,5110,3130]],
+  [0,[0,4,8,92,236,264,340,502,792,[60],[600],[770],0]],
+  [875,[875,961,1039,1055,1065,1250,1555,1599,1800,1845,2020,2100,2175,2193,[885],[1000],[1100],[1505],[1965],875]],
+  [2210,[2210,2230,2400,2460,2478,2570,2610,2720,2880,3090,3100,[2230],[2360],[2400],[2690],[2900],2210]],
+  [3130,[3130,3320,3370,3430,3480,3620,3640,3750,3910,3920,4250,4466,4478,4488,4650,4690,4718,4810,4858,4910,4922,4956,5040,5050,5110,[3135],[3700],[4170],[4270],[4900],3130]],
   // only where the city is out of sight for good: it takes six seconds to build, and before that place it would have to be built a second time
   [5180,[5180,5210,5352,5410,5180],4125]
  ];
@@ -45,7 +47,7 @@ const liveFlight=(()=>{
  const idleAir=v=>({clock:(phase+v/30)%8,hold:(phase+v/30)%8,share:1,drift:v/30});
  const filmAir=n=>from&&n<SKY?{clock:(phase+from.age+n/30)%8,hold:(phase+from.age)%8,share:from.share*(1-ease(n/100)),drift:from.age}:null;
  const keep=strong&&(navigator.deviceMemory||8)>=16;   // memory for the first part all the time: at the end of the film it is needed again
- const clear=()=>{for(const d of ready)d.image.close();for(const d of calm)d.image.close();ready.length=calm.length=0;asked=0;plan.length=0;for(const c of team)c.busy=0;run=0};
+ const clear=()=>{for(const d of ready)d.image.close();for(const d of calm)d.image.close();ready.length=calm.length=0;asked=0;plan.length=0;given.clear();for(const c of team)c.busy=0;run=0};
  const mid=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
  let group=0,seq=0,time=0,at=0,held=true,last=-1,level=0,changed=0,failed=false;
  // Finished pictures wait here until the clock reaches them, so that one slow picture does not show as a stop.
@@ -129,7 +131,7 @@ const liveFlight=(()=>{
    if(d.decoded!=null){if(g===0&&!shown)control.advance(35+15*d.decoded);return}
    if(d.prep!=null){
     state.preparations.push([d.prep,Math.round(d.time)]);
-    if(typeof d.prep==='number')w.samples++;
+    if(typeof d.prep==='number'){w.samples++;w.spent=(w.spent||0)+d.time}
     if(g===0&&!shown){
      if(d.prep==='programs'){
       control.advance(55);
@@ -156,7 +158,10 @@ const liveFlight=(()=>{
     asked--;
     if(d.idle&&!!d.orbit!==!!look){d.image.close();return}   // the view was turned or came back meanwhile
     if(d.idle&&d.orbit){turned=d.orbit;show(d);return}
-    if(d.orbit){
+    if(!d.idle&&!paused&&clicked){
+     if(swing&&!d.orbit&&d.n>tick*30+2){d.image.close();redo(d.n);return}   // ordered before the hand took hold
+    }else if(d.orbit?.live){d.image.close();return}
+    if(d.orbit&&!d.orbit.live){
      if(!paused||pendingOrbit){d.image.close();return}
      displayedOrbit=d.orbit;show(d);return
     }
@@ -167,7 +172,7 @@ const liveFlight=(()=>{
   };
   const msg={kind:'setup',list:single?[0]:plans[g][1],h:g?levels[level]:0,programs:single||typeof PROGRAMS==='undefined'?null:{lines:PROGRAMS.lines,pairs:PROGRAMS.parts[g].map(p=>p.map(i=>PROGRAMS.shaders[i]))}};msg.assets=ASSETS;if(!single)msg.files=control.missing;
   if(single){
-   (async()=>{if(!singleEngine){await script('scene.js');await script('render.js');singleEngine=flightRenderer(receive)}
+   (async()=>{if(!singleEngine){await script('orbit.js');await script('scene.js');await script('render.js');singleEngine=flightRenderer(receive)}
     w.post=d=>singleEngine(d);await w.post(msg);
    })().catch(e=>fault(g,e));
   }else{
@@ -198,7 +203,8 @@ const liveFlight=(()=>{
   if(copy)copy.transferFromImageBitmap(d.image);else{flat.drawImage(d.image,0,0);d.image.close()}
   if(waiting){control.advance(100);waiting=false}
   control.announce(d.h);if(d.idle)control.paint(phase+d.v/30,d.outline);
-  const now=clock();state.fine=d.fine;state.frame=d.n;state.height=d.h;state.drawn++;count++;
+  if(!d.idle&&given.size)for(const n of given.keys())if(n<=d.n)given.delete(n);
+  const now=clock();state.view=d.orbit?{x:d.orbit.x,y:d.orbit.y}:null;state.fine=d.fine;state.frame=d.n;state.height=d.h;state.drawn++;count++;
   state.onpicture?.(d.n,d.cpu+d.wait,d.cpu,d.h,now,d.idle);
   if(!shown){shown=true;control.handoff();if(warming)deadline||=now+(roomy?24000:12000);else control.advance(100);lastReport=now;count=0;screen.style.opacity='1';state.status=clicked?'playing':'idle';if(!single&&group===0&&!phone)setup(1)}
   if(now-lastReport>=1500){state.fps=Math.round(count*10000/(now-lastReport))/10;lastReport=now;count=0}
@@ -226,7 +232,45 @@ const liveFlight=(()=>{
   if(next!==level){level=next;cost=[];waits=[];changed=now;for(const[g,w]of workers)if(g!==group&&w.ready)w.post({kind:'size',h:levels[level]})}
  }
  let waiting=false;
+ // The view turned by hand while the film goes on. swing: the angle of the picture ordered last, want: where the hand wants it, home: the way back after it let go.
+ // The angle belongs to the film picture, not to the moment it is ordered in: so the turning is as even as the film itself.
+ let swing=null;const given=new Map();   // the dresses of the pictures on their way: a picture may have to be drawn once more, turned
+ const fresh=()=>{fine=false;spare=slow=0;cost=[];waits=[];trial=null;changed=clock()};
+ function redo(n){   // back into the plan
+  if(n<=state.frame||plan.some(p=>p.n===n))return;
+  let i=0;while(i<plan.length&&plan[i].n<n)i++;
+  plan.splice(i,0,{n,done:true,...given.get(n)});
+ }
+ function swingTo(x,y){
+  if(!swing){
+   swing={x:0,y:0,n:-1};fresh();
+   // the pictures that lie ready show the old view: but for the next two they are drawn again
+   const film=tick*30;
+   for(const d of ready.splice(ready.findIndex(d=>d.n>film+2)<0?ready.length:ready.findIndex(d=>d.n>film+2))){d.image.close();redo(d.n)}
+  }
+  swing.want={x,y};swing.home=null;
+ }
+ function swingBack(){
+  if(!swing||swing.home)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){swing=null;fresh();return}
+  // the short way, also after several turns
+  swing.x=Math.atan2(Math.sin(swing.x),Math.cos(swing.x));
+  swing.home={x:swing.x,y:swing.y,n:null,len:14+13*Math.min(1,Math.hypot(swing.x,swing.y)/Math.PI)};
+ }
+ // the angle of picture n; undefined: the film's own view
+ function aim(n){
+  if(!swing)return;
+  const s=swing,dt=s.n<0||n<=s.n?1/30:Math.min(.2,(n-s.n)/30);
+  if(s.home){
+   s.home.n??=s.n<0?n-1:s.n;
+   const t=(n-s.home.n)/s.home.len;
+   if(t>=1){swing=null;fresh();return}
+   const k=(1-t)*(1-t)*(1+2*t);s.x=s.home.x*k;s.y=s.home.y*k;
+  }else{const k=1-Math.exp(-dt/.05);s.x+=(s.want.x-s.x)*k;s.y+=(s.want.y-s.y)*k}
+  s.n=n;return{live:true,x:s.x,y:s.y};
+ }
  function standby(t){
+  if(swing){swing.n=-1;if(swing.home)swing.home={...swing.home,x:swing.x,y:swing.y,n:null}}
   if(waiting){control.advance(100);waiting=false}
   time=t;tick=t;tickAt=at=clock();base=null;nextV=0;due=0;held=true;seq++;last=-1;clear();sound.stop();
  }
@@ -268,7 +312,7 @@ const liveFlight=(()=>{
    if(!look){for(const d of calm)d.image.close();calm.length=0}
    look={x,y};return;
   }
-  if(paused)pendingOrbit={x,y};
+  if(paused)pendingOrbit={x,y};else if(!failed)swingTo(x,y);
  }
  function toggle(){
   if(warming){launchQueued=!launchQueued;if(launchQueued){sound.wake();sound.load()}return}
@@ -289,9 +333,12 @@ const liveFlight=(()=>{
    returning=null;seq++;asked=0;state.status='paused';
    control.pauseView(true,displayedOrbit.x,displayedOrbit.y);return
   }
-  control.pauseView(!paused);
-  if(paused)returnToCamera();
-  else{paused=true;pausedFrame=state.frame;jump(pausedFrame/30);last=pausedFrame}
+  if(paused){control.pauseView(false);returnToCamera();return}
+  // turned at this moment: it stays so while the film is held
+  const view=swing&&state.view;swing=null;
+  control.pauseView(true,view?.x,view?.y);
+  paused=true;pausedFrame=state.frame;jump(pausedFrame/30);last=pausedFrame;
+  if(view)displayedOrbit=pendingOrbit={x:view.x,y:view.y};
  }
  function seek(key,shift){
   if(!clicked)return;
@@ -304,11 +351,27 @@ const liveFlight=(()=>{
   jump(target/30);
   if(paused){pausedFrame=target;control.pauseView(true);orbit(0,0)}
  }
+ // While the film plays, the later parts are prepared with pauses, as long as they are in time all the same: the card and the program have the pictures of now to draw.
+ let paced=0;
+ function pace(now){
+  if(single||now-paced<250)return;paced=now;
+  for(const[g,w]of workers){
+   if(w.ready||!w.post)continue;
+   let rest=0;
+   if(clicked&&!held&&!paused&&g>group){
+    const list=plans[g][1].length,left=plans[g][0]/30-tick,open=(list-w.samples)*(w.samples>3?w.spent/w.samples:350)/1000,after=g+1<plans.length&&!workers.has(g+1)?(plans[g+1][0]-(plans[g+1][2]||0?600:0))/30-tick-20:1e9;
+    // no pause where many pictures lie ready and one takes little time: calm places are where this work is done best
+    const easy=ready.length>AHEAD()*.6&&cost.length>5&&mid(cost)+mid(waits)<18;
+    rest=easy?0:Math.max(0,Math.min(2.5,(Math.min(left,after)-8)/Math.max(open*1.3,.5)-1));
+   }
+   if(rest!==w.rest&&(rest===0||Math.abs(rest-(w.rest||0))>.2)){w.rest=rest;w.post({kind:'pace',rest})}
+  }
+ }
  function loop(){
   if(failed)return;
   requestAnimationFrame(loop);
   if(document.hidden)return;
-  const now=clock();
+  const now=clock();pace(now);
   if(warming&&shown){
    const forest=workers.get(1);
    if(single||!forest||forest.ready||now>=deadline)finishWarmup();
@@ -384,7 +447,7 @@ const liveFlight=(()=>{
    let d=null;while(ready.length&&ready[0].n<=film){d?.image.close();d=ready.shift()}
    if(d)show(d);
    if(film>=5562){
-    from=null;standby(0);select(0);clicked=false;control.run(false);state.status='idle';control.paint(0);return
+    from=null;swing=null;standby(0);select(0);clicked=false;control.run(false);state.status='idle';control.paint(0);return
    }
   }
   // 3. work ahead. plan: pictures decided on; the helpers make her dress for them, as far ahead as DEEP. If the computer cannot keep up, pictures are left out evenly
@@ -399,7 +462,7 @@ const liveFlight=(()=>{
   for(const c of hands)feed(c);
   // overtaken while their dresses were being made
   while(!held&&plan.length>1&&plan[0].n<film&&plan.some((p,i)=>i&&p.done))plan.shift();
-  while(plan.length&&plan[0].done&&asked<2&&asked+ready.length<AHEAD()){
+  while(plan.length&&plan[0].done&&asked<2&&asked+ready.length<(swing?3:AHEAD())){   // turned: few in hand, so that the view follows
    const p=plan[0],g=part(p.n);
    if(g!==group){
     if(asked)return;   // the old worker first finishes
@@ -415,11 +478,12 @@ const liveFlight=(()=>{
    if(!single&&group+1<plans.length&&p.n>=(plans[group+1][2]??plans[group][0]+1)){if(!workers.has(group+1))setup(group+1);else if(roomy&&group+2<plans.length&&early(group+2)&&workers.get(group+1).ready&&!workers.has(group+2))setup(group+2)}
    if(!single&&roomy&&group===2&&workers.get(3)?.ready&&!workers.has(4))setup(4);
    if(!single&&group===plans.length-1&&p.n>5140&&!workers.has(0))setup(0);
-   plan.shift();asked++;w.post({kind:'frame',n:p.n,h:levels[level],fine,idle:false,seq,dress:p.dress,cat:p.cat,air:filmAir(p.n)},p.dress?[...p.dress.flatMap(e=>[e.d.buffer,...(e.l?[e.l.buffer]:[])]),...(p.cat||[]).flatMap(e=>[e.P.buffer,e.Q.buffer,e.G.buffer])]:[]);
+   plan.shift();asked++;if(p.dress)given.set(p.n,{dress:p.dress,cat:p.cat});
+   const view=aim(p.n);w.post({kind:'frame',n:p.n,h:levels[level],fine:fine&&!view,idle:false,seq,dress:p.dress,cat:p.cat,air:filmAir(p.n),orbit:view});
   }
  }
  document.addEventListener('visibilitychange',()=>{if(clicked&&!paused)standby(state.frame/30)});
  addEventListener('pagehide',e=>{if(!e.persisted){landWorker?.terminate();for(const key of workers.keys())release(key);for(const c of team)c.worker.terminate()}});
- fit();level=Math.min(cap,2);addEventListener('resize',fit);control.bind({toggle,seek,orbit});setup(0);requestAnimationFrame(loop);
+ fit();level=Math.min(cap,2);addEventListener('resize',fit);control.bind({toggle,seek,orbit,release:swingBack,angle:()=>swing?{x:swing.x,y:swing.y}:{x:0,y:0}});setup(0);requestAnimationFrame(loop);
  return state;
 })();

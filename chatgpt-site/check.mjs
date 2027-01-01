@@ -24,7 +24,7 @@ assert.match(html,/<video id="movie" hidden controls playsinline preload="none"/
 assert(read('start.js').includes("xhr.open('GET','flight.mp4')"));
 assert(!read('flight.js').includes('.mp4'));
 for(const m of html.matchAll(/\bsrc="([^"]+)"/g))assert(files.includes(m[1]),m[1]);
-for(const name of ['start.jpg','rider.bin','worker.js','controls.js','flight.js','render.js','scene.js'])assert(files.includes(name),name);
+for(const name of ['start.jpg','rider.bin','worker.js','controls.js','flight.js','render.js','orbit.js','scene.js'])assert(files.includes(name),name);
 assert.match(html, /id="load" role="progressbar"/);
 assert(html.indexOf('src="controls.js"') < html.indexOf('src="data/00.js"'));
 const keys=new Set();

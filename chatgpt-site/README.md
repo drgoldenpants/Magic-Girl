@@ -10,7 +10,7 @@ Serve `dist/` from a static web server. A browser with WebGL 2 and floating-poin
 
 The gold bar tracks startup work, including downloaded scripts, unpacked assets, shader preparation and warm-up frames. On desktops with at least eight reported cores and enough memory, the opening animates while the forest warms up. This extra wait ends when the forest is ready or after 12 seconds (24 seconds on desktops reporting 32 GB or more). Other devices start as soon as the opening is ready. The bar fades out when the player is ready to take off. An early click or tap starts the flight as soon as the player is ready. Later scenes load in the background according to device capacity. If a scene is still preparing after half a second of waiting, the bar shows its warm-up progress.
 
-The player fills the viewport. It draws the opening on a loop and lights up the girl's silhouette on hover once loading reaches 100%. Dragging on the start screen turns the view round her in 3D; a click on her still starts the flight. A click or tap starts the flight and requests browser fullscreen. Click again to pause. Space, K and Enter toggle playback and sound together. While paused, left-drag to orbit the rider. Release to hold that angle. Resume to sweep back to the original camera in 145–220 ms before playback and audio restart. With reduced motion enabled, the camera returns immediately. Every shot with a rider allows a full horizontal orbit. The camera stays above the track and rises on the side of the nearest car. Scenery the film never shows (the meadow behind the start, extended roadside, cloud field, backs of buildings and stands) renders only when orbiting, so the film's own pictures do not change. Shots without a visible 3D rider have no orbit target. Use F for fullscreen, M for mute and the arrow keys to seek. Hold Shift while seeking to move by chapter.
+The player fills the viewport. It draws the opening on a loop and lights up the girl's silhouette on hover once loading reaches 100%. Dragging on the start screen turns the view round her in 3D; a click on her still starts the flight. A click or tap starts the flight and requests browser fullscreen. Click again to pause. Space, K and Enter toggle playback and sound together. Drag while the film plays to look round the rider: film and sound go on, and on release the camera glides back behind her within a second. While paused, left-drag to orbit the rider. Release to hold that angle. Pausing during a live turn keeps the angle. Resume to sweep back to the original camera in 145–220 ms before playback and audio restart. With reduced motion enabled, the camera returns immediately. Every shot with a rider allows a full horizontal orbit. The camera stays above the track and rises on the side of the nearest car. Scenery the film never shows (the meadow behind the start, extended roadside, cloud field, backs of buildings and stands) renders only when orbiting, so the film's own pictures do not change. Shots without a visible 3D rider have no orbit target. Use F for fullscreen, M for mute and the arrow keys to seek. Hold Shift while seeking to move by chapter.
 
 The browser uses the WebGL renderer in scene.js. The worker prepares the next world ahead of the current one where supported. The interactive build uses sampled coast paths, less expensive secondary cloth motion, cached scenery, and simplified distant lighting. The sound clock determines which animation frame to draw on slower hardware. The small indicator at the top right reflects the most recent drawing buffer height. Green means 1440p, blue 1080p, amber 720p, orange 540p and red 360p. Pulsing white means the graphics are loading.
 
@@ -19,6 +19,27 @@ Use `?quality=high` on a capable desktop to avoid dropping to 360p when the fram
 Mobile visitors can watch flight.mp4 (720p H.264 with AAC) without loading WebGL. Use ?live=1 for the desktop experience on a phone. The minimum live requirements include WebGL 2, EXT_color_buffer_float, createImageBitmap and gzip DecompressionStream. The recommended hardware figures are guidance, not enforced limits.
 
 During desktop startup, opening.mp4 plays an eight-second silent loop generated from the WebGL opening. Browsers with reduced motion or data saving use the poster instead. The first live frame takes its wind phase from the preview. The hover outline and hit test share the same bitmask, derived from POST.fg alpha at 30 Hz. rider.bin contains gzip-compressed coverage for 240 frames at 288 × 540, cropped at (448, 180) in the 1280 × 720 image. Pixels are packed left to right, least significant bit first. The road runs straight ahead of her from this first view on; `opening.mp4`, `start.jpg` and `flight.mp4` were redrawn for it.
+
+### Turning the view while the film plays
+
+`flight.js` keeps the angle in `swing` and hands it to the renderer with each picture (`orbit:{live:true,x,y}`). The angle belongs to the film picture, so the turn is as even as the film. When the hand takes hold, the pictures lying ready are drawn again, turned; while it holds, only three are kept in hand so that the view follows. `orbitLive` in `scene.js` reads the free distance and lowest height for each picture and angle from `orbit.js`, so a turned picture is drawn once. A paused view measures them itself and draws twice. If a scene changes, `orbit.js` has to be measured again (`tools/orbit/README.md`).
+
+Rules the turned view keeps:
+
+- The world stands still and level; only the eye goes round her. A camera carries its turned place in `orbitWorld` and `orbitEye`. Code that builds a new camera from an old one (`{...c, w, view, vp}`) must pass both on with `orbitMoved`, or road, sky and scenery turn by different amounts.
+- Shaders that compare depths must measure both along the ray or both straight ahead.
+- Whatever she touches is moved with her by `EYEBACK.put`, through the film's own camera (`c.film`).
+- Above the clouds the film's own sky and clouds are used all round. The black hole (4944–4984) is shown the film's way.
+
+Her arms follow common rules in every scene (`ARMS`, `scene.js`): never fully stretched, elbows hanging, wrists nearly in line.
+
+### Keeping it smooth
+
+- While the film plays, `pace()` in `flight.js` lets the preparing of later parts pause (`{kind:'pace',rest}`), as long as they will be in time. In calm places it works without pauses.
+- `RT.alloc` asks for the framebuffer status once per kind of target. Asking makes the program wait for the card, and hides from `judge()` that the card is the slow part.
+- `peekScene` and `nat()` run a scene with the draw calls switched off. Whoever switches them off must leave them as they were found.
+- The player (`CITY.probeWidth===768`) draws the city's reflection in the glass wall and the dust of the landing smaller than the video renders do.
+- Compare speeds only on a computer that has cooled down: a laptop without a fan is slower after a few minutes of tests.
 
 ### Checking paused views
 
