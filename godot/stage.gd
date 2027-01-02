@@ -58,6 +58,48 @@ var all_ := false                    # for looking into it: leave nothing out
 var yaw := 0.
 var pitch := 0.
 
+# The recording was made 1080 lines high. Played at another height all pictures that go with the height of the film are made that much smaller (or larger),
+# and so are the numbers that go with it (tools/sizes.mjs found out which).
+var scale := 1.
+var tall := {}                       # size of a picture in the recording -> as it is made here
+const FIXED := [Vector2i(1280, 720), Vector2i(640, 360), Vector2i(320, 180), Vector2i(160, 90), Vector2i(80, 45), Vector2i(40, 22), Vector2i(20, 11), Vector2i(64, 36)]
+func _here(w: int, h: int) -> Vector2i:
+	var k := Vector2i(w, h)
+	if scale == 1. or k in FIXED or absf(float(w) / h - 16. / 9.) > .03 or h < 30:
+		return k
+	return Vector2i(maxi(roundi(w * scale), 1), maxi(roundi(h * scale), 1))
+
+func _grow() -> void:
+	var s := RDShaderSource.new()
+	s.source_compute = "#version 450
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) buffer A_{float v[];} to_;
+layout(set=0,binding=1,std430) readonly buffer B_{uint v[];} at_;
+layout(push_constant,std430) uniform P_{int n;float k;int a;int b;};
+void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint q=at_.v[i];to_.v[q>>3]*=pow(k,float(int(q&7u)-2));}"
+	grow_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
+	grow_pipe = rd.compute_pipeline_create(grow_shader)
+	for g in S.grow:
+		grow_sets.append([rd.uniform_set_create([_sb(0, vals), _sb(1, rd.storage_buffer_create(int(g[0]) * 4, piece(g[1])))], grow_shader, 0) if int(g[0]) else RID(), int(g[0])])
+	if int(S.grow[0][0]):
+		var cl := rd.compute_list_begin()
+		_growing(cl, 0)
+		rd.compute_list_end()
+
+var grow_shader := RID()
+var grow_pipe := RID()
+var grow_sets := []
+func _growing(cl: int, i: int) -> void:
+	var g: Array = grow_sets[i]
+	if g[1] == 0:
+		return
+	rd.compute_list_bind_compute_pipeline(cl, grow_pipe)
+	rd.compute_list_bind_uniform_set(cl, g[0], 0)
+	var pc := PackedInt32Array([g[1], 0, 0, 0]).to_byte_array()
+	pc.encode_float(4, scale)
+	rd.compute_list_set_push_constant(cl, pc, 16)
+	rd.compute_list_dispatch(cl, (g[1] + 63) / 64, 1, 1)
+
 func load_from(folder: String, picture: Vector2i, kind := "film") -> void:
 	var t0 := Time.get_ticks_msec()
 	rd = RenderingServer.get_rendering_device()
@@ -66,6 +108,7 @@ func load_from(folder: String, picture: Vector2i, kind := "film") -> void:
 	first = int(S.first)
 	count = int(S.count)
 	size = picture
+	scale = picture.y / 1080.
 	var nought := PackedFloat32Array()
 	for i in 256:
 		nought.append_array([0., 0., 0., 1.])
@@ -75,6 +118,8 @@ func load_from(folder: String, picture: Vector2i, kind := "film") -> void:
 	if int(S.words) > 0:
 		var u := [_sb(0, vals), _sb(1, rd.storage_buffer_create(int(S.words) * 4, piece(S.wIdx))), _sb(2, rd.storage_buffer_create(int(S.words) * 4, piece(S.wCol))), _sb(3, rd.storage_buffer_create(int(S.cols) * count * 4, piece(S.frames)))]
 		mix_sets.append([rd.uniform_set_create(u, mix_shader, 0), int(S.words), int(S.cols)])
+	if scale != 1. and S.has("grow"):
+		_grow()
 	if S.has("turn"):
 		_turning()
 	for t in S.tex:
@@ -125,6 +170,27 @@ void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i]
 	mix_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
 	mix_pipe = rd.compute_pipeline_create(mix_shader)
 
+var side_set := RID()
+var side_pipe := RID()
+var side_shader := RID()
+# numbers that go by no such rule: known for eighteen directions, and blended between the two that are nearest (or taken from the nearest)
+func _sides(t: Dictionary) -> void:
+	if t.get("sides") == null:
+		return
+	var s := RDShaderSource.new()
+	s.source_compute = "#version 450
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) buffer A_{float v[];} to_;
+layout(set=0,binding=1,std430) readonly buffer B_{uint v[];} at_;
+layout(set=0,binding=2,std430) readonly buffer D_{float v[];} from_;
+layout(push_constant,std430) uniform P_{int n;int a;int b;float k;float side;float w1;float w2;float w3;};
+void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint at=at_.v[i],c=i*18u;float q=floor(side),f=side-q;uint s0=uint(int(q)+18)%18u,s1=(s0+1u)%18u;
+if((at&1u)==1u){to_.v[at>>1u]=from_.v[uint(a)+c+(f<.5?s0:s1)];return;}
+float x=mix(from_.v[uint(a)+c+s0],from_.v[uint(a)+c+s1],f),y=mix(from_.v[uint(b)+c+s0],from_.v[uint(b)+c+s1],f);to_.v[at>>1u]=mix(x,y,k);}"
+	side_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
+	side_pipe = rd.compute_pipeline_create(side_shader)
+	side_set = rd.uniform_set_create([_sb(0, vals), _sb(1, rd.storage_buffer_create(int(t.sides.words) * 4, piece(t.sides.at))), _sb(2, rd.storage_buffer_create(int(t.sides.frames[1]), piece(t.sides.frames)))], side_shader, 0)
+
 func _turning() -> void:
 	var s := RDShaderSource.new()
 	s.source_compute = "#version 450
@@ -133,25 +199,64 @@ layout(set=0,binding=0,std430) buffer A_{float v[];} to_;
 layout(set=0,binding=1,std430) readonly buffer B_{uint v[];} at_;
 layout(set=0,binding=2,std430) readonly buffer C_{uint v[];} col_;
 layout(set=0,binding=3,std430) readonly buffer D_{float v[];} from_;
-layout(push_constant,std430) uniform P_{int n;int a;int b;float k;vec4 d[5];};
-void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i]*18u;float x=0.;for(uint j=0u;j<18u;j++){float p=from_.v[uint(a)+c+j];x+=(p+(from_.v[uint(b)+c+j]-p)*k)*d[j>>2u][j&3u];}to_.v[at_.v[i]]+=x;}"
+layout(set=0,binding=4,std430) readonly buffer E_{float d[];};
+layout(push_constant,std430) uniform P_{int n;int a;int b;float k;uint w;uint w1;uint w2;uint w3;};
+void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i]*w;float x=0.;for(uint j=0u;j<w;j++){float p=from_.v[uint(a)+c+j];x+=(p+(from_.v[uint(b)+c+j]-p)*k)*d[j];}to_.v[at_.v[i]]+=x;}"
 	turn_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
 	turn_pipe = rd.compute_pipeline_create(turn_shader)
 	var t: Dictionary = S.turn
+	_sides(t)
+	turned_by = rd.storage_buffer_create(160)
+	wide = int(t.get("k", 18))
 	if int(t.words) > 0:
-		turn_set = rd.uniform_set_create([_sb(0, vals), _sb(1, rd.storage_buffer_create(int(t.words) * 4, piece(t.wIdx))), _sb(2, rd.storage_buffer_create(int(t.words) * 4, piece(t.wCol))), _sb(3, rd.storage_buffer_create(int(t.frames[1]), piece(t.frames)))], turn_shader, 0)
+		turn_set = rd.uniform_set_create([_sb(0, vals), _sb(1, rd.storage_buffer_create(int(t.words) * 4, piece(t.wIdx))), _sb(2, rd.storage_buffer_create(int(t.words) * 4, piece(t.wCol))), _sb(3, rd.storage_buffer_create(int(t.frames[1]), piece(t.frames))), _sb(4, turned_by)], turn_shader, 0)
 	for h in t.hide:
 		hide.append(piece(h).to_int32_array())
 	if S.has("nets") and not S.nets.is_empty():
 		lanes = piece(S.frames).to_float32_array()
 		ways = piece(t.frames).to_float32_array()
 
+var turned_by := RID()
+var wide := 18
+# what the lens near the offices goes by, between two pictures
+func near(at: float) -> PackedFloat64Array:
+	if not S.has("near"):
+		return PackedFloat64Array()
+	var i := mini(int(at), count - 1)
+	var a: Array = S.near[i]
+	var b: Array = S.near[mini(i + 1, count - 1)]
+	var o := PackedFloat64Array()
+	for j in a.size():
+		o.append(lerpf(a[j], b[j], at - i))
+	return o
+
+# the eight lamps of the office that are nearest to the eye
+func _lamps(at: float) -> void:
+	var e := Turn.office(turner.matrix(first + at, yaw, pitch), near(at))
+	var L := []
+	for p in S.lamps.pts:
+		L.append([Vector3(p[0] - e[12], p[1] - e[13], p[2] - e[14]).length(), p])
+	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var v := PackedFloat32Array()
+	v.resize(32)
+	var wet := -1.
+	for i in mini(8, L.size()):
+		var p: Array = L[i][1]
+		if p.size() > 4 and p[4]:
+			wet = i
+		for j in 4:
+			v[i * 4 + j] = p[j]
+		v[i * 4 + 3] *= 1. - Turn.sstep(7., 12., L[i][0])
+	for a in S.lamps.at:
+		rd.buffer_update(vals, int(a[0]), 128, v.to_byte_array())
+		rd.buffer_update(vals, int(a[1]), 4, PackedFloat32Array([wet]).to_byte_array())
+
 # the net of points that carries the sea is laid out anew for every eye
 var lanes: PackedFloat32Array
 var ways: PackedFloat32Array
 func _nets(i: int, j: int, k: float, away: PackedFloat32Array) -> void:
 	var nc := int(S.cols)
-	var nt := int(S.turn.cols) * 18
+	var nt := int(S.turn.cols) * wide
 	for q in S.nets:
 		var v := PackedFloat64Array()
 		var v0 := PackedFloat64Array()
@@ -159,9 +264,9 @@ func _nets(i: int, j: int, k: float, away: PackedFloat32Array) -> void:
 			var c := int(e[0])
 			var x: float = e[1] if c < 0 else lerpf(lanes[i * nc + c], lanes[j * nc + c], k)
 			v0.append(x)
-			var t := int(e[2]) * 18
+			var t := int(e[2]) * wide
 			if t >= 0:
-				for b in 18:
+				for b in wide:
 					x += lerpf(ways[i * nt + t + b], ways[j * nt + t + b], k) * away[b]
 			v.append(x)
 		var z := Turn.sea(v, 16. / 9.)
@@ -200,8 +305,10 @@ func _texture(t: Dictionary) -> void:
 	var f := RDTextureFormat.new()
 	var F: Array = FMT[t.f]
 	f.format = F[0]
-	f.width = int(t.w)
-	f.height = int(t.h)
+	var wh := _here(int(t.w), int(t.h)) if int(t.rt) or int(t.ms) > 0 or t.f == "depth" else Vector2i(int(t.w), int(t.h))
+	var other := wh != Vector2i(int(t.w), int(t.h))
+	f.width = wh.x
+	f.height = wh.y
 	var depth: bool = t.f == "depth"
 	var levels := 1
 	var data: Array[PackedByteArray] = []
@@ -219,6 +326,9 @@ func _texture(t: Dictionary) -> void:
 		data.append(b)
 	elif int(t.rt) and int(t.lv) > 1:
 		levels = int(t.lv)
+	if other: # what was in it does not fit: the first pictures fill it again
+		data = []
+		levels = mini(levels, int(floor(log(maxi(wh.x, wh.y)) / log(2.))) + 1)
 	f.mipmaps = levels
 	if int(t.arr):
 		f.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY
@@ -246,7 +356,7 @@ func _texture(t: Dictionary) -> void:
 		return
 	if data.is_empty() and not depth and int(t.ms) == 0:
 		rd.texture_clear(r, Color(0, 0, 0, 0), 0, levels, 0, f.array_layers)
-	var q := {"rid": r, "w": int(t.w), "h": int(t.h), "d": int(t.d), "ms": int(t.ms), "depth": depth, "f": t.f, "fmt": F[0], "lv": levels, "rt": int(t.rt)}
+	var q := {"rid": r, "w": wh.x, "h": wh.y, "by_": float(wh.y) / int(t.h) if other else 1., "d": int(t.d), "ms": int(t.ms), "depth": depth, "f": t.f, "fmt": F[0], "lv": levels, "rt": int(t.rt)}
 	if drawn: # depth can't be handed over as it is: it is painted in from an ordinary picture
 		var g := RDTextureFormat.new()
 		g.width = f.width
@@ -307,6 +417,17 @@ func _screen() -> RID:
 		screen = rd.texture_create(f, RDTextureView.new())
 	return screen
 
+func _region(T: Dictionary, a: Array) -> Rect2:
+	var k: float = T.by_
+	if k == 1.:
+		return Rect2(a[0], a[1], a[2], a[3])
+	var p := Vector2(roundf(a[0] * k), roundf(a[1] * k))
+	var e := Vector2(roundf((a[0] + a[2]) * k), roundf((a[1] + a[3]) * k))
+	for i in 2: # the whole of it stays the whole of it
+		if absf(e[i] - T.size[i]) <= 1.:
+			e[i] = T.size[i]
+	return Rect2(p, (e - p).max(Vector2.ONE))
+
 func _target(q: Dictionary) -> Dictionary:
 	var k := str(q)
 	if fbs.has(k):
@@ -338,12 +459,14 @@ func _target(q: Dictionary) -> Dictionary:
 		ms = tex[int(q.d[0])].ms
 	var r := rd.framebuffer_create_multipass(L, [pass_]) if L.size() > 0 else RID()
 	var wh := size
+	var by_ := scale
 	if not int(q.s):
 		for c in q.c + [q.d]:
 			if c != null:
 				wh = Vector2i(maxi(tex[int(c[0])].w >> int(c[1]), 1), maxi(tex[int(c[0])].h >> int(c[1]), 1))
+				by_ = tex[int(c[0])].by_
 				break
-	fbs[k] = {"key": k, "rid": r, "fmt": rd.framebuffer_get_format(r) if r.is_valid() else -1, "outs": outs, "ms": ms, "depth": q.d != null, "size": wh, "at": at, "after": []}
+	fbs[k] = {"key": k, "rid": r, "fmt": rd.framebuffer_get_format(r) if r.is_valid() else -1, "outs": outs, "ms": ms, "depth": q.d != null, "size": wh, "by_": by_, "at": at, "after": []}
 	if not int(q.s):
 		for c in q.c:
 			if c != null and int(c[2]) >= 0:
@@ -399,9 +522,10 @@ func _fixed(e: Array) -> RID:
 	var k := str(e.slice(2))
 	if not fixed.has(k):
 		var f := PackedFloat32Array()
-		for i in 4096:
-			for c in 4:
-				f.append(e[2 + c] if e.size() > 5 else [0., 0., 0., 1.][c])
+		for c in 4:
+			f.append(e[2 + c] if e.size() > 5 else [0., 0., 0., 1.][c])
+		for twice in 16: # as many as the largest shape has points
+			f.append_array(f)
 		fixed[k] = rd.vertex_buffer_create(f.size() * 4, f.to_byte_array())
 	return fixed[k]
 
@@ -430,7 +554,7 @@ func _step(q: Dictionary) -> Dictionary:
 			if int(q.m) & 0x100 and T.depth and int(q.dm):
 				o.flags |= RenderingDevice.DRAW_CLEAR_DEPTH
 			if q.sc is Array:
-				o.region = Rect2(q.sc[0], q.sc[1], q.sc[2], q.sc[3])
+				o.region = _region(T, q.sc)
 			return o
 		"blit":
 			return _blit(q)
@@ -442,7 +566,7 @@ func _step(q: Dictionary) -> Dictionary:
 			if A.fmt != B.fmt or q.a.size() != 7:
 				note("copy of another kind %s %s %d" % [A.f, B.f, q.a.size()])
 				return {"k": 9}
-			return {"k": 4, "a": A.rid, "b": B.rid, "from": Vector3(q.a[3], q.a[4], 0), "to": Vector3(q.a[1], q.a[2], 0), "size": Vector3(q.a[5], q.a[6], 1), "la": int(q.from[1]), "lb": int(q.a[0])}
+			return {"k": 4, "a": A.rid, "b": B.rid, "from": Vector3(roundi(q.a[3] * A.by_), roundi(q.a[4] * A.by_), 0), "to": Vector3(roundi(q.a[1] * B.by_), roundi(q.a[2] * B.by_), 0), "size": Vector3(mini(roundi(q.a[5] * A.by_), mini(A.w, B.w)), mini(roundi(q.a[6] * A.by_), mini(A.h, B.h)), 1), "la": int(q.from[1]), "lb": int(q.a[0])}
 		"feed":
 			var P: Dictionary = progs[int(q.p)]
 			if P.is_empty():
@@ -573,9 +697,9 @@ func _draw_step(q: Dictionary) -> Dictionary:
 	var T := _target(q.fb)
 	if not T.rid.is_valid():
 		return {"k": 9}
-	var o := {"k": 0, "fb": T, "P": P, "region": Rect2(q.vp[0], q.vp[1], q.vp[2], q.vp[3]), "set1": RID(), "va": RID(), "ia": RID(), "sc": null, "bc": null, "nm": P.nm}
+	var o := {"k": 0, "fb": T, "P": P, "region": _region(T, q.vp), "set1": RID(), "va": RID(), "ia": RID(), "sc": null, "bc": null, "nm": P.nm}
 	if q.sc is Array:
-		o.sc = Rect2(q.sc[0], q.sc[1], q.sc[2], q.sc[3])
+		o.sc = _region(T, q.sc)
 	o.set1 = _looks(P, q)
 	var mine := 0
 	for x in P.outs:
@@ -767,10 +891,12 @@ func paint(at: float) -> void:
 	var away := PackedFloat32Array()
 	var faded := 0.
 	if turn_set.is_valid() and turner:
-		away = turner.away(first + at, yaw, pitch)
+		away = turner.away(first + at, yaw, pitch, float(S.get("rest", .07)), near(at))
+		if S.has("lamps"):
+			_lamps(at)
 		_nets(i, j, k, away)
 		faded = away[15]
-		away.resize(20)
+		rd.buffer_update(turned_by, 0, away.size() * 4, away.to_byte_array())
 	var cl := rd.compute_list_begin()
 	rd.compute_list_bind_compute_pipeline(cl, mix_pipe)
 	for m in mix_sets:
@@ -783,12 +909,25 @@ func paint(at: float) -> void:
 		rd.compute_list_add_barrier(cl)
 		rd.compute_list_bind_compute_pipeline(cl, turn_pipe)
 		rd.compute_list_bind_uniform_set(cl, turn_set, 0)
-		var w := int(S.turn.cols) * 18
+		var w := int(S.turn.cols) * wide
 		var pc := PackedInt32Array([int(S.turn.words), i * w, j * w, 0]).to_byte_array()
 		pc.encode_float(12, k)
-		pc.append_array(away.to_byte_array())
+		pc.append_array(PackedInt32Array([wide, 0, 0, 0]).to_byte_array())
 		rd.compute_list_set_push_constant(cl, pc, pc.size())
 		rd.compute_list_dispatch(cl, (int(S.turn.words) + 63) / 64, 1, 1)
+		if side_set.is_valid():
+			rd.compute_list_add_barrier(cl)
+			rd.compute_list_bind_compute_pipeline(cl, side_pipe)
+			rd.compute_list_bind_uniform_set(cl, side_set, 0)
+			var m := int(S.turn.sides.words)
+			pc = PackedInt32Array([m, i * m * 18, j * m * 18, 0, 0, 0, 0, 0]).to_byte_array()
+			pc.encode_float(12, k)
+			pc.encode_float(16, fposmod(yaw * Turn.allowed(first + at) + PI, TAU) / TAU * 18. - .5)
+			rd.compute_list_set_push_constant(cl, pc, 32)
+			rd.compute_list_dispatch(cl, (m + 63) / 64, 1, 1)
+	if grow_sets.size() > 1 and grow_sets[1][1]:
+		rd.compute_list_add_barrier(cl)
+		_growing(cl, 1)
 	rd.compute_list_end()
 	var away_: PackedInt32Array = hide[i] if not hide.is_empty() else PackedInt32Array()
 	var sight := 0

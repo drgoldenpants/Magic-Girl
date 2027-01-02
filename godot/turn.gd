@@ -126,17 +126,72 @@ static func basis(m: PackedFloat64Array) -> PackedFloat64Array:
 	b.append_array([sstep(.03, .35, a), sstep(.035, .42, a), sstep(.03, .8, a)])
 	return b
 
-# against the picture as it was recorded, which was turned by a hair
-func away(n: float, yaw: float, pitch: float) -> PackedFloat32Array:
-	var a := basis(matrix(n, yaw, pitch))
-	var r := matrix(n, .07, 0.)
-	if allowed(n) * .07 < 1e-3:
+# against the picture as it was recorded, which was turned by a hair. near: what office() needs, where the lens changes with the place round her
+func away(n: float, yaw: float, pitch: float, rest := .07, near := PackedFloat64Array()) -> PackedFloat32Array:
+	var r := matrix(n, rest, 0.)
+	if allowed(n) * rest < 1e-3 and rest > 0.:
 		r = turn_y(.002)
-	var b := basis(r)
+	var a := reach(matrix(n, yaw, pitch), near)
+	var b := reach(r, near)
 	var o := PackedFloat32Array()
-	for i in 18:
+	for i in a.size():
 		o.append(a[i] - b[i])
 	return o
+
+static func reach(m: PackedFloat64Array, near: PackedFloat64Array) -> PackedFloat64Array:
+	var b := basis(m)
+	if near.is_empty():
+		return b
+	var q := office(m, near)
+	var f := q[16]
+	var c := basis(q)
+	for i in range(15, 18):
+		c[i] = b[i]
+	for i in 15:
+		c.append(c[i] * f)
+	c.append_array([f, f * f, 1. / f])
+	return c
+
+static func glide(a: float, b: float, x: float) -> float:
+	var t := clampf((x - a) / (b - a), 0., 1.)
+	return t * t * t * (t * (t * 6. - 15.) + 10.)
+
+static func _round(a: float, lo: float) -> float:
+	return fposmod(a - lo, TAU) + lo
+
+# at the glass tower of the city the eye draws back from her, through the pane and into the offices (OFFICE.cam in scene.js)
+# near: her lens as in the film (four times three numbers, its length), her place, [how far off, how high, length] of the lens in there, how far it is that time
+# the lens as it is in the end, and its length behind it
+static func office(m: PackedFloat64Array, near: PackedFloat64Array) -> PackedFloat64Array:
+	var c := PackedFloat64Array([near[0], near[1], near[2], 0, near[3], near[4], near[5], 0, near[6], near[7], near[8], 0, near[9], near[10], near[11], 1])
+	var w := mul(c, m)
+	var h := [near[13], near[14], near[15]]
+	var dx: float = h[0] - w[12]
+	var dz: float = h[2] - w[14]
+	var hyp := sqrt(dx * dx + dz * dz)
+	var k := near[19] * glide(.40, .68, dx / hyp)
+	if k <= 0.:
+		w.append(near[12])
+		return w
+	var a0 := _round(atan2(dz, dx), -2.6)
+	var l0 := Vector3(-w[8], -w[9], -w[10])
+	var a := [a0, hyp, w[13] - h[1], _round(atan2(l0.z, l0.x) - a0, -PI), asin(clampf(l0.y, -1., 1.))]
+	var r0 := l0.cross(Vector3.UP).normalized()
+	var u0 := r0.cross(l0)
+	var x0 := Vector3(w[0], w[1], w[2])
+	var ro := atan2(x0.dot(u0), x0.dot(r0)) * (1. - k)
+	var b := [a0, near[16], near[17] - h[1], a[3] * .7, -atan2(near[17] - h[1], near[16]) * .8]
+	var t := []
+	for i in 5:
+		t.append(lerpf(a[i], b[i], k))
+	var y: float = t[0] + t[3]
+	var l := Vector3(cos(t[4]) * cos(y), sin(t[4]), cos(t[4]) * sin(y))
+	var r := l.cross(Vector3.UP).normalized()
+	var u := r.cross(l)
+	var x := r * cos(ro) + u * sin(ro)
+	var z := -l
+	var v := z.cross(x)
+	return PackedFloat64Array([x.x, x.y, x.z, 0, v.x, v.y, v.z, 0, z.x, z.y, z.z, 0, h[0] - cos(t[0]) * t[1], h[1] + t[2], h[2] - sin(t[0]) * t[1], 1, lerpf(near[12], near[18], k)])
 
 # which part of the sea this eye sees: [first direction, span, steepest angle, how the rows are spread] (seaView in scene.js)
 static func sea(v: PackedFloat64Array, aspect: float) -> PackedFloat32Array:
@@ -172,3 +227,8 @@ static func sea(v: PackedFloat64Array, aspect: float) -> PackedFloat32Array:
 	if full:
 		return PackedFloat32Array([hd - PI, TAU, PI / 2. - .004, 1.7])
 	return PackedFloat32Array([hd + lo - .12, hi - lo + .24, minf(PI / 2. - .004, dm + .1), 1.7])
+
+# does the eye stand in the offices behind the glass wall?
+func in_office(n: float, yaw: float, pitch: float, near: PackedFloat64Array) -> bool:
+	var p := office(matrix(n, yaw, pitch), near)
+	return p[12] < -109.02 and p[12] > -120.2 and p[14] > 126.02 and p[14] < 190. and p[13] > 80.72 and p[13] < 84.1

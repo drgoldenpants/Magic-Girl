@@ -16,7 +16,7 @@ wrap('bindBuffer',function(o,a){if(a[0]===G.ELEMENT_ARRAY_BUFFER)S.vao.eb=a[1];e
 const bufOf=t=>t===G.ELEMENT_ARRAY_BUFFER?S.vao.eb:t===G.ARRAY_BUFFER?S.ab:t===G.COPY_WRITE_BUFFER?S.cw:S.ab;
 const quick=d=>{const u=new Uint8Array(d.buffer||d,d.byteOffset||0,d.byteLength),n=u.length,st=Math.max(1,Math.floor(n/2048));let h=n|0;for(let i=0;i<n;i+=st)h=Math.imul(h^u[i],0x9E3779B1),h^=h>>>15;return(h>>>0).toString(36)+n.toString(36);};
 // the same store filled several times within one picture counts as several (nth)
-const filled=(b,data,off,whole)=>{const r=b.r;r.fills=(r.fills||0)+1;r.h=whole&&data&&typeof data!=='number'&&r.fills===1?quick(data):'d';r.gpu=false;r.key=null;r.cp=null;if(whole){if(r.pic!==R.pic){r.pic=R.pic;r.nth=0;}else r.nth++;}r.part=!whole;};
+const filled=(b,data,off,whole)=>{const r=b.r;r.fills=(r.fills||0)+1;r.h=whole&&data&&typeof data!=='number'&&r.fills===1&&!(self.ANEW&&r.size<1e5)?quick(data):'d';r.gpu=false;r.key=null;r.cp=null;if(whole){if(r.pic!==R.pic){r.pic=R.pic;r.nth=0;}else r.nth++;}r.part=!whole;};
 wrap('bufferData',function(o,a){const b=bufOf(a[0]),r=b.r,d=a[1];r.size=typeof d==='number'?d:a.length>4&&a[4]?a[4]*d.BYTES_PER_ELEMENT:d?d.byteLength-(a[3]||0)*(d.BYTES_PER_ELEMENT||1):0;filled(b,d,0,true);return o.apply(this,a);});
 wrap('bufferSubData',function(o,a){const b=bufOf(a[0]);if(b.r.used===R.pic&&R.on)b.r.nth++;filled(b,a[2],a[1],false);return o.apply(this,a);});
 wrap('vertexAttribPointer',function(o,a){const e=S.vao.at[a[0]]||={};Object.assign(e,{b:S.ab,c:a[1],t:a[2],n:!!a[3],s:a[4],o:a[5],i:false});return o.apply(this,a);});
@@ -130,16 +130,16 @@ R.few=(F,ds)=>{const m=Math.max(...ds.map(d=>Math.abs(d[1])));for(const B of[[12
   const A=B.map(a=>[...B.map(b=>{let s=0;for(const[j]of ds)s+=F[j][a]*F[j][b];return s;}),ds.reduce((s,[j,d])=>s+F[j][a]*d,0)]),t=A.reduce((s,r,i)=>s+r[i],0)/n*1e-9;A.forEach((r,i)=>{r[i]+=t;});
   for(let i=0;i<n;i++){let q=i;for(let r=i;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[q][i]))q=r;[A[i],A[q]]=[A[q],A[i]];if(!A[i][i])break;for(let r=0;r<n;r++)if(r!==i){const f=A[r][i]/A[i][i];if(f)for(let c=i;c<=n;c++)A[r][c]-=f*A[i][c];}}
   const C=new Array(F[0].length).fill(0);B.forEach((b,i)=>{C[b]=A[i][n]/A[i][i];});let e=0;for(const[j,d]of ds){let s=0;for(const b of B)s+=C[b]*F[j][b];e=Math.max(e,Math.abs(s-d));}if(e<=m*4e-3+1e-6)return C;}return null;};
-R.fit=(passes,mats)=>{// passes[0] is the picture hardly turned at all
+R.fit=(passes,mats)=>{const odd=[];// passes[0] is the picture hardly turned at all
  const F=mats.slice(1).map(m=>m.map((v,j)=>v-mats[0][j])),P=R.solver(F),K=F.length,cols=new Map(),out=[],rows=[],base=passes[0],maps=passes.map(l=>new Map(l.map(x=>[x[0],x])));
- const late=[],like=new Map(),keep=(k,pairs)=>{if(!pairs.length)return;const s=k+'~'+pairs.join();let id=R.measure.key.get(s);if(id===undefined){id=R.measure.list.length;R.measure.key.set(s,id);R.measure.list.push([k,pairs]);}rows.push(id);},
+ const late=[],shared=new Map(),like=new Map(),keep=(k,pairs)=>{if(!pairs.length)return;const s=k+'~'+pairs.join();let id=R.measure.key.get(s);if(id===undefined){id=R.measure.list.length;R.measure.key.set(s,id);R.measure.list.push([k,pairs]);}rows.push(id);},
   lend=(p,v0,pairs)=>{let i=0;for(const u of p.u.list){const n=u.c*u.s,key=u.n+'|'+v0.subarray(u.o,u.o+n).join();if(like.has(key))continue;const q=[];for(i=0;i<pairs.length;i+=2)if(pairs[i]>=u.o&&pairs[i]<u.o+n)q.push([pairs[i]-u.o,pairs[i+1]]);like.set(key,q);}};
  for(const[k,v0,p]of base){if(STAYS.has(p.nm))continue;const vs=maps.slice(1).map(m=>m.get(k));if(vs.some(x=>!x)){late.push([k,v0,p]);continue;}const pairs=[];for(let i=0;i<v0.length;i++){let mv=false;for(const x of vs)if(x[1][i]!==v0[i]){mv=true;break;}if(!mv)continue;const d=vs.map(x=>x[1][i]-v0[i]),key=d.join();let c=cols.get(key);if(c===undefined){const C=P.map(r=>{let s=0;for(let q=0;q<K;q++)s+=r[q]*d[q];return s;});let e=0,a=0;for(let q=0;q<K;q++){let s=0;for(let j=0;j<C.length;j++)s+=C[j]*F[q][j];e=Math.max(e,Math.abs(s-d[q]));a=Math.max(a,Math.abs(d[q]),Math.abs(v0[i])*1e-4);}const ok=e<=a*2e-3+1e-6;c=e<=a*SOFT?out.length:-1;if(c>=0)out.push(C);cols.set(key,c);if(!ok){const u=p.u.list.find(u=>i>=u.o&&i<u.o+u.c*u.s),nm=p.nm+'.'+(u?u.n:i);const b=R.measure.bad[nm]||=[0,0,1e9,0];b[0]++;b[1]=Math.max(b[1],e/a);b[2]=Math.min(b[2],R.pic);b[3]=Math.max(b[3],R.pic);}}
-   if(c>=0)pairs.push(i,c);}lend(p,v0,pairs);keep(k,pairs);}
+   if(c>=0)pairs.push(i,c);else odd.push([k,i]);}lend(p,v0,pairs);keep(k,pairs);}
  // what is drawn in other parts when it is seen from elsewhere: each of its values goes by another one of the same name that was just the same
- for(const[k,v0,p]of late){const pairs=[],there=[];maps.slice(1).forEach((m,i)=>{const x=m.get(k);if(x)there.push([i,x[1]]);});
+ for(const[k,v0,p]of late){const pairs=[],there=[],sig=maps.slice(1).map(m=>+m.has(k)).join(''),same=shared.get(sig)||shared.set(sig,new Map()).get(sig);maps.slice(1).forEach((m,i)=>{const x=m.get(k);if(x)there.push([i,x[1]]);});
   for(const u of p.u.list){const n=u.c*u.s,q=like.get(u.n+'|'+v0.subarray(u.o,u.o+n).join());if(q){for(const[i,c]of q)pairs.push(u.o+i,c);continue;}
    // nothing like it: worked out from the directions where it is drawn, by few numbers so that it can be trusted elsewhere too
-   for(let i=u.o;i<u.o+n;i++){if(there.every(([,x])=>x[i]===v0[i]))continue;const C=R.few(F,there.map(([j,x])=>[j,x[i]-v0[i]]));if(C){pairs.push(i,out.length);out.push(C);}}}keep(k,pairs);}
- return{rows,cols:new Float32Array(out.flat()),n:out.length};};
+   for(let i=u.o;i<u.o+n;i++){if(there.every(([,x])=>x[i]===v0[i]))continue;const w=there.map(([j,x])=>x[i]-v0[i]),key=w.join();let c=same.get(key);if(c===undefined){const C=R.few(F,there.map(([j],q)=>[j,w[q]]));c=C?out.length:-1;if(C)out.push(C);same.set(key,c);}if(c>=0)pairs.push(i,c);}}keep(k,pairs);}
+ return{rows,cols:new Float32Array(out.flat()),n:out.length,odd};};
 })();
