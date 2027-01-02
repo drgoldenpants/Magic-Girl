@@ -11,6 +11,8 @@ func go() -> void:
 		opt[q[0]] = q[1] if q.size() > 1 else "1"
 	await process_frame
 	var wh := str(opt.get("size", "960x540")).split("x")
+	st.less = not opt.has("full")
+	st.early = not opt.has("full")
 	if opt.has("bias"):
 		st.bias = Vector2(float(str(opt.bias).split(",")[0]), float(str(opt.bias).split(",")[1]))
 	st.load_from(opt.stage, Vector2i(int(wh[0]), int(wh[1])), str(opt.get("kind", "film")))
@@ -52,6 +54,49 @@ func go() -> void:
 			im.flip_y()
 			im.convert(Image.FORMAT_RGB8)
 			im.save_jpg(str(opt.out) + "/f%05d.jpg" % n, .96)
+	if opt.has("cost"): # cost=picture:painters,with,commas : the whole time on the card without each of them
+		st.prof = true
+		var n := float(str(opt.cost).split(":")[0])
+		var names := [""]
+		names.append_array(Array(str(opt.cost).split(":")[1].split(",")))
+		var res := {}
+		var base := []
+		for round_ in 2:
+			for nm in names:
+				var two := [0., 0.]
+				for side in 2:
+					st.skip = {nm: 1} if side and nm != "" else {}
+					var sum := 0.
+					for w in 7:
+						st.paint(n)
+						await process_frame
+						if w < 4:
+							continue
+						var c := st.rd.get_captured_timestamps_count()
+						sum += (st.rd.get_captured_timestamp_gpu_time(c - 1) - st.rd.get_captured_timestamp_gpu_time(0)) / 3e6
+					two[side] = sum
+				base.append(two[0])
+				res[nm] = res.get(nm, 0.) + (two[0] - two[1]) / 2.
+		names.sort_custom(func(a: String, b: String) -> bool: return res[a] > res[b])
+		print("all ", snappedf(base.min(), .1), "-", snappedf(base.max(), .1), " ms; each costs: ", ", ".join(names.filter(func(x: String) -> bool: return x != "").map(func(x: String) -> String: return "%s %.1f" % [x, res[x]])))
+		st.prof = false
+		st.skip = {}
+	if opt.has("prof"): # prof=picture : milliseconds on the card for each target, named by the last painter in it
+		st.prof = true
+		var sum := {}
+		for w in 24:
+			st.paint(float(opt.prof))
+			await process_frame
+			if w < 8:
+				continue
+			for i in range(1, st.rd.get_captured_timestamps_count()):
+				var k := st.rd.get_captured_timestamp_name(i)
+				sum[k] = sum.get(k, 0.) + (st.rd.get_captured_timestamp_gpu_time(i) - st.rd.get_captured_timestamp_gpu_time(i - 1)) / 16e6
+		st.prof = false
+		var L := sum.keys()
+		L.sort_custom(func(a: String, b: String) -> bool: return sum[a] > sum[b])
+		for k in L.slice(0, 22):
+			print("%6.2f ms  %s" % [sum[k], k])
 	if opt.has("bench"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		var r := str(opt.bench).split(":")

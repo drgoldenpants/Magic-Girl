@@ -54,6 +54,11 @@ var turn_pipe: RID
 var turn_shader: RID
 var hide := []
 var bias := Vector2(1, 1)
+var skip := {}
+var less := true                     # soft effects in a smaller picture
+var early := true                    # first find out what is in front, for slow painters
+var prof := false                    # for timing: what each target costs the card
+var told := ""
 var all_ := false                    # for looking into it: leave nothing out
 var yaw := 0.
 var pitch := 0.
@@ -293,6 +298,12 @@ func _painter(p: Dictionary) -> Dictionary:
 	var sh := rd.shader_create_from_spirv(v, p.nm)
 	var q := {"nm": p.nm, "shader": sh, "attr": p.attr, "smp": p.smp, "outs": p.get("outs", []), "wr": p.get("wr", [])}
 	q.set0 = rd.uniform_set_create([_sb(0, vals)], sh, 0)
+	if early and p.has("pre"):
+		var e_: Dictionary = p.duplicate()
+		e_.fs = p.pre
+		e_.erase("pre")
+		q.pre = _painter(e_)
+		q.pre.id = "%s first" % p.nm
 	if p.has("cs"):
 		q.pipe = rd.compute_pipeline_create(sh)
 	else:
@@ -306,6 +317,8 @@ func _texture(t: Dictionary) -> void:
 	var F: Array = FMT[t.f]
 	f.format = F[0]
 	var wh := _here(int(t.w), int(t.h)) if int(t.rt) or int(t.ms) > 0 or t.f == "depth" else Vector2i(int(t.w), int(t.h))
+	if less and S.has("less") and S.less.has(str(int(t.id))): # a soft effect that may be made smaller (tools/faster.mjs)
+		wh = Vector2i((Vector2(wh) * float(S.less[str(int(t.id))])).round())
 	var other := wh != Vector2i(int(t.w), int(t.h))
 	f.width = wh.x
 	f.height = wh.y
@@ -671,7 +684,7 @@ var looks := {}
 func _looks(P: Dictionary, q: Dictionary) -> RID:
 	if P.smp.is_empty():
 		return RID()
-	var key := "%d%s" % [int(q.p), str(q.tx)]
+	var key := "%s%s" % [P.get("id", str(int(q.p))), str(q.tx)]
 	if looks.has(key):
 		return looks[key]
 	var U := []
@@ -777,6 +790,12 @@ func _draw_step(q: Dictionary) -> Dictionary:
 		o.ib = b.ix
 		o.ioff = int(q.off) / w
 	o.pipe = _pipe(int(q.p), P, T, vf, q)
+	if P.has("pre") and not P.pre.is_empty():
+		var w: Dictionary = q.duplicate(true)
+		w.st.b = 0
+		w.st.m = "0000"
+		w.st.p = [1., 2.] # a little further back, so that the painter itself is never in its own way
+		o.pre = [_pipe(int(q.p), P.pre, T, vf, w), P.pre.set0, _looks(P.pre, q)]
 	if q.st.b is Array and q.st.b.size() > 6:
 		o.bc = Color(q.st.b[6], q.st.b[7], q.st.b[8], q.st.b[9])
 	o.arrays = {}
@@ -946,6 +965,8 @@ func paint(at: float) -> void:
 	var push := PackedByteArray()
 	push.resize(16)
 	var n := 0
+	if prof:
+		rd.capture_timestamp("start")
 	while n < ops.size() and n < stop * 4:
 		var o: Dictionary = made[int(ops[n])]
 		var slot := int(ops[n + 1])
@@ -960,7 +981,7 @@ func paint(at: float) -> void:
 				continue
 		elif sight and not away_.is_empty() and away_[n / 4 - 1] & sight == sight:
 			continue
-		if o.k == 9 or o.k == 0 and cnt == 0:
+		if o.k == 9 or o.k == 0 and (cnt == 0 or skip.has(o.P.nm)):
 			continue
 		if o.k == 0:
 			var T: Dictionary = o.fb
@@ -970,6 +991,8 @@ func paint(at: float) -> void:
 				if dl >= 0:
 					_end(on)
 					dl = -1
+					if prof:
+						rd.capture_timestamp(told)
 				if not wipe.is_empty() and (wipe.fb.key != T.key or wipe.region != Rect2() or o.region.size != Vector2(T.size)):
 					_wipe(wipe)
 					wipe = {}
@@ -998,6 +1021,8 @@ func paint(at: float) -> void:
 				cut = false
 			if o.bc != null:
 				rd.draw_list_set_blend_constants(dl, Color(0, 0, 0, clampf(o.bc.a + faded, 0., 1.)) if o.P.nm == "rcar" else o.bc) # a side of the car that fades in as the view turns
+			if prof:
+				told = "%s %s" % [o.P.nm, T.size]
 			push.encode_s32(0, int(S.slots[slot]))
 			rd.draw_list_set_push_constant(dl, push, 16)
 			var A := _arrays(o, cnt)
@@ -1005,11 +1030,23 @@ func paint(at: float) -> void:
 				rd.draw_list_bind_vertex_array(dl, A[0])
 			if A[1].is_valid():
 				rd.draw_list_bind_index_array(dl, A[1])
+			if o.has("pre"):
+				rd.draw_list_bind_render_pipeline(dl, o.pre[0])
+				rd.draw_list_bind_uniform_set(dl, o.pre[1], 0)
+				rd.draw_list_bind_uniform_set(dl, o.pre[2], 1)
+				rd.draw_list_set_push_constant(dl, push, 16)
+				rd.draw_list_draw(dl, A[1].is_valid(), maxi(inst, 1), cnt if o.proc and not A[1].is_valid() else 0)
+				rd.draw_list_bind_render_pipeline(dl, pipe)
+				rd.draw_list_bind_uniform_set(dl, o.P.set0, 0)
+				rd.draw_list_bind_uniform_set(dl, o.set1, 1)
+				rd.draw_list_set_push_constant(dl, push, 16)
 			rd.draw_list_draw(dl, A[1].is_valid(), maxi(inst, 1), cnt if o.proc and not A[1].is_valid() else 0)
 			continue
 		if dl >= 0:
 			_end(on)
 			dl = -1
+			if prof:
+				rd.capture_timestamp(told)
 		if not wipe.is_empty():
 			_wipe(wipe)
 			wipe = {}
