@@ -5,8 +5,8 @@
     "branch": "main"
   },
   "devel": {
-    "project_id": null,
-    "url": null,
+    "project_id": "appgprj_6b386532d7c4819186e7f73407daff4f",
+    "url": "https://magic-delivery-devel.drgoldenpants.chatgpt.site/",
     "branch": "devel"
   }
 }
