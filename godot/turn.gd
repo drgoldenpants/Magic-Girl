@@ -117,23 +117,58 @@ func matrix(n: float, yaw: float, pitch: float) -> PackedFloat64Array:
 		m[14] = z + (m[14] - z) * near
 	return m
 
-# the sixteen numbers that everything in a turned picture follows in a straight line
+# the eighteen numbers that everything in a turned picture follows in a straight line
 static func basis(m: PackedFloat64Array) -> PackedFloat64Array:
-	var turn := sstep(.03, .35, acos(clampf((m[0] + m[5] + m[10] - 1.) / 2., -1., 1.)))
+	var a := acos(clampf((m[0] + m[5] + m[10] - 1.) / 2., -1., 1.))
 	var b := PackedFloat64Array([m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10], m[12], m[13], m[14]])
 	for i in 3:
 		b.append(-(m[i * 4] * m[12] + m[i * 4 + 1] * m[13] + m[i * 4 + 2] * m[14]))
-	b.append(turn)
+	b.append_array([sstep(.03, .35, a), sstep(.035, .42, a), sstep(.03, .8, a)])
 	return b
 
 # against the picture as it was recorded, which was turned by a hair
 func away(n: float, yaw: float, pitch: float) -> PackedFloat32Array:
 	var a := basis(matrix(n, yaw, pitch))
-	var r := matrix(n, .01, 0.)
-	if allowed(n) * .01 < 1e-3:
+	var r := matrix(n, .07, 0.)
+	if allowed(n) * .07 < 1e-3:
 		r = turn_y(.002)
 	var b := basis(r)
 	var o := PackedFloat32Array()
-	for i in 16:
+	for i in 18:
 		o.append(a[i] - b[i])
 	return o
+
+# which part of the sea this eye sees: [first direction, span, steepest angle, how the rows are spread] (seaView in scene.js)
+static func sea(v: PackedFloat64Array, aspect: float) -> PackedFloat32Array:
+	var f := Vector3(v[3], v[7], v[11]).normalized()
+	var r := Vector3(v[0], v[4], v[8])
+	var u := Vector3(v[1], v[5], v[9])
+	var w := Vector3(v[3], v[7], v[11]).length()
+	r -= f * r.dot(f)
+	u -= f * u.dot(f)
+	var tx := w / r.length() * 1.04
+	var ty := w / u.length() * 1.04
+	r = r.normalized()
+	u = u.normalized()
+	var hd := atan2(f.x, -f.z) if absf(f.y) <= .999 else 0.
+	var lo := 9.
+	var hi := -9.
+	var dm := .05
+	var full := false
+	for j in 17:
+		for i in 17:
+			if i % 16 and j % 16 and (i % 4 or j % 4):
+				continue
+			var d := (f + r * ((i / 8. - 1.) * tx) + u * ((j / 8. - 1.) * ty)).normalized()
+			var a := asin(clampf(-d.y, -1., 1.))
+			if a < -.05:
+				continue
+			var z := wrapf(atan2(d.x, -d.z) - hd, -PI, PI)
+			lo = minf(lo, z)
+			hi = maxf(hi, z)
+			dm = maxf(dm, a)
+			if a > 1.3:
+				full = true
+	if full:
+		return PackedFloat32Array([hd - PI, TAU, PI / 2. - .004, 1.7])
+	return PackedFloat32Array([hd + lo - .12, hi - lo + .24, minf(PI / 2. - .004, dm + .1), 1.7])

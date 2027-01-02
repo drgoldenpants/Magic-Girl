@@ -12,6 +12,7 @@ func go() -> void:
 	await process_frame
 	var wh := str(opt.get("size", "960x540")).split("x")
 	st.load_from(opt.stage, Vector2i(int(wh[0]), int(wh[1])), str(opt.get("kind", "film")))
+	st.all_ = opt.has("all")
 	if opt.has("turn"): # turn=yaw,pitch
 		st.turner = load("res://turn.gd").new()
 		st.turner.load_from("res://data/turn.json")
@@ -37,6 +38,8 @@ func go() -> void:
 			for id in str(opt.get("raw", "")).split(",", false):
 				var fa := FileAccess.open(str(opt.out) + "/r%s.bin" % id, FileAccess.WRITE)
 				fa.store_buffer(st.rd.texture_get_data(st.tex[int(id)].rid, 0))
+			if opt.has("vals"): # every number as the painters get it, for tools/check.mjs
+				FileAccess.open(opt.vals, FileAccess.WRITE).store_buffer(st.rd.buffer_get_data(st.vals))
 			print("shot ", s, "  ", snappedf(st.took, .1), " ms of sums")
 	if opt.has("film"): # film=from:to out=/folder : every picture as a file
 		var r := str(opt.film).split(":")

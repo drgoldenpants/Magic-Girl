@@ -53,6 +53,7 @@ var turn_set: RID
 var turn_pipe: RID
 var turn_shader: RID
 var hide := []
+var all_ := false                    # for looking into it: leave nothing out
 var yaw := 0.
 var pitch := 0.
 
@@ -131,8 +132,8 @@ layout(set=0,binding=0,std430) buffer A_{float v[];} to_;
 layout(set=0,binding=1,std430) readonly buffer B_{uint v[];} at_;
 layout(set=0,binding=2,std430) readonly buffer C_{uint v[];} col_;
 layout(set=0,binding=3,std430) readonly buffer D_{float v[];} from_;
-layout(push_constant,std430) uniform P_{int n;int a;int b;float k;vec4 d[4];};
-void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i]*16u;float x=0.;for(uint j=0u;j<16u;j++){float p=from_.v[uint(a)+c+j];x+=(p+(from_.v[uint(b)+c+j]-p)*k)*d[j>>2u][j&3u];}to_.v[at_.v[i]]+=x;}"
+layout(push_constant,std430) uniform P_{int n;int a;int b;float k;vec4 d[5];};
+void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i]*18u;float x=0.;for(uint j=0u;j<18u;j++){float p=from_.v[uint(a)+c+j];x+=(p+(from_.v[uint(b)+c+j]-p)*k)*d[j>>2u][j&3u];}to_.v[at_.v[i]]+=x;}"
 	turn_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
 	turn_pipe = rd.compute_pipeline_create(turn_shader)
 	var t: Dictionary = S.turn
@@ -140,6 +141,34 @@ void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i]
 		turn_set = rd.uniform_set_create([_sb(0, vals), _sb(1, rd.storage_buffer_create(int(t.words) * 4, piece(t.wIdx))), _sb(2, rd.storage_buffer_create(int(t.words) * 4, piece(t.wCol))), _sb(3, rd.storage_buffer_create(int(t.frames[1]), piece(t.frames)))], turn_shader, 0)
 	for h in t.hide:
 		hide.append(piece(h).to_int32_array())
+	if S.has("nets") and not S.nets.is_empty():
+		lanes = piece(S.frames).to_float32_array()
+		ways = piece(t.frames).to_float32_array()
+
+# the net of points that carries the sea is laid out anew for every eye
+var lanes: PackedFloat32Array
+var ways: PackedFloat32Array
+func _nets(i: int, j: int, k: float, away: PackedFloat32Array) -> void:
+	var nc := int(S.cols)
+	var nt := int(S.turn.cols) * 18
+	for q in S.nets:
+		var v := PackedFloat64Array()
+		var v0 := PackedFloat64Array()
+		for e in q.vp:
+			var c := int(e[0])
+			var x: float = e[1] if c < 0 else lerpf(lanes[i * nc + c], lanes[j * nc + c], k)
+			v0.append(x)
+			var t := int(e[2]) * 18
+			if t >= 0:
+				for b in 18:
+					x += lerpf(ways[i * nt + t + b], ways[j * nt + t + b], k) * away[b]
+			v.append(x)
+		var z := Turn.sea(v, 16. / 9.)
+		# some seas reach a little steeper than the eye sees
+		var d := int(q.dm)
+		var was: float = q.dm0 if d < 0 else lerpf(lanes[i * nc + d], lanes[j * nc + d], k)
+		z[2] = minf(z[2] + clampf(was - Turn.sea(v0, 16. / 9.)[2], 0., .3), 1.567)
+		rd.buffer_update(vals, int(q.az) * 4, 16, z.to_byte_array())
 
 func _painter(p: Dictionary) -> Dictionary:
 	var s := RDShaderSource.new()
@@ -734,6 +763,11 @@ func paint(at: float) -> void:
 		if t.has("by") and t.by.has(first + i) and held.get(n) != t.by[first + i][0]:
 			held[n] = t.by[first + i][0]
 			rd.texture_update(t.rid, 0, piece(t.by[first + i][1]))
+	var away := PackedFloat32Array()
+	if turn_set.is_valid() and turner:
+		away = turner.away(first + at, yaw, pitch)
+		_nets(i, j, k, away)
+		away.resize(20)
 	var cl := rd.compute_list_begin()
 	rd.compute_list_bind_compute_pipeline(cl, mix_pipe)
 	for m in mix_sets:
@@ -746,16 +780,16 @@ func paint(at: float) -> void:
 		rd.compute_list_add_barrier(cl)
 		rd.compute_list_bind_compute_pipeline(cl, turn_pipe)
 		rd.compute_list_bind_uniform_set(cl, turn_set, 0)
-		var w := int(S.turn.cols) * 16
+		var w := int(S.turn.cols) * 18
 		var pc := PackedInt32Array([int(S.turn.words), i * w, j * w, 0]).to_byte_array()
 		pc.encode_float(12, k)
-		pc.append_array(turner.away(first + at, yaw, pitch).to_byte_array())
+		pc.append_array(away.to_byte_array())
 		rd.compute_list_set_push_constant(cl, pc, pc.size())
 		rd.compute_list_dispatch(cl, (int(S.turn.words) + 63) / 64, 1, 1)
 	rd.compute_list_end()
 	var away_: PackedInt32Array = hide[i] if not hide.is_empty() else PackedInt32Array()
 	var sight := 0
-	if turner:
+	if turner and not all_:
 		var y := fposmod(yaw * Turn.allowed(first + at) + PI, TAU) / TAU * 18. - .5
 		for e in [floori(y - 1.), floori(y), floori(y + 1.), floori(y + 2.)]:
 			sight |= 1 << posmod(e, 18)
