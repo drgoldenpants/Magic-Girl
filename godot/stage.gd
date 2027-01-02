@@ -15,9 +15,10 @@ var tex := {}                       # id of the recording -> {rid, fmt, ...}
 var bufs := {}
 var made := []                      # the step with the same number, ready for the card
 var fbs := {}
-var pipes := {}
-var formats := {}
-var samplers := {}
+static var pipes := {}
+static var formats := {}
+static var samplers := {}
+static var painters := {}            # text of a painter -> what the card made of it
 var slices := {}
 var dummy: RID
 var black := {}
@@ -47,6 +48,37 @@ func piece(q: Array) -> PackedByteArray:
 	return file.get_buffer(int(q[1]))
 
 static var shared := {}             # pictures and points that several recordings have in common
+var own: Array[RID] = []            # what this recording has for itself on the card
+var uses := {}                      # which of the shared ones it uses
+func _own(r: RID) -> RID:
+	own.append(r)
+	return r
+func _common(key: String) -> Dictionary:
+	if not uses.has(key):
+		uses[key] = 1
+		shared[key].users += 1
+	return shared[key]
+# gives everything back to the card, but for what another recording still uses
+func drop() -> void:
+	for r in own:
+		rd.free_rid(r)
+	for k in uses:
+		var q: Dictionary = shared[k]
+		q.users -= 1
+		if q.users == 0:
+			for e in ["rid", "ix"]:
+				if q.has(e):
+					rd.free_rid(q[e])
+			shared.erase(k)
+	own.clear()
+	uses.clear()
+# what only the main thread may do once the rest is loaded (load_from may run in a thread of its own)
+var late: Array[Callable] = []
+func settle(ms := 1e9) -> bool:
+	var t := Time.get_ticks_usec()
+	while late.size() > 0 and Time.get_ticks_usec() - t < ms * 1000.:
+		late.pop_front().call()
+	return late.is_empty()
 const Turn := preload("res://turn.gd")
 var turner: Turn
 var turn_set: RID
@@ -55,6 +87,11 @@ var turn_shader: RID
 var hide := []
 var bias := Vector2(1, 1)
 var skip := {}
+var cuts := {}                       # pictures after which another world begins
+var keep := {}                       # picture -> steps whose work later pictures need
+var only := {}                       # just these steps
+var was := -1
+var again := false
 var less := true                     # soft effects in a smaller picture
 var early := true                    # first find out what is in front, for slow painters
 var prof := false                    # for timing: what each target costs the card
@@ -82,14 +119,15 @@ layout(set=0,binding=0,std430) buffer A_{float v[];} to_;
 layout(set=0,binding=1,std430) readonly buffer B_{uint v[];} at_;
 layout(push_constant,std430) uniform P_{int n;float k;int a;int b;};
 void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint q=at_.v[i];to_.v[q>>3]*=pow(k,float(int(q&7u)-2));}"
-	grow_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
-	grow_pipe = rd.compute_pipeline_create(grow_shader)
+	grow_shader = _sum(s)
+	grow_pipe = painters[s.source_compute].pipe
 	for g in S.grow:
-		grow_sets.append([rd.uniform_set_create([_sb(0, vals), _sb(1, rd.storage_buffer_create(int(g[0]) * 4, piece(g[1])))], grow_shader, 0) if int(g[0]) else RID(), int(g[0])])
+		grow_sets.append([rd.uniform_set_create([_sb(0, vals), _sb(1, _own(rd.storage_buffer_create(int(g[0]) * 4, piece(g[1]))))], grow_shader, 0) if int(g[0]) else RID(), int(g[0])])
 	if int(S.grow[0][0]):
-		var cl := rd.compute_list_begin()
-		_growing(cl, 0)
-		rd.compute_list_end()
+		late.append(func() -> void:
+			var cl := rd.compute_list_begin()
+			_growing(cl, 0)
+			rd.compute_list_end())
 
 var grow_shader := RID()
 var grow_pipe := RID()
@@ -105,23 +143,29 @@ func _growing(cl: int, i: int) -> void:
 	rd.compute_list_set_push_constant(cl, pc, 16)
 	rd.compute_list_dispatch(cl, (g[1] + 63) / 64, 1, 1)
 
-func load_from(folder: String, picture: Vector2i, kind := "film") -> void:
+func load_from(folder: String, picture: Vector2i, kind := "film", data := "") -> void:
 	var t0 := Time.get_ticks_msec()
 	rd = RenderingServer.get_rendering_device()
 	S = JSON.parse_string(FileAccess.get_file_as_string(folder + "/%s.json" % kind))
-	file = FileAccess.open(folder + "/stage.bin", FileAccess.READ)
+	file = FileAccess.open(folder + "/stage.bin" if data == "" else data, FileAccess.READ)
 	first = int(S.first)
 	count = int(S.count)
+	for c in S.get("cuts", []):
+		cuts[int(c)] = true
+	for m in S.get("keep", {}):
+		keep[int(m)] = {}
+		for e in S.keep[m]:
+			keep[int(m)][int(e)] = true
 	size = picture
 	scale = picture.y / 1080.
 	var nought := PackedFloat32Array()
 	for i in 256:
 		nought.append_array([0., 0., 0., 1.])
-	dummy = rd.vertex_buffer_create(4096, nought.to_byte_array(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)
-	vals = rd.storage_buffer_create(int(S.size), piece(S.base))
+	dummy = _own(rd.vertex_buffer_create(4096, nought.to_byte_array(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT))
+	vals = _own(rd.storage_buffer_create(int(S.size), piece(S.base)))
 	_mixer()
 	if int(S.words) > 0:
-		var u := [_sb(0, vals), _sb(1, rd.storage_buffer_create(int(S.words) * 4, piece(S.wIdx))), _sb(2, rd.storage_buffer_create(int(S.words) * 4, piece(S.wCol))), _sb(3, rd.storage_buffer_create(int(S.cols) * count * 4, piece(S.frames)))]
+		var u := [_sb(0, vals), _sb(1, _own(rd.storage_buffer_create(int(S.words) * 4, piece(S.wIdx)))), _sb(2, _own(rd.storage_buffer_create(int(S.words) * 4, piece(S.wCol)))), _sb(3, _own(rd.storage_buffer_create(int(S.cols) * count * 4, piece(S.frames))))]
 		mix_sets.append([rd.uniform_set_create(u, mix_shader, 0), int(S.words), int(S.cols)])
 	if scale != 1. and S.has("grow"):
 		_grow()
@@ -135,18 +179,36 @@ func load_from(folder: String, picture: Vector2i, kind := "film") -> void:
 		if b.has("still"):
 			var key := "%s %s" % [file.get_path(), str(b.still)]
 			if not shared.has(key):
-				shared[key] = {"data": b.still, "size": int(b.still[1])}
-			bufs[n] = shared[key]
+				shared[key] = {"data": b.still, "size": int(b.still[1]), "users": 0}
+			bufs[n] = _common(key)
+		elif b.has("of"): # moves: only the words that change, mixed between two pictures
+			var d := piece(b.full)
+			d.resize(int(b.size) + ROOM)
+			var q := {"rid": _own(rd.vertex_buffer_create(d.size(), d, RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)), "size": int(b.size), "by": {}, "w": int(b.w), "lane": int(b.lane), "in": [-1, -1]}
+			for e in b.of:
+				q.by[int(e[0])] = [int(e[1]), int(e[2])]
+			var h := PackedFloat32Array(b.span)
+			h.resize(64)
+			var c := h.to_byte_array()
+			c.append_array(piece(b.base))
+			var len_: int = (q.w + 1) / 2 * 4
+			q.len = len_
+			_halves(q, len_, rd.storage_buffer_create(int(b.idx[1]), piece(b.idx)), rd.storage_buffer_create(c.size(), c))
+			bufs[n] = q
 		elif b.has("views"): # picked for 18 directions
-			bufs[n] = {"rid": rd.vertex_buffer_create(int(b.size) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT), "size": int(b.size), "views": b.views}
+			bufs[n] = {"rid": _own(rd.vertex_buffer_create(int(b.size) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)), "size": int(b.size), "views": b.views}
+			if not b.get("to", {}).is_empty():
+				bufs[n].to = b.to
+				bufs[n].in = [-1, -1]
+				_halves(bufs[n], int(b.size), RID(), RID())
 		elif b.has("gpu"):
-			bufs[n] = {"rid": rd.vertex_buffer_create(int(b.gpu) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT), "size": int(b.gpu)}
+			bufs[n] = {"rid": _own(rd.vertex_buffer_create(int(b.gpu) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)), "size": int(b.gpu)}
 		else:
-			var r := rd.vertex_buffer_create(int(b.size) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)
+			var r := _own(rd.vertex_buffer_create(int(b.size) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT))
 			var by := {}
 			for q in b.at:
 				by[int(q[0])] = [q[1], q[2]]
-			bufs[n] = {"rid": r, "size": int(b.size), "by": by}
+			bufs[n] = {"rid": r, "size": int(b.size), "plain": by}
 	for p in S.progs:
 		progs.append(_painter(p))
 	var t2 := Time.get_ticks_msec()
@@ -154,6 +216,12 @@ func load_from(folder: String, picture: Vector2i, kind := "film") -> void:
 	for i in S.ops.size():
 		made[i] = _step(S.ops[i])
 	print("stage: %d pictures, %d painters, %d textures in %d ms, painters %d ms, steps %d ms" % [count, progs.size(), tex.size(), t1 - t0, t2 - t1, Time.get_ticks_msec() - t2])
+
+func _sum(s: RDShaderSource) -> RID:
+	if not painters.has(s.source_compute):
+		var sh := rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
+		painters[s.source_compute] = {"shader": sh, "pipe": rd.compute_pipeline_create(sh)}
+	return painters[s.source_compute].shader
 
 func _sb(n: int, r: RID) -> RDUniform:
 	var u := RDUniform.new()
@@ -172,8 +240,8 @@ layout(set=0,binding=2,std430) readonly buffer C_{uint v[];} col_;
 layout(set=0,binding=3,std430) readonly buffer D_{float v[];} from_;
 layout(push_constant,std430) uniform P_{int n;int a;int b;float k;};
 void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i];float x=from_.v[uint(a)+c];to_.v[at_.v[i]]=x+(from_.v[uint(b)+c]-x)*k;}"
-	mix_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
-	mix_pipe = rd.compute_pipeline_create(mix_shader)
+	mix_shader = _sum(s)
+	mix_pipe = painters[s.source_compute].pipe
 
 var side_set := RID()
 var side_pipe := RID()
@@ -192,9 +260,9 @@ layout(push_constant,std430) uniform P_{int n;int a;int b;float k;float side;flo
 void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint at=at_.v[i],c=i*18u;float q=floor(side),f=side-q;uint s0=uint(int(q)+18)%18u,s1=(s0+1u)%18u;
 if((at&1u)==1u){to_.v[at>>1u]=from_.v[uint(a)+c+(f<.5?s0:s1)];return;}
 float x=mix(from_.v[uint(a)+c+s0],from_.v[uint(a)+c+s1],f),y=mix(from_.v[uint(b)+c+s0],from_.v[uint(b)+c+s1],f);to_.v[at>>1u]=mix(x,y,k);}"
-	side_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
-	side_pipe = rd.compute_pipeline_create(side_shader)
-	side_set = rd.uniform_set_create([_sb(0, vals), _sb(1, rd.storage_buffer_create(int(t.sides.words) * 4, piece(t.sides.at))), _sb(2, rd.storage_buffer_create(int(t.sides.frames[1]), piece(t.sides.frames)))], side_shader, 0)
+	side_shader = _sum(s)
+	side_pipe = painters[s.source_compute].pipe
+	side_set = rd.uniform_set_create([_sb(0, vals), _sb(1, _own(rd.storage_buffer_create(int(t.sides.words) * 4, piece(t.sides.at)))), _sb(2, _own(rd.storage_buffer_create(int(t.sides.frames[1]), piece(t.sides.frames))))], side_shader, 0)
 
 func _turning() -> void:
 	var s := RDShaderSource.new()
@@ -207,14 +275,14 @@ layout(set=0,binding=3,std430) readonly buffer D_{float v[];} from_;
 layout(set=0,binding=4,std430) readonly buffer E_{float d[];};
 layout(push_constant,std430) uniform P_{int n;int a;int b;float k;uint w;uint w1;uint w2;uint w3;};
 void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i]*w;float x=0.;for(uint j=0u;j<w;j++){float p=from_.v[uint(a)+c+j];x+=(p+(from_.v[uint(b)+c+j]-p)*k)*d[j];}to_.v[at_.v[i]]+=x;}"
-	turn_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
-	turn_pipe = rd.compute_pipeline_create(turn_shader)
+	turn_shader = _sum(s)
+	turn_pipe = painters[s.source_compute].pipe
 	var t: Dictionary = S.turn
 	_sides(t)
-	turned_by = rd.storage_buffer_create(160)
+	turned_by = _own(rd.storage_buffer_create(160))
 	wide = int(t.get("k", 18))
 	if int(t.words) > 0:
-		turn_set = rd.uniform_set_create([_sb(0, vals), _sb(1, rd.storage_buffer_create(int(t.words) * 4, piece(t.wIdx))), _sb(2, rd.storage_buffer_create(int(t.words) * 4, piece(t.wCol))), _sb(3, rd.storage_buffer_create(int(t.frames[1]), piece(t.frames))), _sb(4, turned_by)], turn_shader, 0)
+		turn_set = rd.uniform_set_create([_sb(0, vals), _sb(1, _own(rd.storage_buffer_create(int(t.words) * 4, piece(t.wIdx)))), _sb(2, _own(rd.storage_buffer_create(int(t.words) * 4, piece(t.wCol)))), _sb(3, _own(rd.storage_buffer_create(int(t.frames[1]), piece(t.frames)))), _sb(4, turned_by)], turn_shader, 0)
 	for h in t.hide:
 		hide.append(piece(h).to_int32_array())
 	if S.has("nets") and not S.nets.is_empty():
@@ -236,6 +304,10 @@ func near(at: float) -> PackedFloat64Array:
 	return o
 
 # the eight lamps of the office that are nearest to the eye
+# is the eye behind the glass of the offices, turned like this?
+func is_inside(n: float, y: float, p: float) -> bool:
+	return turner.in_office(n, y, p, near(n - first))
+
 func _lamps(at: float) -> void:
 	var e := Turn.office(turner.matrix(first + at, yaw, pitch), near(at))
 	var L := []
@@ -282,32 +354,31 @@ func _nets(i: int, j: int, k: float, away: PackedFloat32Array) -> void:
 		rd.buffer_update(vals, int(q.az) * 4, 16, z.to_byte_array())
 
 func _painter(p: Dictionary) -> Dictionary:
-	var s := RDShaderSource.new()
-	if p.has("cs"):
-		s.source_compute = p.cs
-	elif p.has("vs"):
-		s.source_vertex = p.vs
-		s.source_fragment = p.fs
-	else:
+	if not p.has("cs") and not p.has("vs"):
 		return {}
-	var v := rd.shader_compile_spirv_from_source(s)
-	var e := v.compile_error_vertex + v.compile_error_fragment + v.compile_error_compute
-	if e != "":
-		note("painter " + p.nm + ": " + e.left(300))
-		return {}
-	var sh := rd.shader_create_from_spirv(v, p.nm)
-	var q := {"nm": p.nm, "shader": sh, "attr": p.attr, "smp": p.smp, "outs": p.get("outs", []), "wr": p.get("wr", [])}
-	q.set0 = rd.uniform_set_create([_sb(0, vals)], sh, 0)
+	var id: String = (p.cs if p.has("cs") else p.vs + p.fs).sha1_text()
+	if not painters.has(id):
+		var s := RDShaderSource.new()
+		if p.has("cs"):
+			s.source_compute = p.cs
+		else:
+			s.source_vertex = p.vs
+			s.source_fragment = p.fs
+		var v := rd.shader_compile_spirv_from_source(s)
+		var e := v.compile_error_vertex + v.compile_error_fragment + v.compile_error_compute
+		if e != "":
+			note("painter " + p.nm + ": " + e.left(300))
+			return {}
+		var sh := rd.shader_create_from_spirv(v, p.nm)
+		painters[id] = {"shader": sh, "pipe": rd.compute_pipeline_create(sh) if p.has("cs") else RID(), "mask": 0 if p.has("cs") else rd.shader_get_vertex_input_attribute_mask(sh)}
+	var c: Dictionary = painters[id]
+	var q := {"id": id, "nm": p.nm, "shader": c.shader, "pipe": c.pipe, "mask": c.mask, "attr": p.attr, "smp": p.smp, "outs": p.get("outs", []), "wr": p.get("wr", [])}
+	q.set0 = rd.uniform_set_create([_sb(0, vals)], c.shader, 0)
 	if early and p.has("pre"):
 		var e_: Dictionary = p.duplicate()
 		e_.fs = p.pre
 		e_.erase("pre")
 		q.pre = _painter(e_)
-		q.pre.id = "%s first" % p.nm
-	if p.has("cs"):
-		q.pipe = rd.compute_pipeline_create(sh)
-	else:
-		q.mask = rd.shader_get_vertex_input_attribute_mask(sh)
 	return q
 
 # ---------- pictures
@@ -329,7 +400,7 @@ func _texture(t: Dictionary) -> void:
 	if t.still.size() > 0 and not int(t.rt) and not t.has("at"):
 		key = "%s %s %s" % [file.get_path(), t.f, str(t.still[0][1])]
 		if shared.has(key):
-			tex[int(t.id)] = shared[key]
+			tex[int(t.id)] = _common(key)
 			return
 	if t.still.size() > 0 and t.still[0][1].size() > 0:
 		levels = t.still[0][1].size()
@@ -363,12 +434,12 @@ func _texture(t: Dictionary) -> void:
 	var depths := data
 	if int(t.ms) > 0 or depth:
 		data = []
-	var r := rd.texture_create(f, RDTextureView.new(), data)
+	var r := _own(rd.texture_create(f, RDTextureView.new(), data))
 	if not r.is_valid():
 		note("texture %s %s %dx%d" % [t.id, t.f, t.w, t.h])
 		return
 	if data.is_empty() and not depth and int(t.ms) == 0:
-		rd.texture_clear(r, Color(0, 0, 0, 0), 0, levels, 0, f.array_layers)
+		late.append(rd.texture_clear.bind(r, Color(0, 0, 0, 0), 0, levels, 0, f.array_layers))
 	var q := {"rid": r, "w": wh.x, "h": wh.y, "by_": float(wh.y) / int(t.h) if other else 1., "d": int(t.d), "ms": int(t.ms), "depth": depth, "f": t.f, "fmt": F[0], "lv": levels, "rt": int(t.rt)}
 	if drawn: # depth can't be handed over as it is: it is painted in from an ordinary picture
 		var g := RDTextureFormat.new()
@@ -378,8 +449,10 @@ func _texture(t: Dictionary) -> void:
 		g.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
 		var h := rd.texture_create(g, RDTextureView.new(), depths)
 		var fb := rd.framebuffer_create([r])
-		_paint_whole(_whole({"ms": 0}, h, fb, "depth", 0x2600))
-		rd.free_rid(h)
+		var w := _whole({"ms": 0}, h, fb, "depth", 0x2600)
+		late.append(func() -> void:
+			_paint_whole(w)
+			rd.free_rid(h))
 	if t.has("at"):
 		var st := {}
 		for s in t.still:
@@ -389,7 +462,10 @@ func _texture(t: Dictionary) -> void:
 			q.by[int(a[0])] = [a[1], st.get(a[1])]
 	tex[int(t.id)] = q
 	if key != "" and q.rid.is_valid():
+		q.users = 0
+		own.erase(r)
 		shared[key] = q
+		_common(key)
 
 # level by level -> layer by layer
 func _layers(b: PackedByteArray, w: int, h: int, n: int, levels: int, bytes: int) -> Array[PackedByteArray]:
@@ -415,7 +491,7 @@ func _slice(id: int, level: int, z: int) -> RID:
 		f.height = maxi(t.h >> level, 1)
 		f.format = t.fmt
 		f.usage_bits = RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
-		slices[k] = rd.texture_create(f, RDTextureView.new())
+		slices[k] = _own(rd.texture_create(f, RDTextureView.new()))
 	elif not slices.has(k):
 		slices[k] = rd.texture_create_shared_from_slice(RDTextureView.new(), t.rid, 0, level, 1, RenderingDevice.TEXTURE_SLICE_2D)
 	return slices[k]
@@ -427,7 +503,7 @@ func _screen() -> RID:
 		f.height = size.y
 		f.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
 		f.usage_bits = RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
-		screen = rd.texture_create(f, RDTextureView.new())
+		screen = _own(rd.texture_create(f, RDTextureView.new()))
 	return screen
 
 func _region(T: Dictionary, a: Array) -> Rect2:
@@ -525,9 +601,9 @@ func _blank(type: String) -> RID:
 		if type == "sampler2DShadow":
 			f.format = RenderingDevice.DATA_FORMAT_D32_SFLOAT
 			f.usage_bits |= RenderingDevice.TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
-			black[type] = rd.texture_create(f, RDTextureView.new())
+			black[type] = _own(rd.texture_create(f, RDTextureView.new()))
 		else:
-			black[type] = rd.texture_create(f, RDTextureView.new(), [PackedByteArray([0, 0, 0, 255])])
+			black[type] = _own(rd.texture_create(f, RDTextureView.new(), [PackedByteArray([0, 0, 0, 255])]))
 	return black[type]
 
 var fixed := {}
@@ -539,8 +615,49 @@ func _fixed(e: Array) -> RID:
 			f.append(e[2 + c] if e.size() > 5 else [0., 0., 0., 1.][c])
 		for twice in 16: # as many as the largest shape has points
 			f.append_array(f)
-		fixed[k] = rd.vertex_buffer_create(f.size() * 4, f.to_byte_array())
+		fixed[k] = _own(rd.vertex_buffer_create(f.size() * 4, f.to_byte_array()))
 	return fixed[k]
+
+# two places for what a shape is now and what it is at the next picture
+var move_shader: RID
+var move_pipe: RID
+func _halves(q: Dictionary, bytes: int, idx: RID, base: RID) -> void:
+	if not move_shader.is_valid():
+		var s := RDShaderSource.new()
+		s.source_compute = """#version 450
+layout(local_size_x=64)in;
+layout(std430,set=0,binding=0)buffer O{float o[];};
+layout(std430,set=0,binding=1)readonly buffer I{uint ix[];};
+layout(std430,set=0,binding=2)readonly buffer B{float span[64];float base[];};
+layout(std430,set=0,binding=3)readonly buffer X{uint x[];};
+layout(std430,set=0,binding=4)readonly buffer Y{uint y[];};
+layout(push_constant)uniform P{uint n,lane;float k,pad;};
+void main(){uint i=gl_GlobalInvocationID.x;if(i>=n)return;
+ if(lane==0u){o[i]=mix(uintBitsToFloat(x[i]),uintBitsToFloat(y[i]),k);return;}
+ uint s=(i&1u)*16u,w=ix[i];float a=float(x[i>>1]>>s&65535u),b=float(y[i>>1]>>s&65535u);o[w]=base[i]+span[w%lane]*(mix(a,b,k)/32767.-1.);}"""
+		move_shader = _sum(s)
+		move_pipe = painters[s.source_compute].pipe
+	q.half = [_own(rd.storage_buffer_create(bytes)), _own(rd.storage_buffer_create(bytes))]
+	if idx.is_valid():
+		_own(idx)
+		_own(base)
+	q.sets = []
+	for e in [[0, 1], [1, 0], [0, 0], [1, 1]]:
+		q.sets.append(rd.uniform_set_create([_sb(0, q.rid), _sb(1, idx if idx.is_valid() else vals), _sb(2, base if base.is_valid() else vals), _sb(3, q.half[e[0]]), _sb(4, q.half[e[1]])], move_shader, 0))
+
+# brings a and b there; what lies there already stays. Gives back which of the sets has them in this order
+func _fill(q: Dictionary, a: int, b: int, bytes: int) -> int:
+	var x: int = q.in.find(a)
+	if x < 0:
+		x = 1 if q.in[0] == b and a != b else 0
+		q.in[x] = a
+		rd.buffer_update(q.half[x], 0, bytes, piece([a, bytes]))
+	if a == b:
+		return 2 + x
+	if q.in[1 - x] != b:
+		q.in[1 - x] = b
+		rd.buffer_update(q.half[1 - x], 0, bytes, piece([b, bytes]))
+	return x
 
 func _store(n: Variant) -> Dictionary:
 	var b: Dictionary = bufs[str(n)]
@@ -548,6 +665,8 @@ func _store(n: Variant) -> Dictionary:
 		var d := piece(b.data)
 		d.resize(b.size + ROOM)
 		b.rid = rd.vertex_buffer_create(b.size + ROOM, d, RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)
+		if not b.has("users"):
+			own.append(b.rid)
 	return b
 
 # ---------- a step of the recording, ready for the card
@@ -676,7 +795,6 @@ func _fewer(p: int, T: Dictionary) -> Dictionary:
 				q.fs = q.fs.insert(at, "\nlayout(location=%d) out vec4 none%d_;\n" % [i, i])
 		q.outs = outs
 		fewer[k] = _painter(q)
-		fewer[k].id = k
 	return fewer[k]
 
 # the pictures a painter looks at
@@ -684,7 +802,7 @@ var looks := {}
 func _looks(P: Dictionary, q: Dictionary) -> RID:
 	if P.smp.is_empty():
 		return RID()
-	var key := "%s%s" % [P.get("id", str(int(q.p))), str(q.tx)]
+	var key := "%s%s" % [P.id, str(q.tx)]
 	if looks.has(key):
 		return looks[key]
 	var U := []
@@ -813,7 +931,7 @@ static func _points(c: int, t: int, norm: int) -> int:
 
 func _pipe(p: int, P: Dictionary, T: Dictionary, vf: int, q: Dictionary) -> RID:
 	var st: Dictionary = q.st
-	var k := "%s|%d|%d|%s|%d|%d" % [P.get("id", str(p)), T.fmt, vf, str(st), int(q.mode), T.ms]
+	var k := "%s|%d|%d|%s|%d|%d" % [P.id, T.fmt, vf, str(st), int(q.mode), T.ms]
 	if pipes.has(k):
 		return pipes[k]
 	var R := RDPipelineRasterizationState.new()
@@ -888,9 +1006,40 @@ func paint(at: float) -> void:
 	var i := mini(int(at), count - 1)
 	var j := mini(i + 1, count - 1)
 	var k := at - i
+	if cuts.has(i):
+		k = 0.
+	if i != was: # what was left out on the way here but is still needed
+		var ops_ := []
+		for m in range(was + 1 if i > was else 0, i):
+			if keep.has(m):
+				ops_.append([m, keep[m]])
+		was = i
+		if not ops_.is_empty() and not again:
+			again = true
+			for m in ops_:
+				only = m[1]
+				paint(first + m[0])
+			only = {}
+			again = false
+			was = i
 	var side := posmod(roundi(fposmod(yaw * Turn.allowed(first + at) + PI, TAU) / TAU * 18. - .5), 18)
+	var go := []
 	for n in bufs:
 		var b: Dictionary = bufs[n]
+		if b.has("by"):
+			if b.by.has(first + i):
+				var e: Array = b.by[first + i]
+				if e[0] != e[1] or held.get(n) != e[0]:
+					held[n] = e[0] if e[0] == e[1] else -1
+					go.append([b, _fill(b, e[0], e[1], b.len), b.w, b.lane])
+			continue
+		if b.has("views") and b.has("to"):
+			var v: Variant = b.views.get(str(first + i))
+			var z: Variant = b.to.get(str(first + i))
+			if v != null and z != null and v[side] is Array and z[side] is Array:
+				held[n] = null
+				go.append([b, _fill(b, int(v[side][0]), int(z[side][0]), int(v[side][1])), int(v[side][1]) / 4, 0])
+				continue
 		if b.has("views"):
 			var v: Variant = b.views.get(str(first + i))
 			if v != null and v[side] is Array and held.get(n) != v[side]:
@@ -898,9 +1047,9 @@ func paint(at: float) -> void:
 				var d := piece(v[side])
 				rd.buffer_update(b.rid, 0, d.size(), d)
 			continue
-		if b.has("by") and held.get(n) != i and b.by.has(first + i):
+		if b.has("plain") and held.get(n) != i and b.plain.has(first + i):
 			held[n] = i
-			var d := piece(b.by[first + i])
+			var d := piece(b.plain[first + i])
 			rd.buffer_update(b.rid, 0, d.size(), d)
 	for n in tex:
 		var t: Dictionary = tex[n]
@@ -924,6 +1073,14 @@ func paint(at: float) -> void:
 		pc.encode_float(12, k)
 		rd.compute_list_set_push_constant(cl, pc, 16)
 		rd.compute_list_dispatch(cl, (m[1] + 63) / 64, 1, 1)
+	if not go.is_empty():
+		rd.compute_list_bind_compute_pipeline(cl, move_pipe)
+		for m in go:
+			rd.compute_list_bind_uniform_set(cl, m[0].sets[m[1]], 0)
+			var pc := PackedInt32Array([m[2], m[3], 0, 0]).to_byte_array()
+			pc.encode_float(8, k)
+			rd.compute_list_set_push_constant(cl, pc, 16)
+			rd.compute_list_dispatch(cl, (m[2] + 63) / 64, 1, 1)
 	if turn_set.is_valid() and turner:
 		rd.compute_list_add_barrier(cl)
 		rd.compute_list_bind_compute_pipeline(cl, turn_pipe)
@@ -973,6 +1130,8 @@ func paint(at: float) -> void:
 		var cnt := int(ops[n + 2])
 		var inst := int(ops[n + 3])
 		n += 4
+		if not only.is_empty() and not only.has(n / 4 - 1):
+			continue
 		if not look_.is_empty() and look_.has(str(n / 4 - 1)):
 			var c: Array = look_[str(n / 4 - 1)]
 			cnt = int(c[side * 2])

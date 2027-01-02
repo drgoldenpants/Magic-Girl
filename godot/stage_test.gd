@@ -15,7 +15,8 @@ func go() -> void:
 	st.early = not opt.has("full")
 	if opt.has("bias"):
 		st.bias = Vector2(float(str(opt.bias).split(",")[0]), float(str(opt.bias).split(",")[1]))
-	st.load_from(opt.stage, Vector2i(int(wh[0]), int(wh[1])), str(opt.get("kind", "film")))
+	st.load_from(opt.stage, Vector2i(int(wh[0]), int(wh[1])), str(opt.get("kind", "film")), str(opt.get("data", "")))
+	st.settle()
 	st.all_ = opt.has("all")
 	if opt.has("turn"): # turn=yaw,pitch
 		st.turner = load("res://turn.gd").new()
@@ -65,7 +66,10 @@ func go() -> void:
 			for nm in names:
 				var two := [0., 0.]
 				for side in 2:
-					st.skip = {nm: 1} if side and nm != "" else {}
+					st.skip = {}
+					if side: # a+b+c : several together
+						for e in str(nm).split("+", false):
+							st.skip[e] = 1
 					var sum := 0.
 					for w in 7:
 						st.paint(n)
