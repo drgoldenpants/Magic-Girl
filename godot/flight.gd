@@ -5,6 +5,7 @@ extends Node
 const Stage := preload("res://stage.gd")
 const Turn := preload("res://turn.gd")
 const Sound := preload("res://sound.gd")
+const Warp := preload("res://warp.gd")
 const LAST := 5561.
 const IDLE0 := 240.                 # "lead": here the cat starts to run, and 46 pictures later the film begins
 const LEAD := 46.
@@ -58,7 +59,7 @@ var slowly: Label
 var slow_box: PanelContainer
 var says: Label
 var hint := 0.
-var gpu := 0.
+var tester: RefCounted
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -73,6 +74,9 @@ func _ready() -> void:
 	high = int(opt.get("h", "0"))
 	if high == 0:
 		high = _best()
+	warp_ = Warp.new()
+	warp_.turner = turner
+	warp_.load_eyes("res://flight/eye.json")
 	_furniture()
 	sound = Sound.new()
 	add_child(sound)
@@ -89,7 +93,8 @@ func _ready() -> void:
 			_sound_from()
 	_wish()
 	if opt.has("try"):
-		load("res://flight_test.gd").new().go(self, str(opt.try))
+		tester = load("res://flight_test.gd").new()
+		tester.go(self, str(opt.try))
 
 func _best() -> int:
 	return 720
@@ -213,7 +218,7 @@ func _wish() -> void:
 			queue.append(n)
 	if loading == "" and fresh == null:
 		for n in stages.keys():
-			if n not in L and n != seen:
+			if n not in L and n != seen and n != job.get("name", ""):
 				stages[n].drop()
 				stages.erase(n)
 
@@ -279,7 +284,18 @@ func _process(dt: float) -> void:
 			_over()
 	_swing(dt)
 	_show(dt)
+	if says.visible:
+		_numbers(dt)
 	_layout(_progress())
+
+var count_ := [0., 0, 0]
+func _numbers(dt: float) -> void:
+	count_[0] += dt
+	count_[1] += 1
+	if count_[0] < .5:
+		return
+	says.text = "%d lines   screen %.0f/s   painted %.0f/s   place %d   %s" % [high, count_[1] / count_[0], (painted - count_[2]) / count_[0], at, seen]
+	count_ = [0., 0, painted]
 
 func _progress() -> float:
 	if seen != "" and not waiting and not asked:
@@ -316,47 +332,86 @@ func _sound_from() -> void:
 	sound.rate = rate_at(at)
 	sound.play(at / 30.)
 
-func _show(dt: float) -> void:
-	var turned := (absf(yaw) > 1e-4 or absf(pitch) > 1e-4)
-	var n := ""
-	var t := at
+# which recording shows this moment, seen like this; "" while it is not there yet
+func _stage_for(n: float) -> String:
+	var turned := absf(yaw) > 1e-4 or absf(pitch) > 1e-4 or not swing.is_empty() and not swing.has("home")
+	var s := ""
 	if mode == TITLE:
-		n = str(title.dir) + ("/turned" if turned else "/film")
-		t = wind
+		s = str(title.dir) + ("/turned" if turned else "/film")
 	elif mode == RUNUP:
-		n = str(title.lead) + "/film"
-		t = wind
+		return str(title.lead) + "/film"
 	else:
-		var i := piece_at(at)
-		if turned and (Turn.allowed(at) < 1e-3 or not pieces[i].get("turned", true)):
+		var i := piece_at(n)
+		if turned and (Turn.allowed(n) < 1e-3 or not pieces[i].get("turned", true)):
 			turned = false
-		n = str(pieces[i].dir) + ("/turned" if turned else "/film")
-		if turned and _has_inside(i) and at >= float(inside.first) and at <= float(inside.last) and stages.has(str(inside.dir) + "/inside") and stages[str(inside.dir) + "/inside"].is_inside(at, yaw, pitch):
-			n = str(inside.dir) + "/inside"
-	if not stages.has(n):
-		var w: bool = mode == FILM
-		if turned and stages.has(n.replace("/turned", "/film")): # the film's own view until the other is there
-			n = n.replace("/turned", "/film")
-			w = false
-		if w and not waiting:
-			waiting = true
-			sound.stop()
-		if not stages.has(n):
-			_wish_soon()
-			return
-	if waiting:
-		waiting = false
-		if not paused:
-			_sound_from()
-	var s: Stage = stages[n]
-	s.yaw = yaw
-	s.pitch = pitch
-	s.paint(t)
+		s = str(pieces[i].dir) + ("/turned" if turned else "/film")
+		if turned and _has_inside(i) and n >= float(inside.first) and n <= float(inside.last):
+			var q := str(inside.dir) + "/inside"
+			if stages.has(q) and stages[q].is_inside(n, yaw, pitch):
+				return q
+	if not stages.has(s) and turned: # the film's own view until the other is there
+		s = s.replace("/turned", "/film")
+	return s if stages.has(s) else ""
+
+# A picture is painted over as many refreshes as it needs (job); at every refresh the last finished one is brought to where the eye is now (warp.gd).
+var warp_: Warp
+var job := {}
+var goes := 1.                      # refreshes a picture takes, on average
+var budget := 9.
+var painted := 0                    # finished pictures, for the numbers on F3
+var skipped := 0
+func _show(dt: float) -> void:
+	var beat := 1. / maxf(DisplayServer.screen_get_refresh_rate(), 30.)
+	budget = clampf(budget * .94 if dt > beat * 1.5 else budget + .04, beat * 300., beat * 1000. - 3.)
+	var eye: String = ["title", "lead", "film", "film"][mode]
+	var t := wind if mode == TITLE or mode == RUNUP else at
+	if job.is_empty():
+		var going: bool = mode != FILM or not (paused or waiting)
+		var ahead := (beat * 30. * maxf(goes * 1.5 - .5, 0.) * (rate_at(at) if mode == FILM else 1.)) if going else 0.
+		var n := t + ahead
+		if mode == FILM:
+			n = minf(n, LAST)
+		elif mode == TITLE:
+			n = minf(n, float(title.pictures))
+		else:
+			n = minf(n, IDLE0 + LEAD)
+		if going or warp_.shown.is_empty() or warp_.shown.eye != eye or absf(warp_.shown.n - n) > 1e-3 or absf(warp_.shown.yaw - yaw) + absf(warp_.shown.pitch - pitch) > 1e-4 or seen != _stage_for(n):
+			var s := _stage_for(n)
+			if s == "":
+				if mode == FILM and not waiting:
+					waiting = true
+					sound.stop()
+				_wish_soon()
+			else:
+				if waiting:
+					waiting = false
+					if not paused:
+						_sound_from()
+				stages[s].yaw = yaw
+				stages[s].pitch = pitch
+				stages[s].begin(n)
+				job = {"name": s, "eye": eye, "n": n, "yaw": yaw, "pitch": pitch, "goes": 0}
+	if not job.is_empty():
+		var s: Stage = stages[job.name]
+		job.goes += 1
+		if s.advance(budget):
+			warp_.take(s, job.eye, job.n, job.yaw, job.pitch)
+			goes = lerpf(goes, job.goes, .2)
+			painted += 1
+			if seen != job.name:
+				seen = job.name
+				job = {}
+				_wish()
+			job = {}
+	if warp_.shown.is_empty():
+		return
+	var w := Vector2(get_window().size)
+	var wide := maxf(w.x, w.y * 16. / 9.)
+	var was := warp_.out
+	warp_.show(Vector2i(maxi(roundi(wide), 64), maxi(roundi(wide * 9. / 16.), 36)), t if warp_.shown.eye == eye else warp_.shown.n, yaw, pitch)
+	if was != warp_.out:
+		image.texture_rd_rid = warp_.out
 	shown_at = t
-	if seen != n:
-		image.texture_rd_rid = s._screen()
-		seen = n
-		_wish()
 	if fade > 0.:
 		fade = maxf(fade - dt * fade_by, 0.)
 		old.modulate.a = fade * fade * (3. - 2. * fade)
@@ -370,15 +425,14 @@ func _wish_soon() -> void:
 
 # the picture that is seen now stays for a moment and fades into what comes
 func _dissolve(seconds: float) -> void:
-	if seen == "" or not stages.has(seen):
+	if not warp_.out.is_valid():
 		return
-	var s: Stage = stages[seen]
 	if old_image.is_valid():
 		old_tex.texture_rd_rid = RID()
 		rd.free_rid(old_image)
-	var f := rd.texture_get_format(s._screen())
+	var f := rd.texture_get_format(warp_.out)
 	old_image = rd.texture_create(f, RDTextureView.new())
-	rd.texture_copy(s._screen(), old_image, Vector3(), Vector3(), Vector3(f.width, f.height, 1), 0, 0, 0, 0)
+	rd.texture_copy(warp_.out, old_image, Vector3(), Vector3(), Vector3(f.width, f.height, 1), 0, 0, 0, 0)
 	old_tex.texture_rd_rid = old_image
 	fade = 1.
 	fade_by = 1. / seconds

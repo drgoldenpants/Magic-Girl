@@ -37,7 +37,12 @@ func mouse(at: Vector2, pressed: int) -> void: # 1 down, 0 up, -1 moved
 # film:from:to : plays this stretch and notes how even it was, and how well the sound keeps to it
 func film(a: PackedStringArray) -> void:
 	var to := float(a[1]) if a.size() > 1 else 5000.
+	g.at = float(a[0])
+	g.paused = true
+	g.sound.stop()
+	g._wish()
 	await loaded()
+	g.paused = false
 	print("ready after %d ms: " % Time.get_ticks_msec(), g.stages.keys())
 	g.seek(float(a[0]))
 	var t := Time.get_ticks_usec()
@@ -61,6 +66,7 @@ func film(a: PackedStringArray) -> void:
 	var sum := 0.
 	for x in times:
 		sum += x
+	print("painted %d, %.1f refreshes each, budget %.1f ms" % [g.painted, g.goes, g.budget])
 	print("film %d-%d: %.1f pictures a second, middle %.1f ms, slowest hundredth %.1f ms, longest %.0f ms; sound off by at most %.0f ms; over 40 ms: %s" % [n0, g.at, times.size() * 1000. / sum, s[s.size() / 2], s[int(s.size() * .99)], s[-1], off * 1000., " ".join(worst.slice(0, 20))])
 	g.get_tree().quit()
 

@@ -1,0 +1,9 @@
+// node tools/eyes.mjs <recording folder of a piece> <out folder> : where the film's eye is in every picture (eye.json, for warp.gd): 16 numbers of the camera each
+import {readFileSync,writeFileSync,openSync,readSync,existsSync} from 'node:fs';import {join} from 'node:path';
+const[src,out]=process.argv.slice(2),d=join(src,'film'),L=JSON.parse(readFileSync(join(d,'rec.json'),'utf8')),I=JSON.parse(readFileSync(join(d,'index.json'),'utf8')),fd=openSync(join(d,'blobs.bin'),'r'),F=i=>{const[o,n]=I[i],b=Buffer.alloc(n);readSync(fd,b,0,n,o);return new Float32Array(b.buffer,b.byteOffset,n/4);};
+const at=[],names={};let miss=0;const was={};
+// a picture has more than one camera (the sun's, mirrors): the one most things are painted with, seen the right way round, with the girl's near plane
+const fits=v=>{const r=i=>[v[i],v[4+i],v[8+i]],l=a=>Math.hypot(...a),x=r(0),y=r(1),w=r(3),d=(a,b)=>(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/l(a)/l(b),c=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];return Math.abs(l(w)-1)<1e-3&&Math.abs(d(x,y))<2e-3&&Math.abs(d(x,w))<2e-3&&Math.abs(d(y,w))<2e-3&&d(c,w)<0&&Math.abs(l(y)/l(x)-16/9)<.01;};
+for(const p of L.pics){const seen={},count=new Map();for(const[id,u]of p.ops){const q=L.ops[id];if(q.p===undefined||q.k!=='draw')continue;const P=L.progs[q.p],w=P.uni?.find(u=>u[0]==='uVP'&&u[4]===16);if(!w||!P.uni.some(u=>u[0]==='uEye'))continue;const k0=q.p+'|'+(q.fb.c[0]?.[0]??'')+'|'+q.at.map(x=>x[1]),k=k0+'#'+(seen[k0]=(seen[k0]??-1)+1);if(u>=0)was[k]=[...F(u).subarray(w[3],w[3]+16)];const v=was[k];if(!v||!fits(v))continue;const s=v.map(x=>x.toPrecision(6)).join();if(!count.has(s))count.set(s,[0,v,P.nm]);count.get(s)[0]++;}
+ const b=[...count.values()].sort((a,b)=>b[0]-a[0])[0];if(b)names[b[2]]=(names[b[2]]||0)+1;else miss++;at.push(b?b[1]:0);}
+writeFileSync(join(out,'eye.json'),JSON.stringify({first:L.pics[0].n,at}));console.log(out+': '+at.length+' pictures, '+miss+' without; '+JSON.stringify(names));

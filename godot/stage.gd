@@ -1013,6 +1013,16 @@ func _arrays(o: Dictionary, cnt: int) -> Array:
 	return o.arrays[cnt]
 
 func paint(at: float) -> void:
+	begin(at)
+	advance(1e9)
+
+# a picture may be painted in several goes: begin(), then advance() with the time the card may take, until it says it is done
+var run := {}
+var weigh := {}                     # step -> how long the card took for it, in ms, as far as known
+var parts := {}                     # what is still to be heard about: number -> [steps, what was expected]
+var part := 0
+var heard := 0
+func begin(at: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	at = clampf(at - first, 0., count - 1.)
 	var i := mini(int(at), count - 1)
@@ -1131,8 +1141,48 @@ func paint(at: float) -> void:
 		var y := fposmod(yaw * Turn.allowed(first + at) + PI, TAU) / TAU * 18. - .5
 		for e in [floori(y - 1.), floori(y), floori(y + 1.), floori(y + 2.)]:
 			sight |= 1 << posmod(e, 18)
-	var ops: Array = S.pics[i].ops if S.pics[i] is Dictionary else S.pics[i]
-	var look_: Dictionary = S.look[i] if S.has("look") else {}
+	run = {"ops": S.pics[i].ops if S.pics[i] is Dictionary else S.pics[i], "look": S.look[i] if S.has("look") else {}, "away": away_, "sight": sight, "side": side, "faded": faded, "n": 0}
+	took = (Time.get_ticks_usec() - t0) / 1000.
+
+# what the card said about earlier parts
+func _learn() -> void:
+	var f := rd.get_captured_timestamps_frame()
+	if f == heard:
+		return
+	heard = f
+	var open := {}
+	for c in rd.get_captured_timestamps_count():
+		var nm := rd.get_captured_timestamp_name(c)
+		if nm.begins_with("part<"):
+			open[nm.substr(5)] = rd.get_captured_timestamp_gpu_time(c)
+		elif nm.begins_with("part>") and open.has(nm.substr(5)):
+			var id := nm.substr(5)
+			if parts.has(id):
+				var ms: float = (rd.get_captured_timestamp_gpu_time(c) - open[id]) / 1e6
+				var p: Array = parts[id]
+				var k := clampf(ms / maxf(p[1], .05), .4, 2.5)
+				for s in p[0]:
+					weigh[s] = weigh.get(s, .03) * lerpf(1., k, .5)
+				parts.erase(id)
+				last_ms = ms
+
+var last_ms := 0.
+func advance(budget: float) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var ops: Array = run.ops
+	var look_: Dictionary = run.look
+	var away_: PackedInt32Array = run.away
+	var sight: int = run.sight
+	var side: int = run.side
+	var faded: float = run.faded
+	var cl := -1
+	var timed := budget < 1e8
+	var spent := 0.
+	var steps := []
+	if timed:
+		_learn()
+		part += 1
+		rd.capture_timestamp("part<%d" % part)
 	var dl := -1
 	var on := ""
 	var region := Rect2()
@@ -1141,7 +1191,7 @@ func paint(at: float) -> void:
 	var pipe := RID()
 	var push := PackedByteArray()
 	push.resize(16)
-	var n := 0
+	var n: int = run.n
 	if prof:
 		rd.capture_timestamp("start")
 	while n < ops.size() and n < stop * 4:
@@ -1149,6 +1199,12 @@ func paint(at: float) -> void:
 		var slot := int(ops[n + 1])
 		var cnt := int(ops[n + 2])
 		var inst := int(ops[n + 3])
+		if timed:
+			if spent >= budget and wipe.is_empty() and (dl < 0 or o.k != 0 or o.fb.key != on or spent > budget * 1.15):
+				break
+			var s: int = slot if slot >= 0 else -n / 4 - 1
+			spent += weigh.get(s, .03)
+			steps.append(s)
 		n += 4
 		if not only.is_empty() and not only.has(n / 4 - 1):
 			continue
@@ -1262,7 +1318,22 @@ func paint(at: float) -> void:
 		_end(on)
 	if not wipe.is_empty():
 		_wipe(wipe)
+	run.n = n
+	if timed:
+		rd.capture_timestamp("part>%d" % part)
+		parts[str(part)] = [steps, spent]
+		if parts.size() > 12:
+			parts.erase(parts.keys()[0])
 	took = (Time.get_ticks_usec() - t0) / 1000.
+	return n >= ops.size() or n >= stop * 4
+
+# how long the card will take for what is left of this picture, in ms, as far as known
+func left() -> float:
+	var s := 0.
+	for n in range(run.n, run.ops.size(), 4):
+		var slot := int(run.ops[n + 1])
+		s += weigh.get(slot if slot >= 0 else -n / 4 - 1, .03)
+	return s
 
 # a picture of the recording as it is now, for looking into it
 func look(id: int) -> Image:

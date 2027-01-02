@@ -62,6 +62,18 @@ func at(o: int, n: int, i: int, j: int, fu: float, t: float) -> float:
 static func allowed(n: float) -> float:
 	return (1. - sstep(5330., 5384., n)) * (1. - sstep(4896., 4944., n) * (1. - sstep(4984., 5044., n)))
 
+# where she is, seen from the eye of the film
+func centre(n: float) -> Vector3:
+	var n0 := int(clampf(n, 0., 5561.))
+	var n1 := mini(5561, n0 + 1)
+	var fn := clampf(n, 0., 5561.) - n0
+	var jump := 0.
+	for e in 3:
+		jump += pow(q[n1 * 3 + e] - q[n0 * 3 + e], 2.)
+	if sqrt(jump) > .3 * absf(q[n0 * 3 + 2]):
+		fn = 0.
+	return Vector3(lerpf(q[n0 * 3], q[n1 * 3], fn), lerpf(q[n0 * 3 + 1], q[n1 * 3 + 1], fn), lerpf(q[n0 * 3 + 2], q[n1 * 3 + 2], fn)) / 2500.
+
 func matrix(n: float, yaw: float, pitch: float) -> PackedFloat64Array:
 	var k := allowed(n)
 	yaw = (yaw - roundf(yaw / TAU) * TAU) * k
@@ -96,6 +108,7 @@ func matrix(n: float, yaw: float, pitch: float) -> PackedFloat64Array:
 		var a := mini(1, int(h))
 		var s := CT * K
 		near = minf(near, lerpf(1., lerpf(at(o + a * s, CT, i, j, fu, c), at(o + (a + 1) * s, CT, i, j, fu, c), h - a), far))
+	var c_ := centre(n)
 	var n0 := int(clampf(n, 0., 5561.))
 	var n1 := mini(5561, n0 + 1)
 	var fn := clampf(n, 0., 5561.) - n0
@@ -105,9 +118,9 @@ func matrix(n: float, yaw: float, pitch: float) -> PackedFloat64Array:
 	if sqrt(jump) > .3 * absf(q[n0 * 3 + 2]):
 		fn = 0.
 	var l0 := q.size() - 5562 * 2
-	var x := lerpf(q[n0 * 3], q[n1 * 3], fn) / 2500.
-	var y := lerpf(q[n0 * 3 + 1], q[n1 * 3 + 1], fn) / 2500.
-	var z := lerpf(q[n0 * 3 + 2], q[n1 * 3 + 2], fn) / 2500.
+	var x := c_.x
+	var y := c_.y
+	var z := c_.z
 	var roll := lerpf(q[l0 + n0 * 2], q[l0 + n1 * 2], fn) / 10000.
 	var rise := lerpf(q[l0 + n0 * 2 + 1], q[l0 + n1 * 2 + 1], fn) / 10000.
 	var m := mul(shifted(x, y, z), mul(round_her(roll, rise, yaw, p, angle), shifted(-x, -y, -z)))

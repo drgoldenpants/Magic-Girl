@@ -67,7 +67,7 @@ func _voice(n: String, from: float, gain: float, rise: float, pitch := 1.) -> Di
 	p.volume_linear = 0.
 	add_child(p)
 	p.play(maxf(from, 0.))
-	var v := {"p": p, "gain": 0., "to": gain, "by": gain / maxf(rise, .002), "kill": false}
+	var v := {"p": p, "from": maxf(from, 0.), "gain": 0., "to": gain, "by": gain / maxf(rise, .002), "kill": false}
 	voices.append(v)
 	return v
 
@@ -124,6 +124,8 @@ func stop(fade := .018) -> void:
 # film seconds heard now, -1: nothing is heard
 func heard() -> float:
 	if not on or node.is_empty() or not node.p.playing:
+		return -1.
+	if node.p.get_playback_position() < node.from + .005: # not yet under way
 		return -1.
 	return node.p.get_playback_position() - skip.flight + AudioServer.get_time_since_last_mix() * node.p.pitch_scale - AudioServer.get_output_latency() * node.p.pitch_scale
 
