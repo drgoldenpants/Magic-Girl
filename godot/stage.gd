@@ -81,6 +81,7 @@ func settle(ms := 1e9) -> bool:
 	return late.is_empty()
 const Turn := preload("res://turn.gd")
 var turner: Turn
+var trail: RefCounted = null         # the trail on the water follows the view (shift.gd)
 var steam: RefCounted = null         # fills the grid of the engine's steam (steam.gd)
 var turn_set: RID
 var turn_pipe: RID
@@ -452,6 +453,12 @@ func _texture(t: Dictionary) -> void:
 	if not r.is_valid():
 		note("texture %s %s %dx%d" % [t.id, t.f, t.w, t.h])
 		return
+	if depth and not drawn and int(t.rt) and f.array_layers == 1: # nothing in front yet
+		late.append(func() -> void:
+			var fb0 := rd.framebuffer_create([r])
+			rd.draw_list_begin(fb0, RenderingDevice.DRAW_CLEAR_ALL, [], 1.)
+			rd.draw_list_end()
+			rd.free_rid(fb0))
 	if data.is_empty() and not depth and int(t.ms) == 0:
 		late.append(rd.texture_clear.bind(r, Color(0, 0, 0, 0), 0, levels, 0, f.array_layers))
 	var q := {"rid": r, "w": wh.x, "h": wh.y, "by_": float(wh.y) / int(t.h) if other else 1., "d": int(t.d), "ms": int(t.ms), "depth": depth, "f": t.f, "fmt": F[0], "lv": levels, "rt": int(t.rt)}
@@ -1049,7 +1056,12 @@ func begin(at: float) -> void:
 			again = false
 			was = i
 	var side := posmod(roundi(fposmod(yaw * Turn.allowed(first + at) + PI, TAU) / TAU * 18. - .5), 18)
+	if S.has("shift") and trail == null:
+		trail = load("res://shift.gd").new(self)
 	var go := []
+	if trail:
+		for n in trail.fresh(i):
+			held[n] = null
 	for n in bufs:
 		var b: Dictionary = bufs[n]
 		if b.has("by"):
@@ -1135,6 +1147,8 @@ func begin(at: float) -> void:
 			pc.encode_float(16, fposmod(yaw * Turn.allowed(first + at) + PI, TAU) / TAU * 18. - .5)
 			rd.compute_list_set_push_constant(cl, pc, 32)
 			rd.compute_list_dispatch(cl, (m + 63) / 64, 1, 1)
+	if trail:
+		trail.move(self, cl, i, j, k, yaw * Turn.allowed(first + at), pitch * Turn.allowed(first + at))
 	if grow_sets.size() > 1 and grow_sets[1][1]:
 		rd.compute_list_add_barrier(cl)
 		_growing(cl, 1)

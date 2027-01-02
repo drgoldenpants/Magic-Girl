@@ -3,7 +3,7 @@
 export function carry(S,eyes){const tx=new Map(S.tex.map(t=>[t.id,t])),last=new Map(),keep={},names=[];
  S.pics.forEach((o,i)=>{const w=new Map(),nms=new Set(),read=t=>{if(w.has(t)||!tx.get(t)?.rt&&tx.get(t)?.f!=='depth')return;const b=last.get(t);if(b&&b.i<i-1)for(const k of b.at)(keep[b.i]||=new Set()).add(k);},write=(t,k)=>{if(t==null)return;if(!w.has(t))w.set(t,[]);w.get(t).push(k);};
   for(let k=0;k<o.length;k+=4){const q=S.ops[o[k]],n=k/4;
-   if(q.k==='draw'||q.k==='feed'){if(q.k==='draw'&&!o[k+2])continue;nms.add(S.progs[q.p].nm);for(const v of Object.values(q.tx||{}))if(v)read(v[0]);if(q.fb){for(const c of q.fb.c)if(c)write(c[0],n);if(q.fb.d)write(q.fb.d[0],n);}}
+   if(q.k==='draw'||q.k==='feed'){if(q.k==='draw'&&!o[k+2])continue;nms.add(S.progs[q.p].nm);for(const v of Object.values(q.tx||{}))if(v)read(v[0]);if(q.fb){if(q.m&0x4000)for(const c of q.fb.c)if(c)write(c[0],n);if(q.m&0x100&&q.fb.d)write(q.fb.d[0],n);}}
    else if(q.k==='clear'){if(q.m&0x4000)for(const c of q.fb.c)if(c)write(c[0],n);if(q.m&0x100&&q.fb.d)write(q.fb.d[0],n);}
    else if(q.k==='blit'){if(q.from)read(q.from[0]);if(q.fd)read(q.fd[0]);for(const c of q.fb.c)if(c)write(c[0],n);if(q.fb.d)write(q.fb.d[0],n);}
    else if(q.k==='copy'){read(q.from[0]);write(q.to,n);}else if(q.k==='mip')write(q.t,n);}
@@ -12,7 +12,7 @@ export function carry(S,eyes){const tx=new Map(S.tex.map(t=>[t.id,t])),last=new 
  for(const[i,set]of Object.entries(keep)){const o=S.pics[i],made=new Map(),from=[],add=(m,x)=>m?.length&&from[x].push(...m);for(let k=0;k<o.length;k+=4){const q=S.ops[o[k]],n=k/4,W=t=>{if(t==null)return;if(!made.has(t))made.set(t,[]);made.get(t).push(n);};from[n]=[];
    if(q.k==='draw'||q.k==='feed'){if(q.k==='draw'&&!o[k+2])continue;for(const v of Object.values(q.tx||{}))if(v)add(made.get(v[0]),n);for(const a of q.at||[])if(a[1]!==-1)add(made.get('b'+a[1]),n);if(q.out)W('b'+q.out[0]);if(q.fb)for(const c of[...q.fb.c,q.fb.d])if(c){add(made.get(c[0]),n);W(c[0]);}}
    else if(q.k==='clear'){if(q.m&0x4000)for(const c of q.fb.c)if(c)W(c[0]);if(q.m&0x100&&q.fb.d)W(q.fb.d[0]);}
-   else if(q.k==='blit'){if(q.from)add(made.get(q.from[0]),n);if(q.fd)add(made.get(q.fd[0]),n);for(const c of q.fb.c)if(c)W(c[0]);if(q.fb.d)W(q.fb.d[0]);}
+   else if(q.k==='blit'){if(q.from)add(made.get(q.from[0]),n);if(q.fd)add(made.get(q.fd[0]),n);if(q.m&0x4000)for(const c of q.fb.c)if(c)W(c[0]);if(q.m&0x100&&q.fb.d)W(q.fb.d[0]);}
    else if(q.k==='copy'){add(made.get(q.from[0]),n);W(q.to);}else if(q.k==='mip'){add(made.get(q.t),n);W(q.t);}}
   const todo=[...set];while(todo.length)for(const k of from[todo.pop()]||[])if(!set.has(k)){set.add(k);todo.push(k);}}
  S.keep=Object.fromEntries(Object.entries(keep).map(([i,s])=>[i,[...s].sort((a,b)=>a-b)]));
@@ -29,7 +29,7 @@ export function fromBefore(L){const need=new Set(),had=new Set();
    if(q.k==='draw'){if(!cnt)continue;for(const v of Object.values(q.tx||{}))if(v)read(v[0]);const all=cnt===3&&!q.st.b&&!q.sc&&q.st.m==='1111'&&!q.st.z&&q.fb.c.every(c=>{const t=c&&L.tex.find(t=>t&&t.id===c[0]);return!t||q.vp[0]===0&&q.vp[1]===0&&q.vp[2]>=t.w>>c[1]&&q.vp[3]>=t.h>>c[1];});for(const c of[...q.fb.c,q.fb.d])if(c){if(!w.has(c[0])&&!(all&&c!==q.fb.d))read(c[0]);w.add(c[0]);}}
    else if(q.k==='feed')for(const v of Object.values(q.tx||{})){if(v)read(v[0]);}
    else if(q.k==='clear'){if(q.sc)for(const c of[...q.fb.c,q.fb.d])if(c)read(c[0]);if(q.m&0x4000)for(const c of q.fb.c)if(c)w.add(c[0]);if(q.m&0x100&&q.fb.d)w.add(q.fb.d[0]);}
-   else if(q.k==='blit'){if(q.from)read(q.from[0]);if(q.fd)read(q.fd[0]);for(const c of q.fb.c)if(c)w.add(c[0]);if(q.fb.d)w.add(q.fb.d[0]);}
+   else if(q.k==='blit'){if(q.from)read(q.from[0]);if(q.fd)read(q.fd[0]);if(q.m&0x4000)for(const c of q.fb.c)if(c)w.add(c[0]);if(q.m&0x100&&q.fb.d)w.add(q.fb.d[0]);}
    else if(q.k==='copy'){read(q.from[0]);read(q.to);w.add(q.to);}else if(q.k==='mip')read(q.t);}
   for(const t of w)had.add(t);}
  return need;}
