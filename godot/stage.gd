@@ -765,9 +765,11 @@ func paint(at: float) -> void:
 			held[n] = t.by[first + i][0]
 			rd.texture_update(t.rid, 0, piece(t.by[first + i][1]))
 	var away := PackedFloat32Array()
+	var faded := 0.
 	if turn_set.is_valid() and turner:
 		away = turner.away(first + at, yaw, pitch)
 		_nets(i, j, k, away)
+		faded = away[15]
 		away.resize(20)
 	var cl := rd.compute_list_begin()
 	rd.compute_list_bind_compute_pipeline(cl, mix_pipe)
@@ -856,7 +858,7 @@ func paint(at: float) -> void:
 				rd.draw_list_disable_scissor(dl)
 				cut = false
 			if o.bc != null:
-				rd.draw_list_set_blend_constants(dl, o.bc)
+				rd.draw_list_set_blend_constants(dl, Color(0, 0, 0, clampf(o.bc.a + faded, 0., 1.)) if o.P.nm == "rcar" else o.bc) # a side of the car that fades in as the view turns
 			push.encode_s32(0, int(S.slots[slot]))
 			rd.draw_list_set_push_constant(dl, push, 16)
 			var A := _arrays(o, cnt)

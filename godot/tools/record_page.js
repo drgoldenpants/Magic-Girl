@@ -125,6 +125,11 @@ R.solver=F=>{const K=F.length,N=F[0].length,A=Array.from({length:K},(_,i)=>Array
  const top=Math.max(...A.map((r,i)=>r[i]));// P[j][k]: part of pass k in factor j
  return Array.from({length:N},(_,j)=>Array.from({length:K},(_,k)=>{let s=0;for(let e=0;e<K;e++){if(A[e][e]<top*1e-11)continue;let w=0;for(let i=0;i<K;i++)w+=F[i][j]*V[i][e];s+=w*V[k][e]/A[e][e];}return s;}));};
 R.measure={key:new Map(),list:[],bad:{}};
+// a number known from some directions only: the eye's place, the turn, or both together must explain it exactly
+R.few=(F,ds)=>{const m=Math.max(...ds.map(d=>Math.abs(d[1])));for(const B of[[12,13,14],[9,10,11],[0,1,2,3,4,5,6,7,8],[0,1,2,3,4,5,6,7,8,9,10,11]]){const n=B.length;if(ds.length<n+2)continue;
+  const A=B.map(a=>[...B.map(b=>{let s=0;for(const[j]of ds)s+=F[j][a]*F[j][b];return s;}),ds.reduce((s,[j,d])=>s+F[j][a]*d,0)]),t=A.reduce((s,r,i)=>s+r[i],0)/n*1e-9;A.forEach((r,i)=>{r[i]+=t;});
+  for(let i=0;i<n;i++){let q=i;for(let r=i;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[q][i]))q=r;[A[i],A[q]]=[A[q],A[i]];if(!A[i][i])break;for(let r=0;r<n;r++)if(r!==i){const f=A[r][i]/A[i][i];if(f)for(let c=i;c<=n;c++)A[r][c]-=f*A[i][c];}}
+  const C=new Array(F[0].length).fill(0);B.forEach((b,i)=>{C[b]=A[i][n]/A[i][i];});let e=0;for(const[j,d]of ds){let s=0;for(const b of B)s+=C[b]*F[j][b];e=Math.max(e,Math.abs(s-d));}if(e<=m*4e-3+1e-6)return C;}return null;};
 R.fit=(passes,mats)=>{// passes[0] is the picture hardly turned at all
  const F=mats.slice(1).map(m=>m.map((v,j)=>v-mats[0][j])),P=R.solver(F),K=F.length,cols=new Map(),out=[],rows=[],base=passes[0],maps=passes.map(l=>new Map(l.map(x=>[x[0],x])));
  const late=[],like=new Map(),keep=(k,pairs)=>{if(!pairs.length)return;const s=k+'~'+pairs.join();let id=R.measure.key.get(s);if(id===undefined){id=R.measure.list.length;R.measure.key.set(s,id);R.measure.list.push([k,pairs]);}rows.push(id);},
@@ -132,6 +137,9 @@ R.fit=(passes,mats)=>{// passes[0] is the picture hardly turned at all
  for(const[k,v0,p]of base){if(STAYS.has(p.nm))continue;const vs=maps.slice(1).map(m=>m.get(k));if(vs.some(x=>!x)){late.push([k,v0,p]);continue;}const pairs=[];for(let i=0;i<v0.length;i++){let mv=false;for(const x of vs)if(x[1][i]!==v0[i]){mv=true;break;}if(!mv)continue;const d=vs.map(x=>x[1][i]-v0[i]),key=d.join();let c=cols.get(key);if(c===undefined){const C=P.map(r=>{let s=0;for(let q=0;q<K;q++)s+=r[q]*d[q];return s;});let e=0,a=0;for(let q=0;q<K;q++){let s=0;for(let j=0;j<C.length;j++)s+=C[j]*F[q][j];e=Math.max(e,Math.abs(s-d[q]));a=Math.max(a,Math.abs(d[q]),Math.abs(v0[i])*1e-4);}const ok=e<=a*2e-3+1e-6;c=e<=a*SOFT?out.length:-1;if(c>=0)out.push(C);cols.set(key,c);if(!ok){const u=p.u.list.find(u=>i>=u.o&&i<u.o+u.c*u.s),nm=p.nm+'.'+(u?u.n:i);const b=R.measure.bad[nm]||=[0,0,1e9,0];b[0]++;b[1]=Math.max(b[1],e/a);b[2]=Math.min(b[2],R.pic);b[3]=Math.max(b[3],R.pic);}}
    if(c>=0)pairs.push(i,c);}lend(p,v0,pairs);keep(k,pairs);}
  // what is drawn in other parts when it is seen from elsewhere: each of its values goes by another one of the same name that was just the same
- for(const[k,v0,p]of late){const pairs=[];for(const u of p.u.list){const n=u.c*u.s,q=like.get(u.n+'|'+v0.subarray(u.o,u.o+n).join());if(q)for(const[i,c]of q)pairs.push(u.o+i,c);}keep(k,pairs);}
+ for(const[k,v0,p]of late){const pairs=[],there=[];maps.slice(1).forEach((m,i)=>{const x=m.get(k);if(x)there.push([i,x[1]]);});
+  for(const u of p.u.list){const n=u.c*u.s,q=like.get(u.n+'|'+v0.subarray(u.o,u.o+n).join());if(q){for(const[i,c]of q)pairs.push(u.o+i,c);continue;}
+   // nothing like it: worked out from the directions where it is drawn, by few numbers so that it can be trusted elsewhere too
+   for(let i=u.o;i<u.o+n;i++){if(there.every(([,x])=>x[i]===v0[i]))continue;const C=R.few(F,there.map(([j,x])=>[j,x[i]-v0[i]]));if(C){pairs.push(i,out.length);out.push(C);}}}keep(k,pairs);}
  return{rows,cols:new Float32Array(out.flat()),n:out.length};};
 })();
