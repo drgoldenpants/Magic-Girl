@@ -38,6 +38,7 @@ func mouse(at: Vector2, pressed: int) -> void: # 1 down, 0 up, -1 moved
 func film(a: PackedStringArray) -> void:
 	var to := float(a[1]) if a.size() > 1 else 5000.
 	g.at = float(a[0])
+	g.mode = g.FILM
 	g.paused = true
 	g.sound.stop()
 	g._wish()
@@ -82,6 +83,7 @@ func loaded() -> void:
 # look:at:degrees a second : turns the view with the mouse while it flies and keeps some of what the screen shows (out=folder)
 func look(a: PackedStringArray) -> void:
 	g.at = float(a[0])
+	g.mode = g.FILM
 	g.paused = true
 	g.sound.stop()
 	g._wish()
@@ -108,3 +110,70 @@ func look(a: PackedStringArray) -> void:
 			t = Time.get_ticks_usec()
 	mouse(Vector2(x, w.y * .5), 0)
 	g.get_tree().quit()
+
+# tour : the game as somebody plays it, with a picture of every station (out=folder)
+func tour(_a: PackedStringArray) -> void:
+	var w: Vector2 = g.get_viewport().get_visible_rect().size
+	var mid := w * .5
+	await loaded()
+	await wait(1.5)
+	await station("1 title")
+	await drag_by(Vector2(w.x * .3, 0))
+	await station("2 title turned")
+	mouse(mid, 0)
+	await wait(1.)
+	mouse(mid, 1)
+	mouse(mid, 0)
+	while g.mode == g.TITLE:
+		await g.get_tree().process_frame
+	await wait(.8)
+	await station("3 cat runs")
+	while g.mode != g.FILM:
+		await g.get_tree().process_frame
+	await wait(2.)
+	await station("4 flight")
+	await drag_by(Vector2(-w.x * .25, 20))
+	await station("5 flight turned")
+	mouse(mid, 0)
+	await wait(1.5)
+	await station("6 let go")
+	key(KEY_SPACE)
+	await wait(2.)
+	await station("7 slow motion")
+	key(KEY_SPACE)
+	await wait(1.5)
+	await station("8 full speed")
+	mouse(mid, 1)
+	mouse(mid, 0)
+	await wait(1.)
+	await station("9 paused")
+	var was: float = g.at
+	await wait(1.)
+	print("moved while paused: ", g.at - was)
+	mouse(mid, 1)
+	mouse(mid, 0)
+	await wait(1.)
+	await station("10 goes on")
+	if g.opt.has("end"):
+		g.seek(g.LAST - 90.)
+		await loaded()
+		while g.mode == g.FILM:
+			await g.get_tree().process_frame
+		await wait(2.)
+		await station("11 after the end")
+	g.get_tree().quit()
+
+func wait(s: float) -> void:
+	await g.get_tree().create_timer(s).timeout
+
+func drag_by(d: Vector2) -> void:
+	var p: Vector2 = g.get_viewport().get_visible_rect().size * .5
+	mouse(p, 1)
+	for i in 40:
+		await g.get_tree().process_frame
+		mouse(p + d * (i + 1) / 40., -1)
+	await wait(.4)
+
+func station(n: String) -> void:
+	print("%s: place %.0f, yaw %.2f pitch %.2f, paused %s, slow %s, sound at %.2f, %s, %d shown a second, picture is %.2f off, %.1f refreshes each" % [n, g.at, g.yaw, g.pitch, g.paused, g.bullet, g.sound.heard(), g.seen, Engine.get_frames_per_second(), g.warp_.shown.yaw - g.yaw, g.goes])
+	await shot(n.replace(" ", "_"))

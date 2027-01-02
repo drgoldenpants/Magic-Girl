@@ -386,6 +386,8 @@ var goes := 1.                      # refreshes a picture takes, on average
 var budget := 9.
 var turning := Vector2.ZERO           # how fast the view turns, yaw and pitch a second
 var looked := Vector2.ZERO
+const REACH := .2                    # how far a finished picture may be turned on, in radians
+var behind := Vector2.ZERO
 var painted := 0                    # finished pictures, for the numbers on F3
 var skipped := 0
 func _show(dt: float) -> void:
@@ -448,7 +450,14 @@ func _show(dt: float) -> void:
 	var w := Vector2(get_window().size)
 	var wide := maxf(w.x, w.y * 16. / 9.)
 	var was := warp_.out
-	warp_.show(Vector2i(maxi(roundi(wide), 64), maxi(roundi(wide * 9. / 16.), 36)), t if warp_.shown.eye == eye else warp_.shown.n, yaw, pitch)
+	# a picture may only be stretched so far before it smears: with a very quick hand the view comes after a moment later, and then closes up softly
+	var far := Vector2(wrapf(warp_.shown.yaw - yaw, -PI, PI), warp_.shown.pitch - pitch)
+	var must := far - far.limit_length(REACH)
+	if must.length() > behind.length():
+		behind = must
+	else:
+		behind = must + (behind - must) * exp(-dt / .07)
+	warp_.show(Vector2i(maxi(roundi(wide), 64), maxi(roundi(wide * 9. / 16.), 36)), t if warp_.shown.eye == eye else warp_.shown.n, yaw + behind.x, pitch + behind.y)
 	if was != warp_.out:
 		image.texture_rd_rid = warp_.out
 	shown_at = t
