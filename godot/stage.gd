@@ -1,4 +1,4 @@
-class_name Stage extends RefCounted
+extends RefCounted
 # Plays what tools/record.mjs wrote down: the drawing steps of the browser game, picture by picture, straight on the graphics card.
 # Between two pictures of the recording all moving numbers and points are mixed, so that it runs as smoothly as the screen can show it.
 
@@ -46,10 +46,20 @@ func piece(q: Array) -> PackedByteArray:
 	file.seek(int(q[0]))
 	return file.get_buffer(int(q[1]))
 
-func load_from(folder: String, picture: Vector2i) -> void:
+static var shared := {}             # pictures and points that several recordings have in common
+const Turn := preload("res://turn.gd")
+var turner: Turn
+var turn_set: RID
+var turn_pipe: RID
+var turn_shader: RID
+var hide := []
+var yaw := 0.
+var pitch := 0.
+
+func load_from(folder: String, picture: Vector2i, kind := "film") -> void:
 	var t0 := Time.get_ticks_msec()
 	rd = RenderingServer.get_rendering_device()
-	S = JSON.parse_string(FileAccess.get_file_as_string(folder + "/stage.json"))
+	S = JSON.parse_string(FileAccess.get_file_as_string(folder + "/%s.json" % kind))
 	file = FileAccess.open(folder + "/stage.bin", FileAccess.READ)
 	first = int(S.first)
 	count = int(S.count)
@@ -63,13 +73,20 @@ func load_from(folder: String, picture: Vector2i) -> void:
 	if int(S.words) > 0:
 		var u := [_sb(0, vals), _sb(1, rd.storage_buffer_create(int(S.words) * 4, piece(S.wIdx))), _sb(2, rd.storage_buffer_create(int(S.words) * 4, piece(S.wCol))), _sb(3, rd.storage_buffer_create(int(S.cols) * count * 4, piece(S.frames)))]
 		mix_sets.append([rd.uniform_set_create(u, mix_shader, 0), int(S.words), int(S.cols)])
+	if S.has("turn"):
+		_turning()
 	for t in S.tex:
 		_texture(t)
 	var t1 := Time.get_ticks_msec()
 	for n in S.bufs:
 		var b: Dictionary = S.bufs[n]
 		if b.has("still"):
-			bufs[n] = {"data": b.still, "size": int(b.still[1])}
+			var key := "%s %s" % [file.get_path(), str(b.still)]
+			if not shared.has(key):
+				shared[key] = {"data": b.still, "size": int(b.still[1])}
+			bufs[n] = shared[key]
+		elif b.has("views"): # picked for 18 directions
+			bufs[n] = {"rid": rd.vertex_buffer_create(int(b.size) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT), "size": int(b.size), "views": b.views}
 		elif b.has("gpu"):
 			bufs[n] = {"rid": rd.vertex_buffer_create(int(b.gpu) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT), "size": int(b.gpu)}
 		else:
@@ -106,6 +123,24 @@ void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i]
 	mix_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
 	mix_pipe = rd.compute_pipeline_create(mix_shader)
 
+func _turning() -> void:
+	var s := RDShaderSource.new()
+	s.source_compute = "#version 450
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) buffer A_{float v[];} to_;
+layout(set=0,binding=1,std430) readonly buffer B_{uint v[];} at_;
+layout(set=0,binding=2,std430) readonly buffer C_{uint v[];} col_;
+layout(set=0,binding=3,std430) readonly buffer D_{float v[];} from_;
+layout(push_constant,std430) uniform P_{int n;int a;int b;float k;vec4 d[4];};
+void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i]*16u;float x=0.;for(uint j=0u;j<16u;j++){float p=from_.v[uint(a)+c+j];x+=(p+(from_.v[uint(b)+c+j]-p)*k)*d[j>>2u][j&3u];}to_.v[at_.v[i]]+=x;}"
+	turn_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
+	turn_pipe = rd.compute_pipeline_create(turn_shader)
+	var t: Dictionary = S.turn
+	if int(t.words) > 0:
+		turn_set = rd.uniform_set_create([_sb(0, vals), _sb(1, rd.storage_buffer_create(int(t.words) * 4, piece(t.wIdx))), _sb(2, rd.storage_buffer_create(int(t.words) * 4, piece(t.wCol))), _sb(3, rd.storage_buffer_create(int(t.frames[1]), piece(t.frames)))], turn_shader, 0)
+	for h in t.hide:
+		hide.append(piece(h).to_int32_array())
+
 func _painter(p: Dictionary) -> Dictionary:
 	var s := RDShaderSource.new()
 	if p.has("cs"):
@@ -140,6 +175,12 @@ func _texture(t: Dictionary) -> void:
 	var depth: bool = t.f == "depth"
 	var levels := 1
 	var data: Array[PackedByteArray] = []
+	var key := ""
+	if t.still.size() > 0 and not int(t.rt) and not t.has("at"):
+		key = "%s %s %s" % [file.get_path(), t.f, str(t.still[0][1])]
+		if shared.has(key):
+			tex[int(t.id)] = shared[key]
+			return
 	if t.still.size() > 0 and t.still[0][1].size() > 0:
 		levels = t.still[0][1].size()
 		var b := PackedByteArray()
@@ -194,6 +235,8 @@ func _texture(t: Dictionary) -> void:
 		for a in t.at:
 			q.by[int(a[0])] = [a[1], st.get(a[1])]
 	tex[int(t.id)] = q
+	if key != "" and q.rid.is_valid():
+		shared[key] = q
 
 # level by level -> layer by layer
 func _layers(b: PackedByteArray, w: int, h: int, n: int, levels: int, bytes: int) -> Array[PackedByteArray]:
@@ -672,8 +715,16 @@ func paint(at: float) -> void:
 	var i := mini(int(at), count - 1)
 	var j := mini(i + 1, count - 1)
 	var k := at - i
+	var side := posmod(roundi(fposmod(yaw * Turn.allowed(first + at) + PI, TAU) / TAU * 18. - .5), 18)
 	for n in bufs:
 		var b: Dictionary = bufs[n]
+		if b.has("views"):
+			var v: Variant = b.views.get(str(first + i))
+			if v != null and v[side] is Array and held.get(n) != v[side]:
+				held[n] = v[side]
+				var d := piece(v[side])
+				rd.buffer_update(b.rid, 0, d.size(), d)
+			continue
 		if b.has("by") and held.get(n) != i and b.by.has(first + i):
 			held[n] = i
 			var d := piece(b.by[first + i])
@@ -691,8 +742,25 @@ func paint(at: float) -> void:
 		pc.encode_float(12, k)
 		rd.compute_list_set_push_constant(cl, pc, 16)
 		rd.compute_list_dispatch(cl, (m[1] + 63) / 64, 1, 1)
+	if turn_set.is_valid() and turner:
+		rd.compute_list_add_barrier(cl)
+		rd.compute_list_bind_compute_pipeline(cl, turn_pipe)
+		rd.compute_list_bind_uniform_set(cl, turn_set, 0)
+		var w := int(S.turn.cols) * 16
+		var pc := PackedInt32Array([int(S.turn.words), i * w, j * w, 0]).to_byte_array()
+		pc.encode_float(12, k)
+		pc.append_array(turner.away(first + at, yaw, pitch).to_byte_array())
+		rd.compute_list_set_push_constant(cl, pc, pc.size())
+		rd.compute_list_dispatch(cl, (int(S.turn.words) + 63) / 64, 1, 1)
 	rd.compute_list_end()
+	var away_: PackedInt32Array = hide[i] if not hide.is_empty() else PackedInt32Array()
+	var sight := 0
+	if turner:
+		var y := fposmod(yaw * Turn.allowed(first + at) + PI, TAU) / TAU * 18. - .5
+		for e in [floori(y - 1.), floori(y), floori(y + 1.), floori(y + 2.)]:
+			sight |= 1 << posmod(e, 18)
 	var ops: Array = S.pics[i].ops if S.pics[i] is Dictionary else S.pics[i]
+	var look_: Dictionary = S.look[i] if S.has("look") else {}
 	var dl := -1
 	var on := ""
 	var region := Rect2()
@@ -708,6 +776,14 @@ func paint(at: float) -> void:
 		var cnt := int(ops[n + 2])
 		var inst := int(ops[n + 3])
 		n += 4
+		if not look_.is_empty() and look_.has(str(n / 4 - 1)):
+			var c: Array = look_[str(n / 4 - 1)]
+			cnt = int(c[side * 2])
+			inst = int(c[side * 2 + 1])
+			if cnt == 0:
+				continue
+		elif sight and not away_.is_empty() and away_[n / 4 - 1] & sight == sight:
+			continue
 		if o.k == 9 or o.k == 0 and cnt == 0:
 			continue
 		if o.k == 0:

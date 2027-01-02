@@ -11,7 +11,12 @@ func go() -> void:
 		opt[q[0]] = q[1] if q.size() > 1 else "1"
 	await process_frame
 	var wh := str(opt.get("size", "960x540")).split("x")
-	st.load_from(opt.stage, Vector2i(int(wh[0]), int(wh[1])))
+	st.load_from(opt.stage, Vector2i(int(wh[0]), int(wh[1])), str(opt.get("kind", "film")))
+	if opt.has("turn"): # turn=yaw,pitch
+		st.turner = load("res://turn.gd").new()
+		st.turner.load_from("res://data/turn.json")
+		st.yaw = float(str(opt.turn).split(",")[0])
+		st.pitch = float(str(opt.turn).split(",")[1])
 	for n in st.notes:
 		print("NOTE ", st.notes[n], "x ", n)
 	if opt.has("stop"):

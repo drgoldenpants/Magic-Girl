@@ -14,8 +14,9 @@ wrap('createVertexArray',function(o,a){const t=o.apply(this,a);t.r={id:++nV,at:{
 wrap('bindVertexArray',function(o,a){S.vao=a[0]?a[0].r:V0;return o.apply(this,a);});
 wrap('bindBuffer',function(o,a){if(a[0]===G.ELEMENT_ARRAY_BUFFER)S.vao.eb=a[1];else if(a[0]===G.ARRAY_BUFFER)S.ab=a[1];else if(a[0]===G.COPY_WRITE_BUFFER)S.cw=a[1];return o.apply(this,a);});
 const bufOf=t=>t===G.ELEMENT_ARRAY_BUFFER?S.vao.eb:t===G.ARRAY_BUFFER?S.ab:t===G.COPY_WRITE_BUFFER?S.cw:S.ab;
+const quick=d=>{const u=new Uint8Array(d.buffer||d,d.byteOffset||0,d.byteLength),n=u.length,st=Math.max(1,Math.floor(n/2048));let h=n|0;for(let i=0;i<n;i+=st)h=Math.imul(h^u[i],0x9E3779B1),h^=h>>>15;return(h>>>0).toString(36)+n.toString(36);};
 // the same store filled several times within one picture counts as several (nth)
-const filled=(b,data,off,whole)=>{const r=b.r;r.gpu=false;r.key=null;if(whole){if(r.pic!==R.pic){r.pic=R.pic;r.nth=0;}else r.nth++;}r.part=!whole;};
+const filled=(b,data,off,whole)=>{const r=b.r;r.fills=(r.fills||0)+1;r.h=whole&&data&&typeof data!=='number'&&r.fills===1?quick(data):'d';r.gpu=false;r.key=null;r.cp=null;if(whole){if(r.pic!==R.pic){r.pic=R.pic;r.nth=0;}else r.nth++;}r.part=!whole;};
 wrap('bufferData',function(o,a){const b=bufOf(a[0]),r=b.r,d=a[1];r.size=typeof d==='number'?d:a.length>4&&a[4]?a[4]*d.BYTES_PER_ELEMENT:d?d.byteLength-(a[3]||0)*(d.BYTES_PER_ELEMENT||1):0;filled(b,d,0,true);return o.apply(this,a);});
 wrap('bufferSubData',function(o,a){const b=bufOf(a[0]);if(b.r.used===R.pic&&R.on)b.r.nth++;filled(b,a[2],a[1],false);return o.apply(this,a);});
 wrap('vertexAttribPointer',function(o,a){const e=S.vao.at[a[0]]||={};Object.assign(e,{b:S.ab,c:a[1],t:a[2],n:!!a[3],s:a[4],o:a[5],i:false});return o.apply(this,a);});
@@ -71,23 +72,35 @@ const fbKey=f=>({c:[0,1,2,3].map(i=>{const on=f.db[i]!==undefined&&f.db[i]!==G.N
 const written=(g,f)=>{for(const i in f.c){const e=f.c[i];if(!e)continue;const on=f.db[i]!==undefined&&f.db[i]!==G.NONE;if(on&&!e.x.r.rb){if(!e.x.r.wr&&!e.x.r.snap&&!e.x.r.fresh)texUse(g,e.x);e.x.r.wr=true;}}if(f.d&&!f.d.x.r.rb){if(!f.d.x.r.wr&&!f.d.x.r.snap)texUse(g,f.d.x);f.d.x.r.wr=true;}};
 const state=()=>{const e=S.en;return{b:e.has(G.BLEND)?[...S.bs,...S.be,...(S.bs.some(x=>x>=0x8001&&x<=0x8004)?S.bc:[])]:0,z:e.has(G.DEPTH_TEST)?[S.df,S.dm?1:0]:0,c:e.has(G.CULL_FACE)?S.cf:0,f:S.ff,m:S.cm.map(Number).join(''),a:e.has(G.SAMPLE_ALPHA_TO_COVERAGE)?1:0,p:e.has(G.POLYGON_OFFSET_FILL)?S.po.slice():0};};
 const box=()=>S.en.has(G.SCISSOR_TEST)?S.sc.slice():0;
-function draw(g,mode,cnt,inst,first,idx){const p=S.prog,U=look(g,p),f=S.fbD;if(f.id===0&&p.nm==='silhouette')return;const q={k:S.tf&&S.tf.go?'feed':'draw',p:p.id,mode,at:[],tx:{},off:first};
+// a name for this draw that is the same in every session
+const pname=p=>p.key||=p.nm+'.'+quick(new TextEncoder().encode(p.sh.join('|')+(p.tfv||'')));
+// things that are drawn in the order of their distance are told apart by where they stand
+const TAG={five:['uM'],rcar:['uM'],bowsp:['uM'],shell0:['uC','uS','uV0'],shell1:['uA','uB'],shell2:['uL','uFl','uDi'],bird:['uM']};
+const STAYS=new Set(['rdep','gstrawd','rlockd','rgl','skin','gskin']);   // she herself, and light that is worked out in turns: not by the view
+const SOFT=.35;                    // a little out of the straight is still better than standing still
+const tag=(p,U)=>{const T=TAG[p.nm];if(!T)return'';const a=[];for(const n of T){const e=U.by[n];if(e)for(let i=0;i<e.c*e.s;i++)a.push(Math.round(U.v[e.o+i]*64));}return'@'+quick(Int32Array.from(a));};
+const dname=(p,U,mode,first,idx)=>{const f=S.fbD,e=f.c[0]||f.d||f.c[1],x=e&&e.x.r;return pname(p)+(S.tf&&S.tf.go?'':'|'+(x?x.w+'x'+x.h+'.'+x.f+'.'+e.l+(e.z>=0?'.'+e.z:''):'s')+(S.ff===0x900?'m':''))+'|'+U.attr.map(([n,l])=>{const a=S.vao.at[l];return a&&a.on&&a.b?(a.b.r.h||'g')+'.'+a.o:'-';}).join(',')+'|'+(idx?S.vao.eb.r.h||'g':'')+'.'+first+'.'+mode+tag(p,U);};
+function draw(g,mode,cnt,inst,first,idx){const p=S.prog,U=look(g,p),f=S.fbD;if(f.id===0&&p.nm==='silhouette')return;
+ if(R.probe){const k=dname(p,U,mode,first,idx),c=R.probe.seen[k]=(R.probe.seen[k]||0)+1;if(R.probe.vals)R.probe.list.push([k+'#'+c,U.v.slice(),p]);
+  // what is picked and sorted for this direction: the contents of small stores that are filled for every picture
+  if(R.probe.views&&!STAYS.has(p.nm)&&!(S.tf&&S.tf.go)){const d=[];for(const[n,l]of U.attr){const e=S.vao.at[l];if(!e||!e.on||!e.b||e.b.r.h!=='d'||e.b.r.gpu||e.b.r.size>3e5||d.some(x=>x[0]===e.b.r.id))continue;const r=e.b.r;if(!r.cp){const was=O.getParameter.call(g,G.COPY_READ_BUFFER_BINDING),u=new Uint8Array(r.size);O.bindBuffer.call(g,G.COPY_READ_BUFFER,e.b);O.getBufferSubData.call(g,G.COPY_READ_BUFFER,0,u);O.bindBuffer.call(g,G.COPY_READ_BUFFER,was);r.cp=[hash(new Uint32Array(u.buffer,0,u.length>>2)),u];}d.push([r.id,n,...r.cp]);}if(d.length)R.probe.views.set(k+'#'+c,[cnt,inst,d]);}
+  return;}const q={k:S.tf&&S.tf.go?'feed':'draw',p:p.id,mode,at:[],tx:{},off:first};
  for(const[n,l]of U.attr){const e=S.vao.at[l];if(!e||!e.on||!e.b){q.at.push([n,-1,...(S.cv[l]||[0,0,0,1])]);continue;}q.at.push([n,bufName(g,e.b),e.c,e.t,e.n?1:0,e.s,e.o,e.d||0,e.i?1:0]);}
  if(idx)q.ix=[bufName(g,S.vao.eb),idx];
  for(const e of U.smp){const u=S.units[e.unit]||{},x=e.t===0x8B5F||e.t===0x8DCB||e.t===0x8DD3?u['3']:e.t===0x8DC1?u['A']:u['2'];if(!x){q.tx[e.n]=null;continue;}const s=x.r.sp;q.tx[e.n]=[texUse(g,x),s[0x2801]??0x2702,s[0x2800]??0x2601,s[0x2802]??0x2901,s[0x2803]??0x2901,s[0x884C]?s[0x884D]??0x203:0,s[0x84FE]??1];}
  const u=U.size?blob(U.v):-1;
  if(q.k==='feed'){const b=S.tf.b;q.out=['G'+b.b.r.id,b.o||0,b.b.r.size];b.b.r.gpu=true;b.b.r.key=null;}else{q.fb=fbKey(f);q.vp=S.vp.slice();q.sc=box();q.st=state();q.fbs=undefined;}
- R.cur.ops.push([op(q),u,cnt,inst]);if(q.k==='draw')written(g,f);}
-wrap('drawArrays',function(o,a){if(R.on)draw(this,a[0],a[2],0,a[1],0);return o.apply(this,a);});wrap('drawArraysInstanced',function(o,a){if(R.on&&a[3]>0)draw(this,a[0],a[2],a[3],a[1],0);return o.apply(this,a);});
-wrap('drawElements',function(o,a){if(R.on)draw(this,a[0],a[1],0,a[3],a[2]);return o.apply(this,a);});wrap('drawElementsInstanced',function(o,a){if(R.on&&a[4]>0)draw(this,a[0],a[1],a[4],a[3],a[2]);return o.apply(this,a);});
+ const k=dname(p,U,mode,first,idx),c=R.cur.seen[k]=(R.cur.seen[k]||0)+1;R.cur.ops.push([op(q),u,cnt,inst,R.names?R.nameId(k+'#'+c):-1]);if(q.k==='draw')written(g,f);}
+R.nameId=k=>{let i=R.nameKey.get(k);if(i===undefined){i=R.nameList.length;R.nameKey.set(k,i);R.nameList.push(k);}return i;};R.nameKey=new Map();R.nameList=[];
+for(const[k,i]of[['drawArrays',-1],['drawArraysInstanced',3],['drawElements',-1],['drawElementsInstanced',4]])wrap(k,function(o,a){const el=/Elements/.test(k),inst=i<0?0:a[i];if((R.on||R.probe)&&(i<0||inst>0))el?draw(this,a[0],a[1],inst,a[3],a[2]):draw(this,a[0],a[2],inst,a[1],0);if(!R.dry)return o.apply(this,a);});
 // feedback
 wrap('createTransformFeedback',function(o,a){const t=o.apply(this,a);t.r={b:null,go:false};return t;});const TF0={b:null,go:false};S.tf=TF0;
 wrap('bindTransformFeedback',function(o,a){S.tf=a[1]?a[1].r:TF0;return o.apply(this,a);});wrap('bindBufferBase',function(o,a){if(a[0]===G.TRANSFORM_FEEDBACK_BUFFER)S.tf.b=a[2]?{b:a[2],o:0}:null;return o.apply(this,a);});wrap('bindBufferRange',function(o,a){if(a[0]===G.TRANSFORM_FEEDBACK_BUFFER)S.tf.b=a[2]?{b:a[2],o:a[3]}:null;return o.apply(this,a);});
 wrap('beginTransformFeedback',function(o,a){S.tf.go=true;return o.apply(this,a);});wrap('endTransformFeedback',function(o,a){S.tf.go=false;if(S.tf.b)S.tf.b.b.r.gpu=true;return o.apply(this,a);});
 // the other steps
-wrap('clear',function(o,a){if(R.on){const f=S.fbD;if(f.id||1){R.cur.ops.push([op({k:'clear',fb:fbKey(f),m:a[0],c:S.cc,z:S.cd,cm:S.cm.map(Number).join(''),dm:S.dm?1:0,sc:box()}),-1,0,0]);const all=!box();if(a[0]&G.COLOR_BUFFER_BIT&&all&&S.cm.every(Boolean))for(const i in f.c)if(f.c[i]&&f.db[i])f.c[i].x.r.fresh=true;written(this,f);}}return o.apply(this,a);});
-wrap('blitFramebuffer',function(o,a){if(R.on){const s=S.fbR,e=s.c[s.rb-G.COLOR_ATTACHMENT0];if(e&&!e.x.r.rb)texUse(this,e.x);R.cur.ops.push([op({k:'blit',from:a[8]&G.COLOR_BUFFER_BIT?e?[e.x.r.id,e.l,e.z]:null:null,fd:a[8]&G.DEPTH_BUFFER_BIT&&s.d?[s.d.x.r.id,s.d.l,s.d.z]:null,fb:fbKey(S.fbD),r:a.slice(0,8),m:a[8],l:a[9]===G.LINEAR?1:0}),-1,0,0]);written(this,S.fbD);}return o.apply(this,a);});
-wrap('generateMipmap',function(o,a){const x=cur(a[0]);if(x){x.r.mips=true;if(x.r.lv===1)x.r.lv=1+Math.floor(Math.log2(Math.max(x.r.w,x.r.h,x.r.tg===G.TEXTURE_3D?x.r.d:1)));}if(R.on&&x&&x.r.wr)R.cur.ops.push([op({k:'mip',t:x.r.id}),-1,0,0]);return o.apply(this,a);});
+wrap('clear',function(o,a){if(R.dry)return;if(R.on){const f=S.fbD;if(f.id||1){R.cur.ops.push([op({k:'clear',fb:fbKey(f),m:a[0],c:S.cc,z:S.cd,cm:S.cm.map(Number).join(''),dm:S.dm?1:0,sc:box()}),-1,0,0]);const all=!box();if(a[0]&G.COLOR_BUFFER_BIT&&all&&S.cm.every(Boolean))for(const i in f.c)if(f.c[i]&&f.db[i])f.c[i].x.r.fresh=true;written(this,f);}}return o.apply(this,a);});
+wrap('blitFramebuffer',function(o,a){if(R.dry)return;if(R.on){const s=S.fbR,e=s.c[s.rb-G.COLOR_ATTACHMENT0];if(e&&!e.x.r.rb)texUse(this,e.x);R.cur.ops.push([op({k:'blit',from:a[8]&G.COLOR_BUFFER_BIT?e?[e.x.r.id,e.l,e.z]:null:null,fd:a[8]&G.DEPTH_BUFFER_BIT&&s.d?[s.d.x.r.id,s.d.l,s.d.z]:null,fb:fbKey(S.fbD),r:a.slice(0,8),m:a[8],l:a[9]===G.LINEAR?1:0}),-1,0,0]);written(this,S.fbD);}return o.apply(this,a);});
+wrap('generateMipmap',function(o,a){const x=cur(a[0]);if(x){x.r.mips=true;if(x.r.lv===1)x.r.lv=1+Math.floor(Math.log2(Math.max(x.r.w,x.r.h,x.r.tg===G.TEXTURE_3D?x.r.d:1)));}if(R.on&&x&&x.r.wr)R.cur.ops.push([op({k:'mip',t:x.r.id}),-1,0,0]);if(R.dry)return;return o.apply(this,a);});
 for(const k of['copyTexSubImage2D','copyTexSubImage3D','copyTexImage2D'])wrap(k,function(o,a){if(R.on){const x=cur(a[0]),s=S.fbR,e=s.c[s.rb-G.COLOR_ATTACHMENT0];R.cur.ops.push([op({k:'copy',to:x&&x.r.id,a:a.slice(1),from:e?[e.x.r.id,e.l,e.z]:null}),-1,0,0]);if(x)x.r.wr=true;}return o.apply(this,a);});
 // what a texture holds now, every level
 R.shot=(g,x)=>{const r=x.r,n=r.snap,arr=r.tg===G.TEXTURE_2D_ARRAY,tp=arr?G.TEXTURE_2D_ARRAY:r.d?G.TEXTURE_3D:G.TEXTURE_2D,keep=()=>{};if(!r.w)return{id:r.id,w:0};const fl=![G.RGBA8,G.R8,G.RG8,G.SRGB8_ALPHA8,G.RGBA,G.RGB8,G.RGB].includes(r.f),dep=[G.DEPTH_COMPONENT24,G.DEPTH_COMPONENT32F,G.DEPTH_COMPONENT16].includes(r.f),ch=dep||[G.R8,G.R16F,G.R32F].includes(r.f)?1:[G.RG8,G.RG16F,G.RG32F].includes(r.f)?2:4;
@@ -101,6 +114,19 @@ R.shot=(g,x)=>{const r=x.r,n=r.snap,arr=r.tg===G.TEXTURE_2D_ARRAY,tp=arr?G.TEXTU
  if(fl){O.texParameteri.call(g,tp,0x2801,m0);O.texParameteri.call(g,tp,0x2800,m1);}if(cmp)O.texParameteri.call(g,tp,0x884C,cmp);
  O.bindTexture.call(g,G.TEXTURE_2D,b2);O.bindTexture.call(g,G.TEXTURE_3D,b3);O.bindTexture.call(g,G.TEXTURE_2D_ARRAY,bA);O.activeTexture.call(g,was.ac);O.useProgram.call(g,was.p);O.bindVertexArray.call(g,was.va);O.bindFramebuffer.call(g,G.DRAW_FRAMEBUFFER,was.fd);O.bindFramebuffer.call(g,G.READ_FRAMEBUFFER,was.fr);O.viewport.call(g,...was.vp);O.colorMask.call(g,...was.cm);for(const c of caps)O.enable.call(g,c);
  return{id:r.id,fl:fl?1:0,ch,dep:dep?1:0,L};};
-R.begin=n=>{R.pic=n;R.cur={n,ops:[],bufs:{},texs:{}};R.on=true;};R.end=()=>{R.on=false;R.pics.push(R.cur);};
-R.lists=()=>({progs:R.progs,ops:R.ops,pics:R.pics,shots:R.need,tex:R.tex.map(t=>{const r=t.r;return{id:r.id,w:r.w,h:r.h,d:r.d||0,f:r.f,lv:r.lv||1,ms:r.ms||0,rb:r.rb||0,arr:r.tg===G.TEXTURE_2D_ARRAY?1:0};})});
+R.begin=n=>{R.pic=n;R.cur={n,ops:[],bufs:{},texs:{},seen:{}};R.on=true;};R.end=()=>{R.on=false;delete R.cur.seen;R.pics.push(R.cur);};
+R.keys=()=>[...R.blobKey].map(([k])=>k);R.lists=()=>({names:R.nameList,keys:R.keys(),progs:R.progs,ops:R.ops,pics:R.pics,shots:R.need,tex:R.tex.map(t=>{const r=t.r;return{id:r.id,w:r.w,h:r.h,d:r.d||0,f:r.f,lv:r.lv||1,ms:r.ms||0,rb:r.rb||0,arr:r.tg===G.TEXTURE_2D_ARRAY?1:0};})});
+// ---- the measuring pass: how every number follows the turn (see stage.gd, turn_basis)
+R.basis=(m,turn)=>{const r=[m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]],t=[m[12],m[13],m[14]];return[...r,...t,...[0,1,2].map(i=>-(m[i*4]*t[0]+m[i*4+1]*t[1]+m[i*4+2]*t[2])),turn];};
+// least squares by the smallest solution (few directions may be missing: she is turned round one point)
+R.solver=F=>{const K=F.length,N=F[0].length,A=Array.from({length:K},(_,i)=>Array.from({length:K},(_,j)=>{let s=0;for(let k=0;k<N;k++)s+=F[i][k]*F[j][k];return s;}));// symmetric: eigenvectors by Jacobi
+ const V=A.map((_,i)=>A.map((_,j)=>+(i===j)));for(let it=0;it<60;it++){let off=0;for(let p=0;p<K;p++)for(let q=p+1;q<K;q++){const x=A[p][q];off+=x*x;if(Math.abs(x)<1e-15)continue;const th=(A[q][q]-A[p][p])/(2*x),t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;for(let k=0;k<K;k++){const a=A[k][p],b=A[k][q];A[k][p]=c*a-s*b;A[k][q]=s*a+c*b;}for(let k=0;k<K;k++){const a=A[p][k],b=A[q][k];A[p][k]=c*a-s*b;A[q][k]=s*a+c*b;}for(let k=0;k<K;k++){const a=V[k][p],b=V[k][q];V[k][p]=c*a-s*b;V[k][q]=s*a+c*b;}}if(off<1e-22)break;}
+ const top=Math.max(...A.map((r,i)=>r[i]));// P[j][k]: part of pass k in factor j
+ return Array.from({length:N},(_,j)=>Array.from({length:K},(_,k)=>{let s=0;for(let e=0;e<K;e++){if(A[e][e]<top*1e-11)continue;let w=0;for(let i=0;i<K;i++)w+=F[i][j]*V[i][e];s+=w*V[k][e]/A[e][e];}return s;}));};
+R.measure={key:new Map(),list:[],bad:{}};
+R.fit=(passes,mats)=>{// passes[0] is the picture hardly turned at all
+ const F=mats.slice(1).map(m=>m.map((v,j)=>v-mats[0][j])),P=R.solver(F),K=F.length,cols=new Map(),out=[],rows=[],base=passes[0],maps=passes.map(l=>new Map(l.map(x=>[x[0],x])));
+ for(const[k,v0,p]of base){if(STAYS.has(p.nm))continue;const vs=maps.slice(1).map(m=>m.get(k));if(vs.some(x=>!x))continue;const pairs=[];for(let i=0;i<v0.length;i++){let mv=false;for(const x of vs)if(x[1][i]!==v0[i]){mv=true;break;}if(!mv)continue;const d=vs.map(x=>x[1][i]-v0[i]),key=d.join();let c=cols.get(key);if(c===undefined){const C=P.map(r=>{let s=0;for(let q=0;q<K;q++)s+=r[q]*d[q];return s;});let e=0,a=0;for(let q=0;q<K;q++){let s=0;for(let j=0;j<C.length;j++)s+=C[j]*F[q][j];e=Math.max(e,Math.abs(s-d[q]));a=Math.max(a,Math.abs(d[q]),Math.abs(v0[i])*1e-4);}const ok=e<=a*2e-3+1e-6;c=e<=a*SOFT?out.length:-1;if(c>=0)out.push(C);cols.set(key,c);if(!ok){const u=p.u.list.find(u=>i>=u.o&&i<u.o+u.c*u.s),nm=p.nm+'.'+(u?u.n:i);const b=R.measure.bad[nm]||=[0,0,1e9,0];b[0]++;b[1]=Math.max(b[1],e/a);b[2]=Math.min(b[2],R.pic);b[3]=Math.max(b[3],R.pic);}}
+   if(c>=0)pairs.push(i,c);}if(pairs.length){const s=k+'~'+pairs.join();let id=R.measure.key.get(s);if(id===undefined){id=R.measure.list.length;R.measure.key.set(s,id);R.measure.list.push([k,pairs]);}rows.push(id);}}
+ return{rows,cols:new Float32Array(out.flat()),n:out.length};};
 })();
