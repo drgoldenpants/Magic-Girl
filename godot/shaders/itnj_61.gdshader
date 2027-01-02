@@ -73,7 +73,7 @@ for(int once_=0;once_<1;once_++){int m=int(aA.x+.5),k=m/64;m-=k*64;vM=m;vK=k;vE=
  
  if(k==0)if(m==23||(m==3&&abs(abs(aP.x)-.955)<.135&&abs(aP.y-3.985)<.135&&aP.z<-1.3&&aP.z>-1.63)){vP+=vec3(sign(aP.x)*.16,.06,.42);o=vP;}
  if(m==6&&abs(aP.z-.10)<.05&&aP.y>3.55&&aP.y<3.94)vP=o=vec3(0.,3.2,.10);
- vP=v_put(vP,k,uTr);o=v_put(o,k,uTq);vC=VP_*vec4(vP,1.);vPC=uPVP*vec4(o,1.);POSITION=vC;}
+ vP=v_put(vP,k,uTr);o=v_put(o,k,uTq);vC=(PROJECTION_MATRIX*(VIEW_MATRIX*(uNode*vec4(vP,1.))));vPC=uPVP*vec4(o,1.);POSITION=vC;}
 }
 void fragment(){vec4 FC_=FRAGCOORD;vec4 oC=vec4(0.);vec4 oV=vec4(0.);
 for(int once_=0;once_<1;once_++){vec3 gp=vec3(float(0));vec3 gm=vec3(float(0));int m=vM;vec3 n=normalize(vN),v=normalize(uEye-vP);if(!(!FRONT_FACING))n=-n;float nv=dot(n,v);if(nv<.03){n=normalize(n+v*(.03-nv));nv=.03;}

@@ -47,7 +47,7 @@ float a=uW.w,k=aR.w;vec3 p;vV=0.;float on=1.,s=aS.w;
  else{float t=max(a-aS.z,0.),q=(1.-exp(-t*.022))/.022;float r=.4+aR.x*q,y=.1+aR.y*q-.0055*t*t/(1.+.012*t);p=vec3(cos(aS.y)*r,max(y,v_hill(r)+s*.4),sin(aS.y)*r);on=smoothstep(0.,1.,a-aS.z);}
  float D=distance(p,uEye),px=.6*D*uPx;if(k>2.5&&k<3.5)s=min(s,D*.020); float z=max(s,px);on*=k<2.5||k>5.5&&k<6.5?smoothstep(.10,.35,D):k>4.5?1.:k>3.5?smoothstep(.9,1.6,D):smoothstep(1.3,1.4,D)*mix(1.,smoothstep(.005,.011,s/D),smoothstep(3.,8.,a));vec3 f=normalize(uEye-p),X=normalize(cross(vec3(0.,1.,0.),f)),Y=cross(f,X);
  float w=(k<2.5?uFr*.04:min(a,90.)*.35)*(aR.z-.4)*2.+aS.y*9.,c=cos(w),n=sin(w);vec2 q=mat2(vec2(c,n),vec2(-n,c))*(aQ*(k>.5&&k<1.5?vec2(1.,.07):k>1.5&&k<2.5?vec2(1.,.25+.6*abs(cos(w*1.3+uFr*.05))):vec2(1.)));
- p+=(X*q.x+Y*q.y)*z;vQ=aQ;vK=vec4(k,min(1.,s*s/(px*px)+.15*step(k,.5))*on,fract(aS.y*7.7),abs(sin(w*1.7+uFr*.06)));vW=p;POSITION=on<.01?vec4(0.,0.,-9.,1.):VP_*vec4(p,1.);
+ p+=(X*q.x+Y*q.y)*z;vQ=aQ;vK=vec4(k,min(1.,s*s/(px*px)+.15*step(k,.5))*on,fract(aS.y*7.7),abs(sin(w*1.7+uFr*.06)));vW=p;POSITION=on<.01?vec4(0.,0.,-9.,1.):(PROJECTION_MATRIX*(VIEW_MATRIX*(uNode*vec4(p,1.))));
 }
 void fragment(){vec4 FC_=FRAGCOORD;vec4 oC=vec4(0.);vec4 oV=vec4(0.);
 float r=length(vQ),a=vK.y;vec3 v=normalize(vW-uEye),c;float mu=max(dot(v,uSun),0.);

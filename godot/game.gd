@@ -13,7 +13,16 @@ var pack: Pack
 var painters := {}               # name of a painter -> {mats, moving, nodes, uses}
 var items: Array[Dictionary] = []
 var riders := []                 # her hair and the straws of the broom
+const START := 118.0             # the picture in which she kicks off
+var dust: ShaderMaterial
+var wind_map: SubViewport         # which way the grass leans, seen from above
+var wind_paint: ShaderMaterial
+var wind_from := {}
+var light_map: SubViewport        # the light under the trees, seen from above
+var light_paint: ShaderMaterial
+var pictures := 0
 var turns := 0
+var puffs := []                  # smoke, steam, mist: [paint, first picture, pictures]
 var timed := []                  # [shape, from picture, to picture]
 var rows := {}                   # shapes made anew for every picture
 var field := []                  # rings of grass that go along with the eye
@@ -44,19 +53,53 @@ func _ready() -> void:
 	build_view()
 	load_scene()
 	print("loaded in %d ms, %d things" % [Time.get_ticks_msec() - t, items.size()])
+	if not opt.has("shots"):
+		await warm_up()
+	if opt.has("try"):
+		try_out()
 	if opt.has("shots"):
 		shots()
 	elif opt.has("bench"):
 		bench()
 
+# everything is drawn once behind the curtain, so that nothing stutters when it comes into view for the first time
+func warm_up() -> void:
+	set_process(false)
+	grade.set_shader_parameter("uFade", 0.)
+	var was := at
+	for p in [1., 120., 160., 210., 240., 300., 350., 400., last - 1., 1.]:
+		at = p
+		show_picture()
+		for e in items:
+			if e.has("levels"):
+				for l in e.levels:
+					l[1].visible = true
+		for q in timed:
+			q[0].visible = true
+		await RenderingServer.frame_post_draw
+	for e in items:
+		if e.has("levels"):
+			for l in e.levels:
+				l[1].visible = l[0] == 0.
+	at = was
+	for n in items.size() / 260 + 1:
+		show_picture()
+	await RenderingServer.frame_post_draw
+	grade.set_shader_parameter("uFade", 1.)
+	set_process(true)
+
 func build_view() -> void:
 	view = SubViewport.new()
 	view.use_hdr_2d = true
-	view.msaa_3d = Viewport.MSAA_4X if opt.get("msaa", "4") == "4" else (Viewport.MSAA_2X if opt.msaa == "2" else Viewport.MSAA_DISABLED)
+	view.msaa_3d = {"4": Viewport.MSAA_4X, "2": Viewport.MSAA_2X, "0": Viewport.MSAA_DISABLED}[opt.get("msaa", "2")]
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.positional_shadow_atlas_size = 0
 	view.scaling_3d_scale = float(opt.get("s3d", "1"))
-	view.scaling_3d_mode = {"bilinear": Viewport.SCALING_3D_MODE_BILINEAR, "fsr": Viewport.SCALING_3D_MODE_FSR, "metal": Viewport.SCALING_3D_MODE_METALFX_SPATIAL}[opt.get("up", "bilinear")]
+	view.scaling_3d_mode = {"bilinear": Viewport.SCALING_3D_MODE_BILINEAR, "fsr": Viewport.SCALING_3D_MODE_FSR, "metal": Viewport.SCALING_3D_MODE_METALFX_SPATIAL}[opt.get("up", "metal" if OS.get_name() == "macOS" else "fsr")]
+	RenderingServer.viewport_set_measure_render_time(view.get_viewport_rid(), true)
+	if not opt.has("bench"):
+		Engine.max_fps = 60          # even steps: 60 pictures a second on every screen, also on 120 Hz ones
+	auto_size = not (opt.has("s3d") or opt.has("bench") or opt.has("shots"))
 	add_child(view)
 	cam = Camera3D.new()
 	cam.near = 0.05
@@ -89,6 +132,39 @@ func build_view() -> void:
 func resize() -> void:
 	var s := Vector2(get_viewport().get_visible_rect().size) * float(opt.get("scale", "1"))
 	view.size = Vector2i(s)
+	size_most = minf(1., sqrt(2560. * 1440. / maxf(s.x * s.y, 1.)))
+	size_least = minf(.67, sqrt(1280. * 720. / maxf(s.x * s.y, 1.)))
+	if auto_size:
+		view.scaling_3d_scale = minf(1., sqrt(1920. * 1080. / maxf(s.x * s.y, 1.)))
+
+# The world is painted a little smaller (and sharpened back up) when the graphics chip can not keep 60 pictures a second,
+# and larger again when it has time to spare. Only now and then, so that it is never seen.
+var auto_size := true
+var size_most := 1.
+var size_least := .5
+var busy := 0.
+var busy_n := 0
+var calm := 0
+
+func keep_up() -> void:
+	busy += RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid())
+	busy_n += 1
+	if busy_n < 30:
+		return
+	var ms := busy / busy_n
+	busy = 0.
+	busy_n = 0
+	var now := view.scaling_3d_scale
+	var to := now
+	calm = calm + 1 if ms < 11.5 else 0
+	if ms > 14.6:
+		to = now * (.94 if ms < 17. else .86)
+	elif calm >= 6:
+		to = now * 1.08
+		calm = 0
+	to = clampf(to, size_least, size_most)
+	if absf(to - now) > .01:
+		view.scaling_3d_scale = to
 
 # ---------- loading
 
@@ -176,6 +252,33 @@ func load_scene() -> void:
 		if p.name == "tland" and P.moving.has("uHer"):
 			for v in P.moving.uHer:
 				her.append(v)
+	wind_map = SubViewport.new()
+	wind_map.size = Vector2i(512, 512)
+	wind_map.disable_3d = true
+	wind_map.use_hdr_2d = true
+	wind_map.transparent_bg = true
+	wind_map.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	wind_paint = ShaderMaterial.new()
+	wind_paint.shader = load("res://shaders/wind.gdshader")
+	var air := ColorRect.new()
+	air.size = Vector2(512, 512)
+	air.material = wind_paint
+	wind_map.add_child(air)
+	add_child(wind_map)
+	move_child(wind_map, 0)
+	light_map = SubViewport.new()
+	light_map.size = Vector2i(1536, 1536)
+	light_map.disable_3d = true
+	light_map.render_target_update_mode = SubViewport.UPDATE_ONCE
+	light_paint = ShaderMaterial.new()
+	light_paint.shader = load("res://dapple.gdshader")
+	light_paint.set_shader_parameter("uNz", tex["noise"])
+	var sheet := ColorRect.new()
+	sheet.size = Vector2(1536, 1536)
+	sheet.material = light_paint
+	light_map.add_child(sheet)
+	add_child(light_map)
+	move_child(light_map, 0)
 	var mats := []
 	var order := 0
 	for m in S.materials:
@@ -246,8 +349,19 @@ func load_scene() -> void:
 			timed.append([g, int(P.nodes[0][0]), int(P.nodes[-1][0])])
 		if P.name in RIDER:
 			riders.append([g, P])
+		if P.name == "tline" and int(md.tris) > 100000:      # the rails far behind the wood
+			timed.append([g, 205, 9999])
 		var e := {"g": g, "P": P, "mid": (lo + hi) * .5, "r": (hi - lo).length() * .5, "first": int(it.first), "last": int(it.last), "n": int(it.get("n", 1))}
-		if it.has("row"):
+		if it.has("puffs"):
+			var w: Dictionary = S.puffs[it.puffs]
+			mat = mat.duplicate()
+			mat.render_priority = P.turn
+			mat.set_shader_parameter("uPuff", ImageTexture.create_from_image(Image.create_from_data(int(w.w), int(w.h), false, Image.FORMAT_RGBAF, pack.bytes(w.at))))
+			P.mats.append(mat)
+			g.material_override = mat
+			g.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+			puffs.append([mat, int(w.from), int(w.h)])
+		elif it.has("row"):
 			if not rows.has(it.row):
 				rows[it.row] = []
 			rows[it.row].append(e)
@@ -261,6 +375,33 @@ func load_scene() -> void:
 				e.thin = [1e6, 1.]
 				items.append(e)
 	load_rider(S, tex, hide)
+	dust = ShaderMaterial.new()
+	dust.shader = load("res://dust.gdshader")
+	dust.set_shader_parameter("uNz", tex["noise"])
+	dust.set_shader_parameter("uFrom", Vector3(her[int(START)].x, 0., her[int(START)].z))
+	dust.render_priority = 100
+	var cloud := MeshInstance3D.new()
+	var tris := ArrayMesh.new()
+	var da := []
+	da.resize(Mesh.ARRAY_MAX)
+	var dv := PackedVector3Array()
+	dv.resize(26 * 6)
+	da[Mesh.ARRAY_VERTEX] = dv
+	tris.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, da)
+	cloud.mesh = tris
+	cloud.material_override = dust
+	cloud.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	view.add_child(cloud)
+	timed.append([cloud, int(START), 245])
+	for k in painters:
+		if painters[k].name == "pwater":
+			for m in painters[k].mats:
+				m.set_shader_parameter("uSkyP", tex["sky"])
+				for q in painters:
+					if painters[q].name == "isky":
+						var R: Basis = painters[q].nodes[0][1].basis.inverse()
+						m.set_shader_parameter("uSkyX", R.x)
+						m.set_shader_parameter("uSkyZ", R.z)
 	music = AudioStreamPlayer.new()
 	var s: AudioStreamMP3 = load("res://music/farm.mp3")
 	s.loop = true
@@ -283,6 +424,8 @@ func lighter(e: Dictionary, i: int, full: ArrayMesh, kind: String) -> void:
 		return
 	if not light.has(i):
 		light[i] = blades() if kind == "gblade" else ([[30., strip([0., .5, 1.])], [70., strip([0., 1.])]] if kind == "tcrop" else flowers(full))
+	if kind == "gblade":
+		e.g.multimesh.mesh = strip([0., .28, .56, .79, 1.]) if full.surface_get_array_index_len(0) > 20 else strip([0., .36, .7, 1.])
 	var L := [[0., e.g]]
 	for q in light[i]:
 		var mm: MultiMesh = e.g.multimesh
@@ -324,7 +467,7 @@ static func strip(steps: Array) -> ArrayMesh:
 	return m
 
 func blades() -> Array:
-	return [[1., strip([0., .36, .7, 1.])], [6., strip([0., .55, 1.])], [12., strip([.0, 1.])]]
+	return [[.5, strip([0., .36, .7, 1.])], [4., strip([0., .55, 1.])], [9., strip([.0, 1.])]]
 
 func flowers(full: ArrayMesh) -> Array:
 	var a := full.surface_get_arrays(0)
@@ -333,7 +476,7 @@ func flowers(full: ArrayMesh) -> Array:
 		return []
 	var out := []
 	# points that fall together on a raster of h metres become one: petals and stalks stay, the small curves go
-	for q in [[3.5, .010], [8., .022], [18., .045]]:
+	for q in [[1.2, .006], [3., .012], [7., .025], [15., .050]]:
 		var m := coarse(a, q[1], full.surface_get_format(0))
 		if m != null:
 			out.append([q[0], m])
@@ -402,6 +545,11 @@ func paint(k: String, own: Dictionary, t: Dictionary, tex: Dictionary, S: Dictio
 	for u in P.fixed:
 		m.set_shader_parameter(u, P.fixed[u])
 	m.set_shader_parameter("uNz", tex["noise"])
+	if P.shader.code.contains("uWindMap"):
+		m.set_shader_parameter("uWindMap", wind_map.get_texture())
+		P.windy = true
+	if P.shader.code.contains("uDap"):
+		m.set_shader_parameter("uDap", light_map.get_texture())
 	for u in own:
 		if P.fixed.has(u):
 			m.set_shader_parameter(u, value(own[u], int(S.painters[k].types[u][0]), int(S.painters[k].types[u][1])))
@@ -444,7 +592,10 @@ func ring(g: MultiMeshInstance3D, it: Dictionary, S: Dictionary, P: Dictionary) 
 	if ground.is_empty():
 		var id := str(int(mt.tex.uFh))
 		ground = pack.bytes(S.textures[id].at).to_float32_array()
-	field.append({"k": k, "mm": g.multimesh, "mat": g.material_override, "pool": [], "cell": Vector2i(99999, 0)})
+	var thin_ := []                 # the same tile with fewer, wider blades for further away
+	for share in [1., .6, .36]:
+		thin_.append([share, g.multimesh if share == 1. else fewer(g.multimesh, g.multimesh.mesh, int(g.multimesh.instance_count * share))])
+	field.append({"k": k, "mm": thin_, "mat": g.material_override, "pool": [], "cell": Vector2i(99999, 0)})
 	g.queue_free()
 
 func grows(x: float, z: float) -> float:
@@ -478,13 +629,15 @@ func move_field(eye: Vector3) -> void:
 					continue
 				if n >= f.pool.size():
 					var m := MultiMeshInstance3D.new()
-					m.multimesh = f.mm
 					m.material_override = f.mat
 					m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					view.add_child(m)
 					f.pool.append(m)
 				var m: MultiMeshInstance3D = f.pool[n]
 				m.custom_aabb = AABB(Vector3(i * s, y - 5., j * s), Vector3(s, 10., s)).grow(.5)
+				var l: int = 0 if d < 11. else (1 if d < 26. else 2)
+				m.multimesh = f.mm[l][1]
+				m.set_instance_shader_parameter("uWiden", pow(f.mm[l][0], -.7))
 				m.set_instance_shader_parameter("uTile", Vector4(i * s, j * s, s, (i * 5 + j * 3) & 7))
 				m.visible = true
 				n += 1
@@ -507,8 +660,10 @@ func _process(dt: float) -> void:
 		if look.length() < .0005:
 			look = Vector2.ZERO
 	show_picture()
+	if auto_size:
+		keep_up()
 	if label.visible:
-		label.text = "%d fps   picture %d   %d things drawn   %.2f M triangles" % [Engine.get_frames_per_second(), at, view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6]
+		label.text = "%d fps   size %d%%   chip %.1f ms   picture %d   %d things drawn   %.2f M triangles" % [Engine.get_frames_per_second(), view.scaling_3d_scale * 100., RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid()), at, view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6]
 
 func show_picture() -> void:
 	var i := clampi(int(at), 0, int(last) - 1)
@@ -548,6 +703,10 @@ func show_picture() -> void:
 		if P.name == "tglow":           # the gold dust lies just behind her
 			for m in P.mats:
 				m.set_shader_parameter("uBehind", cam.near / (her[i].distance_to(c.origin) + .45))
+		if P.has("windy"):
+			var mid := Vector2(c.origin.x, c.origin.z)
+			for m in P.mats:
+				m.set_shader_parameter("uWindAt", mid)
 		P.set_node = true
 		if P.has("sky"):
 			P.sky.set_shader_parameter("uDrift", (clock + at / FPS) * .0007)
@@ -569,6 +728,29 @@ func show_picture() -> void:
 			for m in P.mats:
 				m.set_shader_parameter(u, a)
 	move_rider(c, i, k, F, res)
+	pictures += 1
+	if pictures % 8 == 1 and at < 300. or opt.has("shots"):
+		for name in painters:
+			if painters[name].name == "tland" and painters[name].moving.has("uAirT"):
+				light_paint.set_shader_parameter("uAirT", lerpf(painters[name].moving.uAirT[i], painters[name].moving.uAirT[i + 1], k))
+		light_map.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if opt.has("nosun") and sun_view != null:
+		sun_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if wind_from.is_empty():         # any painter that knows both the breeze and the rings of the start
+		for name in painters:
+			var q: Dictionary = painters[name]
+			if pack.info.wind.all(func(u): return q.fixed.has(u) or q.moving.has(u)):
+				wind_from = q
+				break
+	wind_paint.set_shader_parameter("uWindAt", Vector2(c.origin.x, c.origin.z))
+	wind_paint.set_shader_parameter("uWave", wave_at(wind_from, i))
+	for u in pack.info.wind:
+		var v: Variant = wind_from.fixed[u] if wind_from.fixed.has(u) else between(wind_from.moving[u][i], wind_from.moving[u][i + 1], k)
+		wind_paint.set_shader_parameter(u, v + clock if u == "uT" else v)
+	dust.set_shader_parameter("uAge", maxf(0., (at - START) / FPS))
+	for q in puffs:
+		var a := clampf(at - q[1], 0., q[2] - 1.)
+		q[0].set_shader_parameter("uPuffAt", Vector3(floorf(a), minf(floorf(a) + 1., q[2] - 1.), a - floorf(a)))
 	for r in rows:
 		var best: Dictionary = {}
 		for e in rows[r]:
@@ -618,6 +800,68 @@ var poses := []
 var hair_at := []
 var sun_view: SubViewport        # the depth of the girl seen from the sun, for the shadows she throws on herself
 
+# a strip of steps x 2 points, whose painter works everything out from the number of the point
+static func ribbon(steps: int) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	var v := PackedVector3Array()
+	v.resize(steps * 2 + 2)
+	var ix := PackedInt32Array()
+	for i in steps:
+		ix.append_array([2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3])
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+# a lock of hair with fewer steps along and around
+static func lock(full: ArrayMesh, skip_s: int, skip_a: int) -> ArrayMesh:
+	var c: PackedFloat32Array = full.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+	var S := {}
+	var A := {}
+	for i in range(0, c.size(), 4):
+		S[c[i]] = 1
+		A[c[i + 1]] = 1
+	var s := S.keys()
+	var a := A.keys()
+	s.sort()
+	a.sort()
+	var thin_ := func(l: Array, k: int) -> Array:
+		var o := []
+		for i in l.size():
+			if i % k == 0 or i == l.size() - 1:
+				o.append(l[i])
+		return o
+	s = thin_.call(s, skip_s)
+	a = thin_.call(a, skip_a)
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var v := PackedVector3Array()
+	var u := PackedFloat32Array()
+	var ix := PackedInt32Array()
+	for i in s.size():
+		for j in a.size():
+			v.append(Vector3.ZERO)
+			u.append_array([s[i], a[j], 0., 0.])
+			if i + 1 < s.size() and j + 1 < a.size():
+				var k: int = i * a.size() + j
+				ix.append_array([k, k + 1, k + a.size(), k + a.size(), k + 1, k + a.size() + 1])
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_CUSTOM0] = u
+	out[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return m
+
+static func fewer(from: MultiMesh, mesh: Mesh, n: int) -> MultiMesh:
+	var b := MultiMesh.new()
+	b.transform_format = MultiMesh.TRANSFORM_3D
+	b.mesh = mesh
+	b.instance_count = n
+	b.buffer = from.buffer.slice(0, n * 12)
+	return b
+
 func twin(g: GeometryInstance3D, kind: String, to: Node) -> ShaderMaterial:
 	var file: String = g.material_override.shader.resource_path.get_basename() + "_" + kind + ".gdshader"
 	if not ResourceLoader.exists(file):
@@ -627,7 +871,9 @@ func twin(g: GeometryInstance3D, kind: String, to: Node) -> ShaderMaterial:
 	var t: GeometryInstance3D
 	if g is MultiMeshInstance3D:
 		t = MultiMeshInstance3D.new()
-		t.multimesh = g.multimesh
+		t.multimesh = g.multimesh if g.multimesh.instance_count < 100 else fewer(g.multimesh, g.multimesh.mesh, 1200)
+		if g.multimesh.instance_count < 100:
+			t.multimesh = fewer(g.multimesh, lock(g.multimesh.mesh, 2, 2), g.multimesh.instance_count)
 	else:
 		t = MeshInstance3D.new()
 		t.mesh = g.mesh
@@ -653,7 +899,7 @@ func load_rider(S: Dictionary, tex: Dictionary, hide: PackedStringArray) -> void
 	add_child(sun_view)
 	move_child(sun_view, 0)
 	for q in S.get("poses", []):
-		if q.name in hide or "girl" in hide:
+		if q.name in hide:
 			continue
 		var n := int(q.n)
 		var a := []
@@ -668,6 +914,8 @@ func load_rider(S: Dictionary, tex: Dictionary, hide: PackedStringArray) -> void
 		m.set_shader_parameter("uPts", pack.points(q))
 		m.set_shader_parameter("uPose", ImageTexture.create_from_image(Image.create_from_data(4096, int(q.pose[0]), false, Image.FORMAT_RGBA16, pack.bytes(q.pose[1]))))
 		m.set_shader_parameter("uPoseN", n)
+		if q.has("go"):
+			m.shader = load("res://shaders/%s_go.gdshader" % q.painter)
 		var g := MeshInstance3D.new()
 		g.mesh = mesh
 		g.material_override = m
@@ -675,13 +923,22 @@ func load_rider(S: Dictionary, tex: Dictionary, hide: PackedStringArray) -> void
 		g.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 		view.add_child(g)
 		var ms := [m]
-		for kind in ["ink", "sm"]:
+		if q.has("go"):
+			var R := Vector3.ONE * float(q.range)
+			g.custom_aabb = AABB(Vector3(q.mid[0], q.mid[1], q.mid[2]) - R, R * 2.)
+		for kind in (["ink", "sm"] if not q.has("go") else []):
 			var w := twin(g, kind, g if kind == "ink" else sun_view)
 			if w != null:
 				ms.append(w)
 				painters[q.painter].mats.append(w)
-		poses.append({"g": g, "ms": ms, "at": q.at, "sun": sun_view.get_child(-1)})
+		poses.append({"g": g, "ms": ms, "at": q.at, "sun": sun_view.get_child(-1) if not q.has("go") else null})
 	for q in riders:
+		if q[1].name == "gstraw":
+			q[0].multimesh.mesh = ribbon(7)
+			for m in q[1].mats:
+				m.set_shader_parameter("uSeg", 7.)
+		elif q[1].name == "glock":
+			q[0].multimesh.mesh = lock(q[0].multimesh.mesh, 1, 2)
 		for kind in ["ink", "sm"]:
 			var w := twin(q[0], kind, q[0] if kind == "ink" else sun_view)
 			if w != null:
@@ -689,7 +946,7 @@ func load_rider(S: Dictionary, tex: Dictionary, hide: PackedStringArray) -> void
 	for k in painters:
 		if painters[k].name in RIDER:
 			for m in painters[k].mats:
-				m.set_shader_parameter("uShadow", sun_view.get_texture())
+				m.set_shader_parameter("uShadow", sun_view.get_texture() if not m.shader.resource_path.ends_with("_sm.gdshader") else null)
 	if S.has("hair"):
 		hair_at = S.hair.at
 		var t := ImageTexture.create_from_image(Image.create_from_data(15, int(S.hair.h), false, Image.FORMAT_RGBAF, pack.bytes(S.hair.data)))
@@ -700,6 +957,8 @@ func load_rider(S: Dictionary, tex: Dictionary, hide: PackedStringArray) -> void
 
 # which two recorded poses, and how far between them; x < 0: not there now
 func pose_at(L: Array) -> Vector3:
+	if L.is_empty():
+		return Vector3(-1, 0, 0)
 	var lo := 0
 	var hi := L.size() - 1
 	if at < L[0] - 1. or at > L[hi] + 3.:
@@ -719,8 +978,11 @@ func pose_at(L: Array) -> Vector3:
 func move_rider(c: Transform3D, i: int, k: float, F: float, res: Vector2) -> void:
 	for q in poses:
 		var p := pose_at(q.at)
+		if p.x < 0. and q.sun == null:      # the farm stays as she left it
+			p = Vector3(0, 0, 0) if at < q.at[0] else Vector3(q.at.size() - 1, q.at.size() - 1, 0)
 		q.g.visible = p.x >= 0.
-		q.sun.visible = q.g.visible
+		if q.sun != null:
+			q.sun.visible = q.g.visible
 		if p.x >= 0.:
 			for m in q.ms:
 				m.set_shader_parameter("uPoseAt", p)
@@ -826,6 +1088,81 @@ func count() -> void:
 	ks.sort_custom(func(a, b): return T[a][0] > T[b][0])
 	for k in ks.slice(0, 32):
 		print("count ", k, "  triangles ", T[k][0], " points ", T[k][1], " draws ", T[k][2], " copies ", T[k][3])
+
+# plays the game with real clicks and keys and says what it found:  -- try=1
+func try_out() -> void:
+	var bad := []
+	var ok := func(name: String, yes: bool) -> void:
+		print(("ok    " if yes else "WRONG ") + name)
+		if not yes: bad.append(name)
+	var wait := func(t: float) -> void: await get_tree().create_timer(t).timeout
+	var mouse := func(down: bool) -> void:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = Vector2(600, 300)
+		Input.parse_input_event(e)
+	var drag := func(by: Vector2) -> void:
+		for n in 10:
+			var e := InputEventMouseMotion.new()
+			e.relative = by / 10.
+			e.position = Vector2(600, 300)
+			Input.parse_input_event(e)
+			await get_tree().process_frame
+	var key := func(k: int) -> void:
+		for down in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = k
+			e.pressed = down
+			Input.parse_input_event(e)
+			await get_tree().process_frame
+	if opt.get("try") != "flight":
+		await wait.call(1.)
+		ok.call("title waits", at <= TITLE and not playing)
+		ok.call("music plays", music.playing)
+		mouse.call(true); await drag.call(Vector2(-200, 30))
+		ok.call("title turns with the mouse", absf(look.x) > .5)
+		mouse.call(false); await wait.call(3.)
+		ok.call("a drag does not start the flight", not playing)
+		ok.call("view glides back", look.length() < .01)
+		mouse.call(true); await wait.call(.05); mouse.call(false); await wait.call(1.)
+		ok.call("a click starts the flight", playing and at > TITLE)
+		mouse.call(true); await drag.call(Vector2(300, 0)); var a := at; await wait.call(.5)
+		ok.call("flight goes on while looking round", at > a + 10. and absf(look.x) > .5)
+		mouse.call(false); await wait.call(3.)
+		ok.call("view glides back in flight", look.length() < .01)
+		await key.call(KEY_SPACE); await wait.call(1.); a = at; await wait.call(1.)
+		ok.call("slow motion (%.1f pictures a second)" % (at - a), at - a > 3. and at - a < 10.)
+		ok.call("same music, slower", music.playing and music.pitch_scale < 1.)
+		await key.call(KEY_SPACE); await wait.call(1.); a = at; await wait.call(1.)
+		ok.call("normal speed again (%.1f)" % (at - a), at - a > 27. and at - a < 33. and music.pitch_scale == 1.)
+		await key.call(KEY_HOME); await wait.call(.3)
+		ok.call("Home goes to the title", at <= TITLE and not playing)
+		await key.call(KEY_F11); await wait.call(2.)
+		ok.call("F11 full screen %s" % view.size, get_window().mode == Window.MODE_FULLSCREEN)
+	print("whole flight from the title, picture %s" % view.size)
+	mouse.call(true); await wait.call(.05); mouse.call(false); await wait.call(.1)
+	var waits := PackedFloat32Array()
+	var sizes := PackedFloat32Array()
+	var was := Time.get_ticks_usec()
+	while playing:
+		await get_tree().process_frame
+		var t := Time.get_ticks_usec()
+		waits.append((t - was) / 1000.)
+		sizes.append(view.scaling_3d_scale)
+		was = t
+	var sum := 0.
+	var late := 0
+	for w in waits:
+		sum += w
+		late += int(w > 20.)
+	waits.sort(); sizes.sort()
+	ok.call("reaches the end", at >= last)
+	print("%d pictures, mean %.1f fps, %d late (over 20 ms), worst hundredth %.1f ms, longest %.1f ms, size %d to %d%%" % [waits.size(), 1000. * waits.size() / sum, late, waits[waits.size() * 99 / 100], waits[-1], sizes[0] * 100., sizes[-1] * 100.])
+	await key.call(KEY_F11); await wait.call(1.5)
+	ok.call("F11 back to a window", get_window().mode == Window.MODE_WINDOWED)
+	print("all right" if bad.is_empty() else "%d wrong" % bad.size())
+	get_tree().quit()
 
 func bench() -> void:
 	set_process(false)

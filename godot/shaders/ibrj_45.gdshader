@@ -48,7 +48,7 @@ vec3 leafPaint(vec3 c){
 vec3 haze(vec3 c,float d,float m){c=mix(uHz,leafPaint(c),exp(-d*.00042-.0000014*d*d));float t=1.-exp(-m);return mix(c,mix(uMv,uMs,smoothstep(.15,.85,t)),t);}
 float tsh(vec4 FC_,vec3 p,float r){vec3 s=(uTM*vec4(p,1.)).xyz*.5+.5;if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;float a=6.283*fract(52.98*fract(dot(FC_.xy,vec2(.0671,.00584)))),v=0.;for(int i=0;i<5;i++){float f=sqrt((float(i)+.5)/5.),b=a+float(i)*2.4;v+=shade_(uTS,vec3(s.xy+vec2(cos(b),sin(b)*2.)*f*r,s.z-.0012));}return v/5.;}
 void vertex(){mat4 VP_=PROJECTION_MATRIX*VIEW_MATRIX*uNode;vec3 aP=vec3(CUSTOM0.x,CUSTOM0.y,CUSTOM0.z);vec3 aN=vec3(CUSTOM0.w,CUSTOM1.x,CUSTOM1.y);vec4 aA=vec4(CUSTOM1.z,CUSTOM1.w,CUSTOM2.x,CUSTOM2.y);float aZ=(MODEL_MATRIX[0][0]);
-vec3 p=aP;p.z+=aZ;float q=max(0.,-p.z-90.);p.x-=2.7e-4*q*q;vW=p;vec3 w=p+vec3(0.,0.,uSh);vP=w;vN=aN;vA=aA;vD=length(w-uEye);vC=VP_*vec4(w,1.);vPC=uPVP*vec4(p+vec3(0.,0.,uShP),1.);POSITION=vC;
+vec3 p=aP;p.z+=aZ;float q=max(0.,-p.z-90.);p.x-=2.7e-4*q*q;vW=p;vec3 w=p+vec3(0.,0.,uSh);vP=w;vN=aN;vA=aA;vD=length(w-uEye);vC=(PROJECTION_MATRIX*(VIEW_MATRIX*(uNode*vec4(w,1.))));vPC=uPVP*vec4(p+vec3(0.,0.,uShP),1.);POSITION=vC;
 }
 void fragment(){vec4 FC_=FRAGCOORD;vec4 oC=vec4(0.);vec4 oV=vec4(0.);
 int m=int(vA.x+.5);vec3 n=normalize(vN),v=normalize(uEye-vP);if(dot(n,v)<0.)n=-n;float al=1.;vec3 a=D(62,54,56);float sp=.10,ro=.45;

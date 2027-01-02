@@ -51,7 +51,7 @@ vec3 leafPaint(vec3 c){
 }
 vec3 haze(vec3 c,float d,float m){c=mix(uHz,leafPaint(c),exp(-d*.00042-.0000014*d*d));float t=1.-exp(-m);return mix(c,mix(uMv,uMs,smoothstep(.15,.85,t)),t);}
 void vertex(){mat4 VP_=PROJECTION_MATRIX*VIEW_MATRIX*uNode;vec3 aP=vec3(CUSTOM0.x,CUSTOM0.y,CUSTOM0.z);vec3 aN=vec3(CUSTOM0.w,CUSTOM1.x,CUSTOM1.y);vec2 aM=vec2(CUSTOM1.z,CUSTOM1.w);
-vP=aP;vN=aN;vM=aM;vec3 p=aP+vec3(0.,-v_low(aP),uSh);vD=length(p-uEye);vC=VP_*vec4(p,1.);vPC=uPVP*vec4(aP+vec3(0.,-v_low(aP),uShP),1.);POSITION=vC;
+vP=aP;vN=aN;vM=aM;vec3 p=aP+vec3(0.,-v_low(aP),uSh);vD=length(p-uEye);vC=(PROJECTION_MATRIX*(VIEW_MATRIX*(uNode*vec4(p,1.))));vPC=uPVP*vec4(aP+vec3(0.,-v_low(aP),uShP),1.);POSITION=vC;
 }
 void fragment(){vec4 FC_=FRAGCOORD;vec4 oC=vec4(0.);vec4 oV=vec4(0.);
 if(uHole.z>0.&&distance(vP.xz,uHole.xy)<uHole.z)discard;if(uCut.z>0.&&vP.z>uCut.x&&vP.z<uCut.y&&vP.y>uCut.w){float q=max(0.,-vP.z-90.);if(abs(vP.x+2.7e-4*q*q)<uCut.z)discard;}float n=n2(vP.xz*.55)*.6+n2(vP.xz*1.7)*.4,l=max(dot(normalize(vN),uSunD),0.);if(uLvW.w>0.)l*=lvSun(vP.xz);

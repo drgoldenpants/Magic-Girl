@@ -26,6 +26,7 @@ uniform float uNew;
 uniform float uCrown;
 uniform float uAirT;
 uniform float uTrn;
+uniform sampler2D uDap : filter_linear,repeat_disable;
 uniform sampler2D uNz : filter_linear,repeat_enable;
 uniform bool uWave=true;
 uniform mat4 uNode;
@@ -52,7 +53,7 @@ float cloudAt(vec2 q){q=q*128.-.5;vec2 f=fract(q);q=floor(q)+.5+f*f*(3.-2.*f);re
 float cloudOver(vec2 q){float a=cloudAt(q*4.3),b=cloudAt(q*5.9+vec2(.37,.21)),c=cloudAt(q*3.4+vec2(.71,.58));return smoothstep(.06,.50,1.-(1.-a)*(1.-b)*(1.-c));}
 vec4 dapR(vec2 p){vec4 q=fract(p.xyxy*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 vec3 dapW(vec3 x){x=abs(fract(x)*2.-1.);return x*x*(6.-4.*x)-1.;}
-float dapple(vec3 p,float away){
+float dappleNear(vec3 p,float away){
  if(away>85.)return .12+.72*smoothstep(.27,.62,n2(p.xz*.47));
  vec2 s=normalize(uSun.xz),g=p.xz-uSun.xz/max(uSun.y,.25)*max(p.y,0.);float e=clamp(uSun.y,.45,1.);
  vec2 h=vec2(dot(g,s)*e,dot(g,vec2(-s.y,s.x)));
@@ -67,6 +68,7 @@ float dapple(vec3 p,float away){
   c*=.60;}
  float v=1.-dark;v=mix(v,1.,.75*smoothstep(.78,1.,thin));
  return mix(v,.12+.72*thin,smoothstep(34.,85.,away));}
+float dapple(vec3 p,float away){if(away<9.)return dappleNear(p,away);vec2 s=normalize(uSun.xz),g=p.xz-uSun.xz/max(uSun.y,.25)*max(p.y,0.);vec2 h=vec2(dot(g,s)*clamp(uSun.y,.45,1.),dot(g,vec2(-s.y,s.x)));vec3 m=textureLod(uDap,h/140.+.5,0.).rgb;return mix(mix(m.r,m.g,smoothstep(10.,26.,away)),m.b,smoothstep(34.,85.,away));}
 vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);vec2 a=p.xz;vec3 base=leafPaint(c),was=base;
  if(uNew>0.){
   float away=length(p-uEye),soft=smoothstep(14.,70.,away),lane=1.-smoothstep(12.,63.,abs(p.z)),low=(1.-uCrown)*(1.-lane*smoothstep(.45,2.2,abs(p.y)));
@@ -89,7 +91,7 @@ vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);vec2 a=p.xz;vec3 base=leafPaint(
  return mix(D(52.,136.,198.),base,exp(-d*.00042-.0000014*d*d));}
 float hgt(vec3 p,float px){float a=smoothstep(.5,.12,px),b=smoothstep(.12,.03,px);vec3 q=p*vec3(1.,2.4,1.);if(uTrn>0.)return .16*(n2(q.xz*1.7+q.y*1.3)-.5)*smoothstep(.34,.10,px)+.10*(n2(q.xy*3.9+q.z*2.1)-.5)*smoothstep(.15,.045,px)+.045*(n2(q.zy*9.7+q.x*5.)-.5)*smoothstep(.06,.018,px)+.018*(n2(q.xz*27.+q.y*19.)-.5)*smoothstep(.02,.006,px);return .16*(n2(q.xz*1.7+q.y*1.3)-.5)+.10*(n2(q.xy*3.9+q.z*2.1)-.5)*a+.045*(n2(q.zy*9.7+q.x*5.)-.5)*a+.018*(n2(q.xz*27.+q.y*19.)-.5)*b;}
 void vertex(){mat4 VP_=PROJECTION_MATRIX*VIEW_MATRIX*uNode;vec3 aP=vec3(CUSTOM0.x,CUSTOM0.y,CUSTOM0.z);vec3 aN=vec3(CUSTOM0.w,CUSTOM1.x,CUSTOM1.y);vec3 aA=vec3(CUSTOM1.z,CUSTOM1.w,CUSTOM2.x);
-vP=aP;vN=aN;vA=aA;POSITION=VP_*vec4(aP,1.);
+vP=aP;vN=aN;vA=aA;POSITION=(PROJECTION_MATRIX*(VIEW_MATRIX*(uNode*vec4(aP,1.))));
 }
 void fragment(){vec4 FC_=FRAGCOORD;vec4 oC=vec4(0.);vec4 oV=vec4(0.);
 vec3 n=normalize(vN),v=normalize(uEye-vP);float ds=length(uEye-vP),px=fwidth(vP.x)+fwidth(vP.y)+fwidth(vP.z),h=hgt(vP,px);vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,n),r2=cross(n,sx);float dt=dot(sx,r1);vec3 gd=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2);n=normalize(abs(dt)*n-gd*1.5+n*1e-9);

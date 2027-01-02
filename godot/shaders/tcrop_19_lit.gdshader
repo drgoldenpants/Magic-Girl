@@ -29,6 +29,7 @@ uniform float uNew;
 uniform float uCrown;
 uniform float uAirT;
 uniform float uMagic;
+uniform sampler2D uDap : filter_linear,repeat_disable;
 uniform sampler2D uNz : filter_linear,repeat_enable;
 uniform bool uWave=true;
 uniform mat4 uNode;
@@ -65,23 +66,7 @@ float clsun(vec3 p){return uLvW.w>0.?mix(.34,1.,lvSun(p.xz)):1.;}
 #define SKYL mix(vec3(.40,.50,.60),vec3(.27,.40,.54),uNew)
 float cloudAt(vec2 q){q=q*128.-.5;vec2 f=fract(q);q=floor(q)+.5+f*f*(3.-2.*f);return textureLod(uLvD,q/128.,0.).r;}
 float cloudOver(vec2 q){float a=cloudAt(q*4.3),b=cloudAt(q*5.9+vec2(.37,.21)),c=cloudAt(q*3.4+vec2(.71,.58));return smoothstep(.06,.50,1.-(1.-a)*(1.-b)*(1.-c));}
-vec4 dapR(vec2 p){vec4 q=fract(p.xyxy*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
-vec3 dapW(vec3 x){x=abs(fract(x)*2.-1.);return x*x*(6.-4.*x)-1.;}
-float dapple(vec3 p,float away){
- if(away>85.)return .12+.72*smoothstep(.27,.62,n2(p.xz*.47));
- vec2 s=normalize(uSun.xz),g=p.xz-uSun.xz/max(uSun.y,.25)*max(p.y,0.);float e=clamp(uSun.y,.45,1.);
- vec2 h=vec2(dot(g,s)*e,dot(g,vec2(-s.y,s.x)));
- float thin=.68*n2(h*.47+3.+uAirT*vec2(.0045,.003))+.32*n2(h*1.25+17.-uAirT*vec2(.010,-.007));thin=smoothstep(.27,.62,thin);h+=.05*(n2(h*7.)-.5)*vec2(1.,-.8);
- float dark=1.,c=.62,blur=.0011*away;
- 
- for(int k=0;k<3;k++){float seen=1.-smoothstep(float(11*(4-k)-6),float(11*(4-k)),away);if(k>0&&seen<=0.)break;vec2 q=h/c+float(k)*13.7,b=floor(q-.5);
-  for(int i=0;i<4;i++){vec2 id=b+vec2(float(i&1),float(i>>1));vec4 r=dapR(id+float(k)*57.+300.);
-   vec3 w3=dapW(uAirT*(vec3(.030,.026,.023)+.034*r.yxz)+r.xyw*5.);
-   float u=r.z,R=(.17+.36*u)*(.58+.62*thin)*(1.+.10*w3.z),d=length(q-id-.5-(r.xy-.5+.10*w3.xy)*.62),w=.24*R+.02+blur/c;
-   dark*=1.-(k>0?seen:1.)*smoothstep(R+w,R-w,d)*(.66+.34*r.w)*smoothstep(-.10,.10,.16+.95*thin-u);}
-  c*=.60;}
- float v=1.-dark;v=mix(v,1.,.75*smoothstep(.78,1.,thin));
- return mix(v,.12+.72*thin,smoothstep(34.,85.,away));}
+float dapple(vec3 p,float away){vec2 s=normalize(uSun.xz),g=p.xz-uSun.xz/max(uSun.y,.25)*max(p.y,0.);vec2 h=vec2(dot(g,s)*clamp(uSun.y,.45,1.),dot(g,vec2(-s.y,s.x)));vec3 m=textureLod(uDap,h/140.+.5,0.).rgb;return mix(mix(m.r,m.g,smoothstep(10.,26.,away)),m.b,smoothstep(34.,85.,away));}
 vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);vec2 a=p.xz;vec3 base=leafPaint(c),was=base;
  if(uNew>0.){
   float away=length(p-uEye),soft=smoothstep(14.,70.,away),lane=1.-smoothstep(12.,63.,abs(p.z)),low=(1.-uCrown)*(1.-lane*smoothstep(.45,2.2,abs(p.y)));
@@ -117,7 +102,7 @@ void vertex(){vec3 vP;vec3 vC;float vH;float vS;mat4 VP_=PROJECTION_MATRIX*VIEW_
 float t=aB.y,H=iP.w,a=iQ.x;vec2 dir=vec2(cos(a),sin(a)),side=vec2(-dir.y,dir.x);vec2 wv=v_wind(iP.xz);float bd=v_band(iP.xz);
  vec2 bend=dir*(.25+.35*iQ.y)*t*t+vec2((uIdle.y>0.?v_tsin(1.7,iP.x*2.1+iP.z):sin(uT*1.7+iP.x*2.1+iP.z)),(uIdle.y>0.?v_tcos(1.3,iP.z*2.7):cos(uT*1.3+iP.z*2.7)))*.05*t*t+wv*1.6*t*t+normalize(iP.xz+1e-3)*bd*1.5*t*t+vec2(.83,.55)*v_breeze(iP.xz,uT)*.42*t*t;{float wv2=(uIdle.y>0.?v_tsin(-3.1,dot(iP.xz,vec2(.21,.14))+sin(iP.z*.07)*2.):sin(dot(iP.xz,vec2(.21,.14))-uT*3.1+sin(iP.z*.07)*2.));bend+=vec2(.83,.55)*(.22+.34*wv2)*t*t;}float bl=min(length(bend),.96);
  vec3 p=iP.xyz+vec3(bend.x*H,t*H*sqrt(1.-bl*bl*.8),bend.y*H);p.xz+=side*aB.x*(.026+.016*iQ.z)*smoothstep(2.5,11.,distance(iP.xyz,uEye))*(1.-t*.9);
- vP=p;vH=t;vC=vec3(iQ.z,iQ.w,bd);vS=min(1.,v_herShade(p.xz,uHer,uSun)+.55*v_wake(iP.xz));POSITION=VP_*vec4(p,1.);
+ vP=p;vH=t;vC=vec3(iQ.z,iQ.w,bd);vS=min(1.,v_herShade(p.xz,uHer,uSun)+.55*v_wake(iP.xz));POSITION=(PROJECTION_MATRIX*(VIEW_MATRIX*(uNode*vec4(p,1.))));
 
 lit_=paint_(vP,vC,vH,vS);
 }

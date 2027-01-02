@@ -54,7 +54,7 @@ vec3 leafPaint(vec3 c){
 }
 vec3 haze(vec3 c,float d,float m){c=mix(uHz,leafPaint(c),exp(-d*.00042-.0000014*d*d));float t=1.-exp(-m);return mix(c,mix(uMv,uMs,smoothstep(.15,.85,t)),t);}
 void vertex(){mat4 VP_=PROJECTION_MATRIX*VIEW_MATRIX*uNode;vec2 aQ=vec2(CUSTOM0.x,CUSTOM0.y);vec4 aT=vec4(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0],MODEL_MATRIX[3][0]);vec4 aU=vec4(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1],MODEL_MATRIX[3][1]);vec3 aV=vec3(MODEL_MATRIX[0][2],MODEL_MATRIX[1][2],MODEL_MATRIX[2][2]);
-vW=aT.xyz;vec3 b=aT.xyz+vec3(0.,-v_low(aT.xyz),uSh),c=b+vec3(0.,aT.w*.5,0.),v=normalize(uEye-c),r=normalize(cross(vec3(0.,1.,0.),v)),u=cross(v,r);float k=smoothstep(.20,.56,v.y);vec3 p=r*aQ.x*aT.w*.6075*aV.x+u*aQ.y*aT.w*1.08;vQ=aQ+.5;vD=length(uEye-c);vI=vec4(aU.x,k,aU.y,aU.z);vF=vec3(aU.w,aV.y,aT.w);vC=VP_*vec4(c+p,1.);vPC=uPVP*vec4(c+p+vec3(0.,0.,uShP-uSh),1.);POSITION=vC;
+vW=aT.xyz;vec3 b=aT.xyz+vec3(0.,-v_low(aT.xyz),uSh),c=b+vec3(0.,aT.w*.5,0.),v=normalize(uEye-c),r=normalize(cross(vec3(0.,1.,0.),v)),u=cross(v,r);float k=smoothstep(.20,.56,v.y);vec3 p=r*aQ.x*aT.w*.6075*aV.x+u*aQ.y*aT.w*1.08;vQ=aQ+.5;vD=length(uEye-c);vI=vec4(aU.x,k,aU.y,aU.z);vF=vec3(aU.w,aV.y,aT.w);vC=(PROJECTION_MATRIX*(VIEW_MATRIX*(uNode*vec4(c+p,1.))));vPC=uPVP*vec4(c+p+vec3(0.,0.,uShP-uSh),1.);POSITION=vC;
 }
 void fragment(){vec4 FC_=FRAGCOORD;vec4 oC=vec4(0.);vec4 oV=vec4(0.);
 vec2 q=clamp(vQ,.01,.99),a=vec2((vI.x+q.x)/12.,(1.-q.y)*.5);vec3 s=texture(uAt,a,-.6).rgb;if(vI.y>.02)s=mix(s,texture(uAt,a+vec2(0.,.5),-.6).rgb,vI.y);float w=max(fwidth(s.b),.10),al=clamp((s.b-.46)/w+.5,0.,1.);if(uNear.y>0.)al*=smoothstep(uNear.x,uNear.y,vD);if(al<.06)discard;
