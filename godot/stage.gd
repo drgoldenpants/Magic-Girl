@@ -195,6 +195,16 @@ func load_from(folder: String, picture: Vector2i, kind := "film", data := "") ->
 			q.len = len_
 			_halves(q, len_, rd.storage_buffer_create(int(b.idx[1]), piece(b.idx)), rd.storage_buffer_create(c.size(), c))
 			bufs[n] = q
+		elif b.has("pick"): # a list of things that stand still, chosen from a table for each picture (and each of 18 directions)
+			var q := {"rid": _own(rd.vertex_buffer_create(int(b.size) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)), "size": int(b.size), "stride": int(b.pick.stride), "in": [-1, -1], "picked": true}
+			if b.has("views"):
+				q.views = b.views
+			else:
+				q.list = {}
+				for e in b.list:
+					q.list[int(e[0])] = [e[1], e[2]]
+			_halves(q, maxi(int(b.size) / int(b.pick.stride), 16), rd.storage_buffer_create(int(b.pick.table[1]), piece(b.pick.table)), RID())
+			bufs[n] = q
 		elif b.has("views"): # picked for 18 directions
 			bufs[n] = {"rid": _own(rd.vertex_buffer_create(int(b.size) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)), "size": int(b.size), "views": b.views}
 			if not b.get("to", {}).is_empty():
@@ -633,6 +643,7 @@ layout(std430,set=0,binding=3)readonly buffer X{uint x[];};
 layout(std430,set=0,binding=4)readonly buffer Y{uint y[];};
 layout(push_constant)uniform P{uint n,lane;float k,pad;};
 void main(){uint i=gl_GlobalInvocationID.x;if(i>=n)return;
+ if((lane&0x40000000u)!=0u){uint s=lane&0xffffffu;o[i]=uintBitsToFloat(ix[x[i/s]*s+i%s]);return;}
  if(lane==0u){o[i]=mix(uintBitsToFloat(x[i]),uintBitsToFloat(y[i]),k);return;}
  uint s=(i&1u)*16u,w=ix[i];float a=float(x[i>>1]>>s&65535u),b=float(y[i>>1]>>s&65535u);o[w]=base[i]+span[w%lane]*(mix(a,b,k)/32767.-1.);}"""
 		move_shader = _sum(s)
@@ -640,7 +651,8 @@ void main(){uint i=gl_GlobalInvocationID.x;if(i>=n)return;
 	q.half = [_own(rd.storage_buffer_create(bytes)), _own(rd.storage_buffer_create(bytes))]
 	if idx.is_valid():
 		_own(idx)
-		_own(base)
+		if base.is_valid():
+			_own(base)
 	q.sets = []
 	for e in [[0, 1], [1, 0], [0, 0], [1, 1]]:
 		q.sets.append(rd.uniform_set_create([_sb(0, q.rid), _sb(1, idx if idx.is_valid() else vals), _sb(2, base if base.is_valid() else vals), _sb(3, q.half[e[0]]), _sb(4, q.half[e[1]])], move_shader, 0))
@@ -1032,6 +1044,14 @@ func paint(at: float) -> void:
 				if e[0] != e[1] or held.get(n) != e[0]:
 					held[n] = e[0] if e[0] == e[1] else -1
 					go.append([b, _fill(b, e[0], e[1], b.len), b.w, b.lane])
+			continue
+		if b.has("picked"):
+			var e: Variant = b.list.get(first + i) if b.has("list") else b.views.get(str(first + i))
+			if e is Array and b.has("views"):
+				e = e[side]
+			if e is Array and int(e[1]) > 0 and held.get(n) != e[0]:
+				held[n] = e[0]
+				go.append([b, _fill(b, int(e[0]), int(e[0]), int(e[1])), int(e[1]) / 4 * b.stride, b.stride | 0x40000000])
 			continue
 		if b.has("views") and b.has("to"):
 			var v: Variant = b.views.get(str(first + i))

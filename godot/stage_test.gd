@@ -27,6 +27,21 @@ func go() -> void:
 		print("NOTE ", st.notes[n], "x ", n)
 	if opt.has("stop"):
 		st.stop = int(opt.stop)
+	if opt.has("nine"): # nine=n,n.. views=yaw/pitch,.. : the same pictures as record.mjs mode=look
+		for s in str(opt.nine).split(","):
+			for v in str(opt.get("views", "0/0,.7/0,1.4/.15,2.1/0,2.8/-.1,-2.8/.2,-2.1/0,-1.4/-.1,-.7/.1")).split(","):
+				st.yaw = float(v.split("/")[0])
+				st.pitch = float(v.split("/")[1])
+				for w in range(3, -1, -1):
+					st.paint(maxf(float(s) - w, st.first))
+					await process_frame
+				var d := st.rd.texture_get_data(st._screen(), 0)
+				var im := Image.create_from_data(st.size.x, st.size.y, false, Image.FORMAT_RGBA8, d)
+				im.flip_y()
+				im.convert(Image.FORMAT_RGB8)
+				im.save_png(str(opt.out) + "/%s_%s_%s.png" % [s, _num(st.yaw), _num(st.pitch)])
+		quit()
+		return
 	if opt.has("shots"):
 		for s in str(opt.shots).split(","):
 			var n := float(s)
@@ -116,3 +131,6 @@ func go() -> void:
 			await process_frame
 		print("mean %.1f fps, sums %.1f ms" % [N * 1e6 / (Time.get_ticks_usec() - t0), cpu / N])
 	quit()
+
+func _num(x: float) -> String: # as the browser writes numbers
+	return String.num(x, 4)

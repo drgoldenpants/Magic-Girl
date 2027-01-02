@@ -185,18 +185,21 @@ func _names() -> Array[String]:
 		L.append(str(title.dir) + "/turned")
 		L.append(str(title.lead) + "/film")
 	var i := piece_at(at) if mode == FILM else 0
-	L.append(str(pieces[i].dir) + "/film")
-	L.append(str(pieces[i].dir) + "/turned")
+	_both(L, i)
 	if _has_inside(i):
 		L.append(str(inside.dir) + "/inside")
 	if i + 1 < pieces.size():
-		L.append(str(pieces[i + 1].dir) + "/film")
-		L.append(str(pieces[i + 1].dir) + "/turned")
+		_both(L, i + 1)
 		if _has_inside(i + 1):
 			L.append(str(inside.dir) + "/inside")
 	elif not title.is_empty():
 		L.append(str(title.dir) + "/film")
 	return L
+
+func _both(L: Array[String], i: int) -> void:
+	L.append(str(pieces[i].dir) + "/film")
+	if pieces[i].get("turned", true):
+		L.append(str(pieces[i].dir) + "/turned")
 
 func _has_inside(i: int) -> bool:
 	return not inside.is_empty() and float(inside.first) < float(pieces[i].last) and float(inside.last) > float(pieces[i].first)
@@ -325,7 +328,7 @@ func _show(dt: float) -> void:
 		t = wind
 	else:
 		var i := piece_at(at)
-		if turned and Turn.allowed(at) < 1e-3:
+		if turned and (Turn.allowed(at) < 1e-3 or not pieces[i].get("turned", true)):
 			turned = false
 		n = str(pieces[i].dir) + ("/turned" if turned else "/film")
 		if turned and _has_inside(i) and at >= float(inside.first) and at <= float(inside.last) and stages.has(str(inside.dir) + "/inside") and stages[str(inside.dir) + "/inside"].is_inside(at, yaw, pitch):
