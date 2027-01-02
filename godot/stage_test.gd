@@ -11,6 +11,8 @@ func go() -> void:
 		opt[q[0]] = q[1] if q.size() > 1 else "1"
 	await process_frame
 	var wh := str(opt.get("size", "960x540")).split("x")
+	if opt.has("bias"):
+		st.bias = Vector2(float(str(opt.bias).split(",")[0]), float(str(opt.bias).split(",")[1]))
 	st.load_from(opt.stage, Vector2i(int(wh[0]), int(wh[1])), str(opt.get("kind", "film")))
 	st.all_ = opt.has("all")
 	if opt.has("turn"): # turn=yaw,pitch

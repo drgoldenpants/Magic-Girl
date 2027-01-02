@@ -53,6 +53,7 @@ var turn_set: RID
 var turn_pipe: RID
 var turn_shader: RID
 var hide := []
+var bias := Vector2(1, 1)
 var all_ := false                    # for looking into it: leave nothing out
 var yaw := 0.
 var pitch := 0.
@@ -679,8 +680,8 @@ func _pipe(p: int, P: Dictionary, T: Dictionary, vf: int, q: Dictionary) -> RID:
 		R.cull_mode = {0x404: RenderingDevice.POLYGON_CULL_FRONT, 0x405: RenderingDevice.POLYGON_CULL_BACK}[int(st.c)]
 	if st.p is Array:
 		R.depth_bias_enabled = true
-		R.depth_bias_slope_factor = float(st.p[0])
-		R.depth_bias_constant_factor = float(st.p[1])
+		R.depth_bias_slope_factor = float(st.p[0]) * bias.x
+		R.depth_bias_constant_factor = float(st.p[1]) * bias.y
 	var M := RDPipelineMultisampleState.new()
 	M.sample_count = {0: RenderingDevice.TEXTURE_SAMPLES_1, 2: RenderingDevice.TEXTURE_SAMPLES_2, 4: RenderingDevice.TEXTURE_SAMPLES_4, 8: RenderingDevice.TEXTURE_SAMPLES_8}[T.ms]
 	M.enable_alpha_to_coverage = int(st.a) == 1 and T.ms > 0

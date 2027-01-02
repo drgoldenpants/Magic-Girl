@@ -75,10 +75,11 @@ const box=()=>S.en.has(G.SCISSOR_TEST)?S.sc.slice():0;
 // a name for this draw that is the same in every session
 const pname=p=>p.key||=p.nm+'.'+quick(new TextEncoder().encode(p.sh.join('|')+(p.tfv||'')));
 // things that are drawn in the order of their distance are told apart by where they stand
+const ROOM=['uEdW','uKs'];           // which room of the wood it is (most painters have neither)
 const TAG={field:['uTile'],five:['uM'],rcar:['uM'],bowsp:['uM'],shell0:['uC','uS','uV0'],shell1:['uA','uB'],shell2:['uL','uFl','uDi'],bird:['uM']};
 const STAYS=new Set(['rdep','gstrawd','rlockd','rgl','skin','gskin']);   // she herself, and light that is worked out in turns: not by the view
 const SOFT=.35;                    // a little out of the straight is still better than standing still
-const tag=(p,U)=>{const T=TAG[p.nm];if(!T)return'';const a=[];for(const n of T){const e=U.by[n];if(e)for(let i=0;i<e.c*e.s;i++)a.push(Math.round(U.v[e.o+i]*64));}return'@'+quick(Int32Array.from(a));};
+const tag=(p,U)=>{const T=TAG[p.nm]||ROOM;const a=[];for(const n of T){const e=U.by[n];if(e)for(let i=0;i<e.c*e.s;i++)a.push(Math.round(U.v[e.o+i]*64));}return a.length?'@'+quick(Int32Array.from(a)):'';};
 const dname=(p,U,mode,first,idx)=>{const f=S.fbD,e=f.c[0]||f.d||f.c[1],x=e&&e.x.r;return pname(p)+(S.tf&&S.tf.go?'':'|'+(x?x.w+'x'+x.h+'.'+x.f+'.'+e.l+(e.z>=0?'.'+e.z:''):'s')+(S.ff===0x900?'m':''))+'|'+U.attr.map(([n,l])=>{const a=S.vao.at[l];return a&&a.on&&a.b?(a.b.r.h||'g')+'.'+a.o:'-';}).join(',')+'|'+(idx?S.vao.eb.r.h||'g':'')+'.'+first+'.'+mode+tag(p,U);};
 function draw(g,mode,cnt,inst,first,idx){const p=S.prog,U=look(g,p),f=S.fbD;if(f.id===0&&p.nm==='silhouette')return;
  if(R.probe){const k=dname(p,U,mode,first,idx),c=R.probe.seen[k]=(R.probe.seen[k]||0)+1;if(R.probe.vals)R.probe.list.push([k+'#'+c,U.v.slice(),p]);
@@ -126,7 +127,11 @@ R.solver=F=>{const K=F.length,N=F[0].length,A=Array.from({length:K},(_,i)=>Array
 R.measure={key:new Map(),list:[],bad:{}};
 R.fit=(passes,mats)=>{// passes[0] is the picture hardly turned at all
  const F=mats.slice(1).map(m=>m.map((v,j)=>v-mats[0][j])),P=R.solver(F),K=F.length,cols=new Map(),out=[],rows=[],base=passes[0],maps=passes.map(l=>new Map(l.map(x=>[x[0],x])));
- for(const[k,v0,p]of base){if(STAYS.has(p.nm))continue;const vs=maps.slice(1).map(m=>m.get(k));if(vs.some(x=>!x))continue;const pairs=[];for(let i=0;i<v0.length;i++){let mv=false;for(const x of vs)if(x[1][i]!==v0[i]){mv=true;break;}if(!mv)continue;const d=vs.map(x=>x[1][i]-v0[i]),key=d.join();let c=cols.get(key);if(c===undefined){const C=P.map(r=>{let s=0;for(let q=0;q<K;q++)s+=r[q]*d[q];return s;});let e=0,a=0;for(let q=0;q<K;q++){let s=0;for(let j=0;j<C.length;j++)s+=C[j]*F[q][j];e=Math.max(e,Math.abs(s-d[q]));a=Math.max(a,Math.abs(d[q]),Math.abs(v0[i])*1e-4);}const ok=e<=a*2e-3+1e-6;c=e<=a*SOFT?out.length:-1;if(c>=0)out.push(C);cols.set(key,c);if(!ok){const u=p.u.list.find(u=>i>=u.o&&i<u.o+u.c*u.s),nm=p.nm+'.'+(u?u.n:i);const b=R.measure.bad[nm]||=[0,0,1e9,0];b[0]++;b[1]=Math.max(b[1],e/a);b[2]=Math.min(b[2],R.pic);b[3]=Math.max(b[3],R.pic);}}
-   if(c>=0)pairs.push(i,c);}if(pairs.length){const s=k+'~'+pairs.join();let id=R.measure.key.get(s);if(id===undefined){id=R.measure.list.length;R.measure.key.set(s,id);R.measure.list.push([k,pairs]);}rows.push(id);}}
+ const late=[],like=new Map(),keep=(k,pairs)=>{if(!pairs.length)return;const s=k+'~'+pairs.join();let id=R.measure.key.get(s);if(id===undefined){id=R.measure.list.length;R.measure.key.set(s,id);R.measure.list.push([k,pairs]);}rows.push(id);},
+  lend=(p,v0,pairs)=>{let i=0;for(const u of p.u.list){const n=u.c*u.s,key=u.n+'|'+v0.subarray(u.o,u.o+n).join();if(like.has(key))continue;const q=[];for(i=0;i<pairs.length;i+=2)if(pairs[i]>=u.o&&pairs[i]<u.o+n)q.push([pairs[i]-u.o,pairs[i+1]]);like.set(key,q);}};
+ for(const[k,v0,p]of base){if(STAYS.has(p.nm))continue;const vs=maps.slice(1).map(m=>m.get(k));if(vs.some(x=>!x)){late.push([k,v0,p]);continue;}const pairs=[];for(let i=0;i<v0.length;i++){let mv=false;for(const x of vs)if(x[1][i]!==v0[i]){mv=true;break;}if(!mv)continue;const d=vs.map(x=>x[1][i]-v0[i]),key=d.join();let c=cols.get(key);if(c===undefined){const C=P.map(r=>{let s=0;for(let q=0;q<K;q++)s+=r[q]*d[q];return s;});let e=0,a=0;for(let q=0;q<K;q++){let s=0;for(let j=0;j<C.length;j++)s+=C[j]*F[q][j];e=Math.max(e,Math.abs(s-d[q]));a=Math.max(a,Math.abs(d[q]),Math.abs(v0[i])*1e-4);}const ok=e<=a*2e-3+1e-6;c=e<=a*SOFT?out.length:-1;if(c>=0)out.push(C);cols.set(key,c);if(!ok){const u=p.u.list.find(u=>i>=u.o&&i<u.o+u.c*u.s),nm=p.nm+'.'+(u?u.n:i);const b=R.measure.bad[nm]||=[0,0,1e9,0];b[0]++;b[1]=Math.max(b[1],e/a);b[2]=Math.min(b[2],R.pic);b[3]=Math.max(b[3],R.pic);}}
+   if(c>=0)pairs.push(i,c);}lend(p,v0,pairs);keep(k,pairs);}
+ // what is drawn in other parts when it is seen from elsewhere: each of its values goes by another one of the same name that was just the same
+ for(const[k,v0,p]of late){const pairs=[];for(const u of p.u.list){const n=u.c*u.s,q=like.get(u.n+'|'+v0.subarray(u.o,u.o+n).join());if(q)for(const[i,c]of q)pairs.push(u.o+i,c);}keep(k,pairs);}
  return{rows,cols:new Float32Array(out.flat()),n:out.length};};
 })();
