@@ -18,11 +18,11 @@ func go() -> void:
 	st.load_from(opt.stage, Vector2i(int(wh[0]), int(wh[1])), str(opt.get("kind", "film")), str(opt.get("data", "")))
 	st.settle()
 	st.all_ = opt.has("all")
-	if opt.has("turn"): # turn=yaw,pitch
+	if opt.has("turn") or opt.has("nine"): # turn=yaw,pitch
 		st.turner = load("res://turn.gd").new()
 		st.turner.load_from("res://data/turn.json")
-		st.yaw = float(str(opt.turn).split(",")[0])
-		st.pitch = float(str(opt.turn).split(",")[1])
+		st.yaw = float(str(opt.get("turn", "0,0")).split(",")[0])
+		st.pitch = float(str(opt.get("turn", "0,0")).split(",")[1])
 	for n in st.notes:
 		print("NOTE ", st.notes[n], "x ", n)
 	if opt.has("stop"):
@@ -132,5 +132,7 @@ func go() -> void:
 		print("mean %.1f fps, sums %.1f ms" % [N * 1e6 / (Time.get_ticks_usec() - t0), cpu / N])
 	quit()
 
-func _num(x: float) -> String: # as the browser writes numbers
-	return String.num(x, 4)
+func _num(x: float) -> String:
+	var t := "%.3f" % x
+	t = t.rstrip("0").rstrip(".")
+	return "0" if t == "-0" else t

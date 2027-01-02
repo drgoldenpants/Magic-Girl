@@ -103,6 +103,7 @@ func _furniture() -> void:
 	var back := ColorRect.new()
 	back.color = Color("151d17")
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back)
 	picture = TextureRect.new()
 	old = TextureRect.new()
@@ -122,6 +123,8 @@ func _furniture() -> void:
 	fill = ColorRect.new()
 	fill.color = Color("fff3bd")
 	bar.add_child(fill)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
 	small = _label(14)
 	small.text = "This demo is continually being improved. Check back for updates."
@@ -358,16 +361,25 @@ var warp_: Warp
 var job := {}
 var goes := 1.                      # refreshes a picture takes, on average
 var budget := 9.
+var turning := Vector2.ZERO           # how fast the view turns, yaw and pitch a second
+var looked := Vector2.ZERO
 var painted := 0                    # finished pictures, for the numbers on F3
 var skipped := 0
 func _show(dt: float) -> void:
 	var beat := 1. / maxf(DisplayServer.screen_get_refresh_rate(), 30.)
 	budget = clampf(budget * .94 if dt > beat * 1.5 else budget + .04, beat * 300., beat * 1000. - 3.)
+	var now := Vector2(yaw, pitch)
+	var by := now - looked
+	by.x = wrapf(by.x, -PI, PI)
+	turning = turning.lerp(by / maxf(dt, .001), 1. - exp(-dt * 25.)) if by.length() < .5 else Vector2.ZERO
+	looked = now
 	var eye: String = ["title", "lead", "film", "film"][mode]
 	var t := wind if mode == TITLE or mode == RUNUP else at
 	if job.is_empty():
 		var going: bool = mode != FILM or not (paused or waiting)
-		var ahead := (beat * 30. * maxf(goes * 1.5 - .5, 0.) * (rate_at(at) if mode == FILM else 1.)) if going else 0.
+		# looking ahead, a picture that is a little old only has to grow; one from ahead of its time would lack its edges. Looking back it is the other way round
+		var back := .5 - .5 * cos(yaw * Turn.allowed(t))
+		var ahead := beat * 30. * goes * 2. * smoothstep(.5, .9, back) * rate_at(at) if going and mode == FILM else 0.
 		var n := t + ahead
 		if mode == FILM:
 			n = minf(n, LAST)
@@ -387,10 +399,15 @@ func _show(dt: float) -> void:
 					waiting = false
 					if not paused:
 						_sound_from()
-				stages[s].yaw = yaw
-				stages[s].pitch = pitch
+				# painted for where the view will be in the middle of the time it is on the screen
+				var to := Vector2(yaw, pitch)
+				if s.ends_with("/turned") and not (swing.has("home") and absf(yaw) < .02):
+					to += (turning * beat * goes * 1.5).limit_length(.4)
+					to.y = clampf(to.y, -.5, .6)
+				stages[s].yaw = to.x
+				stages[s].pitch = to.y
 				stages[s].begin(n)
-				job = {"name": s, "eye": eye, "n": n, "yaw": yaw, "pitch": pitch, "goes": 0}
+				job = {"name": s, "eye": eye, "n": n, "yaw": to.x, "pitch": to.y, "goes": 0}
 	if not job.is_empty():
 		var s: Stage = stages[job.name]
 		job.goes += 1

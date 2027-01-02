@@ -8,6 +8,13 @@ export function carry(S,eyes){const tx=new Map(S.tex.map(t=>[t.id,t])),last=new 
    else if(q.k==='blit'){if(q.from)read(q.from[0]);if(q.fd)read(q.fd[0]);for(const c of q.fb.c)if(c)write(c[0],n);if(q.fb.d)write(q.fb.d[0],n);}
    else if(q.k==='copy'){read(q.from[0]);write(q.to,n);}else if(q.k==='mip')write(q.t,n);}
   for(const[t,at]of w)last.set(t,{i,at});names.push(nms);});
+ // a step that is kept needs what it reads itself: the steps of the same picture that made that, and so on
+ for(const[i,set]of Object.entries(keep)){const o=S.pics[i],made=new Map(),from=[],add=(m,x)=>m?.length&&from[x].push(...m);for(let k=0;k<o.length;k+=4){const q=S.ops[o[k]],n=k/4,W=t=>{if(t==null)return;if(!made.has(t))made.set(t,[]);made.get(t).push(n);};from[n]=[];
+   if(q.k==='draw'||q.k==='feed'){if(q.k==='draw'&&!o[k+2])continue;for(const v of Object.values(q.tx||{}))if(v)add(made.get(v[0]),n);for(const a of q.at||[])if(a[1]!==-1)add(made.get('b'+a[1]),n);if(q.out)W('b'+q.out[0]);if(q.fb)for(const c of[...q.fb.c,q.fb.d])if(c){add(made.get(c[0]),n);W(c[0]);}}
+   else if(q.k==='clear'){if(q.m&0x4000)for(const c of q.fb.c)if(c)W(c[0]);if(q.m&0x100&&q.fb.d)W(q.fb.d[0]);}
+   else if(q.k==='blit'){if(q.from)add(made.get(q.from[0]),n);if(q.fd)add(made.get(q.fd[0]),n);for(const c of q.fb.c)if(c)W(c[0]);if(q.fb.d)W(q.fb.d[0]);}
+   else if(q.k==='copy'){add(made.get(q.from[0]),n);W(q.to);}else if(q.k==='mip'){add(made.get(q.t),n);W(q.t);}}
+  const todo=[...set];while(todo.length)for(const k of from[todo.pop()]||[])if(!set.has(k)){set.add(k);todo.push(k);}}
  S.keep=Object.fromEntries(Object.entries(keep).map(([i,s])=>[i,[...s].sort((a,b)=>a-b)]));
  const cuts=new Set();for(let i=0;i+1<names.length;i++){const a=names[i],b=names[i+1];let c=0;for(const x of a)if(b.has(x))c++;if(c/(a.size+b.size-c)<.62)cuts.add(i);}
  // the eye is somewhere else from one picture to the next

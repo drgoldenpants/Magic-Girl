@@ -268,8 +268,9 @@ layout(set=0,binding=1,std430) readonly buffer B_{uint v[];} at_;
 layout(set=0,binding=2,std430) readonly buffer D_{float v[];} from_;
 layout(push_constant,std430) uniform P_{int n;int a;int b;float k;float side;float w1;float w2;float w3;};
 void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint at=at_.v[i],c=i*18u;float q=floor(side),f=side-q;uint s0=uint(int(q)+18)%18u,s1=(s0+1u)%18u;
-if((at&1u)==1u){to_.v[at>>1u]=from_.v[uint(a)+c+(f<.5?s0:s1)];return;}
-float x=mix(from_.v[uint(a)+c+s0],from_.v[uint(a)+c+s1],f),y=mix(from_.v[uint(b)+c+s0],from_.v[uint(b)+c+s1],f);to_.v[at>>1u]=mix(x,y,k);}"
+bool na=from_.v[uint(a)+c]>1e29,nb=from_.v[uint(b)+c]>1e29;if(na&&nb)return; // goes by the rule in this picture
+if((at&1u)==1u){if(!na)to_.v[at>>1u]=from_.v[uint(a)+c+(f<.5?s0:s1)];return;}
+float x=mix(from_.v[uint(a)+c+s0],from_.v[uint(a)+c+s1],f),y=mix(from_.v[uint(b)+c+s0],from_.v[uint(b)+c+s1],f);to_.v[at>>1u]=na?y:nb?x:mix(x,y,k);}"
 	side_shader = _sum(s)
 	side_pipe = painters[s.source_compute].pipe
 	side_set = rd.uniform_set_create([_sb(0, vals), _sb(1, _own(rd.storage_buffer_create(int(t.sides.words) * 4, piece(t.sides.at)))), _sb(2, _own(rd.storage_buffer_create(int(t.sides.frames[1]), piece(t.sides.frames))))], side_shader, 0)

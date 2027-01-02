@@ -78,3 +78,33 @@ func loaded() -> void:
 		if Time.get_ticks_msec() - t > 5000:
 			t += 5000
 			print("waiting: seen ", g.seen, " loading ", g.loading, " late ", g.fresh.late.size() if g.fresh else -1, " queue ", g.queue, " fps ", Engine.get_frames_per_second())
+
+# look:at:degrees a second : turns the view with the mouse while it flies and keeps some of what the screen shows (out=folder)
+func look(a: PackedStringArray) -> void:
+	g.at = float(a[0])
+	g.paused = true
+	g.sound.stop()
+	g._wish()
+	await loaded()
+	g.paused = false
+	g.seek(float(a[0]))
+	var w: Vector2 = g.get_viewport().get_visible_rect().size
+	var x := w.x * .5
+	mouse(Vector2(x, w.y * .5), 1)
+	var t := Time.get_ticks_usec()
+	for i in 90:
+		await g.get_tree().process_frame
+		var u := Time.get_ticks_usec()
+		x -= (u - t) / 1e6 * deg_to_rad(float(a[1])) / TAU * w.x
+		t = u
+		mouse(Vector2(x, w.y * .5), -1)
+		if i in [60, 61, 62, 75, 89]:
+			var f: RDTextureFormat = g.rd.texture_get_format(g.warp_.out)
+			var im := Image.create_from_data(f.width, f.height, false, Image.FORMAT_RGBA8, g.rd.texture_get_data(g.warp_.out, 0))
+			im.flip_y()
+			im.convert(Image.FORMAT_RGB8)
+			im.save_png(str(g.opt.out) + "/look%d.png" % i)
+			print("look%d: at %.1f yaw %.2f, kept picture at %.1f yaw %.2f, %s" % [i, g.at, g.yaw, g.warp_.shown.n, g.warp_.shown.yaw, g.seen])
+			t = Time.get_ticks_usec()
+	mouse(Vector2(x, w.y * .5), 0)
+	g.get_tree().quit()

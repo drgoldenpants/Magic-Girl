@@ -15,6 +15,7 @@ var geo: RID                        # of her: how far away, and where she is
 var far: RID                        # of all else: how fast it goes across the picture, and how far away it is
 var out: RID
 var out_fb: RID
+var depth: RID
 var geo_fb: RID
 var sets := {}
 var pipes := {}
@@ -98,22 +99,36 @@ static func back(m: PackedFloat64Array) -> PackedFloat64Array:
 	o[15] = 1.
 	return o
 
-func _pipe(name: String, code: String, format: int) -> Array:
+func _pipe(name: String, code: String, format: int, points := "") -> Array:
 	var k := "%s %d" % [name, format]
 	if not pipes.has(k):
 		var s := RDShaderSource.new()
 		s.source_vertex = "#version 450\nlayout(location=0)out vec2 uv;void main(){vec2 p=vec2(gl_VertexIndex==1?3.:-1.,gl_VertexIndex==2?3.:-1.);uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}"
+		if points != "":
+			s.source_vertex = points
 		s.source_fragment = code
 		var v := rd.shader_compile_spirv_from_source(s)
 		if v.compile_error_fragment != "":
 			push_error(v.compile_error_fragment)
+		if v.compile_error_vertex != "":
+			push_error(v.compile_error_vertex)
 		var sh := rd.shader_create_from_spirv(v)
 		var a := RDAttachmentFormat.new()
 		a.format = format
 		a.usage_flags = RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT
 		var b := RDPipelineColorBlendState.new()
 		b.attachments = [RDPipelineColorBlendStateAttachment.new()]
-		pipes[k] = [rd.render_pipeline_create(sh, rd.framebuffer_format_create([a]), -1, RenderingDevice.RENDER_PRIMITIVE_TRIANGLES, RDPipelineRasterizationState.new(), RDPipelineMultisampleState.new(), RDPipelineDepthStencilState.new(), b), sh]
+		var to := [a]
+		var dz := RDPipelineDepthStencilState.new()
+		if points != "":
+			var z := RDAttachmentFormat.new()
+			z.format = RenderingDevice.DATA_FORMAT_D32_SFLOAT
+			z.usage_flags = RenderingDevice.TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
+			to.append(z)
+			dz.enable_depth_test = true
+			dz.enable_depth_write = true
+			dz.depth_compare_operator = RenderingDevice.COMPARE_OP_LESS
+		pipes[k] = [rd.render_pipeline_create(sh, rd.framebuffer_format_create(to), -1, RenderingDevice.RENDER_PRIMITIVE_TRIANGLES, RDPipelineRasterizationState.new(), RDPipelineMultisampleState.new(), dz, b), sh]
 	return pipes[k]
 
 func _tex(wh: Vector2i, format: int) -> RID:
@@ -166,29 +181,37 @@ func take(stage: RefCounted, eye: String, n: float, yaw: float, pitch: float) ->
 	_whole(p, s, geo_fb)
 	shown = {"eye": eye, "n": n, "yaw": yaw, "pitch": pitch}
 
-const SHOW := """#version 450
-layout(location=0)in vec2 uv;layout(location=0)out vec4 o;
-layout(set=0,binding=0)uniform sampler2D C;layout(set=0,binding=1)uniform sampler2D G;
+# The world is laid on an elastic net: each knot goes where its point of the world has gone. So the picture may stretch where something comes out from behind
+# something else, but it never falls to pieces. Round the picture the net goes on with the picture mirrored, for the edges that were not in view.
+const NET := Vector2i(256, 144)
+const RIM := 12
+const KNOTS := """#version 450
+layout(location=0)out vec2 from_;
 layout(set=0,binding=3)uniform sampler2D V;
-layout(std430,set=0,binding=2)readonly buffer N{mat4 W;mat4 H;vec2 F0,F1;vec2 px;float still,herD,sharp,dn,pad1,pad2;};
+layout(std430,set=0,binding=2)readonly buffer N{mat4 W;mat4 H;vec2 F0,F1;vec2 px;float still,herD,sharp,dn;vec2 out_;};
+const ivec2 NET=ivec2(%d,%d);const int RIM=%d;
+float at(int i,int n){return i<0?float(i)/float(RIM):i>n?1.+float(i-n)/float(RIM):float(i)/float(n);}
+void main(){int c=gl_VertexIndex/6,k=gl_VertexIndex%%6,w=NET.x+2*RIM;ivec2 i=ivec2(c%%w,c/w)-RIM+ivec2(k==1||k==2||k==4?1:0,k==2||k==4||k==5?1:0);
+ vec2 u=vec2(at(i.x,NET.x),at(i.y,NET.y)),q=clamp(u,px*.5,1.-px*.5);from_=u;if(still>.5){gl_Position=vec4(u*2.-1.,.5,1.);return;}
+ vec3 v=textureLod(V,q,0.).xyz;float d=v.z>.01?v.z:6e4;vec3 p=vec3((u*2.-1.)/F0,-1.);p*=d/length(vec3((q*2.-1.)/F0,-1.));vec3 e=(W*vec4(p,1.)).xyz;
+ float z=max(-e.z,d*.02);gl_Position=vec4(e.xy*F1+v.xy*dn*2.*z,z*(d/(d+20.)),z);if(-e.z<=0.)gl_Position.z=2.*z;}""" % [NET.x, NET.y, RIM]
+const SHOW := """#version 450
+layout(location=0)in vec2 from_;layout(location=0)out vec4 o;
+layout(set=0,binding=0)uniform sampler2D C;layout(set=0,binding=1)uniform sampler2D G;
+layout(std430,set=0,binding=2)readonly buffer N{mat4 W;mat4 H;vec2 F0,F1;vec2 px;float still,herD,sharp,dn;vec2 out_;};
 vec2 to(vec2 u,float d,mat4 M){vec3 p=normalize(vec3((u*2.-1.)/F0,-1.))*d,q=(M*vec4(p,1.)).xyz;return q.xy/max(-q.z,1e-3)*F1*.5+.5;}
-float far(vec2 u){float d=texture(V,u).z;return d>.01?d:6e4;}
-vec2 world(vec2 u,float d){return to(u,d,W)+texture(V,u).xy*dn;}
 vec3 crisp(vec2 u){ // Catmull-Rom in five looks
  vec2 s=1./px,p=u*s,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,t0=(c-1.)*px,t3=(c+2.)*px,t=(c+w2/w)*px;
  float a=w.x*w0.y,b=w0.x*w.y,m=w.x*w.y,d=w3.x*w.y,e=w.x*w3.y;vec3 q=texture(C,vec2(t.x,t0.y)).rgb*a+texture(C,vec2(t0.x,t.y)).rgb*b+texture(C,t).rgb*m+texture(C,vec2(t3.x,t.y)).rgb*d+texture(C,vec2(t.x,t3.y)).rgb*e;
  q/=a+b+m+d+e;vec3 n=texture(C,u+vec2(px.x,0.)).rgb,z=texture(C,u-vec2(px.x,0.)).rgb,g=texture(C,u+vec2(0.,px.y)).rgb,h=texture(C,u-vec2(0.,px.y)).rgb,lo=min(min(n,z),min(g,h)),hi=max(max(n,z),max(g,h)),x=texture(C,u).rgb;
  lo=min(lo,x);hi=max(hi,x);return clamp(q+(q-(n+z+g+h)*.25)*sharp,lo,hi);}
-void main(){if(still>.5){o=vec4(crisp(uv),1.);return;}
- // the world: which point of the kept picture comes to lie here
- vec2 u=uv;{float d=far(uv);for(int i=0;i<4;i++){vec2 k=uv+vec2((i&1)*2-1,(i&2)-1)*px*1.5;d=min(d,far(k));}u+=uv-world(u,d);}
- for(int i=0;i<4;i++)u+=uv-world(u,far(u));
+void main(){vec2 uv=gl_FragCoord.xy*out_;if(still>.5){o=vec4(crisp(uv),1.);return;}
+ vec2 u=1.-abs(1.-abs(from_));
  // and of her
  vec2 h=uv;for(int i=0;i<4;i++){vec4 g=texture(G,h);h+=uv-to(h,g.z>.5&&g.y>.01?g.y:herD,H);}
  float a=smoothstep(.25,.75,texture(G,h).z)*step(0.,min(min(h.x,h.y),min(1.-h.x,1.-h.y)));
  // what was hidden behind her takes the colour beside her
  if(texture(G,u).z>.04){vec2 q=h-u;q*=max(1.,8.*px.y/max(length(q),1e-5));for(int i=1;i<=8;i++){vec2 k=u+q*float(i)*.15;if(texture(G,k).z<.04){u=k+q*.1;break;}}}
- u=1.-abs(1.-abs(u));
  vec3 c=a<.999?crisp(clamp(u,px,1.-px)):vec3(0.);if(a>.001)c=mix(c,crisp(h),a);o=vec4(c,1.);}"""
 
 # paints the kept picture as it is seen at this moment
@@ -198,13 +221,23 @@ func show(wh: Vector2i, n: float, yaw: float, pitch: float) -> void:
 			rd.free_rid(out)
 		out_size = wh
 		out = _tex(wh, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM)
-		out_fb = rd.framebuffer_create([out])
+		if depth.is_valid():
+			rd.free_rid(depth)
+		var z := RDTextureFormat.new()
+		z.width = wh.x
+		z.height = wh.y
+		z.format = RenderingDevice.DATA_FORMAT_D32_SFLOAT
+		z.usage_bits = RenderingDevice.TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
+		depth = rd.texture_create(z, RDTextureView.new())
+		out_fb = rd.framebuffer_create([out, depth])
 	var f := PackedFloat32Array()
 	f.resize(48)
 	f[36] = 1. / size.x
 	f[37] = 1. / size.y
 	f[38] = 1.
 	f[40] = sharp
+	f[42] = 1. / wh.x
+	f[43] = 1. / wh.y
 	var k: String = shown.eye
 	if eyes.has(k):
 		n = same_world(k, shown.n, n) if absf(n - shown.n) < 8. else shown.n
@@ -232,11 +265,15 @@ func show(wh: Vector2i, n: float, yaw: float, pitch: float) -> void:
 			away = maxf(away, absf(w[i] - (1. if i % 5 == 0 else 0.)))
 		f[38] = 1. if away < 1e-6 and f[41] == 0. else 0.
 	rd.buffer_update(nums, 0, 192, f.to_byte_array())
-	var p := _pipe("show", SHOW, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM)
+	var p := _pipe("show", SHOW, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, KNOTS)
 	if not sets.has("show"):
 		var u := RDUniform.new()
 		u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
 		u.binding = 2
 		u.add_id(nums)
-		sets.show = rd.uniform_set_create([_seen(0, col, smp), _seen(1, geo, smp), u, _seen(3, far, smp)], p[1], 0)
-	_whole(p, sets.show, out_fb)
+		sets.show = rd.uniform_set_create([_seen(0, col, smp), _seen(1, geo, smp), u, _seen(3, far, near_)], p[1], 0)
+	var dl := rd.draw_list_begin(out_fb, RenderingDevice.DRAW_CLEAR_ALL, [Color.BLACK], 1.)
+	rd.draw_list_bind_render_pipeline(dl, p[0])
+	rd.draw_list_bind_uniform_set(dl, sets.show, 0)
+	rd.draw_list_draw(dl, false, 1, (NET.x + 2 * RIM) * (NET.y + 2 * RIM) * 6)
+	rd.draw_list_end()
