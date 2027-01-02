@@ -1,0 +1,818 @@
+class_name Stage extends RefCounted
+# Plays what tools/record.mjs wrote down: the drawing steps of the browser game, picture by picture, straight on the graphics card.
+# Between two pictures of the recording all moving numbers and points are mixed, so that it runs as smoothly as the screen can show it.
+
+var rd: RenderingDevice
+var S: Dictionary
+var file: FileAccess
+var screen: RID                     # the finished picture (its first row is the lowest)
+var vals: RID
+var mix_shader: RID
+var mix_pipe: RID
+var mix_sets := []                  # [uniform set, count, words in a picture]
+var progs := []                     # {shader, pipe, set0, attr, smp, outs}
+var tex := {}                       # id of the recording -> {rid, fmt, ...}
+var bufs := {}
+var made := []                      # the step with the same number, ready for the card
+var fbs := {}
+var pipes := {}
+var formats := {}
+var samplers := {}
+var slices := {}
+var dummy: RID
+var black := {}
+var notes := {}
+var first := 0
+var count := 0
+var took := 0.
+var size := Vector2i()
+var held := {}
+var stop := 1 << 30                 # for looking into it: only so many steps
+
+const ROOM := 256                   # the card's check wants room for a whole point after the last one
+const FMT := {"rgba8": [RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, 4], "r8": [RenderingDevice.DATA_FORMAT_R8_UNORM, 1], "rg8": [RenderingDevice.DATA_FORMAT_R8G8_UNORM, 2], "srgb8": [RenderingDevice.DATA_FORMAT_R8G8B8A8_SRGB, 4],
+	"rgba16f": [RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, 8], "r16f": [RenderingDevice.DATA_FORMAT_R16_SFLOAT, 2], "rg16f": [RenderingDevice.DATA_FORMAT_R16G16_SFLOAT, 4], "rgba32f": [RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT, 16],
+	"r32f": [RenderingDevice.DATA_FORMAT_R32_SFLOAT, 4], "rg32f": [RenderingDevice.DATA_FORMAT_R32G32_SFLOAT, 8], "depth": [RenderingDevice.DATA_FORMAT_D32_SFLOAT, 4], "rg11b10f": [RenderingDevice.DATA_FORMAT_B10G11R11_UFLOAT_PACK32, 4]}
+const BLEND := {0: RenderingDevice.BLEND_FACTOR_ZERO, 1: RenderingDevice.BLEND_FACTOR_ONE, 0x300: RenderingDevice.BLEND_FACTOR_SRC_COLOR, 0x301: RenderingDevice.BLEND_FACTOR_ONE_MINUS_SRC_COLOR, 0x302: RenderingDevice.BLEND_FACTOR_SRC_ALPHA,
+	0x303: RenderingDevice.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, 0x304: RenderingDevice.BLEND_FACTOR_DST_ALPHA, 0x305: RenderingDevice.BLEND_FACTOR_ONE_MINUS_DST_ALPHA, 0x306: RenderingDevice.BLEND_FACTOR_DST_COLOR, 0x307: RenderingDevice.BLEND_FACTOR_ONE_MINUS_DST_COLOR,
+	0x308: RenderingDevice.BLEND_FACTOR_SRC_ALPHA_SATURATE, 0x8001: RenderingDevice.BLEND_FACTOR_CONSTANT_COLOR, 0x8002: RenderingDevice.BLEND_FACTOR_ONE_MINUS_CONSTANT_COLOR, 0x8003: RenderingDevice.BLEND_FACTOR_CONSTANT_ALPHA, 0x8004: RenderingDevice.BLEND_FACTOR_ONE_MINUS_CONSTANT_ALPHA}
+const BOP := {0x8006: RenderingDevice.BLEND_OP_ADD, 0x800A: RenderingDevice.BLEND_OP_SUBTRACT, 0x800B: RenderingDevice.BLEND_OP_REVERSE_SUBTRACT, 0x8007: RenderingDevice.BLEND_OP_MINIMUM, 0x8008: RenderingDevice.BLEND_OP_MAXIMUM}
+const PRIM := {0: RenderingDevice.RENDER_PRIMITIVE_POINTS, 1: RenderingDevice.RENDER_PRIMITIVE_LINES, 3: RenderingDevice.RENDER_PRIMITIVE_LINESTRIPS, 4: RenderingDevice.RENDER_PRIMITIVE_TRIANGLES, 5: RenderingDevice.RENDER_PRIMITIVE_TRIANGLE_STRIPS}
+
+func note(t: String) -> void:
+	notes[t] = notes.get(t, 0) + 1
+
+func piece(q: Array) -> PackedByteArray:
+	file.seek(int(q[0]))
+	return file.get_buffer(int(q[1]))
+
+func load_from(folder: String, picture: Vector2i) -> void:
+	var t0 := Time.get_ticks_msec()
+	rd = RenderingServer.get_rendering_device()
+	S = JSON.parse_string(FileAccess.get_file_as_string(folder + "/stage.json"))
+	file = FileAccess.open(folder + "/stage.bin", FileAccess.READ)
+	first = int(S.first)
+	count = int(S.count)
+	size = picture
+	var nought := PackedFloat32Array()
+	for i in 256:
+		nought.append_array([0., 0., 0., 1.])
+	dummy = rd.vertex_buffer_create(4096, nought.to_byte_array(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)
+	vals = rd.storage_buffer_create(int(S.size), piece(S.base))
+	_mixer()
+	if int(S.words) > 0:
+		var u := [_sb(0, vals), _sb(1, rd.storage_buffer_create(int(S.words) * 4, piece(S.wIdx))), _sb(2, rd.storage_buffer_create(int(S.words) * 4, piece(S.wCol))), _sb(3, rd.storage_buffer_create(int(S.cols) * count * 4, piece(S.frames)))]
+		mix_sets.append([rd.uniform_set_create(u, mix_shader, 0), int(S.words), int(S.cols)])
+	for t in S.tex:
+		_texture(t)
+	var t1 := Time.get_ticks_msec()
+	for n in S.bufs:
+		var b: Dictionary = S.bufs[n]
+		if b.has("still"):
+			bufs[n] = {"data": b.still, "size": int(b.still[1])}
+		elif b.has("gpu"):
+			bufs[n] = {"rid": rd.vertex_buffer_create(int(b.gpu) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT), "size": int(b.gpu)}
+		else:
+			var r := rd.vertex_buffer_create(int(b.size) + ROOM, PackedByteArray(), RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)
+			var by := {}
+			for q in b.at:
+				by[int(q[0])] = [q[1], q[2]]
+			bufs[n] = {"rid": r, "size": int(b.size), "by": by}
+	for p in S.progs:
+		progs.append(_painter(p))
+	var t2 := Time.get_ticks_msec()
+	made.resize(S.ops.size())
+	for i in S.ops.size():
+		made[i] = _step(S.ops[i])
+	print("stage: %d pictures, %d painters, %d textures in %d ms, painters %d ms, steps %d ms" % [count, progs.size(), tex.size(), t1 - t0, t2 - t1, Time.get_ticks_msec() - t2])
+
+func _sb(n: int, r: RID) -> RDUniform:
+	var u := RDUniform.new()
+	u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	u.binding = n
+	u.add_id(r)
+	return u
+
+func _mixer() -> void:
+	var s := RDShaderSource.new()
+	s.source_compute = "#version 450
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) buffer A_{float v[];} to_;
+layout(set=0,binding=1,std430) readonly buffer B_{uint v[];} at_;
+layout(set=0,binding=2,std430) readonly buffer C_{uint v[];} col_;
+layout(set=0,binding=3,std430) readonly buffer D_{float v[];} from_;
+layout(push_constant,std430) uniform P_{int n;int a;int b;float k;};
+void main(){uint i=gl_GlobalInvocationID.x;if(i>=uint(n))return;uint c=col_.v[i];float x=from_.v[uint(a)+c];to_.v[at_.v[i]]=x+(from_.v[uint(b)+c]-x)*k;}"
+	mix_shader = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
+	mix_pipe = rd.compute_pipeline_create(mix_shader)
+
+func _painter(p: Dictionary) -> Dictionary:
+	var s := RDShaderSource.new()
+	if p.has("cs"):
+		s.source_compute = p.cs
+	elif p.has("vs"):
+		s.source_vertex = p.vs
+		s.source_fragment = p.fs
+	else:
+		return {}
+	var v := rd.shader_compile_spirv_from_source(s)
+	var e := v.compile_error_vertex + v.compile_error_fragment + v.compile_error_compute
+	if e != "":
+		note("painter " + p.nm + ": " + e.left(300))
+		return {}
+	var sh := rd.shader_create_from_spirv(v, p.nm)
+	var q := {"nm": p.nm, "shader": sh, "attr": p.attr, "smp": p.smp, "outs": p.get("outs", []), "wr": p.get("wr", [])}
+	q.set0 = rd.uniform_set_create([_sb(0, vals)], sh, 0)
+	if p.has("cs"):
+		q.pipe = rd.compute_pipeline_create(sh)
+	else:
+		q.mask = rd.shader_get_vertex_input_attribute_mask(sh)
+	return q
+
+# ---------- pictures
+
+func _texture(t: Dictionary) -> void:
+	var f := RDTextureFormat.new()
+	var F: Array = FMT[t.f]
+	f.format = F[0]
+	f.width = int(t.w)
+	f.height = int(t.h)
+	var depth: bool = t.f == "depth"
+	var levels := 1
+	var data: Array[PackedByteArray] = []
+	if t.still.size() > 0 and t.still[0][1].size() > 0:
+		levels = t.still[0][1].size()
+		var b := PackedByteArray()
+		for l in t.still[0][1]:
+			b.append_array(piece(l))
+		data.append(b)
+	elif int(t.rt) and int(t.lv) > 1:
+		levels = int(t.lv)
+	f.mipmaps = levels
+	if int(t.arr):
+		f.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY
+		f.array_layers = int(t.d)
+		if data.size() > 0:
+			data = _layers(data[0], int(t.w), int(t.h), int(t.d), levels, F[1])
+	elif int(t.d) > 0:
+		f.texture_type = RenderingDevice.TEXTURE_TYPE_3D
+		f.depth = int(t.d)
+	if int(t.ms) > 0:
+		f.samples = {2: RenderingDevice.TEXTURE_SAMPLES_2, 4: RenderingDevice.TEXTURE_SAMPLES_4, 8: RenderingDevice.TEXTURE_SAMPLES_8}[int(t.ms)]
+	f.usage_bits = RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
+	f.usage_bits |= RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
+	var drawn := depth and data.size() > 0 and int(t.ms) == 0
+	if int(t.rt) or drawn:
+		f.usage_bits |= RenderingDevice.TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT if depth else RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT
+	if t.has("at"):
+		f.usage_bits |= RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT
+	var depths := data
+	if int(t.ms) > 0 or depth:
+		data = []
+	var r := rd.texture_create(f, RDTextureView.new(), data)
+	if not r.is_valid():
+		note("texture %s %s %dx%d" % [t.id, t.f, t.w, t.h])
+		return
+	if data.is_empty() and not depth and int(t.ms) == 0:
+		rd.texture_clear(r, Color(0, 0, 0, 0), 0, levels, 0, f.array_layers)
+	var q := {"rid": r, "w": int(t.w), "h": int(t.h), "d": int(t.d), "ms": int(t.ms), "depth": depth, "f": t.f, "fmt": F[0], "lv": levels, "rt": int(t.rt)}
+	if drawn: # depth can't be handed over as it is: it is painted in from an ordinary picture
+		var g := RDTextureFormat.new()
+		g.width = f.width
+		g.height = f.height
+		g.format = RenderingDevice.DATA_FORMAT_R32_SFLOAT
+		g.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
+		var h := rd.texture_create(g, RDTextureView.new(), depths)
+		var fb := rd.framebuffer_create([r])
+		_paint_whole(_whole({"ms": 0}, h, fb, "depth", 0x2600))
+		rd.free_rid(h)
+	if t.has("at"):
+		var st := {}
+		for s in t.still:
+			st[s[0]] = s[1][0]
+		q.by = {}
+		for a in t.at:
+			q.by[int(a[0])] = [a[1], st.get(a[1])]
+	tex[int(t.id)] = q
+
+# level by level -> layer by layer
+func _layers(b: PackedByteArray, w: int, h: int, n: int, levels: int, bytes: int) -> Array[PackedByteArray]:
+	var out: Array[PackedByteArray] = []
+	for z in n:
+		var q := PackedByteArray()
+		var at := 0
+		for l in levels:
+			var s := maxi(w >> l, 1) * maxi(h >> l, 1) * bytes
+			q.append_array(b.slice(at + z * s, at + z * s + s))
+			at += s * n
+		out.append(q)
+	return out
+
+func _slice(id: int, level: int, z: int) -> RID:
+	var t: Dictionary = tex[id]
+	if level == 0 and z < 0:
+		return t.rid
+	var k := "%d.%d.%d" % [id, level, z]
+	if not slices.has(k) and z >= 0:
+		var f := RDTextureFormat.new()
+		f.width = maxi(t.w >> level, 1)
+		f.height = maxi(t.h >> level, 1)
+		f.format = t.fmt
+		f.usage_bits = RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
+		slices[k] = rd.texture_create(f, RDTextureView.new())
+	elif not slices.has(k):
+		slices[k] = rd.texture_create_shared_from_slice(RDTextureView.new(), t.rid, 0, level, 1, RenderingDevice.TEXTURE_SLICE_2D)
+	return slices[k]
+
+func _screen() -> RID:
+	if not screen.is_valid():
+		var f := RDTextureFormat.new()
+		f.width = size.x
+		f.height = size.y
+		f.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+		f.usage_bits = RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
+		screen = rd.texture_create(f, RDTextureView.new())
+	return screen
+
+func _target(q: Dictionary) -> Dictionary:
+	var k := str(q)
+	if fbs.has(k):
+		return fbs[k]
+	var L: Array[RID] = []
+	var pass_ := RDFramebufferPass.new()
+	var at := PackedInt32Array()
+	var outs := 0
+	var ms := 0
+	if int(q.s):
+		L.append(_screen())
+		at.append(0)
+		outs = 1
+	else:
+		for c in q.c:
+			if c == null:
+				at.append(-1)
+			else:
+				at.append(L.size())
+				L.append(_slice(int(c[0]), int(c[1]), int(c[2])))
+				ms = tex[int(c[0])].ms
+		while at.size() > 0 and at[at.size() - 1] == -1:
+			at.remove_at(at.size() - 1)
+		outs = at.size()
+	pass_.color_attachments = at
+	if q.d != null:
+		pass_.depth_attachment = L.size()
+		L.append(_slice(int(q.d[0]), int(q.d[1]), int(q.d[2])))
+		ms = tex[int(q.d[0])].ms
+	var r := rd.framebuffer_create_multipass(L, [pass_]) if L.size() > 0 else RID()
+	var wh := size
+	if not int(q.s):
+		for c in q.c + [q.d]:
+			if c != null:
+				wh = Vector2i(maxi(tex[int(c[0])].w >> int(c[1]), 1), maxi(tex[int(c[0])].h >> int(c[1]), 1))
+				break
+	fbs[k] = {"key": k, "rid": r, "fmt": rd.framebuffer_get_format(r) if r.is_valid() else -1, "outs": outs, "ms": ms, "depth": q.d != null, "size": wh, "at": at, "after": []}
+	if not int(q.s):
+		for c in q.c:
+			if c != null and int(c[2]) >= 0:
+				fbs[k].after.append([_slice(int(c[0]), int(c[1]), int(c[2])), tex[int(c[0])], int(c[1]), int(c[2])])
+	if not r.is_valid():
+		note("target " + k)
+	return fbs[k]
+
+func _sampler(a: Array) -> RID:
+	var k := str(a.slice(1))
+	if not samplers.has(k):
+		var s := RDSamplerState.new()
+		var mn := int(a[1])
+		s.mag_filter = RenderingDevice.SAMPLER_FILTER_NEAREST if int(a[2]) == 0x2600 else RenderingDevice.SAMPLER_FILTER_LINEAR
+		s.min_filter = RenderingDevice.SAMPLER_FILTER_NEAREST if mn in [0x2600, 0x2700, 0x2702] and mn != 0x2702 else RenderingDevice.SAMPLER_FILTER_LINEAR
+		s.mip_filter = RenderingDevice.SAMPLER_FILTER_LINEAR if mn in [0x2702, 0x2703] else RenderingDevice.SAMPLER_FILTER_NEAREST
+		if mn in [0x2600, 0x2601]:
+			s.max_lod = 0.
+		if mn == 0x2702:
+			s.min_filter = RenderingDevice.SAMPLER_FILTER_NEAREST
+		var w := {0x2901: RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT, 0x812F: RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE, 0x8370: RenderingDevice.SAMPLER_REPEAT_MODE_MIRRORED_REPEAT}
+		s.repeat_u = w[int(a[3])]
+		s.repeat_v = w[int(a[4])]
+		s.repeat_w = s.repeat_u
+		if int(a[5]):
+			s.enable_compare = true
+			s.compare_op = int(a[5]) - 0x200
+		if float(a[6]) > 1.:
+			s.use_anisotropy = true
+			s.anisotropy_max = minf(float(a[6]), 16.)
+		samplers[k] = rd.sampler_create(s)
+	return samplers[k]
+
+func _blank(type: String) -> RID:
+	if not black.has(type):
+		var f := RDTextureFormat.new()
+		f.width = 1
+		f.height = 1
+		f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
+		f.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+		if type == "sampler3D":
+			f.texture_type = RenderingDevice.TEXTURE_TYPE_3D
+		if type == "sampler2DShadow":
+			f.format = RenderingDevice.DATA_FORMAT_D32_SFLOAT
+			f.usage_bits |= RenderingDevice.TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
+			black[type] = rd.texture_create(f, RDTextureView.new())
+		else:
+			black[type] = rd.texture_create(f, RDTextureView.new(), [PackedByteArray([0, 0, 0, 255])])
+	return black[type]
+
+var fixed := {}
+func _fixed(e: Array) -> RID:
+	var k := str(e.slice(2))
+	if not fixed.has(k):
+		var f := PackedFloat32Array()
+		for i in 4096:
+			for c in 4:
+				f.append(e[2 + c] if e.size() > 5 else [0., 0., 0., 1.][c])
+		fixed[k] = rd.vertex_buffer_create(f.size() * 4, f.to_byte_array())
+	return fixed[k]
+
+func _store(n: Variant) -> Dictionary:
+	var b: Dictionary = bufs[str(n)]
+	if not b.has("rid"):
+		var d := piece(b.data)
+		d.resize(b.size + ROOM)
+		b.rid = rd.vertex_buffer_create(b.size + ROOM, d, RenderingDevice.BUFFER_CREATION_AS_STORAGE_BIT)
+	return b
+
+# ---------- a step of the recording, ready for the card
+
+func _step(q: Dictionary) -> Dictionary:
+	match q.k:
+		"clear":
+			var T := _target(q.fb)
+			var o := {"k": 1, "fb": T, "flags": 0, "colors": PackedColorArray(), "z": float(q.z), "region": Rect2()}
+			if int(q.m) & 0x4000 and q.cm == "1111":
+				for i in T.outs:
+					if T.at[i] >= 0:
+						o.flags |= RenderingDevice.DRAW_CLEAR_COLOR_0 << i
+					o.colors.append(Color(q.c[0], q.c[1], q.c[2], q.c[3]))
+			elif int(q.m) & 0x4000 and q.cm != "0000":
+				note("clear with mask " + q.cm)
+			if int(q.m) & 0x100 and T.depth and int(q.dm):
+				o.flags |= RenderingDevice.DRAW_CLEAR_DEPTH
+			if q.sc is Array:
+				o.region = Rect2(q.sc[0], q.sc[1], q.sc[2], q.sc[3])
+			return o
+		"blit":
+			return _blit(q)
+		"mip":
+			return _mip(q)
+		"copy":
+			var A: Dictionary = tex[int(q.from[0])]
+			var B: Dictionary = tex[int(q.to)]
+			if A.fmt != B.fmt or q.a.size() != 7:
+				note("copy of another kind %s %s %d" % [A.f, B.f, q.a.size()])
+				return {"k": 9}
+			return {"k": 4, "a": A.rid, "b": B.rid, "from": Vector3(q.a[3], q.a[4], 0), "to": Vector3(q.a[1], q.a[2], 0), "size": Vector3(q.a[5], q.a[6], 1), "la": int(q.from[1]), "lb": int(q.a[0])}
+		"feed":
+			var P: Dictionary = progs[int(q.p)]
+			if P.is_empty():
+				return {"k": 9}
+			var at := {}
+			for a in q.at:
+				at[a[0]] = a
+			var u := []
+			for i in P.attr.size():
+				var a: Array = at.get(P.attr[i].n, [0, -1])
+				u.append(_sb(i, dummy if typeof(a[1]) != TYPE_STRING and a[1] == -1 else _store(a[1]).rid))
+			u.append(_sb(P.attr.size(), _store(q.out[0]).rid))
+			return {"k": 3, "P": P, "set1": _looks(P, q), "set2": rd.uniform_set_create(u, P.shader, 2)}
+	return _draw_step(q)
+
+func _blit(q: Dictionary) -> Dictionary:
+	var L := []
+	var T: Array = q.fb.c
+	if q.from != null:
+		for c in T:
+			if c != null:
+				L.append([tex[int(q.from[0])], tex[int(c[0])], q.from, c])
+	var o := {"k": 2, "L": L}
+	if q.fd != null and q.fb.d != null:
+		var A: Dictionary = tex[int(q.fd[0])]
+		var fb := rd.framebuffer_create([tex[int(q.fb.d[0])].rid])
+		o.depth = _whole(A, A.rid, fb, "depth", 0x2600)
+	return o
+
+# one picture painted over the whole of another: [pipeline, pictures, target]
+func _whole(A: Dictionary, from: RID, fb: RID, kind: String, filter: int) -> Array:
+	var ms: int = A.ms
+	var k := "%s%d.%d" % [kind, 1 if ms else 0, rd.framebuffer_get_format(fb)]
+	if not pipes.has(k):
+		var s := RDShaderSource.new()
+		s.source_vertex = "#version 450\nlayout(location=0) out vec2 u;void main(){vec2 p=vec2(gl_VertexIndex==1?3.:-1.,gl_VertexIndex==2?3.:-1.);u=p*.5+.5;gl_Position=vec4(p,0.,1.);}"
+		s.source_fragment = "#version 450\nlayout(location=0) in vec2 u;layout(set=0,binding=0) uniform %s t;%svoid main(){vec4 c=%s;%s}" % ["sampler2DMS" if ms else "sampler2D", "" if kind == "depth" else "layout(location=0) out vec4 o;", "texelFetch(t,ivec2(gl_FragCoord.xy),0)" if ms else "textureLod(t,u,0.)", "gl_FragDepth=c.r;" if kind == "depth" else "o=c;"]
+		var sh := rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(s))
+		var Z := RDPipelineDepthStencilState.new()
+		var C := RDPipelineColorBlendState.new()
+		if kind == "depth":
+			Z.enable_depth_test = true
+			Z.enable_depth_write = true
+			Z.depth_compare_operator = RenderingDevice.COMPARE_OP_ALWAYS
+		else:
+			C.attachments = [RDPipelineColorBlendStateAttachment.new()]
+		pipes[k] = [rd.render_pipeline_create(sh, rd.framebuffer_get_format(fb), -1, RenderingDevice.RENDER_PRIMITIVE_TRIANGLES, RDPipelineRasterizationState.new(), RDPipelineMultisampleState.new(), Z, C), sh]
+	var u := RDUniform.new()
+	u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
+	u.binding = 0
+	u.add_id(_sampler([0, filter, filter, 0x812F, 0x812F, 0, 1]))
+	u.add_id(from)
+	return [pipes[k][0], rd.uniform_set_create([u], pipes[k][1], 0), fb]
+
+func _paint_whole(w: Array) -> void:
+	var dl := rd.draw_list_begin(w[2], RenderingDevice.DRAW_IGNORE_ALL)
+	rd.draw_list_bind_render_pipeline(dl, w[0])
+	rd.draw_list_bind_uniform_set(dl, w[1], 0)
+	rd.draw_list_draw(dl, false, 1, 3)
+	rd.draw_list_end()
+
+# the smaller copies of a picture, each from the one before
+func _mip(q: Dictionary) -> Dictionary:
+	var id := int(q.t)
+	var t: Dictionary = tex[id]
+	if t.d or not int(t.rt):
+		note("smaller copies of picture %d" % id)
+		return {"k": 9}
+	var L := []
+	for l in range(1, t.lv):
+		var from := rd.texture_create_shared_from_slice(RDTextureView.new(), t.rid, 0, 0, 1) if l == 1 else _slice(id, l - 1, -1)
+		L.append(_whole(t, from, rd.framebuffer_create([_slice(id, l, -1)]), "mip", 0x2601))
+	return {"k": 5, "L": L}
+
+# the same painter with exactly the outputs that this target has
+var fewer := {}
+func _fewer(p: int, T: Dictionary) -> Dictionary:
+	var k := "%d%s" % [p, str(T.at)]
+	if not fewer.has(k):
+		var q: Dictionary = S.progs[p].duplicate()
+		var outs := []
+		for x in q.outs:
+			if int(x[1]) >= T.outs or T.at[int(x[1])] < 0:
+				var r := RegEx.create_from_string("layout\\(location=%d\\) out (\\w+ %s;)" % [int(x[1]), x[0]])
+				q.fs = r.sub(q.fs, "$1")
+			else:
+				outs.append(x)
+		for i in T.outs:
+			if T.at[i] >= 0 and not outs.any(func(x: Array) -> bool: return int(x[1]) == i):
+				outs.append(["none%d_" % i, i])
+				var at: int = q.fs.find("\nvoid main(")
+				if at < 0:
+					at = q.fs.find("void main(")
+				q.fs = q.fs.insert(at, "\nlayout(location=%d) out vec4 none%d_;\n" % [i, i])
+		q.outs = outs
+		fewer[k] = _painter(q)
+		fewer[k].id = k
+	return fewer[k]
+
+# the pictures a painter looks at
+var looks := {}
+func _looks(P: Dictionary, q: Dictionary) -> RID:
+	if P.smp.is_empty():
+		return RID()
+	var key := "%d%s" % [int(q.p), str(q.tx)]
+	if looks.has(key):
+		return looks[key]
+	var U := []
+	for i in P.smp.size():
+		var u := RDUniform.new()
+		u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
+		u.binding = i
+		var x: Variant = q.tx.get(P.smp[i].n)
+		if x == null or not tex.has(int(x[0])):
+			u.add_id(_sampler([0, 0x2600, 0x2600, 0x812F, 0x812F, 0x203 if P.smp[i].t == "sampler2DShadow" else 0, 1]))
+			u.add_id(_blank(P.smp[i].t))
+		else:
+			u.add_id(_sampler(x))
+			u.add_id(tex[int(x[0])].rid)
+		U.append(u)
+	looks[key] = rd.uniform_set_create(U, P.shader, 1)
+	return looks[key]
+
+func _draw_step(q: Dictionary) -> Dictionary:
+	var P: Dictionary = progs[int(q.p)]
+	if P.is_empty():
+		return {"k": 9}
+	var T := _target(q.fb)
+	if not T.rid.is_valid():
+		return {"k": 9}
+	var o := {"k": 0, "fb": T, "P": P, "region": Rect2(q.vp[0], q.vp[1], q.vp[2], q.vp[3]), "set1": RID(), "va": RID(), "ia": RID(), "sc": null, "bc": null, "nm": P.nm}
+	if q.sc is Array:
+		o.sc = Rect2(q.sc[0], q.sc[1], q.sc[2], q.sc[3])
+	o.set1 = _looks(P, q)
+	var mine := 0
+	for x in P.outs:
+		mine |= 1 << int(x[1])
+	var theirs := 0
+	for i in T.outs:
+		if T.at[i] >= 0:
+			theirs |= 1 << i
+	if mine != theirs:
+		P = _fewer(int(q.p), T)
+	if P.is_empty():
+		return {"k": 9}
+	o.P = P
+	# points
+	var at := {}
+	for a in q.at:
+		at[a[0]] = a
+	var D: Array[RDVertexAttribute] = []
+	var B: Array[RID] = []
+	var O := PackedInt64Array()
+	var n := 1 << 30
+	for a in P.attr:
+		if not (int(P.mask) >> int(a.l)) & 1:
+			continue
+		var d := RDVertexAttribute.new()
+		d.location = int(a.l)
+		d.binding = B.size()
+		var e: Array = at.get(a.n, [a.n, -1])
+		if typeof(e[1]) != TYPE_STRING and e[1] == -1:
+			d.format = RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT
+			d.frequency = RenderingDevice.VERTEX_FREQUENCY_INSTANCE
+			d.stride = 16
+			B.append(_fixed(e))
+			O.append(0)
+		else:
+			d.format = _points(int(e[2]), int(e[3]), int(e[4]))
+			var w: int = int(e[2]) * {0x1406: 4, 0x1401: 1, 0x1400: 1, 0x1403: 2, 0x1402: 2, 0x140B: 2, 0x1405: 4, 0x1404: 4}[int(e[3])]
+			d.stride = int(e[5]) if int(e[5]) > 0 else w
+			d.frequency = RenderingDevice.VERTEX_FREQUENCY_INSTANCE if int(e[7]) else RenderingDevice.VERTEX_FREQUENCY_VERTEX
+			var b := _store(e[1])
+			B.append(b.rid)
+			O.append(int(e[6]))
+			if not int(e[7]):
+				n = mini(n, (b.size - int(e[6]) - w) / d.stride + 1)
+		D.append(d)
+	var vf := -1
+	o.proc = B.is_empty()
+	if not B.is_empty():
+		var fk := ""
+		for d in D:
+			fk += "%d,%d,%d,%d,%d;" % [d.location, d.binding, d.format, d.stride, d.frequency]
+		if not formats.has(fk):
+			formats[fk] = rd.vertex_format_create(D)
+		vf = formats[fk]
+		o.B = B
+		o.O = O
+		o.vf = vf
+		o.n = n
+		o.first = int(q.off) if not q.has("ix") else 0
+		if o.first > 0:
+			for i in D.size():
+				if D[i].frequency == RenderingDevice.VERTEX_FREQUENCY_VERTEX:
+					O[i] += o.first * D[i].stride
+			o.n = n - o.first
+	elif int(q.off) > 0 and not q.has("ix"):
+		note("first point " + P.nm)
+	if q.has("ix"):
+		var b := bufs[str(q.ix[0])] as Dictionary
+		var w := 2 if int(q.ix[1]) == 0x1403 else 4
+		if not b.has("ix"):
+			if not b.has("data"):
+				note("moving order of points")
+				return {"k": 9}
+			b.ix = rd.index_buffer_create(b.size / w, RenderingDevice.INDEX_BUFFER_FORMAT_UINT16 if w == 2 else RenderingDevice.INDEX_BUFFER_FORMAT_UINT32, piece(b.data))
+		o.ib = b.ix
+		o.ioff = int(q.off) / w
+	o.pipe = _pipe(int(q.p), P, T, vf, q)
+	if q.st.b is Array and q.st.b.size() > 6:
+		o.bc = Color(q.st.b[6], q.st.b[7], q.st.b[8], q.st.b[9])
+	o.arrays = {}
+	return o
+
+static func _points(c: int, t: int, norm: int) -> int:
+	match t:
+		0x1406: return [0, RenderingDevice.DATA_FORMAT_R32_SFLOAT, RenderingDevice.DATA_FORMAT_R32G32_SFLOAT, RenderingDevice.DATA_FORMAT_R32G32B32_SFLOAT, RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT][c]
+		0x140B: return [0, RenderingDevice.DATA_FORMAT_R16_SFLOAT, RenderingDevice.DATA_FORMAT_R16G16_SFLOAT, RenderingDevice.DATA_FORMAT_R16G16B16_SFLOAT, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT][c]
+		0x1401: return [0, RenderingDevice.DATA_FORMAT_R8_UNORM, RenderingDevice.DATA_FORMAT_R8G8_UNORM, RenderingDevice.DATA_FORMAT_R8G8B8_UNORM, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM][c] if norm else [0, RenderingDevice.DATA_FORMAT_R8_USCALED, RenderingDevice.DATA_FORMAT_R8G8_USCALED, RenderingDevice.DATA_FORMAT_R8G8B8_USCALED, RenderingDevice.DATA_FORMAT_R8G8B8A8_USCALED][c]
+		0x1400: return [0, RenderingDevice.DATA_FORMAT_R8_SNORM, RenderingDevice.DATA_FORMAT_R8G8_SNORM, RenderingDevice.DATA_FORMAT_R8G8B8_SNORM, RenderingDevice.DATA_FORMAT_R8G8B8A8_SNORM][c] if norm else [0, RenderingDevice.DATA_FORMAT_R8_SSCALED, RenderingDevice.DATA_FORMAT_R8G8_SSCALED, RenderingDevice.DATA_FORMAT_R8G8B8_SSCALED, RenderingDevice.DATA_FORMAT_R8G8B8A8_SSCALED][c]
+		0x1403: return [0, RenderingDevice.DATA_FORMAT_R16_UNORM, RenderingDevice.DATA_FORMAT_R16G16_UNORM, RenderingDevice.DATA_FORMAT_R16G16B16_UNORM, RenderingDevice.DATA_FORMAT_R16G16B16A16_UNORM][c] if norm else [0, RenderingDevice.DATA_FORMAT_R16_USCALED, RenderingDevice.DATA_FORMAT_R16G16_USCALED, RenderingDevice.DATA_FORMAT_R16G16B16_USCALED, RenderingDevice.DATA_FORMAT_R16G16B16A16_USCALED][c]
+		0x1402: return [0, RenderingDevice.DATA_FORMAT_R16_SNORM, RenderingDevice.DATA_FORMAT_R16G16_SNORM, RenderingDevice.DATA_FORMAT_R16G16B16_SNORM, RenderingDevice.DATA_FORMAT_R16G16B16A16_SNORM][c] if norm else [0, RenderingDevice.DATA_FORMAT_R16_SSCALED, RenderingDevice.DATA_FORMAT_R16G16_SSCALED, RenderingDevice.DATA_FORMAT_R16G16B16_SSCALED, RenderingDevice.DATA_FORMAT_R16G16B16A16_SSCALED][c]
+	return 0
+
+func _pipe(p: int, P: Dictionary, T: Dictionary, vf: int, q: Dictionary) -> RID:
+	var st: Dictionary = q.st
+	var k := "%s|%d|%d|%s|%d|%d" % [P.get("id", str(p)), T.fmt, vf, str(st), int(q.mode), T.ms]
+	if pipes.has(k):
+		return pipes[k]
+	var R := RDPipelineRasterizationState.new()
+	# seen from the card's own corner every shape is turned the other way round
+	R.front_face = RenderingDevice.POLYGON_FRONT_FACE_CLOCKWISE if int(st.f) == 0x901 else RenderingDevice.POLYGON_FRONT_FACE_COUNTER_CLOCKWISE
+	if int(st.c):
+		R.cull_mode = {0x404: RenderingDevice.POLYGON_CULL_FRONT, 0x405: RenderingDevice.POLYGON_CULL_BACK}[int(st.c)]
+	if st.p is Array:
+		R.depth_bias_enabled = true
+		R.depth_bias_slope_factor = float(st.p[0])
+		R.depth_bias_constant_factor = float(st.p[1])
+	var M := RDPipelineMultisampleState.new()
+	M.sample_count = {0: RenderingDevice.TEXTURE_SAMPLES_1, 2: RenderingDevice.TEXTURE_SAMPLES_2, 4: RenderingDevice.TEXTURE_SAMPLES_4, 8: RenderingDevice.TEXTURE_SAMPLES_8}[T.ms]
+	M.enable_alpha_to_coverage = int(st.a) == 1 and T.ms > 0
+	var Z := RDPipelineDepthStencilState.new()
+	if st.z is Array and T.depth:
+		Z.enable_depth_test = true
+		Z.depth_compare_operator = int(st.z[0]) - 0x200
+		Z.enable_depth_write = int(st.z[1]) == 1
+	var C := RDPipelineColorBlendState.new()
+	var A: Array[RDPipelineColorBlendStateAttachment] = []
+	var has := {}
+	for x in P.wr:
+		has[int(x)] = true
+	for i in T.outs:
+		var a := RDPipelineColorBlendStateAttachment.new()
+		var on: bool = T.at[i] >= 0 and has.has(i)
+		a.write_r = on and st.m[0] == "1"
+		a.write_g = on and st.m[1] == "1"
+		a.write_b = on and st.m[2] == "1"
+		a.write_a = on and st.m[3] == "1"
+		if st.b is Array:
+			a.enable_blend = true
+			a.src_color_blend_factor = BLEND[int(st.b[0])]
+			a.dst_color_blend_factor = BLEND[int(st.b[1])]
+			a.src_alpha_blend_factor = BLEND[int(st.b[2])]
+			a.dst_alpha_blend_factor = BLEND[int(st.b[3])]
+			a.color_blend_op = BOP[int(st.b[4])]
+			a.alpha_blend_op = BOP[int(st.b[5])]
+		A.append(a)
+	C.attachments = A
+	if not PRIM.has(int(q.mode)):
+		note("shape kind %d of %s" % [q.mode, P.nm])
+		return RID()
+	var flags := RenderingDevice.DYNAMIC_STATE_BLEND_CONSTANTS if st.b is Array and st.b.size() > 6 else 0
+	var r := rd.render_pipeline_create(P.shader, T.fmt, vf, PRIM[int(q.mode)], R, M, Z, C, flags)
+	if not r.is_valid():
+		note("pipeline of " + P.nm)
+	pipes[k] = r
+	return r
+
+# ---------- every picture
+
+func _arrays(o: Dictionary, cnt: int) -> Array:
+	if not o.arrays.has(cnt):
+		var va := RID()
+		var ia := RID()
+		if o.has("ib"):
+			ia = rd.index_array_create(o.ib, o.ioff, cnt)
+			if not o.proc:
+				va = rd.vertex_array_create(mini(o.n, 1 << 29) if o.n < 1 << 29 else 65536, o.vf, o.B, o.O)
+		elif not o.proc:
+			va = rd.vertex_array_create(cnt, o.vf, o.B, o.O)
+		if not o.proc and not va.is_valid():
+			print("no points: %s count %d of %s, %s" % [o.nm, cnt, o.n, o.O])
+		o.arrays[cnt] = [va, ia]
+	return o.arrays[cnt]
+
+func paint(at: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	at = clampf(at - first, 0., count - 1.)
+	var i := mini(int(at), count - 1)
+	var j := mini(i + 1, count - 1)
+	var k := at - i
+	for n in bufs:
+		var b: Dictionary = bufs[n]
+		if b.has("by") and held.get(n) != i and b.by.has(first + i):
+			held[n] = i
+			var d := piece(b.by[first + i])
+			rd.buffer_update(b.rid, 0, d.size(), d)
+	for n in tex:
+		var t: Dictionary = tex[n]
+		if t.has("by") and t.by.has(first + i) and held.get(n) != t.by[first + i][0]:
+			held[n] = t.by[first + i][0]
+			rd.texture_update(t.rid, 0, piece(t.by[first + i][1]))
+	var cl := rd.compute_list_begin()
+	rd.compute_list_bind_compute_pipeline(cl, mix_pipe)
+	for m in mix_sets:
+		rd.compute_list_bind_uniform_set(cl, m[0], 0)
+		var pc := PackedInt32Array([m[1], i * m[2], j * m[2], 0]).to_byte_array()
+		pc.encode_float(12, k)
+		rd.compute_list_set_push_constant(cl, pc, 16)
+		rd.compute_list_dispatch(cl, (m[1] + 63) / 64, 1, 1)
+	rd.compute_list_end()
+	var ops: Array = S.pics[i].ops if S.pics[i] is Dictionary else S.pics[i]
+	var dl := -1
+	var on := ""
+	var region := Rect2()
+	var cut := false
+	var wipe := {}
+	var pipe := RID()
+	var push := PackedByteArray()
+	push.resize(16)
+	var n := 0
+	while n < ops.size() and n < stop * 4:
+		var o: Dictionary = made[int(ops[n])]
+		var slot := int(ops[n + 1])
+		var cnt := int(ops[n + 2])
+		var inst := int(ops[n + 3])
+		n += 4
+		if o.k == 9 or o.k == 0 and cnt == 0:
+			continue
+		if o.k == 0:
+			var T: Dictionary = o.fb
+			if not o.pipe.is_valid():
+				continue
+			if dl < 0 or on != T.key or region != o.region or not wipe.is_empty():
+				if dl >= 0:
+					_end(on)
+					dl = -1
+				if not wipe.is_empty() and (wipe.fb.key != T.key or wipe.region != Rect2() or o.region.size != Vector2(T.size)):
+					_wipe(wipe)
+					wipe = {}
+				var whole: bool = o.region.position == Vector2.ZERO and o.region.size == Vector2(T.size)
+				var rg: Rect2 = Rect2() if whole else o.region
+				if wipe.is_empty():
+					dl = rd.draw_list_begin(T.rid, 0, PackedColorArray(), 1., 0, rg)
+				else:
+					dl = rd.draw_list_begin(T.rid, wipe.flags, wipe.colors, wipe.z, 0, rg)
+				wipe = {}
+				on = T.key
+				region = o.region
+				pipe = RID()
+				cut = false
+			if pipe != o.pipe:
+				pipe = o.pipe
+				rd.draw_list_bind_render_pipeline(dl, pipe)
+			rd.draw_list_bind_uniform_set(dl, o.P.set0, 0)
+			if o.set1.is_valid():
+				rd.draw_list_bind_uniform_set(dl, o.set1, 1)
+			if o.sc != null:
+				rd.draw_list_enable_scissor(dl, o.sc)
+				cut = true
+			elif cut:
+				rd.draw_list_disable_scissor(dl)
+				cut = false
+			if o.bc != null:
+				rd.draw_list_set_blend_constants(dl, o.bc)
+			push.encode_s32(0, int(S.slots[slot]))
+			rd.draw_list_set_push_constant(dl, push, 16)
+			var A := _arrays(o, cnt)
+			if A[0].is_valid():
+				rd.draw_list_bind_vertex_array(dl, A[0])
+			if A[1].is_valid():
+				rd.draw_list_bind_index_array(dl, A[1])
+			rd.draw_list_draw(dl, A[1].is_valid(), maxi(inst, 1), cnt if o.proc and not A[1].is_valid() else 0)
+			continue
+		if dl >= 0:
+			_end(on)
+			dl = -1
+		if not wipe.is_empty():
+			_wipe(wipe)
+			wipe = {}
+		match o.k:
+			1:
+				if o.flags:
+					wipe = o
+			2:
+				for b in o.L:
+					if b[0].ms > 0:
+						rd.texture_resolve_multisample(b[0].rid, b[1].rid)
+					else:
+						rd.texture_copy(b[0].rid, b[1].rid, Vector3(), Vector3(), Vector3(b[1].w, b[1].h, 1), int(b[2][1]), int(b[3][1]), 0, 0)
+				if o.has("depth"):
+					_paint_whole(o.depth)
+			4:
+				rd.texture_copy(o.a, o.b, o.from, o.to, o.size, o.la, o.lb, 0, 0)
+			5:
+				for w in o.L:
+					_paint_whole(w)
+			3:
+				cl = rd.compute_list_begin()
+				rd.compute_list_bind_compute_pipeline(cl, o.P.pipe)
+				rd.compute_list_bind_uniform_set(cl, o.P.set0, 0)
+				if o.set1.is_valid():
+					rd.compute_list_bind_uniform_set(cl, o.set1, 1)
+				rd.compute_list_bind_uniform_set(cl, o.set2, 2)
+				push.encode_s32(0, int(S.slots[slot]))
+				push.encode_s32(4, cnt)
+				rd.compute_list_set_push_constant(cl, push, 16)
+				rd.compute_list_dispatch(cl, (cnt + 63) / 64, 1, 1)
+				rd.compute_list_end()
+	if dl >= 0:
+		_end(on)
+	if not wipe.is_empty():
+		_wipe(wipe)
+	took = (Time.get_ticks_usec() - t0) / 1000.
+
+# a picture of the recording as it is now, for looking into it
+func look(id: int) -> Image:
+	var t: Dictionary = tex[id]
+	var d := rd.texture_get_data(t.rid, 0)
+	var f: int = {"rgba8": Image.FORMAT_RGBA8, "srgb8": Image.FORMAT_RGBA8, "rgba16f": Image.FORMAT_RGBAH, "rg16f": Image.FORMAT_RGH, "r16f": Image.FORMAT_RH, "rgba32f": Image.FORMAT_RGBAF, "rg32f": Image.FORMAT_RGF, "r32f": Image.FORMAT_RF, "depth": Image.FORMAT_RF, "r8": Image.FORMAT_R8, "rg8": Image.FORMAT_RG8}[t.f]
+	var im := Image.create_from_data(t.w, t.h, t.lv > 1, f, d)
+	im.clear_mipmaps()
+	im.flip_y()
+	im.convert(Image.FORMAT_RGB8)
+	return im
+
+func _end(key: String) -> void:
+	rd.draw_list_end()
+	for a in fbs[key].after:
+		rd.texture_copy(a[0], a[1].rid, Vector3(), Vector3(0, 0, a[3]), Vector3(maxi(a[1].w >> a[2], 1), maxi(a[1].h >> a[2], 1), 1), 0, a[2], 0, 0)
+
+func _wipe(w: Dictionary) -> void:
+	if w.fb.rid.is_valid():
+		rd.draw_list_begin(w.fb.rid, w.flags, w.colors, w.z, 0, w.region)
+		rd.draw_list_end()

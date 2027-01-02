@@ -1,0 +1,35 @@
+// node pack.mjs <recording> [<more recordings> ...] <out folder> : what record.mjs wrote, ready for the player in Godot (stage.gd): stage.json + stage.bin
+import {readFileSync,writeFileSync,mkdirSync,openSync,readSync,closeSync} from 'node:fs';import {join} from 'node:path';import {translate,feedback} from './glsl.mjs';
+const a=process.argv.slice(2),out=a.pop(),rec=a[0];mkdirSync(out,{recursive:true});
+const L=JSON.parse(readFileSync(join(rec,'rec.json'),'utf8')),I=JSON.parse(readFileSync(join(rec,'index.json'),'utf8')),fd=openSync(join(rec,'blobs.bin'),'r');
+const blob=i=>{const[o,n]=I[i],b=Buffer.alloc(n);readSync(fd,b,0,n,o);return b;},floats=i=>{const b=blob(i);return new Float32Array(b.buffer,b.byteOffset,b.length/4);};
+const parts=[];let at=0;const store=b=>{const pad=(16-at%16)%16;if(pad){parts.push(Buffer.alloc(pad));at+=pad;}const o=at;parts.push(Buffer.from(b.buffer,b.byteOffset,b.byteLength));at+=b.byteLength;return[o,b.byteLength];};const kept=new Map(),storeBlob=i=>{if(!kept.has(i))kept.set(i,store(blob(i)));return kept.get(i);};
+// painters
+const progs=L.progs.map((p,i)=>{if(p.tf)return{nm:p.nm,tf:p.tf,src:p};const t=translate(p),by=Object.fromEntries(t.uni.map(u=>[u.n,u]));return{nm:p.nm,vs:t.vs,fs:t.fs,size:t.size,smp:t.smp,attr:t.attr,outs:t.outs,wr:t.outs.filter(([n])=>new RegExp('\\b'+n+'\\b(\\s*\\.\\w+|\\s*\\[[^\\]]*\\])?\\s*[-+*/]?=[^=]').test(t.fs)).map(x=>x[1]),map:words(p,by)};});
+// where each number of the recording goes: [place in the recording, place in the list] in words
+function words(p,by){const m=[];for(const[n,t,s,o,c]of p.uni){const u=by[n];if(!u)continue;const b=u.at/4,st=u.stride/4;for(let j=0;j<s;j++){const d=b+j*st;if(t===0x8B5B)for(let k=0;k<3;k++)for(let r=0;r<3;r++)m.push([o+j*9+k*3+r,d+k*4+r]);else if(t===0x8B5A)for(let k=0;k<2;k++)for(let r=0;r<2;r++)m.push([o+j*4+k*2+r,d+k*2+r]);else for(let k=0;k<c;k++)m.push([o+j*c+k,d+k]);}}return m;}
+// a slot: the same draw in every picture
+const slots=new Map(),list=[];let top=0;const pics=L.pics.map(p=>{const seen={},ops=[];for(const[op,u,cnt,inst]of p.ops){const q=L.ops[op];let slot=-1;if(u>=0||q.p!==undefined){const k0=[q.k,q.p,q.fb&&q.fb.c.map(x=>x&&x[0]),q.at.map(x=>x[1]),q.ix,q.off,q.mode].join('|'),n=seen[k0]=(seen[k0]??-1)+1,k=k0+'#'+n;let s=slots.get(k);if(!s){s={i:list.length,p:q.p,vals:[]};slots.set(k,s);list.push(s);}s.vals.push([p.n,u]);slot=s.i;}ops.push([op,slot,cnt,inst]);}return{n:p.n,ops,bufs:p.bufs,texs:p.texs};});
+const N=pics.length,n0=pics[0].n;for(const s of list){const P=progs[s.p],sz=P.tf?(P.fb||=feedback(L.progs[s.p],L.ops.find(o=>o.p===s.p&&o.k==='feed'))).size:P.size;s.size=sz;top=Math.ceil(top/sz)*sz;s.at=top;top+=sz;}
+for(const P of progs)if(P.tf&&P.fb){P.size=P.fb.size;P.cs=P.fb.cs;P.smp=P.fb.smp;P.attr=P.fb.attr;P.map=words(P.src,Object.fromEntries(P.fb.uni.map(u=>[u.n,u])));delete P.src;delete P.fb;}else if(P.tf)delete P.src;
+const base=new Float32Array(top/4),cols=new Map(),colv=[],wIdx=[],wCol=[];
+for(const s of list){const P=progs[s.p];if(!P.map.length)continue;const full=new Array(N);for(const[n,u]of s.vals)full[n-n0]=u;let last=null;for(let i=0;i<N;i++){if(full[i]===undefined)full[i]=last;else last=full[i];}for(let i=N-1,nx=null;i>=0;i--){if(full[i]==null)full[i]=nx;else nx=full[i];}
+ const cache=new Map(),F=full.map(u=>{if(!cache.has(u))cache.set(u,floats(u));return cache.get(u);}),one=cache.size===1;
+ for(const[from,to]of P.map){const v0=F[0][from],w=s.at/4+to;base[w]=v0;if(one)continue;let mv=false;for(let i=1;i<N;i++)if(F[i][from]!==v0){mv=true;break;}if(!mv)continue;const c=new Float32Array(N);for(let i=0;i<N;i++)c[i]=F[i][from];const k=Buffer.from(c.buffer).toString('latin1');let id=cols.get(k);if(id===undefined){id=colv.length;cols.set(k,id);colv.push(c);}wIdx.push(w);wCol.push(id);}}
+const M=new Float32Array(colv.length*N);colv.forEach((c,j)=>{for(let i=0;i<N;i++)M[i*colv.length+j]=c[i];});
+// stores of points: still ones once, moving ones per picture
+const bufs={};for(const p of pics)for(const n in p.bufs)(bufs[n]||={at:[]}).at.push([p.n,p.bufs[n]]);
+for(const n in bufs){const b=bufs[n],u=new Set(b.at.map(x=>x[1]));if(u.size===1)bufs[n]={still:storeBlob(b.at[0][1])};else bufs[n]={size:Math.max(...[...u].map(i=>I[i][1])),at:b.at.map(([n,i])=>[n,...storeBlob(i)])};}
+for(const o of L.ops)if(o.out)bufs[o.out[0]]={gpu:o.out[2]};
+// pictures: what is needed as it was at the start; those that a step paints over are left out
+const half=new Uint16Array(65536);const f2h=(()=>{const f=new Float32Array(1),u=new Uint32Array(f.buffer);return x=>{f[0]=x;const v=u[0],s=v>>>16&0x8000,e=(v>>>23&255)-112,m=v&0x7fffff;if(e<=0){if(e<-10)return s;const q=(m|0x800000)>>(1-e);return s|(q+0x1000>>13);}if(e>=31)return s|((v>>>23&255)===255&&m?0x7e00:0x7bff);return Math.min(s|((e<<10|m>>13)+(m>>12&1)),s|0x7bff);};})();
+const painted=new Set();for(const o of L.ops)if(o.fb)for(const c of[...o.fb.c,o.fb.d])if(c)painted.add(c[0]);for(const o of L.ops)if(o.k==='copy')painted.add(o.to);
+const tex=[],GL={0x8058:['rgba8',4,1],0x8229:['r8',1,1],0x822B:['rg8',2,1],0x8C43:['srgb8',4,1],0x1908:['rgba8',4,1],0x8051:['rgba8',4,1],0x1907:['rgba8',4,1],0x881A:['rgba16f',4,2],0x822D:['r16f',1,2],0x822F:['rg16f',2,2],0x8814:['rgba32f',4,4],0x822E:['r32f',1,4],0x8230:['rg32f',2,4],0x81A6:['depth',1,4],0x8CAC:['depth',1,4],0x81A5:['depth',1,4],0x8C3A:['rg11b10f',4,4]};
+const names={};const conv=(t,i,sh)=>{const g=GL[t.f];if(g[0]==='depth')return floats(i);if(!sh.fl)return blob(i);const f=floats(i);if(g[2]===4&&g[0]!=='rg11b10f')return f;if(g[0]==='rg11b10f')return null;const h=new Uint16Array(f.length);for(let k=0;k<f.length;k++)h[k]=f2h(f[k]);return h;};
+const used=new Set();for(const p of pics)for(const k in p.texs)used.add(p.texs[k]);for(const t of L.tex){if(!t||!t.w)continue;const g=GL[t.f];if(!g){console.log('unknown picture format',t.f.toString(16),t.id);continue;}names[t.id]=tex.length;tex.push({id:t.id,w:t.w,h:t.h,d:t.d,f:g[0],ms:t.ms,lv:t.lv,arr:t.arr,rt:painted.has(t.id)?1:0,still:[]});}
+for(const k in L.shots){const s=L.shots[k],t=L.tex[s.id],q=tex[names[s.id]];if(!q||!s.L)continue;const lv=s.L.map(i=>conv(t,i,s)).filter(Boolean).map(b=>store(b));q.still.push([k,lv]);}
+// textures filled anew from picture to picture
+const texAt={};for(const p of pics)for(const k in p.texs)(texAt[k]||=[]).push([p.n,p.texs[k]]);for(const k in texAt){const u=new Set(texAt[k].map(x=>x[1]));if(u.size>1)tex[names[k]].at=texAt[k];}
+const S={first:n0,count:N,size:top,cols:colv.length,words:wIdx.length,base:store(base),wIdx:store(Uint32Array.from(wIdx)),wCol:store(Uint32Array.from(wCol)),frames:store(M),progs:progs.map(({map,...p})=>p),slots:list.map(s=>s.at/s.size),ops:L.ops,pics:pics.map(p=>p.ops.flat()),bufs,tex};
+writeFileSync(join(out,'stage.json'),JSON.stringify(S));writeFileSync(join(out,'stage.bin'),Buffer.concat(parts));closeSync(fd);
+console.log(N+' pictures, '+list.length+' draws, value list '+(top/1e3).toFixed(0)+' KB, moving numbers '+wIdx.length+' from '+colv.length+' different ones, '+(at/1e6).toFixed(0)+' MB');
