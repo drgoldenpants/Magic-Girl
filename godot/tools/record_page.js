@@ -16,9 +16,9 @@ wrap('bindBuffer',function(o,a){if(a[0]===G.ELEMENT_ARRAY_BUFFER)S.vao.eb=a[1];e
 const bufOf=t=>t===G.ELEMENT_ARRAY_BUFFER?S.vao.eb:t===G.ARRAY_BUFFER?S.ab:t===G.COPY_WRITE_BUFFER?S.cw:S.ab;
 const quick=d=>{const u=new Uint8Array(d.buffer||d,d.byteOffset||0,d.byteLength),n=u.length,st=Math.max(1,Math.floor(n/2048));let h=n|0;for(let i=0;i<n;i+=st)h=Math.imul(h^u[i],0x9E3779B1),h^=h>>>15;return(h>>>0).toString(36)+n.toString(36);};
 // the same store filled several times within one picture counts as several (nth)
-const filled=(b,data,off,whole)=>{const r=b.r;r.fills=(r.fills||0)+1;r.h=whole&&data&&typeof data!=='number'&&r.fills===1&&!(self.ANEW&&r.size<1e5)?quick(data):'d';r.gpu=false;r.key=null;r.cp=null;if(whole){if(r.pic!==R.pic){r.pic=R.pic;r.nth=0;}else r.nth++;}r.part=!whole;};
+const filled=(b,data,off,whole)=>{const r=b.r;r.fills=(r.fills||0)+1;r.h=whole&&data&&typeof data!=='number'&&r.fills===1&&!(self.ANEW&&r.size<1e5)?quick(data):'d';r.gpu=false;r.key=null;r.cp=null;const u=r.used===R.pic&&R.on;/* drawn from already in this picture, with what was in it before */if(r.pic!==R.pic){r.pic=R.pic;r.nth=u?1:0;}else if(whole||u)r.nth++;r.used=-2;r.part=!whole;};
 wrap('bufferData',function(o,a){const b=bufOf(a[0]),r=b.r,d=a[1];r.size=typeof d==='number'?d:a.length>4&&a[4]?a[4]*d.BYTES_PER_ELEMENT:d?d.byteLength-(a[3]||0)*(d.BYTES_PER_ELEMENT||1):0;filled(b,d,0,true);return o.apply(this,a);});
-wrap('bufferSubData',function(o,a){const b=bufOf(a[0]);if(b.r.used===R.pic&&R.on)b.r.nth++;filled(b,a[2],a[1],false);return o.apply(this,a);});
+wrap('bufferSubData',function(o,a){const b=bufOf(a[0]);filled(b,a[2],a[1],false);return o.apply(this,a);});
 wrap('vertexAttribPointer',function(o,a){const e=S.vao.at[a[0]]||={};Object.assign(e,{b:S.ab,c:a[1],t:a[2],n:!!a[3],s:a[4],o:a[5],i:false});return o.apply(this,a);});
 wrap('vertexAttribIPointer',function(o,a){const e=S.vao.at[a[0]]||={};Object.assign(e,{b:S.ab,c:a[1],t:a[2],n:false,s:a[3],o:a[4],i:true});return o.apply(this,a);});
 wrap('enableVertexAttribArray',function(o,a){(S.vao.at[a[0]]||={}).on=true;return o.apply(this,a);});wrap('disableVertexAttribArray',function(o,a){(S.vao.at[a[0]]||={}).on=false;return o.apply(this,a);});

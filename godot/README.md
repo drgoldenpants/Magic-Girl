@@ -1,29 +1,38 @@
 # Magic Delivery, the Godot build
 
-Title, meadow and train (the first 14 seconds of the flight), drawn from the browser game's own shapes and painters. The rest of the flight is not moved over yet.
+The whole flight, the title and the ending, drawn by the browser game's own painters from the browser game's own shapes.
+
+Every drawing step of the browser game was written down once (`tools/record.mjs`) and is done again here by Godot's graphics card layer (`stage.gd`), so nothing has to be
+built twice by hand and both look the same. The view can be turned as in the browser: for every number it is known how it follows the turn. Nothing of this is a film; every picture is painted on the spot, at any size.
 
 ## Play
-Open this folder with Godot 4.8 or newer (`project.godot`), wait for the first import, press F5.
+Open this folder with Godot 4.8 or newer and run `flight.tscn`. The recorded flight itself (`flight/`, several GB) is not in the repository; see below how it is made.
 
-Click: start. Drag: look around (the view glides back). Space: slow motion. F11: full screen. F3: speed. Home: title. Esc: quit.
+Click: start. Drag: look around (the view glides back). Space: slow motion. Arrows: 5 seconds back or on, with Shift a whole chapter. Home/End. Enter or K: pause. M: sound. F or F11: full screen. F3: speed. Esc: quit.
 
-## Smoothness
-- Steps are kept at 60 pictures a second. When the graphics chip can not keep up, the world is painted smaller and sharpened back up (MetalFX on a Mac, FSR elsewhere), see `keep_up()` in `game.gd`.
-- Grass, flowers and field read the wind from one map (`shaders/wind.gdshader`), the light under the trees from another (`dapple.gdshader`).
-- Grass and flowers further away have fewer and wider blades.
-- Everything is drawn once behind a dark screen at the start, so nothing stutters when it first comes into view.
+After `--`: `h=720` lines the world is painted with (shown sharpened at the size of the window), `from=n` first picture, `speed` numbers on the screen, `try=...` tests (`flight_test.gd`).
+
+## Files
+- `flight.gd`, `flight.tscn`: the game round the flight: title, run-up, flight, end, controls, loading ahead.
+- `stage.gd`: does the recorded steps of one stretch again, for any moment between two pictures and any view.
+- `turn.gd`: where the eye goes when the view is turned.
+- `warp.gd`: a heavy picture is painted over several refreshes of the screen. At every refresh the last finished one is laid on an elastic net and moved to where the eye is now, so flight and turning stay as smooth as the screen.
+- `sound.gd`: song, farm tune, pause tune.
+- `main.tscn`, `game.gd`, `data/`, `shaders/`: the first, hand-built version of title, meadow and train. Not used by the flight.
+
+## Make the flight
+From a folder with playwright, GAME = the browser game's folder, OUT = an empty folder, for every stretch A:B (see `tools/pieces.mjs` for how they join):
+
+    node tools/record.mjs GAME OUT/A/film    A:B mode=film
+    node tools/record.mjs GAME OUT/A/turned  A:B mode=turned
+    node tools/record.mjs GAME OUT/A/measure A:B mode=measure
+    DATA=flight/flight.bin node tools/pack.mjs OUT/A flight/A
+    node tools/eyes.mjs OUT/A flight/A
+
+then `node tools/pieces.mjs flight`. Only ever run one `pack.mjs` at a time: all stretches share `flight.bin`, and two writers spoil it (a spoilt file can hang the graphics chip). `node tools/verify.mjs flight/flight.bin` checks it.
+The title is recorded with `air=title`, the cat's run with `air=lead`, the offices also with `room=in` (modes turned and measure, kept as `inside` and `minside`).
 
 ## Tests
-`godot --path . -- try=1` plays the game with real clicks and keys and says what is right or wrong. `try=flight`: only the whole flight and its speed.
-`-- bench=1:425 n=500` speed without limit. `-- shots=1,200,400 out=/folder` pictures (`200@.8@-.1` turned). `msaa=4`, `s3d=.7`, `hide=gblade` to compare.
-
-## Rebuild from the browser game
-`data/` and most of `shaders/` are made, not written by hand. From a folder with playwright, with GAME = the browser game's folder and CAP, CONV = empty folders:
-
-    node tools/capture.mjs GAME CAP 5:425:20 430
-    node tools/sky.mjs GAME CAP 200 A
-    node tools/rider.mjs GAME CAP 1:430:3
-    node tools/moving.mjs GAME CAP 1:430:3
-    node tools/convert.mjs CAP CONV
-
-then copy CONV's shaders (all but `isky*`) to `shaders/`, and `scene.json` and `part*.bin` to `data/`.
+- `record.mjs ... mode=look look=204 views=.7/0,..` takes pictures of the browser game, `stage_test.gd -- stage=flight/0000 data=flight/flight.bin nine=204 views=..` the same here.
+- `flight.tscn -- try=film:200:330 from=200`: how even the flight runs and how far the song is off. `try=look:210:80`: the view turned by the mouse while flying.
+- `tools/spin.gd`: a film of the whole flight with the view going round, straight from Godot.

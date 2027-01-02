@@ -81,6 +81,7 @@ func settle(ms := 1e9) -> bool:
 	return late.is_empty()
 const Turn := preload("res://turn.gd")
 var turner: Turn
+var steam: RefCounted = null         # fills the grid of the engine's steam (steam.gd)
 var turn_set: RID
 var turn_pipe: RID
 var turn_shader: RID
@@ -440,6 +441,8 @@ func _texture(t: Dictionary) -> void:
 	var drawn := depth and data.size() > 0 and int(t.ms) == 0
 	if int(t.rt) or drawn:
 		f.usage_bits |= RenderingDevice.TEXTURE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT if depth else RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT
+	if S.has("steam") and S.steam.tex.any(func(x: Variant) -> bool: return int(x) == int(t.id)):
+		f.usage_bits |= RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
 	if t.has("at"):
 		f.usage_bits |= RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT
 	var depths := data
@@ -1136,6 +1139,10 @@ func begin(at: float) -> void:
 		rd.compute_list_add_barrier(cl)
 		_growing(cl, 1)
 	rd.compute_list_end()
+	if S.has("steam"):
+		if steam == null:
+			steam = load("res://steam.gd").new(self)
+		steam.fill(self, i, k)
 	var away_: PackedInt32Array = hide[i] if not hide.is_empty() else PackedInt32Array()
 	var sight := 0
 	if turner and not all_:

@@ -25,6 +25,8 @@ func go() -> void:
 		st.pitch = float(str(opt.get("turn", "0,0")).split(",")[1])
 	for n in st.notes:
 		print("NOTE ", st.notes[n], "x ", n)
+	for e in str(opt.get("skip", "")).split(",", false): # painters left out
+		st.skip[e] = 1
 	if opt.has("stop"):
 		st.stop = int(opt.stop)
 	if opt.has("nine"): # nine=n,n.. views=yaw/pitch,.. : the same pictures as record.mjs mode=look
@@ -58,6 +60,8 @@ func go() -> void:
 			for id in str(opt.get("raw", "")).split(",", false):
 				var fa := FileAccess.open(str(opt.out) + "/r%s.bin" % id, FileAccess.WRITE)
 				fa.store_buffer(st.rd.texture_get_data(st.tex[int(id)].rid, 0))
+			for id in str(opt.get("points", "")).split(",", false): # points=30,G1 : a store of points as it lies on the card
+				FileAccess.open(str(opt.out) + "/p%s_%s.bin" % [id, s], FileAccess.WRITE).store_buffer(st.rd.buffer_get_data(st._store(id).rid))
 			if opt.has("vals"): # every number as the painters get it, for tools/check.mjs
 				FileAccess.open(opt.vals, FileAccess.WRITE).store_buffer(st.rd.buffer_get_data(st.vals))
 			print("shot ", s, "  ", snappedf(st.took, .1), " ms of sums")
