@@ -65,7 +65,7 @@ class Prog{static ready=new Map();   // programs the player has compiled ahead o
   this.u={};let unit=0;const n=gl.getProgramParameter(this.p,gl.ACTIVE_UNIFORMS);
   for(let i=0;i<n;i++){const q=gl.getActiveUniform(this.p,i),nm=q.name.replace(/\[0\]$/,'');const e={l:gl.getUniformLocation(this.p,q.name),t:q.type,s:q.size};
    if(q.type===gl.SAMPLER_2D||q.type===gl.SAMPLER_3D||q.type===gl.SAMPLER_2D_SHADOW)e.unit=unit++;this.u[nm]=e;}this.paint=!!this.u.uNew;}
- use(vals){gl.useProgram(this.p);if(this.paint){this.set("uNew",PAINTED(HALFBACK.now));if(this.u.uCrown)this.set("uCrown",this.u.uTc?1:0);}if(vals&&vals.uTc===TCOL&&this.u.uTc){const k=PAINTED(HALFBACK.now);if(k>0){const g=!!this.u.uMs;vals={...vals,uTc:TCOL.map((c,i)=>c*mix(1,(i<6?(g?[1.90,1.54,.74]:[1.16,1.08,.78]):(g?[.40,.56,.60]:[.58,.74,.84]))[i%3],k))};}}for(const k in vals)this.set(k,vals[k]);return this;}
+ use(vals){gl.useProgram(this.p);if(this.paint){this.set("uNew",PAINTED(HALFBACK.now));if(this.u.uCrown)this.set("uCrown",this.u.uTc?1:0);if(this.u.uAirT)this.set("uAirT",IDLE.drift+max(0,HALFBACK.now||0)/30);if(vals&&vals.uLvW&&vals.uLvW[3]>0)RIMLIGHT.sky=[vals.uLvD,vals.uLvW,vals.uLvR,HALFBACK.now];}if(vals&&vals.uTc===TCOL&&this.u.uTc){const k=PAINTED(HALFBACK.now);if(k>0){const g=!!this.u.uMs;vals={...vals,uTc:TCOL.map((c,i)=>c*mix(1,(i<6?(g?[1.90,1.54,.74]:[1.16,1.08,.78]):(g?[.40,.56,.60]:[.58,.74,.84]))[i%3],k))};}}for(const k in vals)this.set(k,vals[k]);return this;}
  // a value the program has already is not sent again (live speed)
  set(k,v){const e=this.u[k];if(!e||v==null)return;const g=gl,l=e.l;
   if(e.unit!==undefined){g.activeTexture(g.TEXTURE0+e.unit);g.bindTexture(e.t===g.SAMPLER_3D?g.TEXTURE_3D:g.TEXTURE_2D,v.tex||v);if(!e.on){g.uniform1i(l,e.unit);e.on=true;}return;}
@@ -3423,7 +3423,7 @@ function riderLight0(it,L){const k=it.look||{};L={...LIGHT0,...L};if(it.lit)retu
 // on the journey the world around her colours the light on her: [direction (world), colour, how wide], as light from the sky that her own body can cover. Returns how bright the air is
 const GLOWS={K:[[[0,-1,0],[.06,.17,.03],1]],D:[[[0,-1,0],[.03,.20,.30],1]],C:[[[0,-1,0],[.03,.15,.26],1]],J:[[[0,-1,0],[.05,.11,.30],1]],M:[[[0,-1,0],[.03,.12,.28],1]],E:[[[0,-1,0],[.30,.17,.07],1.5],[[1,-.2,0],[.20,.10,.04],3]],F:[[[0,-1,0],[.34,.03,.02],1.5]],L:[[[.8,-.6,0],[.46,.05,.38],2],[[-.8,-.5,0],[.03,.24,.46],2]]};
 function worldGlow(it,mr,dirs,al){const G=GLOWS[it.q&&it.q.k]||[],w=(JX&&JX.link?max(0,1-2*JX.w):1)*(onCoast(it.air??0)?COASTP.open(it.air):1);let s=0;dirs.forEach((d,i)=>{const v=V.norm(M.dir(mr,d));for(const[q,c,p]of G){const a=2.4*w*Math.pow(max(0,V.dot(v,V.norm(q))),p);for(let k=0;k<3;k++)al[i*3+k]+=a*c[k];}s+=(.3*al[i*3]+.5*al[i*3+1]+.2*al[i*3+2])/32;});return max(s,1e-4);}
-const RIMLIGHT={v:[0,0,0],at(cam,L){const v=M.dir(cam.view,L.uSun),l=Math.hypot(v[0],v[1])||1;this.v=[v[0]/l,v[1]/l,mix(1,.45,sstep(.2,.9,v[2]))];return L;}};
+const RIMLIGHT={v:[0,0,0],p:[0,0],sky:null,cloud(){const s=this.sky,k=(1-sstep(400,470,HALFBACK.now||0))*mix(.66,1,sstep(12,63,Math.abs(this.p[1])));if(!s||s[3]!==HALFBACK.now||k<=0)return[0,0,0];const[,w,t]=s,p=this.p,t0=IDLE.drift+max(0,HALFBACK.now||0)/30;return[((t[0]*p[0]+t[1]*p[1])*w[2]+w[0])+t0*.00572,((t[2]*p[0]+t[3]*p[1])*w[2]+w[1])+t0*.00145,k];},at(cam,L,m){this.p=[m[12],m[14]];const v=M.dir(cam.view,L.uSun),l=Math.hypot(v[0],v[1])||1;this.v=[v[0]/l,v[1]/l,mix(1,.45,sstep(.2,.9,v[2]))];return L;}};
 function drawRider(it,cam,pcam,L,t,velK=1){
  if(orbitProbe&&cam.w&&!cam.armIn){
   const pivot=M.pt(M.invRigid(cam.w),M.pt(it.m,[0,.30,0]));
@@ -3436,7 +3436,7 @@ function drawRider(it,cam,pcam,L,t,velK=1){
  }
  // not posed yet by a shadow pass: posing draws into its own depth map, so go back to the picture afterwards
  if(initRider().at!==it){const b=gl.getParameter(gl.FRAMEBUFFER_BINDING),v=gl.getParameter(gl.VIEWPORT);riderUpdate(it);gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.viewport(...v);}
- const R=riderUpdate(it),m=it.m,mr=it.mr||m,fly=girlFlies(),k=fly?girlLook(it.look||{},it.land):it.look||{},inv=M.invRigid(mr);L=RIMLIGHT.at(cam,riderLight(it,L));const rd=k.sky||(d=>skyRad(L,d)),al=new Float32Array(96);R.dir.forEach((d,i)=>al.set(rd(V.norm(M.dir(mr,d))),i*3));const jx=fly?worldGlow(it,mr,R.dir,al):0;
+ const R=riderUpdate(it),m=it.m,mr=it.mr||m,fly=girlFlies(),k=fly?girlLook(it.look||{},it.land):it.look||{},inv=M.invRigid(mr);L=RIMLIGHT.at(cam,riderLight(it,L),m);const rd=k.sky||(d=>skyRad(L,d)),al=new Float32Array(96);R.dir.forEach((d,i)=>al.set(rd(V.norm(M.dir(mr,d))),i*3));const jx=fly?worldGlow(it,mr,R.dir,al):0;
  const eyeR=M.pt(inv,cam.pos),F2=V.norm(M.dir(inv,V.norm(L.uL2))),F3=V.norm(M.dir(inv,V.norm(L.uL3))),px=2/(cam.F*H*FGK),amb={...R.amb,uAl:al,uF2:F2,uF3:F3},hd=V.len(V.sub(M.pt(R.hd,[0,.78,0]),eyeR))*px*FGK;
  // sky light along the hair guides
  gl.getParameter;const fb=gl.getParameter(gl.FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT);gl.disable(gl.DEPTH_TEST);R.glt.bind();fsq(R.p.gl,{...amb,uGd:R.gtx});gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(...vp);gl.enable(gl.DEPTH_TEST);
@@ -3449,7 +3449,7 @@ function drawRider(it,cam,pcam,L,t,velK=1){
   const up=(R.liftL||cam.armIn&&it.P.handL)&&(p===R.arm.Lo||p===R.arm.Lg)||(R.liftR||cam.armIn&&it.P.handR)&&(p===R.arm.Ro||p===R.arm.Rg);if(up){const c=M.pt(m,[0,.3,0]),v=cam.vp,z=q=>(v[2]*q[0]+v[6]*q[1]+v[10]*q[2]+v[14])/(v[3]*q[0]+v[7]*q[1]+v[11]*q[2]+v[15]);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(0,(z(V.mad(c,V.norm(V.sub(c,cam.pos)),cam.armIn||.009))-z(c))*.5*2**24);}
   const thin=up&&cam.armIn;if(thin)(fly?R.p.bodyF:R.p.body).set('uThin',.016);gl.bindVertexArray(p.vd);gl.drawElements(gl.TRIANGLES,p.ni,gl.UNSIGNED_INT,0);if(up)gl.disable(gl.POLYGON_OFFSET_FILL);if(thin)(fly?R.p.bodyF:R.p.body).set('uThin',0);}
  gl.vertexAttrib4f(5,.8,0,0,0);(fly?R.p.dressF:R.p.dress).use(fly?{...U,uBlue:FLYCLOTH,uLay:0,uLined:LINING.on&&DRESSWIND.on?.72:1,uStand:it.free||0,uRace:it.race||0}:U);gl.bindVertexArray(R.dress.sh.vd);gl.drawElements(gl.TRIANGLES,R.dress.sh.ni,gl.UNSIGNED_INT,0);if(fly&&DRESSWIND.on)LINING.draw(R,{...U,uStand:it.free||0,uRace:it.race||0},FLYCLOTH);R.p.bow.use(U);gl.bindVertexArray(R.bow.sh.vd);gl.drawElements(gl.TRIANGLES,R.bow.sh.ni,gl.UNSIGNED_INT,0);
- if(R.catOn&&!window.farmIdle)R.cat.draw(U,it.look||{},eyeR);
+ if(R.catOn&&(!window.farmIdle||IDLE.cat>-IDLE.LEAD))R.cat.draw(U,it.look||{},eyeR);
  drawHair(R,U,C,k,hd,tint);
  const sw=clamp(2.1*V.len(V.sub(BROOMBACK.of(it)?M.pt(BROOMBACK.of(it),[0,0,.41+.60*R.bu.uBr[0]]):[0,0,.41+.60*R.bu.uBr[0]],eyeR))*2/(cam.F*720),.0018,.0046)*R.bk[1]**-.25;   // a straw is about two pixels wide in a picture 1280 wide: the closer, the thinner and the more
  const apart=BROOMBACK.of(it)&&broomApart(it,U,m);
@@ -4033,13 +4033,13 @@ const TAKECAT=(()=>{
  const g5=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*t*(t*(t*6-15)+10);};
  const gy=(x,z)=>TAKEOFF.ground(x,z);
  // ---- the run: one wide curve from the front left, past her, that ends heading straight at the brush, so it leaps without turning. d: metres run
- const P0=[-.95,-5.4],PA=[-2.52,.01],PB=[-1.13,1.09],P2=[-.60,.90];   // never turns more than 5 degrees a picture, 30 cm clear of the fence
- const bz=u=>{const e=1-u;return[0,1].map(i=>e*e*e*P0[i]+3*e*e*u*PA[i]+3*e*u*u*PB[i]+u*u*u*P2[i]);};
- const ARC=(()=>{const a=[0];let p=bz(0);for(let i=1;i<=200;i++){const q=bz(i/200);a.push(a[i-1]+Math.hypot(q[0]-p[0],q[1]-p[1]));p=q;}return a;})(),LEN=ARC[200];
- const pathAt=d=>{if(d<=0||d>=LEN){const u=d<=0?0:1,a=bz(u?.995:0),b=bz(u?1:.005),l=Math.hypot(b[0]-a[0],b[1]-a[1]),q=bz(u),x=(d-u*LEN)/l;return[q[0]+(b[0]-a[0])*x,q[1]+(b[1]-a[1])*x];}let i=1;while(ARC[i]<d)i++;return bz((i-1+(d-ARC[i-1])/(ARC[i]-ARC[i-1]))/200);};
+ const P2=[-.60,.90],WAY=[[[-4.52,-9.24],[-4.20,-8.55],[-3.85,-7.55],[-3.50,-6.72]],[[-3.50,-6.72],[-3.14,-5.87],[-2.50,-5.10],[-1.92,-4.32]],[[-1.92,-4.32],[-1.40,-3.62],[-1.36,-2.60],[-1.38,-1.30]],[[-1.38,-1.30],[-1.41,.85],[-1.22,1.13],P2]];/* out of the door, round the hen, through the gate, past the basket */   // never turns more than 5 degrees a picture, 30 cm clear of the fence
+ const bz=U=>{const s=min(3,floor(U*4)),u=U*4-s,e=1-u,w=WAY[s];return[0,1].map(i=>e*e*e*w[0][i]+3*e*e*u*w[1][i]+3*e*u*u*w[2][i]+u*u*u*w[3][i]);};
+ const ARC=(()=>{const a=[0];let p=bz(0);for(let i=1;i<=600;i++){const q=bz(i/600);a.push(a[i-1]+Math.hypot(q[0]-p[0],q[1]-p[1]));p=q;}return a;})(),LEN=ARC[600];
+ const pathAt=d=>{if(d<=0||d>=LEN){const u=d<=0?0:1,a=bz(u?.995:0),b=bz(u?1:.005),l=Math.hypot(b[0]-a[0],b[1]-a[1]),q=bz(u),x=(d-u*LEN)/l;return[q[0]+(b[0]-a[0])*x,q[1]+(b[1]-a[1])*x];}let i=1;while(ARC[i]<d)i++;return bz((i-1+(d-ARC[i-1])/(ARC[i]-ARC[i-1]))/600);};
  const dirAt=d=>{const a=pathAt(d-.05),b=pathAt(d+.05),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[0]-a[0])/l,(b[1]-a[1])/l];};
  const V0=4.5/30,TS=14,TE=54;   // metres a picture, slowing from 7514, standing from 7554
- const dist=f=>{const t=f-A;if(t<=TS)return max(-.6,LEN-V0*(TS+(TE-TS)/2)+V0*t);const q=min(t,TE)-TS,T=TE-TS;return LEN-V0*T/2+V0*(q-q*q/(2*T));};
+ const dist=f=>{const t=f-A;if(t<=TS)return max(-.1,LEN-V0*(TS+(TE-TS)/2)+V0*t);const q=min(t,TE)-TS,T=TE-TS;return LEN-V0*T/2+V0*(q-q*q/(2*T));};
  // the strides get shorter while it slows down. phi: strides run after d metres, back: the other way round
  const lam=d=>mix(1.24,.46,g5(LEN-3.2,LEN-.6,d)),PT=(()=>{const a=[0],D0=-3,H=.01;for(let d=D0;d<LEN+2;d+=H)a.push(a[a.length-1]+H/lam(d+H/2));return{a,D0,H};})(),phi=d=>{const x=clamp((d-PT.D0)/PT.H,0,PT.a.length-1.001),i=x|0;return mix(PT.a[i],PT.a[i+1],x-i);},
   back=p=>{let a=0,b=PT.a.length-1;while(b-a>1){const m=a+b>>1;if(PT.a[m]<=p)a=m;else b=m;}return PT.D0+PT.H*(a+clamp((p-PT.a[a])/(PT.a[b]-PT.a[a]||1),0,1));};
@@ -4047,7 +4047,7 @@ const TAKECAT=(()=>{
  const onPath=(d,side,ahead)=>{const[x,z]=pathAt(d+ahead),[u,w]=dirAt(d+ahead),px=x-w*side,pz=z+u*side;return[px,gy(px,pz),pz];};
  const footfall=(i,n)=>onPath(back(n+PH[i]+DUTY/2),PAW[i][0],PAW[i][1]);
  const runPaw=(i,d)=>{const s=phi(d)-PH[i],n=floor(s),u=s-n;if(u<DUTY)return footfall(i,n);const k=(u-DUTY)/(1-DUTY),a=footfall(i,n),b=footfall(i,n+1),e=k*k*(3-2*k),p=V.mix(a,b,e);p[1]+=(i<2?.085:.07)*mix(.45,1,lam(d)/1.24)*sin(PI*min(1,k*1.08));return p;};
- let ST=null;const steps=()=>{if(ST)return ST;ST=[];for(let i=0;i<4;i++){let last=null;for(let f=A;f<=A+TE;f+=.25){const x=phi(dist(f))-PH[i],n=floor(x),u=x-n;if(u<DUTY&&n!==last){if(last!==null){const p=footfall(i,n);ST.push({f:Math.round(f),p,s:i<2?.8:1});}last=n;}}}
+ let ST=null;const steps=()=>{if(ST)return ST;ST=[];for(let i=0;i<4;i++){let last=null;for(let f=A-IDLE.LEAD;f<=A+TE;f+=.25){const x=phi(dist(f))-PH[i],n=floor(x),u=x-n;if(u<DUTY&&n!==last){if(last!==null){const p=footfall(i,n);ST.push({f:Math.round(f),p,s:i<2?.8:1});}last=n;}}}
    for(const[x,z]of[[-.70,.90],[-.60,1.02]])ST.push({f:LEAP+1,p:[x,gy(x,z),z],s:1.5});return ST.sort((a,b)=>a.f-b.f);};
  // ---- a pose: hip H and shoulder S, up of the back, arch of the spine, head {o,X,Y,Z}, paws FL FR HL HR, hocks, tail (4 points of a curve), ears, lids, glance, fur
  const basis=(yaw,pit,roll)=>{const f=[sin(yaw)*cos(pit),sin(pit),-cos(yaw)*cos(pit)],r0=[cos(yaw),0,sin(yaw)],u0=V.cross(r0,f),u=V.add(V.mul(u0,cos(roll)),V.mul(r0,sin(roll)));return{f,u,r:V.cross(f,u)};};
@@ -5943,7 +5943,7 @@ let CATL=(()=>{
  const bow=c=>{const[a,b,d,e]=[c[0],c[3],c[6],c[9]],q=(w,x,y,z)=>[0,1,2].map(i=>(w*a[i]+x*b[i]+y*d[i]+z*e[i])/6);return[a,q(-5,18,-9,2),q(2,-9,18,-5),e];};
  return{mind,now,acts,tailAt,whole,ride,leap,run,into,blend,bow,skull,links,LK,soft,lag,glide,way,hs,drift,chain,above,CH,END:104,
   // the pose at n for the item it: gallop, leap or ride
-  at(n,cat,it,O,f){return n<41?into(run(n),M.invRigid(it.m)):n<104?leap(n,cat,it,O,f):ride(cat,it,O,f,n);}};})();
+  at(n,cat,it,O,f){if(n<1&&IDLE.on)n+=IDLE.cat;return n<41?into(run(n),M.invRigid(it.m)):n<104?leap(n,cat,it,O,f):ride(cat,it,O,f,n);}};})();
 
 // ---------- lit cloud volumes: a library of voxel clouds (tools/bake_sky.py) drawn as instanced boxes ----------
 // One 128 x 288 x 112 texture holds six clouds stacked along y. r: sunlight that reaches the voxel, g: sunlight scattered many
@@ -14423,26 +14423,47 @@ const G_TLIT=G_LVSUN+G_LEAF_PAINT+`float clsun(vec3 p){return uLvW.w>0.?mix(.34,
 #define SUNL mix(vec3(1.50,1.38,1.16),vec3(1.76,1.51,1.06),uNew)
 #define SKYL mix(vec3(.40,.50,.60),vec3(.27,.40,.54),uNew)
 
-uniform float uNew,uCrown;
+uniform float uNew,uCrown,uAirT;   // uAirT: seconds the clouds and the leaves have been moving, on the title screen too
+// light that falls through leaves: every gap throws a small soft picture of the sun, longer along its way the lower it stands. Many lie over one another where the leaves are thin, few where they are dense. Worked out where the ray of a point meets the ground, so a blade, a flower, a rail and the earth beneath share one light
+float cloudAt(vec2 q){q=q*128.-.5;vec2 f=fract(q);q=floor(q)+.5+f*f*(3.-2.*f);return textureLod(uLvD,q/128.,0.).r;}
+// q: place in the plan of the clouds. The same clouds three times over one another in three sizes, all at one pace: about a third of the land lies in their shade
+float cloudOver(vec2 q){float a=cloudAt(q*4.3),b=cloudAt(q*5.9+vec2(.37,.21)),c=cloudAt(q*3.4+vec2(.71,.58));return smoothstep(.06,.50,1.-(1.-a)*(1.-b)*(1.-c));}
+// four random numbers for a cell; a wave like a sine from -1 to 1 (x: turns)
+vec4 dapR(vec2 p){vec4 q=fract(p.xyxy*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
+vec3 dapW(vec3 x){x=abs(fract(x)*2.-1.);return x*x*(6.-4.*x)-1.;}
+float dapple(vec3 p,float away){
+ if(away>85.)return .12+.72*smoothstep(.27,.62,n2(p.xz*.47));
+ vec2 s=normalize(uSun.xz),g=p.xz-uSun.xz/max(uSun.y,.25)*max(p.y,0.);float e=clamp(uSun.y,.45,1.);
+ vec2 h=vec2(dot(g,s)*e,dot(g,vec2(-s.y,s.x)));
+ float thin=.68*n2(h*.47+3.+uAirT*vec2(.0045,.003))+.32*n2(h*1.25+17.-uAirT*vec2(.010,-.007));thin=smoothstep(.27,.62,thin);h+=.05*(n2(h*7.)-.5)*vec2(1.,-.8);
+ float dark=1.,c=.62,blur=.0011*away;
+ // the finer the spots, the nearer they have to be to be seen
+ for(int k=0;k<3;k++){float seen=1.-smoothstep(float(11*(4-k)-6),float(11*(4-k)),away);if(k>0&&seen<=0.)break;vec2 q=h/c+float(k)*13.7,b=floor(q-.5);
+  for(int i=0;i<4;i++){vec2 id=b+vec2(i&1,i>>1);vec4 r=dapR(id+float(k)*57.+300.);
+   vec3 w3=dapW(uAirT*(vec3(.030,.026,.023)+.034*r.yxz)+r.xyw*5.);
+   float u=r.z,R=(.17+.36*u)*(.58+.62*thin)*(1.+.10*w3.z),d=length(q-id-.5-(r.xy-.5+.10*w3.xy)*.62),w=.24*R+.02+blur/c;
+   dark*=1.-(k>0?seen:1.)*smoothstep(R+w,R-w,d)*(.66+.34*r.w)*smoothstep(-.10,.10,.16+.95*thin-u);}
+  c*=.60;}
+ float v=1.-dark;v=mix(v,1.,.75*smoothstep(.78,1.,thin));
+ return mix(v,.12+.72*thin,smoothstep(34.,85.,away));}
 vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);vec2 a=p.xz;vec3 base=leafPaint(c),was=base;
  if(uNew>0.){
   float away=length(p-uEye),soft=smoothstep(14.,70.,away),lane=1.-smoothstep(12.,63.,abs(p.z)),low=(1.-uCrown)*(1.-lane*smoothstep(.45,2.2,abs(p.y)));
-  // under the trees of the lane: flecks of sun, large and small, with a clear edge close by
-  float sp=n2(a*1.9)+.43*n2(a*5.2)+.21*n2(a*11.),s2=.62*n2(a*vec2(3.6,2.9)+40.)+.38*n2(a*9.1+9.),w=mix(.035,.16,soft);
-  float fleck=max(smoothstep(1.00-w,1.00+w,sp),.9*smoothstep(.69-w*.7,.69+w*.7,s2));
-  // over the fields: broad slanting ribbons of light between the shadows of the clouds, their edge frayed by the grass
-  float u=dot(a,vec2(.86,.51)),v=dot(a,vec2(-.51,.86)),tuft=.6*n2(vec2(v*1.5,u*.35))+.4*n2(a*2.3);
-  float rb=.56*n2(vec2(v*.31+1.9*n2(a*.021),u*.038))+.44*n2(vec2(v*.68+7.,u*.075+3.))+.16*(tuft-.5)*(1.-.5*soft);
-  float ribbon=mix(smoothstep(.56,.61,rb),.5,smoothstep(110.,400.,away));
-  float gold=mix(ribbon,fleck,lane);
+  float fleck=lane>0.&&low>0.?dapple(p,away):0.;
+  // over the fields: the shadows of the clouds overhead, from the same plan as the sky's own, smaller so that several lie in the valley. Wide soft edge, one shade for grass, earth, fence and tree, and they drift with the clouds
+  float ribbon=1.;if(uLvW.w>0.)ribbon=1.-cloudOver((vec2(dot(uLvR.xy,a),dot(uLvR.zw,a))*uLvW.z+uLvW.xy)+uAirT*vec2(.00572,.00145));
+  ribbon=mix(ribbon,.34+.66*ribbon,lane);
+  float gold=mix(ribbon,fleck*mix(.22,1.,ribbon),lane);
   float leaf=smoothstep(.02,.21,(base.g-base.r)/max(.025,base.g))*(1.-smoothstep(.76,1.,base.b/max(base.g,.025)));
-  vec3 dusk=mix(vec3(.56,.52,.60),vec3(.44,.60,.64),leaf),noon=mix(vec3(1.22,1.10,.84),vec3(1.36,1.24,.98),lane);
+  vec3 over=mix(vec3(.47,.57,.68),vec3(1.),ribbon),dusk=mix(vec3(.47,.57,.68),mix(vec3(.56,.56,.66),vec3(.44,.60,.64),leaf)*mix(.84,1.,ribbon),lane),noon=mix(vec3(1.10,1.04,.90),mix(vec3(1.56,1.44,1.20),vec3(1.38,1.28,.98),leaf),lane);
+  base=mix(base,vec3(dot(base,vec3(.3,.6,.1)))*vec3(1.04,.98,.98),.36*(1.-gold)*(1.-leaf)*lane*low*smoothstep(.55,.25,(base.r-base.b)/max(base.r,.02)));
   base*=mix(vec3(1.),mix(dusk,noon,gold),low);
   base=mix(base,base*vec3(.62,.86,.80),leaf*(1.-gold)*low);
   base+=vec3(.050,.036,.010)*gold*leaf*low*smoothstep(.04,.23,base.g);
   // crowns along the lane: clumps of leaves in the sun between deep green ones
   float clump=smoothstep(.50,.62,.6*n2(vec2(a.x+a.y,p.y)*.62)+.4*n2(vec2(a.x-a.y,p.y)*1.7+5.));
   base*=mix(vec3(1.),mix(vec3(.55,.70,.76),mix(vec3(1.14,1.10,.96),vec3(1.36,1.27,.96),lane),clump),(1.-low)*leaf);
+  base*=mix(over,vec3(1.),low);
   base=mix(was,base,uNew);}
  return mix(D(52.,136.,198.),base,exp(-d*.00042-.0000014*d*d));}
 `;
@@ -15038,7 +15059,7 @@ const FARM=(()=>{
      prev=me;}}});
    if(L!==FENCES)return;   // others only: more of the fence (38z_night.js)
    // the old gate: it flies open at the blast and swings to rest
-   const za=-3.4,zb=-4.9,a=[pathX(za)-1.9,0,za],b=[pathX(zb)-1.9,0,zb];a[1]=ground(a[0],za);const s=(f-BL-2)/30,ang=s>0?-1.9*(1-Math.exp(-s*5)*cos(s*7)):breeze(a,f)*-.06*(1+sin(t*5)),d=norm([b[0]-a[0],0,b[2]-a[2]]),c=cos(ang),sn=sin(ang),e=[c*d[0]+sn*d[2],0,-sn*d[0]+c*d[2]],nn=[-e[2],0,e[0]],
+   const za=-3.4,zb=-4.9,a=[pathX(za)-1.9,0,za],b=[pathX(zb)-1.9,0,zb];a[1]=ground(a[0],za);const s=(f-BL-2)/30,ang=!asleep?1.32+(s>0?.42*(1-Math.exp(-s*5)*cos(s*7)):breeze(a,f)*.05*(1+sin(t*5))):s>0?-1.9*(1-Math.exp(-s*5)*cos(s*7)):breeze(a,f)*-.06*(1+sin(t*5)),d=norm([b[0]-a[0],0,b[2]-a[2]]),c=cos(ang),sn=sin(ang),e=[c*d[0]+sn*d[2],0,-sn*d[0]+c*d[2]],nn=[-e[2],0,e[0]],
     P=(u,h)=>add(a,[e[0]*u,h,e[2]*u]);for(const[u,w]of[[.05,.040],[1.42,.040]])board(P(u,.60),e,[0,1,0],nn,[w,.50,.022],.86);for(const u of[.30,.52,.74,.96,1.18])board(add(P(u,.60+.03*sin(u*9)),mul(nn,.024)),e,[0,1,0],nn,[.040,.42,.010],.80+.08*sin(u*21));
     for(const[p,h]of[[a,1.32],[b,1.32]])pole([-.12,.4,.85,h].map(y=>[p[0]-.06+.01*sin(y*3),a[1]+y,p[2]]),.092,.080,p[2]*.7,.35,{n:11,cap:.03});for(const h of[.30,.88])board(P(.735,h),e,[0,1,0],nn,[.70,.040,.016],.78);{const q=norm(sub(P(1.40,.86),P(.07,.32))),y=norm(cross(nn,q));board(lerp(P(1.40,.86),P(.07,.32),.5),q,y,nn,[.70,.034,.014],.74);}
     for(const h of[.30,.88])limb(P(.02,h),P(.24,h),.012,.010,[52,48,50],4,6);}
@@ -15084,9 +15105,11 @@ const FARM=(()=>{
      board(q(-1.29,1.60,z),Z,Y,X,[.44,.065,.035],.28);bx(q(-1.30,.745,z),[.075,.032,.40],[190,178,158],8);board(q(-1.40,.80,z),Z,Y,X,[.34,.055,.055],.40);
      for(let j=0;j<46;j++){const a=R(),p=q(-1.40+(R()-.5)*.13,.86+R()*.10,z+(a-.5)*.66),g=R()<.5;ball(p,g?[.026,.017,.026]:[.021,.018,.021],g?[70+40*R(),120+30*R(),52]:R()<.6?[222,48,56]:[246,150,176],0,null,6,4);}}
     // the door: planks, a frame, iron, a worn step
-    bx(q(-1.245,.66,0),[.012,.72,.36],[62,54,48],8);for(let i=0;i<5;i++)board(q(-1.268,.64,-.24+i*.12),Z,Y,X,[.057,.64,.014],.62+.05*(i%2));for(const e of[-1,1])board(q(-1.285,.67,e*.335),Z,Y,X,[.036,.70,.026],.26);board(q(-1.285,1.40,0),Z,Y,X,[.44,.055,.035],.26);for(const y of[.30,1.02])board(q(-1.288,y,-.06),Z,Y,X,[.22,.016,.006],.02);ball(q(-1.30,.66,.20),[.018,.018,.018],[176,150,92],4,null,8,5);bx(q(-1.46,-.01,0),[.20,.06,.44],[172,162,146],8);
+    bx(q(-1.245,.66,0),[.012,.72,.36],[62,54,48],8);for(const e of[-1,1])board(q(-1.285,.67,e*.335),Z,Y,X,[.036,.70,.026],.26);board(q(-1.285,1.40,0),Z,Y,X,[.44,.055,.035],.26);bx(q(-1.46,-.01,0),[.20,.06,.44],[172,162,146],8);
     HOUSE=O;O=keep;}
    still('house',true,()=>{for(let i=0;i<HOUSE.length;i++)O.push(HOUSE[i]);});
+   {const s=(f-7500+IDLE.cat+IDLE.LEAD)/30,w=asleep?0:s<=0?.22:.22+1.85*(1-Math.exp(-s*9)*(cos(s*9)+sin(s*9))),c=cos(w),n=sin(w),E=add(mul(Z,c),mul(X,-n)),N=add(mul(X,c),mul(Z,n)),P=(u,y,o)=>add(add(q(-1.268,y,-.30),mul(E,u)),mul(N,o));
+    for(let i=0;i<5;i++)board(P(.06+i*.12,.64,0),E,Y,N,[.057,.64,.014],.62+.05*(i%2));for(const y of[.30,1.02])board(P(.24,y,-.020),E,Y,N,[.22,.016,.006],.02);ball(P(.50,.66,-.032),[.018,.018,.018],[176,150,92],4,null,8,5);}
    // shutters: they stir with the rings and bang in the blast
    for(const d of[-1,1]){const z=d*.85;for(const e of[-1,1]){const W=breeze(q(-1.3,1.15,z),f),a=f>=BL+4?Math.abs(sin((f-BL)*.55+d*1.3+e*.8))*1.9*(1-sstep(BL+20,BL+90,f)):W*.35*(1+sin(t*4+e)*.4)+.10,z0=z+e*.335,dz=[-sin(a),0,e*cos(a)],D_=V.norm(add(mul(X,dz[0]),mul(Z,dz[2]))),N=cross(D_,Y);
       const c=add(q(-1.30,1.15,z0),mul(D_,.165));for(let i=0;i<3;i++)obox(add(c,mul(D_,(i-1)*.108)),D_,Y,N,[.051,.385,.011],[46+10*i,120+11*i,91+5*i],18);for(const y of[-.25,.25])obox(add(add(c,[0,y,0]),mul(N,.016*e)),D_,Y,N,[.15,.028,.008],[33,79,60],18);}}}
@@ -27566,7 +27589,10 @@ const FS_DOWN=`in vec2 uv;uniform sampler2D uC;uniform vec2 uPx;uniform float uT
 void main(){vec3 s=vec3(0.);float w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float k=(i==0?2.:1.)*(j==0?2.:1.);vec3 c=texture(uC,uv+vec2(i,j)*uPx).rgb;if(!(dot(c,c)<1e18))c=vec3(0.);if(uTh>0.){float l=max(c.r,max(c.g,c.b));k/=1.+l*.08;c*=smoothstep(uTh*.5,uTh*1.6,l);}s+=c*k;w+=k;}o=vec4(s/w,1.);}`;
 const FS_UP=`in vec2 uv;uniform sampler2D uC,uB;uniform vec2 uPx;uniform float uMix;out vec4 o;
 void main(){vec3 s=vec3(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)s+=texture(uC,uv+vec2(i,j)*uPx).rgb*(i==0?2.:1.)*(j==0?2.:1.);o=vec4(texture(uB,uv).rgb+s/16.*uMix,1.);}`;
-const FS_COMP=`in vec2 uv;uniform sampler2D uC,uF,uM;uniform float uHaze;uniform vec3 uRimL;
+const FS_COMP=`in vec2 uv;uniform sampler2D uC,uF,uM;uniform float uHaze;uniform vec3 uRimL,uOver;uniform sampler2D uLvD;
+float cloudAt(vec2 q){q=q*128.-.5;vec2 f=fract(q);q=floor(q)+.5+f*f*(3.-2.*f);return textureLod(uLvD,q/128.,0.).r;}
+// q: place in the plan of the clouds. The same clouds three times over one another in three sizes, all at one pace: about a third of the land lies in their shade
+float cloudOver(vec2 q){float a=cloudAt(q*4.3),b=cloudAt(q*5.9+vec2(.37,.21)),c=cloudAt(q*3.4+vec2(.71,.58));return smoothstep(.06,.50,1.-(1.-a)*(1.-b)*(1.-c));}
 uniform vec3 uHazeC,uFz,uTint;uniform int uFn;out vec4 o;
 
 // Pull a line just inside the painted cel. The light-facing side has a finer
@@ -27615,7 +27641,8 @@ void main(){
   }
  }
  f.rgb=contour(f,mark);
- if(uRimL.z>0.&&f.a>.05){float rim=clamp(f.a-texture(uF,uv+uRimL.xy*vec2(uFz.y/uFz.z,1.)*.0032).a,0.,1.)*uRimL.z;f.rgb=mix(f.rgb,f.rgb*1.35+vec3(.62,.42,.15)*f.a,rim*.85);}
+ float over_=0.;if(uOver.z>0.){over_=uOver.z*cloudOver(uOver.xy);f.rgb*=mix(vec3(1.),vec3(.66,.72,.80),over_);}
+ if(uRimL.z>0.&&f.a>.05){float rim=(1.-over_)*clamp(f.a-texture(uF,uv+uRimL.xy*vec2(uFz.y/uFz.z,1.)*.0032).a,0.,1.)*uRimL.z;f.rgb=mix(f.rgb,f.rgb*1.35+vec3(.62,.42,.15)*f.a,rim*.85);}
  vec3 c=texture(uC,uv).rgb;
  if(uHazeC.r<0.)f*=1.-uHaze;
  else f.rgb=mix(f.rgb*uTint,uHazeC*f.a,uHaze);
@@ -28667,7 +28694,7 @@ function composite(env,fg,o={}){const P=POST;if(orbitSight&&!(JX&&JX.peek)&&env.
  if(JOURNEY&&!(JX&&JX.peek)&&JLIGHT.k)[cur,nxt]=JLIGHT.ground(cur,nxt);
  if(JX&&!JX.peek)[cur,nxt]=journeyVeil(cur,nxt);
  let air=null;if(ar){const A=P.air||(P.air=new AirLayer());if(!orbitTransform&&!(ly&&LAY.only)){A.smear(cur,nxt,ar.f,ar.cam,ar.it);[cur,nxt]=[nxt,cur];}air=A.build(ar.f,ar.cam,ar.it);if(JX&&JX.wind<1)for(const q of air)for(const e of q){e[3]*=JX.wind;e[7]*=JX.wind;}if(!(ly&&LAY.only))A.draw(air[0],cur);}if(ly&&LAY.bare)LAY.keep(cur);
- if(fg){fg.resolve();let ft=JOURNEY?mend(fg,'mendF',o.dot&&!SPELL.on()?1:0):fg.tex[0];const fl=!orbitTransform&&o.fv?Math.hypot(o.fv[0]*W,o.fv[1]*H):0;if(fl>1.5){const c=P.c||(P.c=new RT(W,H,1));c.bind();fsq(P.lb,{uC:ft,uVc:o.fv,uN:FINE?clamp(Math.ceil(fl),18,200):18,uAc:FINE?[-o.fv[1]*H/fl*.5/W,o.fv[0]*W/fl*.5/H]:[0,0]});ft=c.tex[0];}nxt.bind();fsq(P.comp,{uRimL:[RIMLIGHT.v[0],RIMLIGHT.v[1],RIMLIGHT.v[2]*PAINTED(HALFBACK.now)],uC:cur.tex[0],uF:ft,uM:fg.tex[1],uFz:[(o.fuzz??3)*max(1,H/720),1/W,1/H],uFn:FINE?72:18,uHaze:max(o.haze||0,JX&&JX.haze||0),uTint:JX&&JX.tint||[1,1,1],uHazeC:JX&&JX.haze>(o.haze||0)?JX.hazeC:o.hazeC||[0,0,0]});[cur,nxt]=[nxt,cur];if(o.post)(JX&&!JX.peek&&JX.link?journeyPost:(p,c)=>p(c))(o.post,cur);if(JX&&!JX.peek)[cur,nxt]=journeyFront(cur,nxt);if(air)P.air.draw(air[1],cur);}
+ if(fg){fg.resolve();let ft=JOURNEY?mend(fg,'mendF',o.dot&&!SPELL.on()?1:0):fg.tex[0];const fl=!orbitTransform&&o.fv?Math.hypot(o.fv[0]*W,o.fv[1]*H):0;if(fl>1.5){const c=P.c||(P.c=new RT(W,H,1));c.bind();fsq(P.lb,{uC:ft,uVc:o.fv,uN:FINE?clamp(Math.ceil(fl),18,200):18,uAc:FINE?[-o.fv[1]*H/fl*.5/W,o.fv[0]*W/fl*.5/H]:[0,0]});ft=c.tex[0];}nxt.bind();fsq(P.comp,{uOver:RIMLIGHT.cloud(),uLvD:RIMLIGHT.sky?RIMLIGHT.sky[0]:POST.black,uRimL:[RIMLIGHT.v[0],RIMLIGHT.v[1],RIMLIGHT.v[2]*PAINTED(HALFBACK.now)],uC:cur.tex[0],uF:ft,uM:fg.tex[1],uFz:[(o.fuzz??3)*max(1,H/720),1/W,1/H],uFn:FINE?72:18,uHaze:max(o.haze||0,JX&&JX.haze||0),uTint:JX&&JX.tint||[1,1,1],uHazeC:JX&&JX.haze>(o.haze||0)?JX.hazeC:o.hazeC||[0,0,0]});[cur,nxt]=[nxt,cur];if(o.post)(JX&&!JX.peek&&JX.link?journeyPost:(p,c)=>p(c))(o.post,cur);if(JX&&!JX.peek)[cur,nxt]=journeyFront(cur,nxt);if(air)P.air.draw(air[1],cur);}
  return cur;}
 function blendAdd(){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);}function blendPre(){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);}
 let P0;SCENES.studio={init(){this.bg=new Prog('sbg',`in vec2 uv;layout(location=0)out vec4 o;layout(location=1)out vec4 v;uniform vec3 c;void main(){o=vec4(c*(.6+.5*uv.y),1.);v=vec4(0.);}`);this.pano=tex2D(4,4,gl.RGBA16F,{mips:true});gl.bindTexture(gl.TEXTURE_2D,this.pano);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,4,4,gl.RGBA,gl.FLOAT,new Float32Array(64).fill(.35));gl.generateMipmap(gl.TEXTURE_2D);},
@@ -34203,11 +34230,11 @@ journeyFlight.c={6:{"w":[[0.9972670999435491,0.06919529726726502,0.0258909676582
 // The page asks for picture 0 again and again and says where in the loop it is (idleClock, seconds) and how much of the wind there is (idleShare, 0 .. 1; render.js, flight.js).
 // Everything the wind moves is a sum of waves that go through a whole number of swings in one loop: its end is its beginning, nothing ever turns back or stops, whatever the moment of the click.
 // The wind is laid ON picture 0. With share 0, and in every picture of the film, all of this is nothing at all, so the wind can fade out into picture 0 while it goes on blowing.
-const IDLE={LOOP:8,on:false,share:0,th:0,past:0,m:-1e6,last:0,v:0,u:new Float32Array(4),hold:0,drift:0,puff:0,a8:0,a7:0,al:1,calls:0,
+const IDLE={LEAD:46,cat:0,/* pictures the cat has still to run before the film begins, below 0; -LEAD: it waits in the house */LOOP:8,on:false,share:0,th:0,past:0,m:-1e6,last:0,v:0,u:new Float32Array(4),hold:0,drift:0,puff:0,a8:0,a7:0,al:1,calls:0,
  // which way it goes, seen from behind her: to the right and a little towards the eye, as in the grass
  // idleClock: seconds round the loop | idleHold: the same for what also goes by the film's own clock (grass, leaves, smoke): from the click on it stands and the film's clock takes over
  // idleShare: how much of the wind; after the click it ebbs away while the film is already running | idleDrift: seconds that clouds and mill have gone on before the film began
- begin(){const g=globalThis,L=this.LOOP,s=clamp(+g.idleShare||0,0,1),w=x=>((+x||0)%L+L)%L,c=w(g.idleClock),h=g.idleHold==null?c:w(g.idleHold);this.drift=+g.idleDrift||0;this.on=s>0;this.share=s;if(this.on){const d=(c-this.last+L)%L;this.m+=30*d;this.last=c;}this.th=this.on?c/L*TAU:0;this.hold=this.on?h/L*TAU:0;this.past=this.th-TAU/60/L;this.calls=0;
+ begin(){const g=globalThis,L=this.LOOP,s=clamp(+g.idleShare||0,0,1),w=x=>((+x||0)%L+L)%L,c=w(g.idleClock),h=g.idleHold==null?c:w(g.idleHold);this.drift=+g.idleDrift||0;this.on=s>0;this.cat=this.on&&g.farmIdle?-clamp(g.idleCat??this.LEAD,0,this.LEAD):0;this.share=s;if(this.on){const d=(c-this.last+L)%L;this.m+=30*d;this.last=c;}this.th=this.on?c/L*TAU:0;this.hold=this.on?h/L*TAU:0;this.past=this.th-TAU/60/L;this.calls=0;
   const u=this.u,v=[this.hold,s,this.on?L/TAU:0,this.th].map(Math.fround);if(v.some((x,i)=>x!==u[i])){u.set(v);this.v++;}},
  // the mill turns slowly in the wind, and goes on turning when the film begins; so do the clouds. t: seconds since the wind came up
  mill(f){const t=this.drift?this.drift+(f-7500)/30:0;return t>0?.42*(t-1.4*(1-Math.exp(-t/1.4))):0;},

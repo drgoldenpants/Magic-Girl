@@ -84,7 +84,7 @@ function flightRenderer(send){
     emit({ready:true});return;
    }
    // the wind before the click, and what of it goes on into the film (IDLE, scene.js)
-   self.idleClock=air?.clock||0;self.idleHold=air?.hold||0;self.idleShare=air?.share||0;self.idleDrift=air?.drift||0;
+   self.idleClock=air?.clock||0;self.idleHold=air?.hold||0;self.idleShare=air?.share||0;self.idleDrift=air?.drift||0;self.idleCat=air?.cat;
    if(helper){
     const t=performance.now(),L=POSES.dress(n),K=POSES.cat(n);emit({dress:L,cat:K,n,seq,cpu:performance.now()-t},[...L.flatMap(e=>[e.d.buffer,...(e.l?[e.l.buffer]:[])]),...K.flatMap(e=>[e.P.buffer,e.Q.buffer,e.G.buffer])]);return;
    }

@@ -76,7 +76,9 @@ const liveFlight=(()=>{
  const onGrid=(x,u)=>u===1?Math.ceil(x-1e-6):u===SLOW?Math.ceil(x*4-1e-6)/4:x;
  const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
  let phase=0;
- const idleAir=v=>({clock:(phase+v/30)%8,hold:(phase+v/30)%8,share:1,drift:v/30});
+ // At the click the wind blows on for LEAD pictures while the cat runs out of the house (IDLE.cat, scene.js); then the film begins. lead: {v: idle picture of the click, end: the first one that belongs to the film}
+ const LEAD=46;let lead=null;
+ const idleAir=v=>({clock:(phase+v/30)%8,hold:(phase+v/30)%8,share:1,drift:v/30,cat:lead?Math.max(0,lead.end-v):LEAD});
  const filmAir=n=>from&&n<SKY?{clock:(phase+from.age+n/30)%8,hold:(phase+from.age)%8,share:from.share*(1-ease(n/100)),drift:from.age}:null;
  let keep=strong&&(navigator.deviceMemory||8)>=16;   // memory for the first part all the time: at the end of the film it is needed again
  const clear=()=>{for(const d of ready)d.image.close();for(const d of calm)d.image.close();ready.length=calm.length=0;asked=0;plan.length=0;given.clear();for(const c of team)c.busy=0;run=0;sew.length=0};
@@ -298,7 +300,7 @@ const liveFlight=(()=>{
  }
  function letGo(){if(!(bullet&&swing&&goRound()))swingBack()}
  function slowMotion(){
-  if(!clicked||paused||failed)return;
+  if(!clicked||paused||failed||lead)return;
   bullet=!bullet;state.slow=bullet;control.slowed(bullet);
   const byHand=swing?.want;   // in the hand just now: there it stays
   if(held){settle();if(!byHand)bullet?goRound():swingBack();jump(tick);return}
@@ -335,6 +337,7 @@ const liveFlight=(()=>{
   s.n=n;return{live:true,x:s.x,y:s.y,circle:s.circle};   // circle: what is set out for the view from the side stays so, also where she is seen from behind
  }
  function standby(t){
+  lead=null;
   if(swing){swing.n=-1;if(swing.home)swing.home={...swing.home,x:swing.x,y:swing.y,t:0}}
   if(waiting){control.advance(100);waiting=false}
   time=t;tick=t;tickAt=at=clock();base=null;nextV=0;due=0;held=true;seq++;last=-1;clear();sound.stop();
@@ -378,7 +381,7 @@ const liveFlight=(()=>{
    if(!look){for(const d of calm)d.image.close();calm.length=0}
    look={x,y};return;
   }
-  if(paused)pendingOrbit={x,y};else if(!failed)swingTo(x,y);
+  if(paused)pendingOrbit={x,y};else if(!failed&&!lead)swingTo(x,y);
  }
  function toggle(){
   if(warming){launchQueued=!launchQueued;if(launchQueued){sound.wake();sound.load()}return}
@@ -390,10 +393,12 @@ const liveFlight=(()=>{
   }
   if(!clicked){
    clicked=true;paused=false;control.run(true);sound.wake();sound.load().then(()=>{if(clicked&&!held&&!paused)sound.play(tick)});
-   from={age:nextV/30,share:1};time=tick=0;held=true;last=-1;state.status='starting';
-   due=base==null?0:base+nextV*1000/30;
+   if(base!=null)lead={v:nextV,end:nextV+LEAD};
+   from={age:(nextV+(lead?LEAD:0))/30,share:1};time=tick=0;held=true;last=-1;state.status='starting';
+   due=base==null?0:base+(lead?lead.end:nextV)*1000/30;
    return
   }
+  if(lead)return;   // the second and a half before the film is not stopped
   pendingOrbit=null;
   if(returning){
    returning=null;seq++;asked=0;state.status='paused';
@@ -499,7 +504,7 @@ const liveFlight=(()=>{
   // 1. the film starts when three pictures are ready
   if(held&&now>=due-4&&(ready.length>2||ready.length&&!asked&&!plan.length)){
    for(const d of calm)d.image.close();calm.length=0;
-   held=false;at=tickAt=now;time=tick=ready[0].n/30;sound.wake();sound.play(time);state.status='playing';
+   lead=null;held=false;at=tickAt=now;time=tick=ready[0].n/30;sound.wake();sound.play(time);state.status='playing';
   }
   // The clock of the film runs evenly and is only drawn towards the sound that is heard: the sound card answers late, and to wait for it would show as a stop
   if(!held){
@@ -517,6 +522,16 @@ const liveFlight=(()=>{
    }
   }
   // 3. work ahead. plan: pictures decided on; the helpers make her dress for them, as far ahead as DEEP. If the computer cannot keep up, pictures are left out evenly
+  // the pictures of the run-up go first; those of the film are ordered when they are all on their way
+  const runup=lead&&nextV<lead.end;
+  if(runup){
+   const w=workers.get(group);
+   while(w?.ready&&nextV<lead.end&&asked<2&&asked+calm.length<(strong?6:3)){
+    const v=Math.max(nextV,Math.ceil((now-base)*.03+asked*Math.max(1,cost.length?(mid(cost)+mid(waits))/33.4:1)));
+    nextV=v+1;if(v>=lead.end)break;
+    asked++;w.post({kind:'frame',n:0,v,h:levels[level],fine,idle:true,seq,air:idleAir(v)});
+   }
+  }
   const part=n=>single?0:plans.findLastIndex(([v])=>v<=n),hands=able(),open=()=>plan.reduce((k,p)=>k+!p.done,0);
   while(hands.length?rateAt(last<0?time*30:last)!==1?plan.length<24:plan.length<DEEP()&&open()<hands.length*RUN:plan.length<1&&asked+ready.length<AHEAD()+1){
    const pace=Math.max(1,cost.length?(mid(cost)+mid(waits))/33.4:0,hands.length&&sums.length?mid(sums)/(rateAt(last<0?time*30:last)===1?hands.length:1/rateAt(last))/33.4:0),under=plan.length+asked,u=rateAt(last<0?time*30:last),soon=held?0:film+(under+1)*pace*.98*u;
@@ -528,7 +543,7 @@ const liveFlight=(()=>{
   for(const c of hands)feed(c);
   // overtaken while their dresses were being made
   while(!held&&plan.length>1&&plan[0].n<film&&plan.some((p,i)=>i&&p.done))plan.shift();
-  while(plan.length&&(plan[0].done||plan[0].of&&!asked&&!ready.length)&&asked<2&&asked+ready.length<(swing?3:AHEAD())){   // turned: few in hand, so that the view follows
+  while(!runup&&plan.length&&(plan[0].done||plan[0].of&&!asked&&!ready.length)&&asked<2&&asked+ready.length<(swing?3:AHEAD())){   // turned: few in hand, so that the view follows
    const p=plan[0],g=part(p.n);
    if(g!==group){
     if(asked)return;   // the old worker first finishes
