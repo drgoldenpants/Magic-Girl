@@ -72,6 +72,53 @@ func drop() -> void:
 			shared.erase(k)
 	own.clear()
 	uses.clear()
+# the same a little at a time, so that no picture has to wait for it; true when all is gone
+func fade_out(ms: float) -> bool:
+	var t := Time.get_ticks_usec()
+	while own.size() > 0:
+		rd.free_rid(own.pop_back())
+		if Time.get_ticks_usec() - t > ms * 1000.:
+			return false
+	drop()
+	return true
+
+# brings what picture n needs to the card before it is asked for, a little at a time; true when all is there
+var got_ready := 0
+func get_ready(n: float, ms: float) -> bool:
+	var t := Time.get_ticks_usec()
+	var i := clampi(int(n - first), 0, count - 1)
+	var side := posmod(roundi(fposmod(yaw * Turn.allowed(n) + PI, TAU) / TAU * 18. - .5), 18)
+	var L := bufs.keys()
+	while got_ready < L.size() + tex.size():
+		if got_ready < L.size():
+			var b: Dictionary = bufs[L[got_ready]]
+			if b.has("by"):
+				var e: Variant = b.by.get(first + i)
+				if e != null:
+					_fill(b, e[0], e[1], b.len)
+			elif b.has("picked"):
+				var e: Variant = b.list.get(first + i) if b.has("list") else b.views.get(str(first + i))
+				if e is Array and b.has("views"):
+					e = e[side]
+				if e is Array and int(e[1]) > 0:
+					_fill(b, int(e[0]), int(e[0]), int(e[1]))
+			elif b.has("plain") and b.plain.has(first + i):
+				var d := piece(b.plain[first + i])
+				rd.buffer_update(b.rid, 0, d.size(), d)
+				held[L[got_ready]] = i
+			elif b.has("data"):
+				_store(L[got_ready])
+		else:
+			var k: Variant = tex.keys()[got_ready - L.size()]
+			var x: Dictionary = tex[k]
+			if x.has("by") and x.by.has(first + i):
+				held[k] = x.by[first + i][0]
+				rd.texture_update(x.rid, 0, piece(x.by[first + i][1]))
+		got_ready += 1
+		if Time.get_ticks_usec() - t > ms * 1000.:
+			return false
+	return true
+
 # what only the main thread may do once the rest is loaded (load_from may run in a thread of its own)
 var late: Array[Callable] = []
 func settle(ms := 1e9) -> bool:
@@ -1031,7 +1078,7 @@ func paint(at: float) -> void:
 var run := {}
 var weigh := {}                     # step -> how long the card took for it, in ms, as far as known
 var parts := {}                     # what is still to be heard about: number -> [steps, what was expected]
-var part := 0
+static var part := 0                 # counted over all recordings, for two may be painted in one refresh
 var heard := 0
 func begin(at: float) -> void:
 	var t0 := Time.get_ticks_usec()

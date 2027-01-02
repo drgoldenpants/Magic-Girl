@@ -222,7 +222,7 @@ func _wish() -> void:
 	if loading == "" and fresh == null:
 		for n in stages.keys():
 			if n not in L and n != seen and n != job.get("name", ""):
-				stages[n].drop()
+				leaving.append(stages[n])
 				stages.erase(n)
 
 func _load(n: String) -> void:
@@ -231,13 +231,17 @@ func _load(n: String) -> void:
 	s.load_from("res://flight/" + n.get_base_dir(), Vector2i(high * 16 / 9, high), n.get_file(), "res://flight/flight.bin")
 	fresh = s
 
+var leaving: Array[Stage] = []           # no longer needed, given back bit by bit
 func _keep_loading() -> void:
+	if not leaving.is_empty() and leaving[0].fade_out(1.):
+		leaving.pop_front()
 	if fresh != null:
 		if work and work.is_started():
 			if work.is_alive():
 				return
 			work.wait_to_finish()
-		if fresh.settle(3.):
+		fresh.yaw = yaw
+		if fresh.settle(3.) and fresh.get_ready(_first_of(fresh), 2.) and _rehearse():
 			for n in fresh.notes:
 				print("NOTE ", loading, " ", fresh.notes[n], "x ", n)
 			stages[loading] = fresh
@@ -248,6 +252,25 @@ func _keep_loading() -> void:
 		loading = queue.pop_front()
 		work = Thread.new()
 		work.start(_load.bind(loading))
+
+func _first_of(s: Stage) -> float:
+	return clampf(at, s.first, s.first + s.count - 1) if mode == FILM else float(s.first)
+
+# The first picture of a recording is painted once where nobody sees it, a little in each refresh: what the card meets for the first time takes long
+var rehearsing := false
+var spare := 1.                     # the share of the time left for the picture on the screen
+func _rehearse() -> bool:
+	if seen == "":
+		return true
+	if not rehearsing:
+		rehearsing = true
+		fresh.begin(_first_of(fresh))
+	spare = .7
+	if fresh.advance(budget * .3):
+		rehearsing = false
+		spare = 1.
+		return true
+	return false
 
 func _exit_tree() -> void:
 	if work and work.is_started():
@@ -411,7 +434,7 @@ func _show(dt: float) -> void:
 	if not job.is_empty():
 		var s: Stage = stages[job.name]
 		job.goes += 1
-		if s.advance(budget):
+		if s.advance(budget * spare):
 			warp_.take(s, job.eye, job.n, job.yaw, job.pitch)
 			goes = lerpf(goes, job.goes, .2)
 			painted += 1
